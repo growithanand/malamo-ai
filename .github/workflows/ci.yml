@@ -1,0 +1,26 @@
+name: Offline checks
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+        with:
+          version: "0.13.10"
+      - run: uv python install
+      - run: uv sync --locked
+      - run: uv run --locked --offline ruff check .
+      - run: uv run --locked --offline ruff format --check .
+      - run: uv run --locked --offline pytest
+      - run: uv run --locked --offline malamo research MSFT --offline > brief.md

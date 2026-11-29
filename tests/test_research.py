@@ -1,0 +1,257 @@
+import json
+import shutil
+import socket
+from datetime import date
+from decimal import Decimal
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+from malamo.cli import main
+from malamo.financials import REPORTED_CONCEPTS
+from malamo.research import research
+from malamo.sec import TICKERS_URL, FixtureSecSource, company_facts_url, submissions_url
+
+ROOT = Path(__file__).resolve().parents[1]
+FIXTURES = ROOT / "tests" / "fixtures" / "sec"
+EVALUATION = json.loads(
+    (ROOT / "evals" / "cases" / "annual-financials.json").read_bytes()
+)
+CUTOFF = date.fromisoformat(EVALUATION["as_of"])
+MSFT_FACTS = company_facts_url(789019)
+MSFT_SUBMISSIONS = submissions_url(789019)
+REVENUE = REPORTED_CONCEPTS["revenue"][0]
+
+
+def _fixture_with_changes(changes):
+    source = FixtureSecSource(FIXTURES)
+
+    def get(url):
+        document = source.get(url)
+        if url in changes:
+            changes[url](document.data)
+        return document
+
+    return SimpleNamespace(get=get)
+
+
+def _latest_revenue(data):
+    facts = data["facts"]["us-gaap"][REVENUE]["units"]["USD"]
+    return next(
+        fact
+        for fact in facts
+        if fact["end"] == "2025-06-30" and fact["filed"] == "2025-07-30"
+    )
+
+
+@pytest.mark.parametrize(
+    "expected", EVALUATION["cases"], ids=lambda case: case["ticker"]
+)
+def test_offline_report_matches_reviewed_10k_figures(expected):
+    report = research(expected["ticker"], FixtureSecSource(FIXTURES), CUTOFF, "offline")
+
+    assert report.status == "complete"
+    assert report.issuer.cik == expected["cik"]
+    assert len(report.fiscal_years) == 3
+    previous_revenue = None
+    for year, period in zip(report.fiscal_years, expected["periods"], strict=True):
+        assert year.start.isoformat() == period["start"]
+        assert year.end.isoformat() == period["end"]
+        metric_values = dict(
+            zip(expected["metric_order"], period["usd_millions"], strict=True)
+        )
+        for key, usd_millions in metric_values.items():
+            metric = year.metrics[key]
+            assert metric.value == usd_millions * 1_000_000
+            assert metric.unit == "USD"
+            assert metric.evidence_ids
+            for evidence_id in metric.evidence_ids:
+                evidence = report.evidence[evidence_id]
+                assert evidence.filing.url == expected["filing_url"]
+                assert evidence.filing.accession == expected["accession"]
+                assert evidence.filing.filed_on <= CUTOFF
+                assert evidence.issuer_cik == expected["cik"]
+                assert evidence.period_start == year.start
+                assert evidence.period_end == year.end
+                if key in REPORTED_CONCEPTS:
+                    assert evidence.original_value == metric.value
+        free_cash_flow = year.metrics["free_cash_flow"]
+        assert free_cash_flow.evidence_ids == (
+            year.metrics["operating_cash_flow"].evidence_ids
+            + year.metrics["capital_expenditure"].evidence_ids
+        )
+        assert (
+            free_cash_flow.formula == "operating cash flow - cash capital expenditure"
+        )
+
+        revenue = Decimal(metric_values["revenue"])
+        margin = Decimal(metric_values["operating_income"]) * 100 / revenue
+        assert year.metrics["operating_margin"].value == round(margin, 4)
+        growth = year.metrics["revenue_growth"]
+        if previous_revenue is None:
+            assert growth.value is None
+        else:
+            expected_growth = ((revenue / previous_revenue) - 1) * 100
+            assert growth.value == round(expected_growth, 4)
+            assert len(growth.evidence_ids) == 2
+        previous_revenue = revenue
+
+
+def test_cli_uses_frozen_fixtures_without_network(monkeypatch, capsys):
+    def unexpected_connection(*args, **kwargs):
+        pytest.fail("An offline run tried to connect to the network.")
+
+    monkeypatch.setattr(socket.socket, "connect", unexpected_connection)
+    args = ["research", " aapl ", "--fixture-dir", str(FIXTURES)]
+
+    assert main(args + ["--format", "json"]) == 0
+    report = json.loads(capsys.readouterr().out)
+    assert report["status"] == "complete"
+    assert report["ticker"] == "AAPL"
+    assert report["as_of"] == "2025-11-01"
+    assert report["fiscal_years"][0]["metrics"]["revenue_growth"]["value"] is None
+    assert main(args) == 0
+    markdown = capsys.readouterr().out
+    assert "416,161.00 [F1]" in markdown
+    assert "Fiscal years differ in length" in markdown
+    assert EVALUATION["cases"][1]["filing_url"] in markdown
+
+
+def test_unknown_ticker_produces_failed_report(capsys):
+    result = main(
+        ["research", "UNKNOWN", "--format", "json", "--fixture-dir", str(FIXTURES)]
+    )
+
+    assert result == 1
+    report = json.loads(capsys.readouterr().out)
+    assert report["status"] == "failed"
+    assert report["fiscal_years"] == []
+    assert "Ticker UNKNOWN was not found" in report["notes"][0]
+
+
+def test_cutoff_excludes_later_filings():
+    cutoff = date(2025, 10, 30)
+    report = research("AAPL", FixtureSecSource(FIXTURES), cutoff, "offline")
+
+    assert report.status == "complete"
+    assert [year.end.isoformat() for year in report.fiscal_years] == [
+        "2022-09-24",
+        "2023-09-30",
+        "2024-09-28",
+    ]
+    assert all(item.filing.filed_on <= cutoff for item in report.evidence.values())
+    assert report.fiscal_years[-1].metrics["revenue"].value == 391_035_000_000
+
+
+def test_missing_annual_usd_fact_keeps_the_rest_of_the_report():
+    def replace_annual_fact(data):
+        units = data["facts"]["us-gaap"][REVENUE]["units"]
+        fact = _latest_revenue(data)
+        units["EUR"] = [dict(fact)]
+        fact["start"] = "2025-04-01"
+
+    source = _fixture_with_changes({MSFT_FACTS: replace_annual_fact})
+    report = research("MSFT", source, CUTOFF, "offline")
+    latest = report.fiscal_years[-1].metrics
+
+    assert report.status == "partial"
+    assert latest["revenue"].value is None
+    assert latest["operating_margin"].value is None
+    assert latest["free_cash_flow"].value == 71_611_000_000
+
+
+def test_conflicting_latest_facts_do_not_get_a_value():
+    def add_conflicting_fact(data):
+        facts = data["facts"]["us-gaap"][REVENUE]["units"]["USD"]
+        facts.append(dict(_latest_revenue(data), val=280_000_000_000))
+
+    report = research(
+        "MSFT",
+        _fixture_with_changes({MSFT_FACTS: add_conflicting_fact}),
+        CUTOFF,
+        "offline",
+    )
+    revenue = report.fiscal_years[-1].metrics["revenue"]
+
+    assert report.status == "partial"
+    assert revenue.value is None
+    assert {
+        report.evidence[item].original_value
+        for item in revenue.alternative_evidence_ids
+    } == {
+        280_000_000_000,
+        281_724_000_000,
+    }
+
+
+def test_later_amendment_keeps_the_original_as_an_alternative():
+    accession = "0000950170-25-123456"
+
+    def add_filing(data):
+        recent = data["filings"]["recent"]
+        fields = {
+            "form": "10-K/A",
+            "filingDate": "2025-08-10",
+            "reportDate": "2025-06-30",
+            "accessionNumber": accession,
+            "primaryDocument": "amendment.htm",
+        }
+        for key, value in fields.items():
+            recent[key].append(value)
+
+    def add_amended_fact(data):
+        facts = data["facts"]["us-gaap"][REVENUE]["units"]["USD"]
+        facts.append(
+            dict(
+                _latest_revenue(data),
+                val=280_000_000_000,
+                accn=accession,
+                form="10-K/A",
+                filed="2025-08-10",
+            )
+        )
+
+    source = _fixture_with_changes(
+        {MSFT_SUBMISSIONS: add_filing, MSFT_FACTS: add_amended_fact}
+    )
+    report = research("MSFT", source, CUTOFF, "offline")
+    revenue = report.fiscal_years[-1].metrics["revenue"]
+
+    assert report.status == "complete"
+    assert revenue.value == 280_000_000_000
+    assert report.evidence[revenue.evidence_ids[0]].filing.accession == accession
+    assert (
+        report.evidence[revenue.alternative_evidence_ids[0]].original_value
+        == 281_724_000_000
+    )
+    original = research("MSFT", source, date(2025, 8, 9), "offline")
+    assert original.fiscal_years[-1].metrics["revenue"].value == 281_724_000_000
+
+
+def test_zero_denominator_leaves_margin_missing():
+    def zero_revenue(data):
+        _latest_revenue(data)["val"] = 0
+
+    report = research(
+        "MSFT", _fixture_with_changes({MSFT_FACTS: zero_revenue}), CUTOFF, "offline"
+    )
+    latest = report.fiscal_years[-1].metrics
+
+    assert report.status == "partial"
+    assert latest["revenue"].value == 0
+    assert latest["operating_margin"].value is None
+    assert latest["operating_margin"].note == "The denominator is zero."
+
+
+def test_fixture_checksum_rejects_changed_data(tmp_path):
+    destination = tmp_path / "sec"
+    shutil.copytree(FIXTURES, destination)
+    with (destination / "company_tickers.json").open("ab") as handle:
+        handle.write(b"\n")
+
+    report = research("MSFT", FixtureSecSource(destination), CUTOFF, "offline")
+
+    assert report.status == "failed"
+    assert "checksum mismatch" in report.notes[0]
+    assert TICKERS_URL in report.notes[0]

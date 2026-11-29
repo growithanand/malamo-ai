@@ -1,0 +1,25 @@
+[project]
+name = "malamo"
+version = "0.1.0"
+description = "Evidence-backed financial research for U.S. public companies"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "httpx>=0.28,<0.29",
+    "pydantic>=2.11,<3",
+]
+
+[project.scripts]
+malamo = "malamo.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.4,<10",
+    "ruff>=0.12,<1",
+]
+
+[build-system]
+requires = ["uv_build==0.13.10"]
+build-backend = "uv_build"
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "UP"]

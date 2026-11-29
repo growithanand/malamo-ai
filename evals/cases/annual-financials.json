@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "as_of": "2025-11-01",
+  "cases": [
+    {
+      "ticker": "MSFT",
+      "cik": 789019,
+      "accession": "0000950170-25-100235",
+      "filing_url": "https://www.sec.gov/Archives/edgar/data/789019/000095017025100235/msft-20250630.htm",
+      "metric_order": ["revenue", "operating_income", "net_income", "operating_cash_flow", "capital_expenditure", "free_cash_flow"],
+      "periods": [
+        {"start": "2022-07-01", "end": "2023-06-30", "usd_millions": [211915, 88523, 72361, 87582, 28107, 59475]},
+        {"start": "2023-07-01", "end": "2024-06-30", "usd_millions": [245122, 109433, 88136, 118548, 44477, 74071]},
+        {"start": "2024-07-01", "end": "2025-06-30", "usd_millions": [281724, 128528, 101832, 136162, 64551, 71611]}
+      ]
+    },
+    {
+      "ticker": "AAPL",
+      "cik": 320193,
+      "accession": "0000320193-25-000079",
+      "filing_url": "https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm",
+      "metric_order": ["revenue", "operating_income", "net_income", "operating_cash_flow", "capital_expenditure", "free_cash_flow"],
+      "periods": [
+        {"start": "2022-09-25", "end": "2023-09-30", "usd_millions": [383285, 114301, 96995, 110543, 10959, 99584]},
+        {"start": "2023-10-01", "end": "2024-09-28", "usd_millions": [391035, 123216, 93736, 118254, 9447, 108807]},
+        {"start": "2024-09-29", "end": "2025-09-27", "usd_millions": [416161, 133050, 112010, 111482, 12715, 98767]}
+      ]
+    }
+  ]
+}

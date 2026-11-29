@@ -1,0 +1,114 @@
+import re
+from decimal import Decimal
+from html import escape
+
+from malamo.evidence import FinancialReport, Metric, Unit
+from malamo.financials import METRIC_LABELS
+
+
+def _markdown_text(value: str) -> str:
+    return re.sub(r"([\\\x60*_\[\]{}|])", r"\\\1", escape(" ".join(value.split())))
+
+
+def _display_value(value: int | Decimal, unit: Unit) -> str:
+    amount = Decimal(value)
+    if unit == "percent":
+        return f"{amount:,.2f}%"
+    return f"{amount / 1_000_000:,.2f}"
+
+
+def render_markdown(report: FinancialReport) -> str:
+    title = report.ticker
+    if report.issuer:
+        title = f"{_markdown_text(report.issuer.name)} ({report.ticker})"
+    output = [
+        f"# {title} financial brief",
+        "",
+        f"**Status** {report.status.capitalize()} | **Filing cutoff** {report.as_of}"
+        f" | **Run mode** {report.mode}",
+    ]
+    if report.issuer:
+        output.append(f"**SEC issuer ID (CIK)** {report.issuer.cik:010d}")
+
+    references = {}
+    for item in report.evidence.values():
+        accession = item.filing.accession
+        if accession not in references:
+            references[accession] = (f"F{len(references) + 1}", item.filing)
+
+    def citations(ids: list[str]) -> str:
+        accessions = dict.fromkeys(
+            report.evidence[evidence_id].filing.accession for evidence_id in ids
+        )
+        return " ".join(f"[{references[accession][0]}]" for accession in accessions)
+
+    def cell(metric: Metric) -> str:
+        if metric.value is None:
+            return "N/A"
+        return f"{_display_value(metric.value, metric.unit)} {citations(metric.evidence_ids)}".rstrip()
+
+    if report.fiscal_years:
+        latest = report.fiscal_years[-1]
+        summary = []
+        for key, label in (
+            ("revenue_growth", "Revenue growth"),
+            ("operating_margin", "Operating margin"),
+            ("free_cash_flow", "Free cash flow in USD millions"),
+        ):
+            metric = latest.metrics[key]
+            if metric.value is not None:
+                value = _display_value(metric.value, metric.unit)
+                summary.append(
+                    f"- {label} was **{value}** {citations(metric.evidence_ids)}."
+                )
+        if summary:
+            output.extend(["", f"## Fiscal year ended {latest.end}", "", *summary])
+
+        output.extend(
+            [
+                "",
+                "## Annual financials",
+                "",
+                "Amounts are in USD millions. Columns show fiscal year end dates.",
+                "",
+                "| Metric | "
+                + " | ".join(str(year.end) for year in report.fiscal_years)
+                + " |",
+                "| --- |" + " ---: |" * len(report.fiscal_years),
+            ]
+        )
+        for key, label in METRIC_LABELS.items():
+            values = " | ".join(cell(year.metrics[key]) for year in report.fiscal_years)
+            output.append(f"| {label} | {values} |")
+        output.extend(
+            [
+                "",
+                "Revenue growth compares consecutive fiscal years. Operating margin shows what"
+                " share of revenue remained after operating costs. Free cash flow here is operating"
+                " cash flow less cash spent on property, plant, and equipment.",
+            ]
+        )
+
+    notes = list(report.notes)
+    for year in report.fiscal_years:
+        for key, metric in year.metrics.items():
+            if metric.note:
+                alternatives = citations(metric.alternative_evidence_ids)
+                notes.append(
+                    f"{year.end} | {METRIC_LABELS[key]} | {metric.note} {alternatives}".rstrip()
+                )
+    if notes:
+        output.extend(
+            ["", "## Coverage and data notes", "", *(f"- {note}" for note in notes)]
+        )
+    if references:
+        output.extend(["", "## SEC filings", ""])
+        for label, filing in references.values():
+            output.append(
+                f"- [{label}] | {filing.form} filed {filing.filed_on} | {filing.accession}"
+            )
+        output.append("")
+        output.extend(
+            f"[{label}]: {filing.url}" for label, filing in references.values()
+        )
+    return "\n".join(output) + "\n"
