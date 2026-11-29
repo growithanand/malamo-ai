@@ -1,8 +1,10 @@
 import hashlib
 import json
+import os
 import re
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from decimal import Decimal
@@ -14,7 +16,7 @@ from urllib.parse import quote
 import httpx
 from pydantic import AwareDatetime, BaseModel, Field, StrictInt, model_validator
 
-from malamo.evidence import Filing, Issuer, SourceRecord
+from malamo.evidence import Filing, Issuer, Mode, SourceRecord
 
 TICKERS_URL = "https://www.sec.gov/files/company_tickers.json"
 DATA_ROOT = "https://data.sec.gov"
@@ -184,6 +186,26 @@ class FixtureSecSource:
         if document.source.sha256 != record.sha256:
             raise SecError(f"Offline snapshot checksum mismatch for {url}.")
         return document
+
+
+@contextmanager
+def open_source(mode: Mode, fixture_dir: Path | None) -> Iterator[SecSource]:
+    if mode == "live":
+        user_agent = os.environ.get("MALAMO_SEC_USER_AGENT", "").strip()
+        if not user_agent or not user_agent.isascii() or not user_agent.isprintable():
+            raise SecError(
+                "Set MALAMO_SEC_USER_AGENT to an identifying name and contact."
+            )
+        with httpx.Client(
+            headers={"User-Agent": user_agent}, timeout=httpx.Timeout(10)
+        ) as client:
+            yield LiveSecSource(client)
+    else:
+        if fixture_dir is None:
+            raise SecError(
+                "The checkpoint does not identify an offline fixture directory."
+            )
+        yield FixtureSecSource(fixture_dir)
 
 
 class _TickerEntry(BaseModel):

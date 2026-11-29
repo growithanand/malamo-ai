@@ -28,6 +28,22 @@ To use an earlier filing cutoff:
 uv run --locked --offline malamo research AAPL --as-of 2025-10-30
 ```
 
+## Local browser workspace
+
+Run this from the repository root, then open [the local workspace](http://127.0.0.1:8501).
+
+```sh
+uv run --locked --extra ui streamlit run streamlit_app.py
+```
+
+The workspace opens with Microsoft's financial brief from the SEC snapshot. Use the form to run a financial brief, ask a filing question, compare filings, or investigate. The report includes its citations and can be downloaded as Markdown or JSON.
+
+Select **Live SEC** after setting the user agent described below. To enable Gemini for live questions and investigations, launch with both extras and your local `.env` file. Each run uses Gemini only when you select **Use Gemini**.
+
+```sh
+uv run --locked --env-file .env --extra ui --extra gemini streamlit run streamlit_app.py
+```
+
 ## Live SEC data
 
 Set an identifying user agent with a contact address you monitor. The SEC endpoints used here are public. [SEC EDGAR APIs](https://www.sec.gov/search-filings/edgar-application-programming-interfaces) · [SEC automated access guidance](https://www.sec.gov/about/webmaster-frequently-asked-questions)
@@ -87,10 +103,10 @@ Coverage is limited to domestic exchange-listed issuers outside SEC SIC codes 60
 
 ```sh
 uv run --locked --offline pytest
-uv run --locked --offline --extra gemini pytest
+uv run --locked --offline --extra gemini --extra ui pytest
 uv run --locked --offline ruff check .
 uv run --locked --offline ruff format --check .
 uv run --locked --offline malamo evaluate
 ```
 
-The tests use frozen SEC data and mocked HTTP responses. Install the Gemini extra before running the second test command to cover the official SDK request path without a key. `evaluate` scores tool choice, coverage, and cited evidence against the reviewed cases. An explicit `evaluate --gemini` compares measured model results with the local baseline on the same SEC snapshot. [Evaluation cases and fixture provenance](docs/evaluation.md) · [Roadmap](ROADMAP.md)
+The tests use frozen SEC data and mocked HTTP responses. Install both extras before running the second test command to cover the browser workflow and the official Gemini SDK request path without a key. `evaluate` scores tool choice, coverage, and cited evidence against the reviewed cases. An explicit `evaluate --gemini` compares measured model results with the local baseline on the same SEC snapshot. [Evaluation cases and fixture provenance](docs/evaluation.md) · [Roadmap](ROADMAP.md)

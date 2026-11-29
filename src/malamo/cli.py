@@ -3,12 +3,10 @@ import io
 import os
 import re
 import sys
-from collections.abc import Iterator, Sequence
-from contextlib import contextmanager, nullcontext
+from collections.abc import Sequence
+from contextlib import nullcontext
 from datetime import date
 from pathlib import Path
-
-import httpx
 
 from malamo.checkpoint import Checkpoint, CheckpointError
 from malamo.comparison import compare_filings
@@ -23,7 +21,6 @@ from malamo.evidence import (
     FilingComparison,
     FinancialReport,
     Investigation,
-    Mode,
 )
 from malamo.gemini import DEFAULT_MODEL
 from malamo.investigation import investigate, resume_investigation
@@ -35,7 +32,8 @@ from malamo.report import (
     render_markdown,
 )
 from malamo.research import research
-from malamo.sec import FixtureSecSource, LiveSecSource, SecError, SecSource
+from malamo.sec import FixtureSecSource, SecError, SecSource
+from malamo.sec import open_source as _open_source
 from malamo.synthesis import add_gemini_synthesis
 
 EXIT_STATUS = {"complete": 0, "partial": 3, "failed": 1}
@@ -99,26 +97,6 @@ def _question_options(command: argparse.ArgumentParser) -> None:
         "question", help="A focused question about the company's filings."
     )
     _source_options(command)
-
-
-@contextmanager
-def _open_source(mode: Mode, fixture_dir: Path | None) -> Iterator[SecSource]:
-    if mode == "live":
-        user_agent = os.environ.get("MALAMO_SEC_USER_AGENT", "").strip()
-        if not user_agent or not user_agent.isascii() or not user_agent.isprintable():
-            raise SecError(
-                "Set MALAMO_SEC_USER_AGENT to an identifying name and contact."
-            )
-        with httpx.Client(
-            headers={"User-Agent": user_agent}, timeout=httpx.Timeout(10)
-        ) as client:
-            yield LiveSecSource(client)
-    else:
-        if fixture_dir is None:
-            raise SecError(
-                "The checkpoint does not identify an offline fixture directory."
-            )
-        yield FixtureSecSource(fixture_dir)
 
 
 def _resume(path: Path) -> Investigation:
