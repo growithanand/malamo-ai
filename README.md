@@ -66,11 +66,22 @@ If your key is stored in the Git-ignored `.env` file, load it with `--env-file .
 uv run --locked --env-file .env --extra gemini malamo investigate MSFT "Did operating cash flow improve, and what drove the change?" --live --gemini
 ```
 
+## Save and resume an investigation
+
+Pass `--checkpoint` with a new file path to save the research plan and the result of each finished step. Use `resume` with that path if the process stops. The resumed run keeps the original company, filing cutoff, and data mode.
+
+```sh
+uv run --locked --offline malamo investigate Apple "What does Apple sell?" --checkpoint reports/apple.sqlite
+uv run --locked --offline malamo resume reports/apple.sqlite
+```
+
+Resuming starts with the first step that has no saved result and reuses the existing plan without calling Gemini. Opening a completed checkpoint returns its saved report without reading the SEC or local fixtures. An unfinished live run still needs a configured SEC user agent.
+
 ## How the report is built
 
 MALAMO resolves the ticker to a Central Index Key, identifies annual periods from SEC Submissions, and matches Company Facts by fiscal dates, currency, and filing accession. It computes metrics in Python, then renders the same report as Markdown or JSON. The JSON includes retrieval dates and source checksums.
 
-Coverage is limited to domestic exchange-listed issuers outside SEC SIC codes 6000–6799 and to annual filings in the recent Submissions feed. The cutoff applies to filing dates. `compare` matches text from the retrieved excerpts and reports when the evidence leaves a change unclear. It uses Python and SEC data and requires no Gemini calls. [Financial brief design](docs/decisions/0001-sec-financial-brief.md) · [Filing research design](docs/decisions/0002-filing-questions.md) · [Comparison design](docs/decisions/0003-filing-comparison.md) · [Research planning design](docs/decisions/0004-research-planning.md)
+Coverage is limited to domestic exchange-listed issuers outside SEC SIC codes 6000–6799 and to annual filings in the recent Submissions feed. The cutoff applies to filing dates. `compare` matches text from the retrieved excerpts and reports when the evidence leaves a change unclear. It uses Python and SEC data and requires no Gemini calls. [Financial brief design](docs/decisions/0001-sec-financial-brief.md) · [Filing research design](docs/decisions/0002-filing-questions.md) · [Comparison design](docs/decisions/0003-filing-comparison.md) · [Research planning design](docs/decisions/0004-research-planning.md) · [Checkpoint design](docs/decisions/0005-investigation-checkpoints.md)
 
 ## Verification
 

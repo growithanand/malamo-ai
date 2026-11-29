@@ -3,21 +3,24 @@ import io
 import os
 import re
 import sys
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
+from contextlib import contextmanager, nullcontext
 from datetime import date
 from pathlib import Path
 
 import httpx
 
+from malamo.checkpoint import Checkpoint, CheckpointError
 from malamo.comparison import compare_filings
 from malamo.evidence import (
     FilingAnswer,
     FilingComparison,
     FinancialReport,
     Investigation,
+    Mode,
 )
 from malamo.gemini import DEFAULT_MODEL
-from malamo.investigation import investigate
+from malamo.investigation import investigate, resume_investigation
 from malamo.questions import answer_question
 from malamo.report import (
     render_comparison,
@@ -92,6 +95,42 @@ def _question_options(command: argparse.ArgumentParser) -> None:
     _source_options(command)
 
 
+@contextmanager
+def _open_source(mode: Mode, fixture_dir: Path | None) -> Iterator[SecSource]:
+    if mode == "live":
+        user_agent = os.environ.get("MALAMO_SEC_USER_AGENT", "").strip()
+        if not user_agent or not user_agent.isascii() or not user_agent.isprintable():
+            raise SecError(
+                "Set MALAMO_SEC_USER_AGENT to an identifying name and contact."
+            )
+        with httpx.Client(
+            headers={"User-Agent": user_agent}, timeout=httpx.Timeout(10)
+        ) as client:
+            yield LiveSecSource(client)
+    else:
+        if fixture_dir is None:
+            raise SecError(
+                "The checkpoint does not identify an offline fixture directory."
+            )
+        yield FixtureSecSource(fixture_dir)
+
+
+def _resume(path: Path) -> Investigation:
+    with Checkpoint.open(path) as checkpoint:
+        progress = checkpoint.read()
+        if progress.finished:
+            return progress.report
+        with _open_source(progress.report.mode, progress.fixture_dir) as source:
+            if (
+                isinstance(source, FixtureSecSource)
+                and progress.report.as_of > source.manifest.as_of
+            ):
+                raise SecError(
+                    "The offline snapshot ends before the saved filing cutoff."
+                )
+            return resume_investigation(checkpoint, source)
+
+
 def _run(
     args: argparse.Namespace, source: SecSource, as_of: date
 ) -> FinancialReport | FilingAnswer | FilingComparison | Investigation:
@@ -112,16 +151,22 @@ def _run(
             if args.gemini
             else None
         )
-        return investigate(
-            args.company,
-            args.question,
-            source,
-            as_of,
-            args.mode,
-            cik=args.cik,
-            model=model,
-            api_key=os.environ.get("GEMINI_API_KEY", "").strip() if model else "",
-        )
+        store = Checkpoint.create(args.checkpoint) if args.checkpoint else nullcontext()
+        with store as checkpoint:
+            return investigate(
+                args.company,
+                args.question,
+                source,
+                as_of,
+                args.mode,
+                cik=args.cik,
+                model=model,
+                api_key=os.environ.get("GEMINI_API_KEY", "").strip() if model else "",
+                checkpoint=checkpoint,
+                fixture_dir=args.fixture_dir.resolve()
+                if checkpoint and args.mode == "offline"
+                else None,
+            )
 
     answer = answer_question(
         args.company, args.question, source, as_of, args.mode, cik=args.cik
@@ -166,9 +211,19 @@ def main(argv: Sequence[str] | None = None) -> int:
         action="store_true",
         help="Use one Gemini request to choose the research tools.",
     )
+    investigation.add_argument(
+        "--checkpoint",
+        type=Path,
+        help="Save the plan and completed steps to a new local file.",
+    )
+    resume = commands.add_parser("resume", help="Continue a saved investigation.")
+    resume.add_argument(
+        "checkpoint", type=Path, help="Path to the investigation checkpoint."
+    )
+    resume.add_argument("--format", choices=("markdown", "json"), default="markdown")
     args = parser.parse_args(argv)
     command = commands.choices[args.command]
-    if args.command != "research":
+    if args.command in {"ask", "compare", "investigate"}:
         args.company, args.question = args.company.strip(), args.question.strip()
         if not 1 <= len(args.company) <= 160:
             command.error("Provide a company name or ticker of up to 160 characters.")
@@ -182,28 +237,32 @@ def main(argv: Sequence[str] | None = None) -> int:
             except argparse.ArgumentTypeError:
                 command.error("Provide a ticker as the company when using --cik.")
 
-    if args.mode == "live":
-        user_agent = os.environ.get("MALAMO_SEC_USER_AGENT", "").strip()
-        if not user_agent or not user_agent.isascii() or not user_agent.isprintable():
-            command.error(
-                "Set MALAMO_SEC_USER_AGENT to an identifying name and contact."
+    try:
+        if args.command == "resume":
+            report = _resume(args.checkpoint)
+        else:
+            with _open_source(args.mode, args.fixture_dir) as source:
+                if isinstance(source, FixtureSecSource):
+                    as_of = args.as_of or source.manifest.as_of
+                    if as_of > source.manifest.as_of:
+                        command.error(
+                            f"The offline snapshot runs through {source.manifest.as_of}."
+                        )
+                else:
+                    as_of = args.as_of or date.today()
+                    if as_of > date.today():
+                        command.error("The filing cutoff must be today or earlier.")
+                report = _run(args, source, as_of)
+    except (SecError, CheckpointError) as exc:
+        command.error(str(exc))
+    except KeyboardInterrupt:
+        print("Run interrupted.", file=sys.stderr)
+        if getattr(args, "checkpoint", None):
+            print(
+                "If the plan was saved, continue with malamo resume and the checkpoint path.",
+                file=sys.stderr,
             )
-        as_of = args.as_of or date.today()
-        if as_of > date.today():
-            command.error("The filing cutoff must be today or earlier.")
-        with httpx.Client(
-            headers={"User-Agent": user_agent}, timeout=httpx.Timeout(10)
-        ) as client:
-            report = _run(args, LiveSecSource(client), as_of)
-    else:
-        try:
-            source = FixtureSecSource(args.fixture_dir)
-        except SecError as exc:
-            command.error(str(exc))
-        as_of = args.as_of or source.manifest.as_of
-        if as_of > source.manifest.as_of:
-            command.error(f"The offline snapshot runs through {source.manifest.as_of}.")
-        report = _run(args, source, as_of)
+        return 130
 
     if isinstance(sys.stdout, io.TextIOWrapper):
         sys.stdout.reconfigure(encoding="utf-8")

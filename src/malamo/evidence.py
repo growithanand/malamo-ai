@@ -1,5 +1,6 @@
 from datetime import date, datetime
 from decimal import Decimal
+from pathlib import Path
 from typing import Annotated, Literal, Self
 
 from pydantic import BaseModel, Field, StringConstraints, model_validator
@@ -197,3 +198,51 @@ class Investigation(BaseModel):
     planning_usage: ModelUsage | None = None
     sources: list[SourceRecord] = Field(default_factory=list)
     notes: list[str] = Field(default_factory=list)
+
+
+class InvestigationProgress(BaseModel):
+    schema_version: Literal[1] = 1
+    report: Investigation
+    plan: ResearchPlan | None = None
+    fixture_dir: Path | None = None
+
+    @property
+    def finished(self) -> bool:
+        return self.plan is None or len(self.report.results) == len(self.plan.steps)
+
+    @model_validator(mode="after")
+    def completed_steps_match_plan(self) -> Self:
+        results = self.report.results
+        if self.plan is None:
+            if results or self.report.status != "failed":
+                raise ValueError(
+                    "An investigation without a plan must have failed before execution."
+                )
+            return self
+        if self.report.issuer is None or len(results) > len(self.plan.steps):
+            raise ValueError(
+                "Investigation progress is inconsistent with the saved plan."
+            )
+        if not self.finished and self.report.status != "failed":
+            raise ValueError("An unfinished investigation cannot have a final status.")
+        for result, step in zip(results, self.plan.steps):
+            if (result.tool, result.focus) != (step.tool, step.focus):
+                raise ValueError(
+                    "Saved results do not match the corresponding plan steps."
+                )
+            expected_type = {
+                "research": FinancialReport,
+                "ask": FilingAnswer,
+                "compare": FilingComparison,
+            }
+            if (
+                not isinstance(result.result, expected_type[step.tool])
+                or result.result.as_of != self.report.as_of
+                or result.result.mode != self.report.mode
+                or (
+                    result.result.issuer
+                    and result.result.issuer.cik != self.report.issuer.cik
+                )
+            ):
+                raise ValueError("Saved evidence does not match the investigation.")
+        return self

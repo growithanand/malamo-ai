@@ -26,4 +26,5 @@ jobs:
       - run: uv run --locked --offline malamo research MSFT --offline > brief.md
       - run: uv run --locked --offline malamo ask Microsoft "How does Microsoft make money?" --offline > filing-answer.md
       - run: uv run --locked --offline malamo compare Apple "How did component supply risks change?" --offline > comparison.md
-      - run: uv run --locked --offline malamo investigate Apple "What does Apple sell?" --offline > investigation.md
+      - run: uv run --locked --offline malamo investigate Apple "What does Apple sell?" --offline --checkpoint reports/ci.sqlite > investigation.md
+      - run: uv run --locked --offline malamo resume reports/ci.sqlite --format json > resumed-investigation.json

@@ -36,3 +36,5 @@ The comparison baseline uses reviewed 2024 and 2025 excerpts. It targets repeate
 ## Research planning
 
 The investigation cases check whether a question uses the expected tools and records partial coverage. Simple questions route to one tool. A combined Microsoft cash-flow question routes to financial research and filing commentary, keeps references to both fiscal-year figures, and flags the missing explanation in the short offline excerpt. Tests using the Gemini SDK with a mocked transport check one request per investigation and local fallback for invalid or incomplete plans. [Versioned investigation cases](../evals/cases/investigations.json)
+
+Checkpoint tests interrupt the Microsoft investigation during filing commentary, reopen the file, and verify that the financial result and plan are reused. They also cover completed reports, a changed source response after resumption, and concurrent attempts to write the same checkpoint.

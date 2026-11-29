@@ -1,15 +1,18 @@
 import re
 from datetime import date, timedelta
 from decimal import Context, Decimal, localcontext
+from pathlib import Path
 
 import httpx
 from pydantic import ValidationError
 
+from malamo.checkpoint import Checkpoint
 from malamo.comparison import compare_filings
 from malamo.evidence import (
     FilingAnswer,
     FinancialReport,
     Investigation,
+    InvestigationProgress,
     MetricChange,
     Mode,
     PlanStep,
@@ -230,7 +233,7 @@ def _has_explanations(results: list[ResearchResult], metrics: list[str]) -> bool
     )
 
 
-def investigate(
+def _start_investigation(
     company: str,
     question: str,
     source: SecSource,
@@ -241,55 +244,46 @@ def investigate(
     model: str | None = None,
     api_key: str = "",
     transport: httpx.BaseTransport | None = None,
-) -> Investigation:
+    fixture_dir: Path | None = None,
+) -> InvestigationProgress:
     report = Investigation(
         company_query=company, question=question, as_of=as_of, mode=mode
     )
-    cached = _RunSource(source)
+    progress = InvestigationProgress(report=report, fixture_dir=fixture_dir)
     try:
         issuer, _ = locate_annual_filings(
-            company, cached, as_of, report.sources, cik=cik
+            company, source, as_of, report.sources, cik=cik
         )
     except SecError as exc:
         report.notes.append(str(exc))
-        return report
+        return progress
     except ValidationError:
         report.notes.append(
             "An SEC document was missing required fields or had invalid values."
         )
-        return report
+        return progress
     report.issuer = issuer
+    progress.plan = _plan(report, model if mode == "live" else None, api_key, transport)
+    return progress
 
-    plan = _plan(report, model if mode == "live" else None, api_key, transport)
-    metrics = _question_metrics(question)
-    results: list[ResearchResult] = []
+
+def _finish_report(report: Investigation) -> None:
+    metrics = _question_metrics(report.question)
+    results = report.results
+    financial = next(
+        (step.result for step in results if isinstance(step.result, FinancialReport)),
+        None,
+    )
     missing_comparisons = False
-    for step in plan.steps:
-        if step.tool == "research":
-            result = research(issuer.ticker, cached, as_of, mode, cik=issuer.cik)
-            report.metric_changes = _compare_metrics(result, metrics)
-            missing_comparisons = len(report.metric_changes) < len(metrics)
-        elif step.tool == "ask":
-            result = answer_question(
-                issuer.ticker, step.focus, cached, as_of, mode, cik=issuer.cik
-            )
-        else:
-            result = compare_filings(
-                issuer.ticker, step.focus, cached, as_of, mode, cik=issuer.cik
-            )
-        results.append(ResearchResult(tool=step.tool, focus=step.focus, result=result))
-    report.results = results
-
-    sources = {record.url: record for record in report.sources}
-    for step in results:
-        sources.update((record.url, record) for record in step.result.sources)
-    report.sources = list(sources.values())
+    if financial is not None:
+        report.metric_changes = _compare_metrics(financial, metrics)
+        missing_comparisons = len(report.metric_changes) < len(metrics)
     if missing_comparisons:
         report.notes.append(
             "Some requested metrics could not be compared across consecutive fiscal years."
         )
     missing_explanation = bool(
-        _CAUSE_QUESTION.search(question)
+        _CAUSE_QUESTION.search(report.question)
     ) and not _has_explanations(results, metrics)
     if missing_explanation:
         report.notes.append(
@@ -303,4 +297,86 @@ def investigate(
         report.status = "complete"
     elif any(step.result.status != "failed" for step in results):
         report.status = "partial"
-    return report
+    if len({record.url for record in report.sources}) < len(report.sources):
+        report.notes.append(
+            "An SEC source changed between steps. The report retains each source version and its checksum."
+        )
+
+
+def _advance(progress: InvestigationProgress, source: SecSource) -> None:
+    report = progress.report
+    if progress.finished or progress.plan is None or report.issuer is None:
+        return
+
+    step = progress.plan.steps[len(report.results)]
+    issuer, as_of, mode = report.issuer, report.as_of, report.mode
+    if step.tool == "research":
+        result = research(issuer.ticker, source, as_of, mode, cik=issuer.cik)
+    elif step.tool == "ask":
+        result = answer_question(
+            issuer.ticker, step.focus, source, as_of, mode, cik=issuer.cik
+        )
+    else:
+        result = compare_filings(
+            issuer.ticker, step.focus, source, as_of, mode, cik=issuer.cik
+        )
+    report.results.append(
+        ResearchResult(tool=step.tool, focus=step.focus, result=result)
+    )
+    sources = {(record.url, record.sha256): record for record in report.sources}
+    for record in result.sources:
+        sources.setdefault((record.url, record.sha256), record)
+    report.sources = list(sources.values())
+    if progress.finished:
+        _finish_report(report)
+
+
+def _run_progress(
+    progress: InvestigationProgress,
+    source: SecSource,
+    checkpoint: Checkpoint | None,
+) -> Investigation:
+    while not progress.finished:
+        if checkpoint is None:
+            _advance(progress, source)
+        else:
+            with checkpoint.edit() as stored:
+                _advance(stored, source)
+                progress = stored
+    return progress.report
+
+
+def investigate(
+    company: str,
+    question: str,
+    source: SecSource,
+    as_of: date,
+    mode: Mode,
+    *,
+    cik: int | None = None,
+    model: str | None = None,
+    api_key: str = "",
+    transport: httpx.BaseTransport | None = None,
+    checkpoint: Checkpoint | None = None,
+    fixture_dir: Path | None = None,
+) -> Investigation:
+    cached = _RunSource(source)
+    progress = _start_investigation(
+        company,
+        question,
+        cached,
+        as_of,
+        mode,
+        cik=cik,
+        model=model,
+        api_key=api_key,
+        transport=transport,
+        fixture_dir=fixture_dir,
+    )
+    if checkpoint is not None:
+        checkpoint.initialize(progress)
+    return _run_progress(progress, cached, checkpoint)
+
+
+def resume_investigation(checkpoint: Checkpoint, source: SecSource) -> Investigation:
+    return _run_progress(checkpoint.read(), _RunSource(source), checkpoint)
