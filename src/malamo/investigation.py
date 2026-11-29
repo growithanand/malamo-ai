@@ -263,7 +263,7 @@ def _start_investigation(
         )
         return progress
     report.issuer = issuer
-    progress.plan = _plan(report, model if mode == "live" else None, api_key, transport)
+    progress.plan = _plan(report, model, api_key, transport)
     return progress
 
 
@@ -359,6 +359,7 @@ def investigate(
     transport: httpx.BaseTransport | None = None,
     checkpoint: Checkpoint | None = None,
     fixture_dir: Path | None = None,
+    allow_gemini_with_fixtures: bool = False,
 ) -> Investigation:
     cached = _RunSource(source)
     progress = _start_investigation(
@@ -368,7 +369,7 @@ def investigate(
         as_of,
         mode,
         cik=cik,
-        model=model,
+        model=model if mode == "live" or allow_gemini_with_fixtures else None,
         api_key=api_key,
         transport=transport,
         fixture_dir=fixture_dir,

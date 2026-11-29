@@ -90,6 +90,7 @@ uv run --locked --offline pytest
 uv run --locked --offline --extra gemini pytest
 uv run --locked --offline ruff check .
 uv run --locked --offline ruff format --check .
+uv run --locked --offline malamo evaluate
 ```
 
-The tests use frozen SEC data and mocked HTTP responses. Install the Gemini extra before running the second test command to cover the official SDK request path without a key. [Evaluation cases and fixture provenance](docs/evaluation.md) · [Roadmap](ROADMAP.md)
+The tests use frozen SEC data and mocked HTTP responses. Install the Gemini extra before running the second test command to cover the official SDK request path without a key. `evaluate` scores tool choice, coverage, and cited evidence against the reviewed cases. An explicit `evaluate --gemini` compares measured model results with the local baseline on the same SEC snapshot. [Evaluation cases and fixture provenance](docs/evaluation.md) · [Roadmap](ROADMAP.md)

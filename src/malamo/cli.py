@@ -12,6 +12,12 @@ import httpx
 
 from malamo.checkpoint import Checkpoint, CheckpointError
 from malamo.comparison import compare_filings
+from malamo.evaluation import (
+    EvaluationError,
+    EvaluationReport,
+    evaluate,
+    render_evaluation,
+)
 from malamo.evidence import (
     FilingAnswer,
     FilingComparison,
@@ -221,6 +227,26 @@ def main(argv: Sequence[str] | None = None) -> int:
         "checkpoint", type=Path, help="Path to the investigation checkpoint."
     )
     resume.add_argument("--format", choices=("markdown", "json"), default="markdown")
+    evaluation = commands.add_parser(
+        "evaluate", help="Score research planners against reviewed SEC fixture cases."
+    )
+    evaluation.add_argument(
+        "--cases", type=Path, default=Path("evals/cases/investigations.json")
+    )
+    evaluation.add_argument(
+        "--fixture-dir", type=Path, default=Path("tests/fixtures/sec")
+    )
+    evaluation.add_argument(
+        "--case", action="append", help="Run only this case ID. Can be repeated."
+    )
+    evaluation.add_argument(
+        "--gemini",
+        action="store_true",
+        help="Also evaluate Gemini against the same fixtures. Uses one request per selected case.",
+    )
+    evaluation.add_argument(
+        "--format", choices=("markdown", "json"), default="markdown"
+    )
     args = parser.parse_args(argv)
     command = commands.choices[args.command]
     if args.command in {"ask", "compare", "investigate"}:
@@ -240,6 +266,18 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         if args.command == "resume":
             report = _resume(args.checkpoint)
+        elif args.command == "evaluate":
+            report = evaluate(
+                args.cases,
+                args.fixture_dir,
+                case_ids=args.case,
+                model=(os.environ.get("GEMINI_MODEL", "").strip() or DEFAULT_MODEL)
+                if args.gemini
+                else None,
+                api_key=os.environ.get("GEMINI_API_KEY", "").strip()
+                if args.gemini
+                else "",
+            )
         else:
             with _open_source(args.mode, args.fixture_dir) as source:
                 if isinstance(source, FixtureSecSource):
@@ -253,7 +291,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                     if as_of > date.today():
                         command.error("The filing cutoff must be today or earlier.")
                 report = _run(args, source, as_of)
-    except (SecError, CheckpointError) as exc:
+    except (SecError, CheckpointError, EvaluationError) as exc:
         command.error(str(exc))
     except KeyboardInterrupt:
         print("Run interrupted.", file=sys.stderr)
@@ -268,6 +306,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         sys.stdout.reconfigure(encoding="utf-8")
     if args.format == "json":
         sys.stdout.write(report.model_dump_json(indent=2) + "\n")
+    elif isinstance(report, EvaluationReport):
+        sys.stdout.write(render_evaluation(report))
     elif isinstance(report, Investigation):
         sys.stdout.write(render_investigation(report))
     elif isinstance(report, FilingComparison):
@@ -276,6 +316,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         sys.stdout.write(render_filing_answer(report))
     else:
         sys.stdout.write(render_markdown(report))
+    if isinstance(report, EvaluationReport):
+        return int(not all(case.passed for case in report.cases))
     return EXIT_STATUS[report.status]
 
 

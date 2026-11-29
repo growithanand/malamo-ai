@@ -7,28 +7,90 @@
       "company": "Apple",
       "question": "What does Apple sell?",
       "tools": ["ask"],
-      "status": "complete"
+      "status": "complete",
+      "passages": [
+        {
+          "accession": "0000320193-25-000079",
+          "section": "business",
+          "anchor": "i719388195b384d85a4e238ad88eba90a_13",
+          "contains": "smartphones, personal computers"
+        }
+      ]
     },
     {
       "id": "apple-component-supply",
       "company": "Apple",
       "question": "How did component supply risks change?",
       "tools": ["compare"],
-      "status": "complete"
+      "status": "complete",
+      "passages": [
+        {
+          "accession": "0000320193-24-000123",
+          "section": "risk_factors",
+          "anchor": "i7bfbfbe54b9647b1b4ba4ff4e0aba09d_52",
+          "contains": "significant supply and pricing risks"
+        },
+        {
+          "accession": "0000320193-25-000079",
+          "section": "risk_factors",
+          "anchor": "i719388195b384d85a4e238ad88eba90a_52",
+          "contains": "significant supply and pricing risks"
+        }
+      ]
     },
     {
       "id": "microsoft-reported-cash-flow",
       "company": "MSFT",
       "question": "How has Microsoft's operating cash flow changed?",
       "tools": ["research"],
-      "status": "complete"
+      "status": "complete",
+      "metric_changes": [
+        {
+          "metric": "operating_cash_flow",
+          "unit": "USD",
+          "earlier_end": "2024-06-30",
+          "earlier_value": 118548000000,
+          "later_end": "2025-06-30",
+          "later_value": 136162000000,
+          "absolute_change": 17614000000
+        }
+      ]
+    },
+    {
+      "id": "microsoft-unanswered",
+      "company": "MSFT",
+      "question": "Does Microsoft manufacture submarines?",
+      "tools": ["ask"],
+      "status": "partial",
+      "note_contains": "did not provide a close match",
+      "expect_no_passages": true
     },
     {
       "id": "microsoft-cash-flow-and-explanation",
       "company": "Microsoft",
       "question": "Did Microsoft's operating cash flow improve, and what did management say drove the change?",
       "tools": ["research", "ask"],
-      "status": "partial"
+      "status": "partial",
+      "note_contains": "did not identify what drove every requested change",
+      "passages": [
+        {
+          "accession": "0000950170-25-100235",
+          "section": "management_discussion",
+          "anchor": "item_7_managements_discussion_analysis_f",
+          "contains": "Cash from operations increased $17.6 billion"
+        }
+      ],
+      "metric_changes": [
+        {
+          "metric": "operating_cash_flow",
+          "unit": "USD",
+          "earlier_end": "2024-06-30",
+          "earlier_value": 118548000000,
+          "later_end": "2025-06-30",
+          "later_value": 136162000000,
+          "absolute_change": 17614000000
+        }
+      ]
     }
   ]
 }

@@ -35,6 +35,22 @@ The comparison baseline uses reviewed 2024 and 2025 excerpts. It targets repeate
 
 ## Research planning
 
-The investigation cases check whether a question uses the expected tools and records partial coverage. Simple questions route to one tool. A combined Microsoft cash-flow question routes to financial research and filing commentary, keeps references to both fiscal-year figures, and flags the missing explanation in the short offline excerpt. Tests using the Gemini SDK with a mocked transport check one request per investigation and local fallback for invalid or incomplete plans. [Versioned investigation cases](../evals/cases/investigations.json)
+Run the research-planner evaluation against the frozen SEC snapshot.
+
+```sh
+uv run --locked --offline malamo evaluate
+uv run --locked --offline malamo evaluate --format json
+```
+
+The five reviewed cases cover business, risk comparison, cash-flow figures, missing evidence, and a question that needs both figures and commentary. A case passes when it selects the expected tools in order, reports the expected coverage, and passes every evidence check. Evidence checks confirm filing section links and passages, fiscal-period figures and their citations, or the absence of passages for an unanswered question. The JSON report also records the dataset and fixture manifest checksums, per-case timings, and model token usage when available. [Versioned investigation cases](../evals/cases/investigations.json)
+
+To compare Gemini with the local rules on identical questions and evidence, install the Gemini extra, load your key, and explicitly request the model. `--case` selects a smaller run and can be repeated.
+
+```sh
+uv sync --locked --extra gemini
+uv run --locked --env-file .env --extra gemini malamo evaluate --gemini --case apple-business
+```
+
+The comparison makes at most one Gemini planning request per chosen case. SEC data still comes from the frozen snapshot. Runs that use local fallback are identified and excluded from Gemini's score. The command exits with `1` if a case misses an expectation. This small suite measures regression coverage for the reviewed cases. Broader comparisons need additional cases.
 
 Checkpoint tests interrupt the Microsoft investigation during filing commentary, reopen the file, and verify that the financial result and plan are reused. They also cover completed reports, a changed source response after resumption, and concurrent attempts to write the same checkpoint.

@@ -1,0 +1,412 @@
+import hashlib
+from collections.abc import Iterator
+from datetime import date
+from decimal import Decimal
+from pathlib import Path
+from time import perf_counter_ns
+from typing import Literal, Self
+
+import httpx
+from pydantic import BaseModel, Field, ValidationError, model_validator
+
+from malamo.evidence import (
+    Filing,
+    FilingAnswer,
+    FilingComparison,
+    FilingPassage,
+    FilingSection,
+    FinancialReport,
+    Investigation,
+    ModelUsage,
+    ResearchTool,
+    Status,
+    Unit,
+)
+from malamo.financials import METRIC_LABELS, REPORTED_CONCEPTS
+from malamo.investigation import investigate
+from malamo.sec import FixtureSecSource
+
+PlannerName = Literal["rules", "gemini"]
+
+
+class EvaluationError(Exception):
+    """An invalid evaluation dataset or configuration."""
+
+
+class ExpectedPassage(BaseModel):
+    accession: str
+    section: FilingSection
+    anchor: str | None = None
+    contains: str = Field(min_length=1)
+
+
+class ExpectedMetricChange(BaseModel):
+    metric: str
+    unit: Unit
+    earlier_end: date
+    earlier_value: int | Decimal
+    later_end: date
+    later_value: int | Decimal
+    absolute_change: int | Decimal
+
+
+class EvaluationCase(BaseModel):
+    id: str = Field(pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+    company: str = Field(min_length=1, max_length=160)
+    question: str = Field(min_length=1, max_length=600)
+    tools: list[ResearchTool] = Field(max_length=2)
+    status: Status
+    note_contains: str | None = None
+    expect_no_passages: bool = False
+    passages: list[ExpectedPassage] = Field(default_factory=list)
+    metric_changes: list[ExpectedMetricChange] = Field(default_factory=list)
+
+
+class EvaluationDataset(BaseModel):
+    schema_version: Literal[1] = 1
+    as_of: date
+    cases: list[EvaluationCase] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def unique_case_ids(self) -> Self:
+        if len({case.id for case in self.cases}) != len(self.cases):
+            raise ValueError("Evaluation case IDs must be unique.")
+        return self
+
+
+class EvidenceCheck(BaseModel):
+    label: str
+    matched: bool
+
+
+class CaseScore(BaseModel):
+    case_id: str
+    planner_requested: PlannerName
+    planner_used: PlannerName
+    tools_expected: list[ResearchTool]
+    tools_used: list[ResearchTool]
+    status_expected: Status
+    status: Status
+    tools_match: bool
+    coverage_matches: bool
+    evidence: list[EvidenceCheck]
+    passed: bool
+    elapsed_ms: float
+    planning_usage: ModelUsage | None
+    notes: list[str]
+
+
+class PlannerScore(BaseModel):
+    planner: PlannerName
+    cases_passed: int
+    total_cases: int
+    tool_matches: int
+    coverage_matches: int
+    evidence_matches: int
+    evidence_checks: int
+    fallbacks: int
+    reported_tokens: int | None
+
+
+class EvaluationReport(BaseModel):
+    schema_version: Literal[1] = 1
+    as_of: date
+    dataset_sha256: str
+    fixture_manifest_sha256: str
+    scores: list[PlannerScore]
+    cases: list[CaseScore]
+
+
+def _can_cite_metric(
+    result: FinancialReport,
+    metric: str,
+    value: int | Decimal,
+    evidence_ids: list[str],
+    period_end: date,
+) -> bool:
+    year = next((year for year in result.fiscal_years if year.end == period_end), None)
+    reported = year.metrics.get(metric) if year is not None else None
+    if (
+        reported is None
+        or reported.value != value
+        or reported.evidence_ids != evidence_ids
+    ):
+        return False
+    if not evidence_ids or any(
+        evidence_id not in result.evidence for evidence_id in evidence_ids
+    ):
+        return False
+    observations = [result.evidence[evidence_id] for evidence_id in evidence_ids]
+    concepts = REPORTED_CONCEPTS.get(metric)
+    return any(
+        observation.period_end == period_end
+        and (
+            concepts is None
+            or (
+                observation.concept in concepts
+                and observation.normalized_value == value
+            )
+        )
+        for observation in observations
+    )
+
+
+def _matches_metric(report: Investigation, expected: ExpectedMetricChange) -> bool:
+    financial = next(
+        (
+            step.result
+            for step in report.results
+            if isinstance(step.result, FinancialReport)
+        ),
+        None,
+    )
+    if financial is None:
+        return False
+    for change in report.metric_changes:
+        if (
+            change.metric == expected.metric
+            and change.unit == expected.unit
+            and change.earlier_end == expected.earlier_end
+            and change.later_end == expected.later_end
+            and change.earlier_value == expected.earlier_value
+            and change.later_value == expected.later_value
+            and change.absolute_change == expected.absolute_change
+            and _can_cite_metric(
+                financial,
+                change.metric,
+                change.earlier_value,
+                change.earlier_evidence_ids,
+                change.earlier_end,
+            )
+            and _can_cite_metric(
+                financial,
+                change.metric,
+                change.later_value,
+                change.later_evidence_ids,
+                change.later_end,
+            )
+        ):
+            return True
+    return False
+
+
+def _filed_passages(report: Investigation) -> Iterator[tuple[Filing, FilingPassage]]:
+    for step in report.results:
+        result = step.result
+        if isinstance(result, FilingAnswer) and result.filing:
+            for passage in result.passages:
+                yield result.filing, passage
+        elif isinstance(result, FilingComparison):
+            for review in result.filings:
+                for passage in review.passages:
+                    yield review.filing, passage
+
+
+def _matches_passage(
+    passages: list[tuple[Filing, FilingPassage]], expected: ExpectedPassage
+) -> bool:
+    return any(
+        filing.accession == expected.accession
+        and passage.section == expected.section
+        and expected.contains.casefold() in passage.text.casefold()
+        and passage.url.split("#", 1)[0] == filing.url
+        and (
+            expected.anchor is None or passage.url == f"{filing.url}#{expected.anchor}"
+        )
+        for filing, passage in passages
+    )
+
+
+def _score(
+    case: EvaluationCase, report: Investigation, planner: PlannerName, elapsed_ms: float
+) -> CaseScore:
+    tools_used = [step.tool for step in report.results]
+    notes = [
+        *report.notes,
+        *(note for step in report.results for note in step.result.notes),
+    ]
+    tools_match = tools_used == case.tools
+    coverage_matches = report.status == case.status and (
+        case.note_contains is None
+        or any(case.note_contains.casefold() in note.casefold() for note in notes)
+    )
+    passages = list(_filed_passages(report))
+    checks = [
+        EvidenceCheck(
+            label=f"{expected.section} passage in {expected.accession}",
+            matched=_matches_passage(passages, expected),
+        )
+        for expected in case.passages
+    ]
+    checks.extend(
+        EvidenceCheck(
+            label=f"{METRIC_LABELS.get(expected.metric, expected.metric)} from "
+            f"{expected.earlier_end} to {expected.later_end}",
+            matched=_matches_metric(report, expected),
+        )
+        for expected in case.metric_changes
+    )
+    if case.expect_no_passages:
+        checks.append(
+            EvidenceCheck(
+                label="no passages when evidence is missing", matched=not passages
+            )
+        )
+    return CaseScore(
+        case_id=case.id,
+        planner_requested=planner,
+        planner_used=report.planner,
+        tools_expected=case.tools,
+        tools_used=tools_used,
+        status_expected=case.status,
+        status=report.status,
+        tools_match=tools_match,
+        coverage_matches=coverage_matches,
+        evidence=checks,
+        passed=(
+            planner == report.planner
+            and tools_match
+            and coverage_matches
+            and all(check.matched for check in checks)
+        ),
+        elapsed_ms=elapsed_ms,
+        planning_usage=report.planning_usage,
+        notes=notes,
+    )
+
+
+def _summarize(planner: PlannerName, cases: list[CaseScore]) -> PlannerScore:
+    tokens = [
+        item.planning_usage.total_tokens
+        for item in cases
+        if item.planning_usage is not None
+        and item.planning_usage.total_tokens is not None
+    ]
+    # Keep fallback details on each case, but exclude them from the requested planner's scores.
+    native = [item for item in cases if item.planner_used == planner]
+    checks = [check for item in native for check in item.evidence]
+    return PlannerScore(
+        planner=planner,
+        cases_passed=sum(item.passed for item in cases),
+        total_cases=len(cases),
+        tool_matches=sum(item.tools_match for item in native),
+        coverage_matches=sum(item.coverage_matches for item in native),
+        evidence_matches=sum(check.matched for check in checks),
+        evidence_checks=sum(len(item.evidence) for item in cases),
+        fallbacks=len(cases) - len(native),
+        reported_tokens=sum(tokens) if tokens else None,
+    )
+
+
+def evaluate(
+    cases_path: Path,
+    fixture_dir: Path,
+    *,
+    case_ids: list[str] | None = None,
+    model: str | None = None,
+    api_key: str = "",
+    transport: httpx.BaseTransport | None = None,
+) -> EvaluationReport:
+    try:
+        dataset_bytes = cases_path.read_bytes()
+        dataset = EvaluationDataset.model_validate_json(dataset_bytes)
+    except (OSError, ValidationError) as exc:
+        raise EvaluationError(
+            f"Cannot read a valid evaluation dataset at {cases_path}."
+        ) from exc
+
+    selected_ids = set(case_ids or ())
+    invalid_ids = selected_ids - {case.id for case in dataset.cases}
+    if invalid_ids:
+        raise EvaluationError(
+            f"Unknown evaluation case: {', '.join(sorted(invalid_ids))}."
+        )
+    if model is not None and not api_key:
+        raise EvaluationError("Set GEMINI_API_KEY to compare the Gemini planner.")
+    source = FixtureSecSource(fixture_dir)
+    if dataset.as_of > source.manifest.as_of:
+        raise EvaluationError(
+            f"The evaluation cutoff exceeds the offline snapshot of {source.manifest.as_of}."
+        )
+    try:
+        manifest_hash = hashlib.sha256(
+            (source.directory / "manifest.json").read_bytes()
+        ).hexdigest()
+    except OSError as exc:
+        raise EvaluationError("Cannot read the offline fixture manifest.") from exc
+    cases = [
+        case for case in dataset.cases if not selected_ids or case.id in selected_ids
+    ]
+
+    scores = []
+    case_scores = []
+    planners: list[PlannerName] = (
+        ["rules", "gemini"] if model is not None else ["rules"]
+    )
+    for planner in planners:
+        group = []
+        for case in cases:
+            started = perf_counter_ns()
+            report = investigate(
+                case.company,
+                case.question,
+                source,
+                dataset.as_of,
+                "offline",
+                model=model if planner == "gemini" else None,
+                api_key=api_key,
+                transport=transport if planner == "gemini" else None,
+                allow_gemini_with_fixtures=(planner == "gemini"),
+            )
+            elapsed_ms = round((perf_counter_ns() - started) / 1_000_000, 3)
+            group.append(_score(case, report, planner, elapsed_ms))
+        scores.append(_summarize(planner, group))
+        case_scores.extend(group)
+    return EvaluationReport(
+        as_of=dataset.as_of,
+        dataset_sha256=hashlib.sha256(dataset_bytes).hexdigest(),
+        fixture_manifest_sha256=manifest_hash,
+        scores=scores,
+        cases=case_scores,
+    )
+
+
+def render_evaluation(report: EvaluationReport) -> str:
+    output = [
+        "# Research planner evaluation",
+        "",
+        f"**SEC snapshot cutoff** {report.as_of}",
+        "",
+        "| Planner | Cases passed | Tool matches | Coverage matches | Evidence checks | Fallbacks | Tokens reported |",
+        "| --- | ---: | ---: | ---: | ---: | ---: | ---: |",
+    ]
+    for score in report.scores:
+        total = score.total_cases
+        tokens = (
+            str(score.reported_tokens) if score.reported_tokens is not None else "—"
+        )
+        output.append(
+            f"| {score.planner} | {score.cases_passed}/{total} | {score.tool_matches}/{total} "
+            f"| {score.coverage_matches}/{total} | {score.evidence_matches}/{score.evidence_checks} "
+            f"| {score.fallbacks} | {tokens} |"
+        )
+    failed = [case for case in report.cases if not case.passed]
+    if failed:
+        output.extend(["", "## Cases to review", ""])
+        for case in failed:
+            issues = []
+            if case.planner_requested != case.planner_used:
+                issues.append(f"used {case.planner_used} fallback")
+            if not case.tools_match:
+                issues.append(
+                    f"expected {', '.join(case.tools_expected)} and got {', '.join(case.tools_used) or 'no tools'}"
+                )
+            if not case.coverage_matches:
+                issues.append("coverage or missing-evidence note differed")
+            issues.extend(
+                f"missing {check.label}" for check in case.evidence if not check.matched
+            )
+            output.append(
+                f"- **{case.case_id}** ({case.planner_requested}) — {', '.join(issues)}"
+            )
+    return "\n".join(output) + "\n"
