@@ -1,0 +1,148 @@
+import json
+from datetime import date
+
+import httpx
+import pytest
+
+from malamo.evidence import FilingAnswer, FilingPassage
+from malamo.synthesis import DEFAULT_MODEL, MAX_OUTPUT_TOKENS, add_gemini_synthesis
+
+PASSAGE = "Operating cash flow increased by $17.6 billion. Demand increased for industrial pumps."
+
+
+@pytest.fixture
+def answer():
+    return FilingAnswer(
+        company_query="Example",
+        question="What happened to operating cash flow?",
+        as_of=date(2025, 11, 1),
+        mode="live",
+        status="complete",
+        passages=[
+            FilingPassage(
+                id="P4",
+                section="management_discussion",
+                url="https://www.sec.gov/example#management-discussion",
+                text=PASSAGE,
+            )
+        ],
+    )
+
+
+def _model_response(claims):
+    return httpx.Response(
+        200,
+        json={
+            "id": "mock-interaction",
+            "object": "interaction",
+            "status": "completed",
+            "model": DEFAULT_MODEL,
+            "steps": [
+                {
+                    "type": "model_output",
+                    "content": [
+                        {"type": "text", "text": json.dumps({"claims": claims})}
+                    ],
+                }
+            ],
+            "usage": {
+                "total_input_tokens": 160,
+                "total_output_tokens": 48,
+                "total_thought_tokens": 6,
+                "total_tokens": 214,
+            },
+        },
+    )
+
+
+def test_structured_sdk_request_returns_verified_claim(answer):
+    pytest.importorskip("google.genai")
+    calls = []
+
+    def handler(request):
+        calls.append(request)
+        assert request.url.path == "/v1/interactions"
+        assert request.url.host == "generativelanguage.googleapis.com"
+        request_body = json.loads(request.content)
+        assert request_body["model"] == DEFAULT_MODEL
+        assert request_body["store"] is False
+        assert (
+            request_body["generation_config"]["max_output_tokens"] == MAX_OUTPUT_TOKENS
+        )
+        assert request_body["response_format"]["mime_type"] == "application/json"
+        assert json.loads(request_body["input"])["excerpts"] == [
+            {"id": "P4", "text": PASSAGE}
+        ]
+        assert "tools" not in request_body
+        return _model_response(
+            [
+                {
+                    "text": "Operating cash flow grew by $17.6 billion.",
+                    "evidence_id": "P4",
+                    "quote": "Operating cash flow increased by $17.6 billion.",
+                }
+            ]
+        )
+
+    add_gemini_synthesis(
+        answer, "test-key", DEFAULT_MODEL, transport=httpx.MockTransport(handler)
+    )
+    assert len(calls) == 1
+    assert answer.synthesis == "gemini"
+    assert answer.claims[0].evidence_id == "P4"
+    assert answer.usage.total_tokens == 214
+
+
+@pytest.mark.parametrize(
+    ("claim_text", "evidence_id", "quote"),
+    [
+        ("Operating cash flow went up.", "P5", "Operating cash flow increased"),
+        ("Operating cash flow went up.", "P4", "The filing supports this answer."),
+        (
+            "Operating cash flow rose by $17.6 million.",
+            "P4",
+            "Operating cash flow increased by $17.6 billion.",
+        ),
+    ],
+)
+def test_unsupported_claim_uses_excerpts(answer, claim_text, evidence_id, quote):
+    pytest.importorskip("google.genai")
+    transport = httpx.MockTransport(
+        lambda _: _model_response(
+            [{"text": claim_text, "evidence_id": evidence_id, "quote": quote}]
+        )
+    )
+
+    add_gemini_synthesis(answer, "test-key", DEFAULT_MODEL, transport=transport)
+
+    assert answer.synthesis == "excerpts"
+    assert answer.claims == []
+    assert answer.passages[0].text == PASSAGE
+    assert "verifiable citations" in answer.notes[0]
+
+
+def test_quota_error_does_not_retry_or_expose_provider_error(answer):
+    pytest.importorskip("google.genai")
+    calls = []
+
+    def handler(request):
+        calls.append(request)
+        return httpx.Response(
+            429, json={"error": {"message": "sensitive provider detail", "code": 429}}
+        )
+
+    add_gemini_synthesis(
+        answer, "test-key", DEFAULT_MODEL, transport=httpx.MockTransport(handler)
+    )
+
+    assert len(calls) == 1
+    assert answer.synthesis == "excerpts"
+    assert answer.notes == ["Gemini request failed (HTTP 429). Showing SEC excerpts."]
+
+
+def test_missing_key_preserves_excerpts(answer):
+    add_gemini_synthesis(answer, "", DEFAULT_MODEL)
+
+    assert answer.synthesis == "excerpts"
+    assert answer.usage is None
+    assert "Set GEMINI_API_KEY" in answer.notes[0]

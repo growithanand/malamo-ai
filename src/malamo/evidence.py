@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 Mode = Literal["offline", "live"]
 Unit = Literal["USD", "percent"]
 Status = Literal["complete", "partial", "failed"]
+FilingSection = Literal["business", "risk_factors", "management_discussion"]
 
 
 class Issuer(BaseModel):
@@ -72,5 +73,46 @@ class FinancialReport(BaseModel):
     issuer: Issuer | None = None
     fiscal_years: list[FiscalYear] = Field(default_factory=list)
     evidence: dict[str, Observation] = Field(default_factory=dict)
+    sources: list[SourceRecord] = Field(default_factory=list)
+    notes: list[str] = Field(default_factory=list)
+
+
+class FilingPassage(BaseModel):
+    id: str
+    section: FilingSection
+    url: str
+    text: str
+
+
+class CitedClaim(BaseModel):
+    text: str = Field(min_length=8, max_length=300)
+    evidence_id: str
+    quote: str = Field(min_length=12, max_length=260)
+
+
+class ModelUsage(BaseModel):
+    model: str
+    prompt_version: str
+    max_output_tokens: int
+    thinking_level: str
+    input_tokens: int | None = None
+    output_tokens: int | None = None
+    thinking_tokens: int | None = None
+    total_tokens: int | None = None
+
+
+class FilingAnswer(BaseModel):
+    schema_version: Literal[1] = 1
+    company_query: str
+    question: str
+    as_of: date
+    mode: Mode
+    status: Status = "failed"
+    issuer: Issuer | None = None
+    filing: Filing | None = None
+    passages: list[FilingPassage] = Field(default_factory=list)
+    claims: list[CitedClaim] = Field(default_factory=list)
+    synthesis: Literal["excerpts", "gemini"] = "excerpts"
+    usage: ModelUsage | None = None
     sources: list[SourceRecord] = Field(default_factory=list)
     notes: list[str] = Field(default_factory=list)

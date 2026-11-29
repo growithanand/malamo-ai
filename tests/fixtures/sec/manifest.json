@@ -29,6 +29,18 @@
       "retrieved_at": "2026-11-29T12:26:47+00:00",
       "sha256": "c00ff9a69b85a4d8d9f2657b3dc090318143cd857e0608a8cfb4edcf20052e06",
       "original_sha256": "8c1903c041f5c27e86ed15f37debb1f41882b7904bba129ef9edc76478b1e8ea"
+    },
+    "https://www.sec.gov/Archives/edgar/data/789019/000095017025100235/msft-20250630.htm": {
+      "file": "msft_2025_excerpt.htm",
+      "retrieved_at": "2026-11-29T12:51:35+00:00",
+      "sha256": "b945417aa0fd140daccd7cbd6c90a81fefb6c280a038c511d658cfaae1aef69c",
+      "original_sha256": "32ae150f9dcfaacf57c4ba14aceba4682c11ef75a9078b96ef2ba95523657bf4"
+    },
+    "https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm": {
+      "file": "aapl_2025_excerpt.htm",
+      "retrieved_at": "2026-11-29T12:51:35+00:00",
+      "sha256": "61adb758c28c44c30c22f4b24d687e8b5a32dd860c8f0b5fa9b18e350a2508e7",
+      "original_sha256": "dcbed7a06ac5076985a14cd6e53b7ef854c46aa1e655c5b0ed7f095a70f5e203"
     }
   }
 }

@@ -20,3 +20,11 @@ The fixture manifest links each excerpt to its SEC API URL and capture timestamp
 The Submissions excerpts retain issuer identity and annual filing metadata for report ends from 2022 onward that were filed by the cutoff. Company Facts excerpts retain relevant USD observations for those accessions and report ends. The ticker fixture is a two-row excerpt verified against the public SEC ticker index. [Fixture manifest](../tests/fixtures/sec/manifest.json) · [SEC ticker index](https://www.sec.gov/files/company_tickers.json)
 
 Live responses can change as new filings arrive or upstream data is corrected. Frozen fixtures and the dependency lockfile allow offline replay.
+
+## Filing questions
+
+The v0.2 cases cover a Business question, a Risk Factors question, a Management's Discussion and Analysis question, and an out-of-scope question. For an answerable case, the first excerpt must match the reviewed section, anchor, and phrase. For the out-of-scope case, the result must be partial with zero excerpts. These tests establish a retrieval regression baseline for two issuers. [Versioned filing question cases](../evals/cases/filing-questions.json)
+
+The HTML fixtures contain small verbatim excerpts verified against both 2025 filings. They preserve the source section IDs and record checksums for the full response and the checked-in excerpt. Earlier filings are available through live mode if the SEC returns them.
+
+The Gemini tests use the official SDK with an in-memory HTTP transport. They exercise the request budget, storage setting, cited answer parsing, fallback on unknown IDs or inaccurate quotes and figures, and fallback after a quota error. Run `uv sync --locked --extra gemini` followed by `uv run --locked --offline --extra gemini pytest` to include these tests.

@@ -1,8 +1,9 @@
 # MALAMO AI
 
-MALAMO generates a three-year financial brief from SEC filings for a U.S. public company. Each reported figure links to its filing. The JSON report preserves the source observations and formulas behind calculated metrics.
+MALAMO helps you read SEC filings for U.S. public companies. It can generate a three-year financial brief or find filing excerpts that relate to a specific question. The JSON reports retain the underlying evidence.
 
-v0.1 covers annual revenue, operating income, net income, operating cash flow, and cash capital expenditure. It calculates revenue growth, operating margin, and free cash flow locally.
+- `research` covers annual revenue, operating income, net income, operating cash flow, and cash capital expenditure. It calculates revenue growth, operating margin, and free cash flow in Python.
+- `ask` accepts a company name or ticker and a focused question. It searches Business, Risk Factors, and Management's Discussion and Analysis in the latest eligible 10-K.
 
 ## Quick start
 
@@ -12,9 +13,10 @@ Use Python 3.13 and uv 0.13.10. Run these commands from the repository root. [In
 uv sync --locked
 uv run --locked --offline malamo research MSFT
 uv run --locked --offline malamo research AAPL --format json
+uv run --locked --offline malamo ask Microsoft "How does Microsoft make money?"
 ```
 
-The offline snapshot covers Microsoft and Apple through November 1, 2025. The default output is Markdown. In JSON, the amounts are in full USD and percentage results are decimal strings to preserve precision. An unavailable value appears as `null` with a reason. [Example Microsoft report](examples/msft-financial-brief.md)
+The offline snapshot covers financial facts through November 1, 2025 and includes short excerpts from the 2025 Microsoft and Apple 10-Ks. The default output is Markdown. In JSON, the amounts are in full USD and percentage results are decimal strings to preserve precision. An unavailable financial value appears as `null` with a reason. [Example Microsoft financial brief](examples/msft-financial-brief.md)
 
 To use an earlier filing cutoff:
 
@@ -29,6 +31,7 @@ Set an identifying user agent with a contact address you monitor. The SEC endpoi
 ```powershell
 $env:MALAMO_SEC_USER_AGENT = "MALAMO Research contact@your-domain.example"
 uv run --locked malamo research MSFT --live
+uv run --locked malamo ask AAPL "What does Apple say about component shortages?" --live
 ```
 
 If the SEC ticker index is unavailable, supply a known SEC issuer ID. MALAMO checks that the ticker matches the issuer's Submissions record.
@@ -39,18 +42,30 @@ uv run --locked malamo research MSFT --live --cik 789019 --format json
 
 Live mode defaults to today's date and includes filings dated on or before the cutoff. The CLI exits with `0` for a complete report, `3` for a partial report, `1` for failed research, and `2` for invalid usage or local configuration.
 
+## Optional Gemini summary
+
+Install the extra and set `GEMINI_API_KEY` in your local environment. On Windows, you can set it in **Edit environment variables for your account**, then open a new terminal. MALAMO defaults to Gemini 4 Hydrogen. Set `GEMINI_MODEL` to change the model while using the same key. [Google API key setup](https://aistudio.google.com/docs/api-key) · [Gemini 4 Hydrogen](https://aistudio.google.com/docs/models/gemini-4-hydrogen)
+
+```powershell
+uv sync --locked --extra gemini
+uv run --locked --extra gemini malamo ask Microsoft "How does Microsoft make money?" --live --gemini
+```
+
+The `--gemini` flag sends the question and up to four retrieved excerpts to Google in a single request. MALAMO checks each proposed citation ID, supporting quote, and numeric expression against those excerpts. The report shows the filing excerpts if the request or validation fails. [Gemini structured outputs](https://aistudio.google.com/docs/structured-output)
+
 ## How the report is built
 
 MALAMO resolves the ticker to a Central Index Key, identifies annual periods from SEC Submissions, and matches Company Facts by fiscal dates, currency, and filing accession. It computes metrics in Python, then renders the same report as Markdown or JSON. The JSON includes retrieval dates and source checksums.
 
-Coverage is limited to domestic exchange-listed issuers outside SEC SIC codes 6000–6799 and to standard USD facts from annual filings in the recent Submissions feed. The cutoff applies to filing dates. Historical ticker membership and older Submissions archives are outside the current coverage. The metric selection policy and its limitations are documented in [ADR 0001](docs/decisions/0001-sec-financial-brief.md).
+Coverage is limited to domestic exchange-listed issuers outside SEC SIC codes 6000–6799 and to annual filings in the recent Submissions feed. The cutoff applies to filing dates. `ask` searches narrative passages from one 10-K. It may return a partial result when the available wording does not match the question. [Financial brief design](docs/decisions/0001-sec-financial-brief.md) · [Filing research design](docs/decisions/0002-filing-questions.md)
 
 ## Verification
 
 ```sh
 uv run --locked --offline pytest
+uv run --locked --offline --extra gemini pytest
 uv run --locked --offline ruff check .
 uv run --locked --offline ruff format --check .
 ```
 
-The tests use frozen SEC data and a mocked HTTP transport. [Evaluation cases and fixture provenance](docs/evaluation.md) · [Roadmap](ROADMAP.md)
+The tests use frozen SEC data and mocked HTTP responses. Install the Gemini extra before running the second test command to cover the official SDK request path without a key. [Evaluation cases and fixture provenance](docs/evaluation.md) · [Roadmap](ROADMAP.md)

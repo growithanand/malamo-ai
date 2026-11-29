@@ -1,0 +1,115 @@
+import json
+import socket
+from datetime import UTC, date, datetime
+from pathlib import Path
+
+import pytest
+
+from malamo.cli import main
+from malamo.evidence import SourceRecord
+from malamo.filings import extract_passages
+from malamo.questions import answer_question
+from malamo.sec import FixtureSecSource, RawDocument, SecError, find_company
+
+ROOT = Path(__file__).resolve().parents[1]
+FIXTURES = ROOT / "tests" / "fixtures" / "sec"
+CASES = json.loads((ROOT / "evals/cases/filing-questions.json").read_bytes())
+
+
+@pytest.mark.parametrize("case", CASES["cases"], ids=lambda case: case["id"])
+def test_filing_question_retrieves_reviewed_evidence(case):
+    source = FixtureSecSource(FIXTURES)
+    answer = answer_question(
+        case["company"], case["question"], source, source.manifest.as_of, "offline"
+    )
+    assert answer.status == case["status"]
+    assert answer.issuer.ticker == case["ticker"]
+    assert answer.filing.accession == case["accession"]
+    assert answer.sources[-1].url == answer.filing.url
+    if "section" not in case:
+        assert answer.passages == []
+        assert "did not provide a close match" in answer.notes[0]
+        return
+    passage = answer.passages[0]
+    assert passage.section == case["section"]
+    assert passage.url == f"{answer.filing.url}#{case['anchor']}"
+    assert case["passage_contains"] in passage.text
+
+
+def test_offline_ask_cli_works_without_network(monkeypatch, capsys):
+    def unexpected_connection(*args, **kwargs):
+        pytest.fail("The offline command tried to connect to the network.")
+
+    monkeypatch.setattr(socket.socket, "connect", unexpected_connection)
+    args = [
+        "ask",
+        "Microsoft",
+        "How does Microsoft make money?",
+        "--fixture-dir",
+        str(FIXTURES),
+    ]
+    assert main(args + ["--format", "json"]) == 0
+    report = json.loads(capsys.readouterr().out)
+    assert report["synthesis"] == "excerpts"
+    assert report["passages"][0]["url"].endswith("#item_1_business")
+    assert main(args) == 0
+    assert "[P1]: <https://www.sec.gov/" in capsys.readouterr().out
+
+
+def test_offline_cutoff_never_uses_a_later_10k():
+    answer = answer_question(
+        "Apple",
+        "What does Apple sell?",
+        FixtureSecSource(FIXTURES),
+        date(2025, 10, 30),
+        "offline",
+    )
+    assert answer.filing.filed_on == date(2024, 11, 1)
+    assert answer.status == "failed"
+    assert answer.passages == []
+    assert "offline snapshot has no document" in answer.notes[0]
+
+
+def test_extraction_uses_body_headings_and_ignores_hidden_and_tabular_text():
+    html = b"""
+    <html><body>
+      <table><tr><td><a href="#business">Business</a></td></tr></table>
+      <div id="business"></div>
+      <div>Item 1. Business</div>
+      <ix:header><div>An invisible XBRL header should never be presented as evidence.</div></ix:header>
+      <div style="visibility: hidden"><p>Hidden narrative should never be presented as evidence.</p></div>
+      <p>The company sells <span>bearings</span> and pumps to industrial customers.</p>
+      <table><tr><td><p>A table footnote should never be presented as a narrative passage.</p></td></tr></table>
+      <p>Item 1A. Risk Factors</p>
+      <p>The company depends on a single supplier for specialized components.</p>
+      <p>Item 1B. Unresolved Staff Comments</p>
+      <p>This paragraph should not be assigned to the Risk Factors section.</p>
+    </body></html>
+    """
+    raw = RawDocument(
+        SourceRecord(
+            url="https://www.sec.gov/sample",
+            retrieved_at=datetime.now(UTC),
+            sha256="test",
+        ),
+        html,
+    )
+    passages = extract_passages(raw)
+    assert [passage.section for passage in passages] == ["business", "risk_factors"]
+    assert passages[0].url == "https://www.sec.gov/sample#business"
+    assert "sells bearings and pumps" in passages[0].text
+    assert passages[1].url == "https://www.sec.gov/sample"
+
+
+def test_prefix_for_multiple_company_names_requires_ticker():
+    index = FixtureSecSource(FIXTURES).get(
+        "https://www.sec.gov/files/company_tickers.json"
+    )
+    index.data["2"] = {"ticker": "EXM", "cik_str": 1, "title": "Sample Supply Corp"}
+    index.data["3"] = {
+        "ticker": "EXN",
+        "cik_str": 2,
+        "title": "Sample Manufacturing LLC",
+    }
+    with pytest.raises(SecError, match="matches multiple issuers"):
+        find_company(index, "Sample")

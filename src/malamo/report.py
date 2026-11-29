@@ -2,12 +2,15 @@ import re
 from decimal import Decimal
 from html import escape
 
-from malamo.evidence import FinancialReport, Metric, Unit
+from malamo.evidence import FilingAnswer, FinancialReport, Metric, Unit
+from malamo.filings import SECTION_LABELS
 from malamo.financials import METRIC_LABELS
 
 
 def _markdown_text(value: str) -> str:
-    return re.sub(r"([\\\x60*_\[\]{}|])", r"\\\1", escape(" ".join(value.split())))
+    return re.sub(
+        r"([\\\x60*_\[\]{}|])", r"\\\1", escape(" ".join(value.split()), quote=False)
+    )
 
 
 def _display_value(value: int | Decimal, unit: Unit) -> str:
@@ -112,3 +115,52 @@ def render_markdown(report: FinancialReport) -> str:
             f"[{label}]: {filing.url}" for label, filing in references.values()
         )
     return "\n".join(output) + "\n"
+
+
+def render_filing_answer(answer: FilingAnswer) -> str:
+    title = answer.issuer.name if answer.issuer else answer.company_query
+    output = [
+        f"# {_markdown_text(title)} filing research",
+        "",
+        f"**Question** {_markdown_text(answer.question)}",
+        "",
+        f"**Status** {answer.status.capitalize()} | **Filing cutoff** {answer.as_of}"
+        f" | **Run mode** {answer.mode}",
+    ]
+    if answer.filing:
+        output.extend(
+            [
+                "",
+                f"[Form 10-K for the fiscal year ended {answer.filing.period_end}]"
+                f"(<{answer.filing.url}>) | Filed {answer.filing.filed_on}",
+            ]
+        )
+
+    if answer.claims:
+        output.extend(["", "## Gemini summary", ""])
+        for claim in answer.claims:
+            output.append(f"- {_markdown_text(claim.text)} [{claim.evidence_id}]")
+    if answer.passages:
+        output.extend(["", "## SEC filing excerpts", ""])
+        for passage in answer.passages:
+            output.extend(
+                [
+                    f"**[{passage.id}] {SECTION_LABELS[passage.section]}**",
+                    "",
+                    f"> {_markdown_text(passage.text)}",
+                    "",
+                ]
+            )
+    if answer.notes:
+        output.extend(
+            [
+                "",
+                "## Coverage and data notes",
+                "",
+                *(f"- {_markdown_text(note)}" for note in answer.notes),
+            ]
+        )
+    if answer.passages:
+        output.append("")
+        output.extend(f"[{passage.id}]: <{passage.url}>" for passage in answer.passages)
+    return "\n".join(output).rstrip() + "\n"

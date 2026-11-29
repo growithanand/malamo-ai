@@ -1,12 +1,16 @@
 [project]
 name = "malamo"
-version = "0.1.0"
+version = "0.2.0"
 description = "Evidence-backed financial research for U.S. public companies"
 requires-python = ">=3.13,<3.14"
 dependencies = [
+    "beautifulsoup4>=4.13,<5",
     "httpx>=0.28,<0.29",
     "pydantic>=2.11,<3",
 ]
+
+[project.optional-dependencies]
+gemini = ["google-genai[httpx]>=3,<4"]
 
 [project.scripts]
 malamo = "malamo.cli:main"

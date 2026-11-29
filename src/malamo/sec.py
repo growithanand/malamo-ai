@@ -1,5 +1,6 @@
 import hashlib
 import json
+import re
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -37,8 +38,16 @@ class Document:
     data: dict[str, Any]
 
 
+@dataclass(frozen=True)
+class RawDocument:
+    source: SourceRecord
+    content: bytes
+
+
 class SecSource(Protocol):
     def get(self, url: str) -> Document: ...
+
+    def get_raw(self, url: str) -> RawDocument: ...
 
 
 def submissions_url(cik: int) -> str:
@@ -49,17 +58,22 @@ def company_facts_url(cik: int) -> str:
     return f"{DATA_ROOT}/api/xbrl/companyfacts/CIK{cik:010d}.json"
 
 
-def _document(url: str, retrieved_at: datetime, content: bytes) -> Document:
+def _raw_document(url: str, retrieved_at: datetime, content: bytes) -> RawDocument:
+    source = SourceRecord(
+        url=url, retrieved_at=retrieved_at, sha256=hashlib.sha256(content).hexdigest()
+    )
+    return RawDocument(source, content)
+
+
+def _json_document(raw: RawDocument) -> Document:
+    url = raw.source.url
     try:
-        data = json.loads(content, parse_float=Decimal)
+        data = json.loads(raw.content, parse_float=Decimal)
     except ValueError as exc:
         raise SecError(f"Invalid JSON from {url}.") from exc
     if not isinstance(data, dict):
         raise SecError(f"Expected a JSON object from {url}.")
-    source = SourceRecord(
-        url=url, retrieved_at=retrieved_at, sha256=hashlib.sha256(content).hexdigest()
-    )
-    return Document(source, data)
+    return Document(raw.source, data)
 
 
 class LiveSecSource:
@@ -73,6 +87,9 @@ class LiveSecSource:
         self.last_request = float("-inf")
 
     def get(self, url: str) -> Document:
+        return _json_document(self.get_raw(url))
+
+    def get_raw(self, url: str) -> RawDocument:
         for attempt in range(3):
             pause = 0.25 - (time.monotonic() - self.last_request)
             if pause > 0:
@@ -94,7 +111,7 @@ class LiveSecSource:
                 continue
 
             if response.is_success:
-                return _document(url, datetime.now(UTC), response.content)
+                return _raw_document(url, datetime.now(UTC), response.content)
             delay = max(_retry_after(response), 0.5 * 2**attempt)
             if response.status_code in RETRYABLE_STATUS and attempt < 2 and delay <= 5:
                 self.sleep(delay)
@@ -149,6 +166,9 @@ class FixtureSecSource:
             ) from exc
 
     def get(self, url: str) -> Document:
+        return _json_document(self.get_raw(url))
+
+    def get_raw(self, url: str) -> RawDocument:
         record = self.manifest.documents.get(url)
         if record is None:
             raise SecError(f"The offline snapshot has no document for {url}.")
@@ -156,7 +176,7 @@ class FixtureSecSource:
         if not path.is_relative_to(self.directory):
             raise SecError(f"Fixture path outside the snapshot for {url}.")
         try:
-            document = _document(url, record.retrieved_at, path.read_bytes())
+            document = _raw_document(url, record.retrieved_at, path.read_bytes())
         except OSError as exc:
             raise SecError(
                 f"Cannot read the offline snapshot document for {url}."
@@ -186,6 +206,53 @@ def find_cik(document: Document, ticker: str) -> int:
             f"Ticker {ticker} maps to multiple issuers. Supply --cik to choose one."
         )
     return matches.pop()
+
+
+def _company_name(value: str) -> str:
+    words = re.findall(r"[^\W_]+", value.casefold())
+    suffixes = {
+        "inc",
+        "incorporated",
+        "co",
+        "corp",
+        "corporation",
+        "company",
+        "ltd",
+        "limited",
+        "plc",
+        "llc",
+    }
+    while words and words[-1] in suffixes:
+        words.pop()
+    return " ".join(words)
+
+
+def find_company(document: Document, query: str) -> tuple[str, int]:
+    entries = [entry for entry in document.data.values() if isinstance(entry, dict)]
+    ticker = query.upper().replace(".", "-")
+    if any(entry.get("ticker") == ticker for entry in entries):
+        return ticker, find_cik(document, ticker)
+
+    name = _company_name(query)
+    titles = [
+        (entry, _company_name(entry["title"]))
+        for entry in entries
+        if isinstance(entry.get("title"), str)
+    ]
+    matches = [entry for entry, title in titles if name and title == name]
+    if not matches and len(name) >= 3:
+        matches = [entry for entry, title in titles if title.startswith(name + " ")]
+    if not matches:
+        raise SecError(
+            f"Company {query!r} was not found in the SEC ticker index for this run."
+        )
+    validated = [_TickerEntry.model_validate(entry) for entry in matches]
+    if len({entry.cik_str for entry in validated}) > 1:
+        raise SecError(
+            f"Company name {query!r} matches multiple issuers. Use the ticker."
+        )
+    entry = min(validated, key=lambda item: item.ticker)
+    return entry.ticker, entry.cik_str
 
 
 class _RecentFilings(BaseModel):

@@ -1,1 +1,2 @@
 tests/fixtures/sec/*.json text eol=lf
+tests/fixtures/sec/*.htm text eol=lf

@@ -1,4 +1,5 @@
 import argparse
+import io
 import os
 import re
 import sys
@@ -8,9 +9,12 @@ from pathlib import Path
 
 import httpx
 
-from malamo.report import render_markdown
+from malamo.evidence import FilingAnswer, FinancialReport
+from malamo.questions import answer_question
+from malamo.report import render_filing_answer, render_markdown
 from malamo.research import research
-from malamo.sec import FixtureSecSource, LiveSecSource, SecError
+from malamo.sec import FixtureSecSource, LiveSecSource, SecError, SecSource
+from malamo.synthesis import DEFAULT_MODEL, add_gemini_synthesis
 
 EXIT_STATUS = {"complete": 0, "partial": 3, "failed": 1}
 
@@ -40,13 +44,7 @@ def _date(value: str) -> date:
     raise argparse.ArgumentTypeError("Use YYYY-MM-DD for the filing cutoff.")
 
 
-def main(argv: Sequence[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(
-        prog="malamo", description="Generate an SEC financial brief."
-    )
-    commands = parser.add_subparsers(dest="command", required=True)
-    command = commands.add_parser("research", help="Research one company by ticker.")
-    command.add_argument("ticker", type=_ticker)
+def _source_options(command: argparse.ArgumentParser) -> None:
     modes = command.add_mutually_exclusive_group()
     modes.add_argument(
         "--offline",
@@ -71,7 +69,64 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     command.add_argument("--format", choices=("markdown", "json"), default="markdown")
     command.add_argument("--fixture-dir", type=Path, default=Path("tests/fixtures/sec"))
+
+
+def _run(
+    args: argparse.Namespace, source: SecSource, as_of: date
+) -> FinancialReport | FilingAnswer:
+    if args.command == "research":
+        return research(args.ticker, source, as_of, args.mode, cik=args.cik)
+
+    answer = answer_question(
+        args.company, args.question, source, as_of, args.mode, cik=args.cik
+    )
+    if args.gemini:
+        add_gemini_synthesis(
+            answer,
+            os.environ.get("GEMINI_API_KEY", "").strip(),
+            os.environ.get("GEMINI_MODEL", "").strip() or DEFAULT_MODEL,
+        )
+    return answer
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="malamo", description="Research U.S. companies using SEC filings."
+    )
+    commands = parser.add_subparsers(dest="command", required=True)
+    financial = commands.add_parser(
+        "research", help="Generate a financial brief by ticker."
+    )
+    financial.add_argument("ticker", type=_ticker)
+    _source_options(financial)
+    question = commands.add_parser(
+        "ask", help="Find cited answers in a company's latest 10-K."
+    )
+    question.add_argument("company", help="Company name or ticker.")
+    question.add_argument(
+        "question", help="A focused question about the company's filing."
+    )
+    question.add_argument(
+        "--gemini", action="store_true", help="Use Gemini to summarize live evidence."
+    )
+    _source_options(question)
     args = parser.parse_args(argv)
+    command = question if args.command == "ask" else financial
+    if args.command == "ask":
+        args.company, args.question = args.company.strip(), args.question.strip()
+        if not 1 <= len(args.company) <= 160:
+            command.error("Provide a company name or ticker of up to 160 characters.")
+        if not 1 <= len(args.question) <= 600:
+            command.error("Provide a focused question of up to 600 characters.")
+        if args.gemini and args.mode != "live":
+            command.error(
+                "--gemini requires --live. Offline mode uses filing excerpts."
+            )
+        if args.cik is not None:
+            try:
+                args.company = _ticker(args.company)
+            except argparse.ArgumentTypeError:
+                command.error("Provide a ticker as the company when using --cik.")
 
     if args.mode == "live":
         user_agent = os.environ.get("MALAMO_SEC_USER_AGENT", "").strip()
@@ -85,9 +140,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         with httpx.Client(
             headers={"User-Agent": user_agent}, timeout=httpx.Timeout(10)
         ) as client:
-            report = research(
-                args.ticker, LiveSecSource(client), as_of, "live", cik=args.cik
-            )
+            report = _run(args, LiveSecSource(client), as_of)
     else:
         try:
             source = FixtureSecSource(args.fixture_dir)
@@ -96,10 +149,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         as_of = args.as_of or source.manifest.as_of
         if as_of > source.manifest.as_of:
             command.error(f"The offline snapshot runs through {source.manifest.as_of}.")
-        report = research(args.ticker, source, as_of, "offline", cik=args.cik)
+        report = _run(args, source, as_of)
 
+    if isinstance(sys.stdout, io.TextIOWrapper):
+        sys.stdout.reconfigure(encoding="utf-8")
     if args.format == "json":
         sys.stdout.write(report.model_dump_json(indent=2) + "\n")
+    elif isinstance(report, FilingAnswer):
+        sys.stdout.write(render_filing_answer(report))
     else:
         sys.stdout.write(render_markdown(report))
     return EXIT_STATUS[report.status]

@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "as_of": "2025-11-01",
+  "cases": [
+    {
+      "id": "microsoft-business",
+      "company": "Microsoft",
+      "question": "How does Microsoft make money?",
+      "ticker": "MSFT",
+      "accession": "0000950170-25-100235",
+      "status": "complete",
+      "section": "business",
+      "anchor": "item_1_business",
+      "passage_contains": "Intelligent Cloud"
+    },
+    {
+      "id": "apple-risks",
+      "company": "aapl",
+      "question": "What are Apple's main risks?",
+      "ticker": "AAPL",
+      "accession": "0000320193-25-000079",
+      "status": "complete",
+      "section": "risk_factors",
+      "anchor": "i719388195b384d85a4e238ad88eba90a_52",
+      "passage_contains": "supply and pricing risks"
+    },
+    {
+      "id": "apple-management-discussion",
+      "company": "Apple Inc.",
+      "question": "How did Americas net sales change?",
+      "ticker": "AAPL",
+      "accession": "0000320193-25-000079",
+      "status": "complete",
+      "section": "management_discussion",
+      "anchor": "i719388195b384d85a4e238ad88eba90a_94",
+      "passage_contains": "Americas net sales increased"
+    },
+    {
+      "id": "unanswered-question",
+      "company": "MSFT",
+      "question": "Does Microsoft manufacture submarines?",
+      "ticker": "MSFT",
+      "accession": "0000950170-25-100235",
+      "status": "partial"
+    }
+  ]
+}
