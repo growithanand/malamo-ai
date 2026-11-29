@@ -65,6 +65,19 @@ def test_offline_cutoff_never_uses_a_later_10k():
         "offline",
     )
     assert answer.filing.filed_on == date(2024, 11, 1)
+    assert answer.status == "complete"
+    assert answer.passages[0].section == "business"
+
+
+def test_offline_ask_preserves_missing_filing_error():
+    answer = answer_question(
+        "Apple",
+        "What does Apple sell?",
+        FixtureSecSource(FIXTURES),
+        date(2024, 10, 30),
+        "offline",
+    )
+    assert answer.filing.filed_on == date(2023, 11, 3)
     assert answer.status == "failed"
     assert answer.passages == []
     assert "offline snapshot has no document" in answer.notes[0]

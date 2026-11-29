@@ -1,9 +1,10 @@
 # MALAMO AI
 
-MALAMO helps you read SEC filings for U.S. public companies. It can generate a three-year financial brief or find filing excerpts that relate to a specific question. The JSON reports retain the underlying evidence.
+MALAMO helps you read SEC filings for U.S. public companies. It can generate a three-year financial brief, find excerpts that answer a question, or compare disclosures across two annual filings. The JSON reports retain the underlying evidence.
 
 - `research` covers annual revenue, operating income, net income, operating cash flow, and cash capital expenditure. It calculates revenue growth, operating margin, and free cash flow in Python.
 - `ask` accepts a company name or ticker and a focused question. It searches Business, Risk Factors, and Management's Discussion and Analysis in the latest eligible 10-K.
+- `compare` searches the two most recent eligible 10-Ks for the same question. It highlights repeated and closely related wording and links to both filings.
 
 ## Quick start
 
@@ -14,9 +15,10 @@ uv sync --locked
 uv run --locked --offline malamo research MSFT
 uv run --locked --offline malamo research AAPL --format json
 uv run --locked --offline malamo ask Microsoft "How does Microsoft make money?"
+uv run --locked --offline malamo compare Apple "How did component supply risks change?"
 ```
 
-The offline snapshot covers financial facts through November 1, 2025 and includes short excerpts from the 2025 Microsoft and Apple 10-Ks. The default output is Markdown. In JSON, the amounts are in full USD and percentage results are decimal strings to preserve precision. An unavailable financial value appears as `null` with a reason. [Example Microsoft financial brief](examples/msft-financial-brief.md)
+The offline snapshot covers financial facts through November 1, 2025 and includes short excerpts from the 2024 and 2025 Microsoft and Apple 10-Ks. The default output is Markdown. In JSON, the amounts are in full USD and percentage results are decimal strings to preserve precision. An unavailable financial value appears as `null` with a reason. [Example Microsoft financial brief](examples/msft-financial-brief.md)
 
 To use an earlier filing cutoff:
 
@@ -32,6 +34,7 @@ Set an identifying user agent with a contact address you monitor. The SEC endpoi
 $env:MALAMO_SEC_USER_AGENT = "MALAMO Research contact@your-domain.example"
 uv run --locked malamo research MSFT --live
 uv run --locked malamo ask AAPL "What does Apple say about component shortages?" --live
+uv run --locked malamo compare AAPL "How did component supply risks change?" --live
 ```
 
 If the SEC ticker index is unavailable, supply a known SEC issuer ID. MALAMO checks that the ticker matches the issuer's Submissions record.
@@ -57,7 +60,7 @@ The `--gemini` flag sends the question and up to four retrieved excerpts to Goog
 
 MALAMO resolves the ticker to a Central Index Key, identifies annual periods from SEC Submissions, and matches Company Facts by fiscal dates, currency, and filing accession. It computes metrics in Python, then renders the same report as Markdown or JSON. The JSON includes retrieval dates and source checksums.
 
-Coverage is limited to domestic exchange-listed issuers outside SEC SIC codes 6000–6799 and to annual filings in the recent Submissions feed. The cutoff applies to filing dates. `ask` searches narrative passages from one 10-K. It may return a partial result when the available wording does not match the question. [Financial brief design](docs/decisions/0001-sec-financial-brief.md) · [Filing research design](docs/decisions/0002-filing-questions.md)
+Coverage is limited to domestic exchange-listed issuers outside SEC SIC codes 6000–6799 and to annual filings in the recent Submissions feed. The cutoff applies to filing dates. `compare` matches text from the retrieved excerpts and reports when the evidence leaves a change unclear. It uses Python and SEC data and requires no Gemini calls. [Financial brief design](docs/decisions/0001-sec-financial-brief.md) · [Filing research design](docs/decisions/0002-filing-questions.md) · [Comparison design](docs/decisions/0003-filing-comparison.md)
 
 ## Verification
 

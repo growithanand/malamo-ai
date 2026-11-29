@@ -9,9 +9,10 @@ from pathlib import Path
 
 import httpx
 
-from malamo.evidence import FilingAnswer, FinancialReport
+from malamo.comparison import compare_filings
+from malamo.evidence import FilingAnswer, FilingComparison, FinancialReport
 from malamo.questions import answer_question
-from malamo.report import render_filing_answer, render_markdown
+from malamo.report import render_comparison, render_filing_answer, render_markdown
 from malamo.research import research
 from malamo.sec import FixtureSecSource, LiveSecSource, SecError, SecSource
 from malamo.synthesis import DEFAULT_MODEL, add_gemini_synthesis
@@ -71,11 +72,28 @@ def _source_options(command: argparse.ArgumentParser) -> None:
     command.add_argument("--fixture-dir", type=Path, default=Path("tests/fixtures/sec"))
 
 
+def _question_options(command: argparse.ArgumentParser) -> None:
+    command.add_argument("company", help="Company name or ticker.")
+    command.add_argument(
+        "question", help="A focused question about the company's filings."
+    )
+    _source_options(command)
+
+
 def _run(
     args: argparse.Namespace, source: SecSource, as_of: date
-) -> FinancialReport | FilingAnswer:
+) -> FinancialReport | FilingAnswer | FilingComparison:
     if args.command == "research":
         return research(args.ticker, source, as_of, args.mode, cik=args.cik)
+    if args.command == "compare":
+        return compare_filings(
+            args.company,
+            args.question,
+            source,
+            as_of,
+            args.mode,
+            cik=args.cik,
+        )
 
     answer = answer_question(
         args.company, args.question, source, as_of, args.mode, cik=args.cik
@@ -102,23 +120,23 @@ def main(argv: Sequence[str] | None = None) -> int:
     question = commands.add_parser(
         "ask", help="Find cited answers in a company's latest 10-K."
     )
-    question.add_argument("company", help="Company name or ticker.")
-    question.add_argument(
-        "question", help="A focused question about the company's filing."
-    )
+    _question_options(question)
     question.add_argument(
         "--gemini", action="store_true", help="Use Gemini to summarize live evidence."
     )
-    _source_options(question)
+    comparison = commands.add_parser(
+        "compare", help="Compare a question across a company's last two annual filings."
+    )
+    _question_options(comparison)
     args = parser.parse_args(argv)
-    command = question if args.command == "ask" else financial
-    if args.command == "ask":
+    command = commands.choices[args.command]
+    if args.command != "research":
         args.company, args.question = args.company.strip(), args.question.strip()
         if not 1 <= len(args.company) <= 160:
             command.error("Provide a company name or ticker of up to 160 characters.")
         if not 1 <= len(args.question) <= 600:
             command.error("Provide a focused question of up to 600 characters.")
-        if args.gemini and args.mode != "live":
+        if args.command == "ask" and args.gemini and args.mode != "live":
             command.error(
                 "--gemini requires --live. Offline mode uses filing excerpts."
             )
@@ -155,6 +173,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         sys.stdout.reconfigure(encoding="utf-8")
     if args.format == "json":
         sys.stdout.write(report.model_dump_json(indent=2) + "\n")
+    elif isinstance(report, FilingComparison):
+        sys.stdout.write(render_comparison(report))
     elif isinstance(report, FilingAnswer):
         sys.stdout.write(render_filing_answer(report))
     else:

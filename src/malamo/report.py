@@ -2,7 +2,15 @@ import re
 from decimal import Decimal
 from html import escape
 
-from malamo.evidence import FilingAnswer, FinancialReport, Metric, Unit
+from malamo.evidence import (
+    Filing,
+    FilingAnswer,
+    FilingComparison,
+    FilingPassage,
+    FinancialReport,
+    Metric,
+    Unit,
+)
 from malamo.filings import SECTION_LABELS
 from malamo.financials import METRIC_LABELS
 
@@ -117,6 +125,27 @@ def render_markdown(report: FinancialReport) -> str:
     return "\n".join(output) + "\n"
 
 
+def _filing_link(filing: Filing) -> str:
+    return (
+        f"[Form 10-K for the fiscal year ended {filing.period_end}]"
+        f"(<{filing.url}>) | Filed {filing.filed_on}"
+    )
+
+
+def _passage_lines(passages: list[FilingPassage]) -> list[str]:
+    lines = []
+    for passage in passages:
+        lines.extend(
+            [
+                f"**[{passage.id}] {SECTION_LABELS[passage.section]}**",
+                "",
+                f"> {_markdown_text(passage.text)}",
+                "",
+            ]
+        )
+    return lines
+
+
 def render_filing_answer(answer: FilingAnswer) -> str:
     title = answer.issuer.name if answer.issuer else answer.company_query
     output = [
@@ -128,29 +157,16 @@ def render_filing_answer(answer: FilingAnswer) -> str:
         f" | **Run mode** {answer.mode}",
     ]
     if answer.filing:
-        output.extend(
-            [
-                "",
-                f"[Form 10-K for the fiscal year ended {answer.filing.period_end}]"
-                f"(<{answer.filing.url}>) | Filed {answer.filing.filed_on}",
-            ]
-        )
+        output.extend(["", _filing_link(answer.filing)])
 
     if answer.claims:
         output.extend(["", "## Gemini summary", ""])
         for claim in answer.claims:
             output.append(f"- {_markdown_text(claim.text)} [{claim.evidence_id}]")
     if answer.passages:
-        output.extend(["", "## SEC filing excerpts", ""])
-        for passage in answer.passages:
-            output.extend(
-                [
-                    f"**[{passage.id}] {SECTION_LABELS[passage.section]}**",
-                    "",
-                    f"> {_markdown_text(passage.text)}",
-                    "",
-                ]
-            )
+        output.extend(
+            ["", "## SEC filing excerpts", "", *_passage_lines(answer.passages)]
+        )
     if answer.notes:
         output.extend(
             [
@@ -163,4 +179,77 @@ def render_filing_answer(answer: FilingAnswer) -> str:
     if answer.passages:
         output.append("")
         output.extend(f"[{passage.id}]: <{passage.url}>" for passage in answer.passages)
+    return "\n".join(output).rstrip() + "\n"
+
+
+def render_comparison(report: FilingComparison) -> str:
+    title = report.issuer.name if report.issuer else report.company_query
+    output = [
+        f"# {_markdown_text(title)} filing comparison",
+        "",
+        f"**Question** {_markdown_text(report.question)}",
+        "",
+        f"**Status** {report.status.capitalize()} | **Filing cutoff** {report.as_of}"
+        f" | **Run mode** {report.mode}",
+    ]
+
+    repeated = [match for match in report.matches if match.kind == "repeated"]
+    if repeated:
+        output.extend(["", "## Wording found in both filings", ""])
+        output.extend(
+            f"- {_markdown_text(match.earlier_text)} [{match.earlier_id}] [{match.later_id}]"
+            for match in repeated
+        )
+
+    similar = [match for match in report.matches if match.kind == "similar"]
+    if similar:
+        earlier, later = report.filings
+        output.extend(["", "## Similar disclosures with different wording", ""])
+        for match in similar:
+            output.extend(
+                [
+                    f"- **{earlier.filing.period_end}** {_markdown_text(match.earlier_text)} [{match.earlier_id}]",
+                    f"  - **{later.filing.period_end}** {_markdown_text(match.later_text)} [{match.later_id}]",
+                ]
+            )
+
+    shown = {(match.earlier_id, match.earlier_text) for match in report.matches}
+    shown.update((match.later_id, match.later_text) for match in report.matches)
+    for review in report.filings:
+        output.extend(
+            [
+                "",
+                f"## {review.filing.period_end} filing",
+                "",
+                _filing_link(review.filing),
+                "",
+            ]
+        )
+        if review.note:
+            output.append(_markdown_text(review.note))
+        output.extend(
+            _passage_lines(
+                [
+                    passage
+                    for passage in review.passages
+                    if (passage.id, passage.text) not in shown
+                ]
+            )
+        )
+
+    if report.notes:
+        output.extend(
+            [
+                "",
+                "## Coverage notes",
+                "",
+                *(f"- {_markdown_text(note)}" for note in report.notes),
+            ]
+        )
+    output.append("")
+    output.extend(
+        f"[{passage.id}]: <{passage.url}>"
+        for review in report.filings
+        for passage in review.passages
+    )
     return "\n".join(output).rstrip() + "\n"

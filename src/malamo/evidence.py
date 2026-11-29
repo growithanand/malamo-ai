@@ -116,3 +116,32 @@ class FilingAnswer(BaseModel):
     usage: ModelUsage | None = None
     sources: list[SourceRecord] = Field(default_factory=list)
     notes: list[str] = Field(default_factory=list)
+
+
+class FilingReview(BaseModel):
+    filing: Filing
+    status: Status
+    passages: list[FilingPassage] = Field(default_factory=list)
+    note: str | None = None
+
+
+class WordingMatch(BaseModel):
+    kind: Literal["repeated", "similar"]
+    earlier_id: str
+    earlier_text: str
+    later_id: str
+    later_text: str
+
+
+class FilingComparison(BaseModel):
+    schema_version: Literal[1] = 1
+    company_query: str
+    question: str
+    as_of: date
+    mode: Mode
+    status: Status = "failed"
+    issuer: Issuer | None = None
+    filings: list[FilingReview] = Field(default_factory=list)
+    matches: list[WordingMatch] = Field(default_factory=list)
+    sources: list[SourceRecord] = Field(default_factory=list)
+    notes: list[str] = Field(default_factory=list)

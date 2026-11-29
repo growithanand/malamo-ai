@@ -25,6 +25,10 @@ Live responses can change as new filings arrive or upstream data is corrected. F
 
 The v0.2 cases cover a Business question, a Risk Factors question, a Management's Discussion and Analysis question, and an out-of-scope question. For an answerable case, the first excerpt must match the reviewed section, anchor, and phrase. For the out-of-scope case, the result must be partial with zero excerpts. These tests establish a retrieval regression baseline for two issuers. [Versioned filing question cases](../evals/cases/filing-questions.json)
 
-The HTML fixtures contain small verbatim excerpts verified against both 2025 filings. They preserve the source section IDs and record checksums for the full response and the checked-in excerpt. Earlier filings are available through live mode if the SEC returns them.
+The HTML fixtures contain small verbatim excerpts verified against the 2024 and 2025 filings for both companies. They preserve the source section IDs and record checksums for the full response and the checked-in excerpt. Other filing years are available through live mode if the SEC returns them.
 
 The Gemini tests use the official SDK with an in-memory HTTP transport. They exercise the request budget, storage setting, cited answer parsing, fallback on unknown IDs or inaccurate quotes and figures, and fallback after a quota error. Run `uv sync --locked --extra gemini` followed by `uv run --locked --offline --extra gemini pytest` to include these tests.
+
+## Filing comparisons
+
+The comparison baseline uses reviewed 2024 and 2025 excerpts. It targets repeated supply-risk wording for Apple and two differently worded operating cash-flow disclosures for Microsoft. Each fixture case checks the selected annual periods and the two evidence links, and verifies the quoted text in each passage. Additional tests cover missing filings, weak matches, and offline execution. [Versioned comparison cases](../evals/cases/filing-comparisons.json)

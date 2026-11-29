@@ -30,7 +30,9 @@ _STOP_WORDS = set(
     "about after along also and any are can could did does for from had has have how its "
     "into more most other our say says show some than that the their them there these they "
     "this those through use was were what when where which who why will with would your "
-    "company filing report reports annual discuss tell describe inc corp corporation".split()
+    "company filing report reports annual discuss tell describe inc corp corporation "
+    "between change changed compare differ difference last latest previous prior since two "
+    "year years".split()
 )
 _TOPIC_TERMS = {
     "business": {
@@ -205,7 +207,7 @@ def rank_passages(
             math.log1p(len(corpus) / frequency[term]) for term in sorted(overlap)
         )
         if topic:
-            score += len(terms & _TOPIC_TERMS[topic])
+            score += 1 + len(terms & _TOPIC_TERMS[topic])
         if topic == "business" and _BUSINESS_OVERVIEW.search(passage.text.casefold()):
             score += 4
         if topic == "risk_factors" and passage.text.casefold().startswith(

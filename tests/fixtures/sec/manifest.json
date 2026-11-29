@@ -41,6 +41,18 @@
       "retrieved_at": "2026-11-29T12:51:35+00:00",
       "sha256": "61adb758c28c44c30c22f4b24d687e8b5a32dd860c8f0b5fa9b18e350a2508e7",
       "original_sha256": "dcbed7a06ac5076985a14cd6e53b7ef854c46aa1e655c5b0ed7f095a70f5e203"
+    },
+    "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/aapl-20240928.htm": {
+      "file": "aapl_2024_excerpt.htm",
+      "retrieved_at": "2026-11-29T14:31:29+00:00",
+      "sha256": "9d707265ea911a4cba81069e2c3939354deb00be54afab002214f736515ae4ab",
+      "original_sha256": "2d0bd4aeb670904b5d69aa2bbd8b4f34b58325b50b8507f11bac66d5062af4da"
+    },
+    "https://www.sec.gov/Archives/edgar/data/789019/000095017024087843/msft-20240630.htm": {
+      "file": "msft_2024_excerpt.htm",
+      "retrieved_at": "2026-11-29T14:31:29+00:00",
+      "sha256": "dfa0ffa654ce48412937cec7317399d1ae754dfbe3af18f42228ab69787b0d90",
+      "original_sha256": "cbb9bc4e8ff50e1e6bfded498757ca76c64711556cf1ff439037e8e771fcba76"
     }
   }
 }
