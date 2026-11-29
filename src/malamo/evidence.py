@@ -1,13 +1,14 @@
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Literal
+from typing import Annotated, Literal, Self
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StringConstraints, model_validator
 
 Mode = Literal["offline", "live"]
 Unit = Literal["USD", "percent"]
 Status = Literal["complete", "partial", "failed"]
 FilingSection = Literal["business", "risk_factors", "management_discussion"]
+ResearchTool = Literal["research", "ask", "compare"]
 
 
 class Issuer(BaseModel):
@@ -143,5 +144,56 @@ class FilingComparison(BaseModel):
     issuer: Issuer | None = None
     filings: list[FilingReview] = Field(default_factory=list)
     matches: list[WordingMatch] = Field(default_factory=list)
+    sources: list[SourceRecord] = Field(default_factory=list)
+    notes: list[str] = Field(default_factory=list)
+
+
+class PlanStep(BaseModel):
+    tool: ResearchTool
+    focus: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=600)
+    ]
+
+
+class ResearchPlan(BaseModel):
+    steps: list[PlanStep] = Field(min_length=1, max_length=2)
+
+    @model_validator(mode="after")
+    def distinct_tools(self) -> Self:
+        if len({step.tool for step in self.steps}) != len(self.steps):
+            raise ValueError("A research tool can appear only once.")
+        return self
+
+
+class ResearchResult(BaseModel):
+    tool: ResearchTool
+    focus: str
+    result: FinancialReport | FilingAnswer | FilingComparison
+
+
+class MetricChange(BaseModel):
+    metric: str
+    unit: Unit
+    earlier_end: date
+    earlier_value: int | Decimal
+    later_end: date
+    later_value: int | Decimal
+    absolute_change: int | Decimal
+    earlier_evidence_ids: list[str]
+    later_evidence_ids: list[str]
+
+
+class Investigation(BaseModel):
+    schema_version: Literal[1] = 1
+    company_query: str
+    question: str
+    as_of: date
+    mode: Mode
+    status: Status = "failed"
+    issuer: Issuer | None = None
+    planner: Literal["rules", "gemini"] = "rules"
+    results: list[ResearchResult] = Field(default_factory=list)
+    metric_changes: list[MetricChange] = Field(default_factory=list)
+    planning_usage: ModelUsage | None = None
     sources: list[SourceRecord] = Field(default_factory=list)
     notes: list[str] = Field(default_factory=list)

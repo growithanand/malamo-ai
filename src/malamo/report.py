@@ -8,6 +8,7 @@ from malamo.evidence import (
     FilingComparison,
     FilingPassage,
     FinancialReport,
+    Investigation,
     Metric,
     Unit,
 )
@@ -252,4 +253,75 @@ def render_comparison(report: FilingComparison) -> str:
         for review in report.filings
         for passage in review.passages
     )
+    return "\n".join(output).rstrip() + "\n"
+
+
+def _financial_links(report: FinancialReport, evidence_ids: list[str]) -> str:
+    filings = dict.fromkeys(
+        report.evidence[evidence_id].filing.url for evidence_id in evidence_ids
+    )
+    return " ".join(f"[10-K](<{url}>)" for url in filings)
+
+
+def render_investigation(report: Investigation) -> str:
+    title = report.issuer.name if report.issuer else report.company_query
+    output = [
+        f"# {_markdown_text(title)} investigation",
+        "",
+        f"**Question** {_markdown_text(report.question)}",
+        "",
+        f"**Status** {report.status.capitalize()} | **Filing cutoff** {report.as_of}"
+        f" | **Run mode** {report.mode}",
+    ]
+    if report.results:
+        planner = "Gemini" if report.planner == "gemini" else "Local rules"
+        output.extend(["", f"## Research tools chosen by {planner}", ""])
+        for index, step in enumerate(report.results, start=1):
+            output.append(
+                f"{index}. **{step.tool}** ({step.result.status}) | {_markdown_text(step.focus)}"
+            )
+    for step in report.results:
+        result = step.result
+        if isinstance(result, FinancialReport) and report.metric_changes:
+            output.extend(["", "## Changes in financial figures", ""])
+            for change in report.metric_changes:
+                before = _display_value(change.earlier_value, change.unit)
+                after = _display_value(change.later_value, change.unit)
+                delta = Decimal(change.absolute_change)
+                if change.unit == "USD":
+                    units = " million USD"
+                    delta_text = f"{delta / 1_000_000:+,.2f} million USD"
+                else:
+                    units = ""
+                    delta_text = f"{delta:+,.2f} percentage points"
+                output.extend(
+                    [
+                        f"- **{METRIC_LABELS[change.metric]}** {before}{units} for {change.earlier_end} "
+                        f"{_financial_links(result, change.earlier_evidence_ids)}",
+                        f"  to {after}{units} for {change.later_end} "
+                        f"{_financial_links(result, change.later_evidence_ids)}",
+                        f"  ({delta_text}).",
+                    ]
+                )
+            output.extend(f"- {_markdown_text(note)}" for note in result.notes)
+            continue
+        if isinstance(result, FinancialReport):
+            detail = render_markdown(result)
+        elif isinstance(result, FilingComparison):
+            detail = render_comparison(result)
+        else:
+            detail = render_filing_answer(result)
+        output.append("")
+        output.extend(
+            f"#{line}" if line.startswith("#") else line for line in detail.splitlines()
+        )
+    if report.notes:
+        output.extend(
+            [
+                "",
+                "## Coverage notes",
+                "",
+                *(f"- {_markdown_text(note)}" for note in report.notes),
+            ]
+        )
     return "\n".join(output).rstrip() + "\n"

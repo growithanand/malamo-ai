@@ -1,0 +1,231 @@
+import json
+import socket
+from dataclasses import replace
+from datetime import date
+from pathlib import Path
+
+import httpx
+import pytest
+
+from malamo.cli import main
+from malamo.gemini import DEFAULT_MODEL
+from malamo.investigation import PLAN_MAX_OUTPUT_TOKENS, investigate
+from malamo.sec import FixtureSecSource, submissions_url
+
+ROOT = Path(__file__).resolve().parents[1]
+FIXTURES = ROOT / "tests" / "fixtures" / "sec"
+CASES = json.loads((ROOT / "evals/cases/investigations.json").read_bytes())
+AS_OF = date.fromisoformat(CASES["as_of"])
+MIXED = CASES["cases"][-1]
+
+
+@pytest.mark.parametrize("case", CASES["cases"], ids=lambda case: case["id"])
+def test_local_planner_chooses_the_tools_the_question_needs(case):
+    report = investigate(
+        case["company"],
+        case["question"],
+        FixtureSecSource(FIXTURES),
+        AS_OF,
+        "offline",
+    )
+    assert report.planner == "rules"
+    assert [step.tool for step in report.results] == case["tools"]
+    assert report.status == case["status"]
+    assert report.planning_usage is None
+
+
+def test_mixed_question_cites_the_metric_change_and_reports_missing_explanation(
+    monkeypatch,
+):
+    source = FixtureSecSource(FIXTURES)
+    original = source.get_raw
+    requests = []
+
+    def counted(url):
+        requests.append(url)
+        return original(url)
+
+    monkeypatch.setattr(source, "get_raw", counted)
+    report = investigate(MIXED["company"], MIXED["question"], source, AS_OF, "offline")
+
+    assert requests.count(submissions_url(789019)) == 1
+    assert len(requests) == len(report.sources) == 4
+    [change] = report.metric_changes
+    financial, commentary = [step.result for step in report.results]
+    assert (change.earlier_value, change.later_value, change.absolute_change) == (
+        118_548_000_000,
+        136_162_000_000,
+        17_614_000_000,
+    )
+    earlier_id, later_id = change.earlier_evidence_ids + change.later_evidence_ids
+    assert financial.evidence[earlier_id].period_end == change.earlier_end
+    assert financial.evidence[later_id].period_end == change.later_end
+    assert any(p.section == "management_discussion" for p in commentary.passages)
+    assert report.status == "partial"
+    assert report.notes == [
+        "The retrieved excerpts did not identify what drove every requested change."
+    ]
+
+
+@pytest.mark.parametrize(
+    ("question", "status"),
+    [
+        (MIXED["question"], "complete"),
+        (
+            "Did revenue and cash from operations improve, and what drove those changes?",
+            "partial",
+        ),
+    ],
+)
+def test_explanations_must_cover_each_requested_metric(monkeypatch, question, status):
+    source = FixtureSecSource(FIXTURES)
+    original = source.get_raw
+
+    def with_explanation(url):
+        document = original(url)
+        if url.endswith("msft-20250630.htm"):
+            return replace(
+                document,
+                content=document.content.replace(
+                    b"Cash from operations increased $17.6 billion",
+                    b"Cash from operations increased $17.6 billion due to higher receipts "
+                    b"from customers during the fiscal year.",
+                ),
+            )
+        return document
+
+    monkeypatch.setattr(source, "get_raw", with_explanation)
+    report = investigate(MIXED["company"], question, source, AS_OF, "offline")
+
+    assert report.status == status
+    assert bool(report.notes) == (status == "partial")
+    assert "due to higher receipts" in report.results[1].result.passages[0].text
+
+
+def test_investigate_cli_outputs_the_plan_offline(monkeypatch, capsys):
+    def unexpected_connection(*args, **kwargs):
+        pytest.fail("Offline investigation tried to connect to the network.")
+
+    monkeypatch.setattr(socket.socket, "connect", unexpected_connection)
+    args = [
+        "investigate",
+        MIXED["company"],
+        MIXED["question"],
+        "--fixture-dir",
+        str(FIXTURES),
+    ]
+    assert main(args + ["--format", "json"]) == 3
+    report = json.loads(capsys.readouterr().out)
+    assert [step["tool"] for step in report["results"]] == ["research", "ask"]
+    assert main(args) == 3
+    markdown = capsys.readouterr().out
+    assert "Changes in financial figures" in markdown
+    assert "+17,614.00 million USD" in markdown
+    assert "did not identify what drove every requested change" in markdown
+
+
+def _model_response(steps):
+    return httpx.Response(
+        200,
+        json={
+            "id": "mock-plan",
+            "object": "interaction",
+            "status": "completed",
+            "model": DEFAULT_MODEL,
+            "steps": [
+                {
+                    "type": "model_output",
+                    "content": [{"type": "text", "text": json.dumps({"steps": steps})}],
+                }
+            ],
+            "usage": {
+                "total_input_tokens": 90,
+                "total_output_tokens": 35,
+                "total_thought_tokens": 40,
+                "total_tokens": 165,
+            },
+        },
+    )
+
+
+def test_live_planner_uses_one_request_and_preserves_a_valid_plan():
+    pytest.importorskip("google.genai")
+    requests = []
+
+    def handler(request):
+        requests.append(request)
+        assert request.url.path == "/v1/interactions"
+        payload = json.loads(request.content)
+        assert payload["store"] is False
+        assert (
+            payload["generation_config"]["max_output_tokens"] == PLAN_MAX_OUTPUT_TOKENS
+        )
+        assert list(json.loads(payload["input"])) == ["company", "question"]
+        assert "tools" not in payload
+        return _model_response(
+            [
+                {
+                    "tool": "research",
+                    "focus": "What did operating cash flow total in each period?",
+                },
+                {
+                    "tool": "ask",
+                    "focus": "What drove the change in cash from operations?",
+                },
+            ]
+        )
+
+    report = investigate(
+        MIXED["company"],
+        MIXED["question"],
+        FixtureSecSource(FIXTURES),
+        AS_OF,
+        "live",
+        model=DEFAULT_MODEL,
+        api_key="test-key",
+        transport=httpx.MockTransport(handler),
+    )
+
+    assert len(requests) == 1
+    assert report.planner == "gemini"
+    assert report.planning_usage.total_tokens == 165
+    assert [step.tool for step in report.results] == ["research", "ask"]
+    assert (
+        report.results[0].focus == "What did operating cash flow total in each period?"
+    )
+
+
+@pytest.mark.parametrize(
+    ("tools", "message"),
+    [
+        (["research", "open_shell"], "invalid research plan"),
+        (["research", "research"], "invalid research plan"),
+        (["research", "ask", "compare"], "invalid research plan"),
+        (["research"], "missed the financial figures or filing commentary"),
+    ],
+)
+def test_bad_or_incomplete_gemini_plan_runs_the_local_plan_once(tools, message):
+    pytest.importorskip("google.genai")
+    requests = []
+
+    def handler(request):
+        requests.append(request)
+        return _model_response(
+            [{"tool": tool, "focus": "Read the annual report."} for tool in tools]
+        )
+
+    report = investigate(
+        MIXED["company"],
+        MIXED["question"],
+        FixtureSecSource(FIXTURES),
+        AS_OF,
+        "live",
+        model=DEFAULT_MODEL,
+        api_key="test-key",
+        transport=httpx.MockTransport(handler),
+    )
+
+    assert len(requests) == 1
+    assert report.planner == "rules"
+    assert [step.tool for step in report.results] == ["research", "ask"]
+    assert message in report.notes[0]

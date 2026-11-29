@@ -10,12 +10,24 @@ from pathlib import Path
 import httpx
 
 from malamo.comparison import compare_filings
-from malamo.evidence import FilingAnswer, FilingComparison, FinancialReport
+from malamo.evidence import (
+    FilingAnswer,
+    FilingComparison,
+    FinancialReport,
+    Investigation,
+)
+from malamo.gemini import DEFAULT_MODEL
+from malamo.investigation import investigate
 from malamo.questions import answer_question
-from malamo.report import render_comparison, render_filing_answer, render_markdown
+from malamo.report import (
+    render_comparison,
+    render_filing_answer,
+    render_investigation,
+    render_markdown,
+)
 from malamo.research import research
 from malamo.sec import FixtureSecSource, LiveSecSource, SecError, SecSource
-from malamo.synthesis import DEFAULT_MODEL, add_gemini_synthesis
+from malamo.synthesis import add_gemini_synthesis
 
 EXIT_STATUS = {"complete": 0, "partial": 3, "failed": 1}
 
@@ -82,7 +94,7 @@ def _question_options(command: argparse.ArgumentParser) -> None:
 
 def _run(
     args: argparse.Namespace, source: SecSource, as_of: date
-) -> FinancialReport | FilingAnswer | FilingComparison:
+) -> FinancialReport | FilingAnswer | FilingComparison | Investigation:
     if args.command == "research":
         return research(args.ticker, source, as_of, args.mode, cik=args.cik)
     if args.command == "compare":
@@ -93,6 +105,22 @@ def _run(
             as_of,
             args.mode,
             cik=args.cik,
+        )
+    if args.command == "investigate":
+        model = (
+            (os.environ.get("GEMINI_MODEL", "").strip() or DEFAULT_MODEL)
+            if args.gemini
+            else None
+        )
+        return investigate(
+            args.company,
+            args.question,
+            source,
+            as_of,
+            args.mode,
+            cik=args.cik,
+            model=model,
+            api_key=os.environ.get("GEMINI_API_KEY", "").strip() if model else "",
         )
 
     answer = answer_question(
@@ -128,6 +156,16 @@ def main(argv: Sequence[str] | None = None) -> int:
         "compare", help="Compare a question across a company's last two annual filings."
     )
     _question_options(comparison)
+    investigation = commands.add_parser(
+        "investigate",
+        help="Choose research tools and assemble their evidence for a question.",
+    )
+    _question_options(investigation)
+    investigation.add_argument(
+        "--gemini",
+        action="store_true",
+        help="Use one Gemini request to choose the research tools.",
+    )
     args = parser.parse_args(argv)
     command = commands.choices[args.command]
     if args.command != "research":
@@ -136,10 +174,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             command.error("Provide a company name or ticker of up to 160 characters.")
         if not 1 <= len(args.question) <= 600:
             command.error("Provide a focused question of up to 600 characters.")
-        if args.command == "ask" and args.gemini and args.mode != "live":
-            command.error(
-                "--gemini requires --live. Offline mode uses filing excerpts."
-            )
+        if getattr(args, "gemini", False) and args.mode != "live":
+            command.error("--gemini requires --live.")
         if args.cik is not None:
             try:
                 args.company = _ticker(args.company)
@@ -173,6 +209,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         sys.stdout.reconfigure(encoding="utf-8")
     if args.format == "json":
         sys.stdout.write(report.model_dump_json(indent=2) + "\n")
+    elif isinstance(report, Investigation):
+        sys.stdout.write(render_investigation(report))
     elif isinstance(report, FilingComparison):
         sys.stdout.write(render_comparison(report))
     elif isinstance(report, FilingAnswer):

@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "as_of": "2025-11-01",
+  "cases": [
+    {
+      "id": "apple-business",
+      "company": "Apple",
+      "question": "What does Apple sell?",
+      "tools": ["ask"],
+      "status": "complete"
+    },
+    {
+      "id": "apple-component-supply",
+      "company": "Apple",
+      "question": "How did component supply risks change?",
+      "tools": ["compare"],
+      "status": "complete"
+    },
+    {
+      "id": "microsoft-reported-cash-flow",
+      "company": "MSFT",
+      "question": "How has Microsoft's operating cash flow changed?",
+      "tools": ["research"],
+      "status": "complete"
+    },
+    {
+      "id": "microsoft-cash-flow-and-explanation",
+      "company": "Microsoft",
+      "question": "Did Microsoft's operating cash flow improve, and what did management say drove the change?",
+      "tools": ["research", "ask"],
+      "status": "partial"
+    }
+  ]
+}

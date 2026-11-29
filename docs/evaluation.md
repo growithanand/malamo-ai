@@ -32,3 +32,7 @@ The Gemini tests use the official SDK with an in-memory HTTP transport. They exe
 ## Filing comparisons
 
 The comparison baseline uses reviewed 2024 and 2025 excerpts. It targets repeated supply-risk wording for Apple and two differently worded operating cash-flow disclosures for Microsoft. Each fixture case checks the selected annual periods and the two evidence links, and verifies the quoted text in each passage. Additional tests cover missing filings, weak matches, and offline execution. [Versioned comparison cases](../evals/cases/filing-comparisons.json)
+
+## Research planning
+
+The investigation cases check whether a question uses the expected tools and records partial coverage. Simple questions route to one tool. A combined Microsoft cash-flow question routes to financial research and filing commentary, keeps references to both fiscal-year figures, and flags the missing explanation in the short offline excerpt. Tests using the Gemini SDK with a mocked transport check one request per investigation and local fallback for invalid or incomplete plans. [Versioned investigation cases](../evals/cases/investigations.json)
