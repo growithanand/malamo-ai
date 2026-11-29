@@ -1,5 +1,6 @@
 import os
 from datetime import date
+from decimal import Decimal
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -13,9 +14,10 @@ from malamo.evidence import (
     FinancialReport,
     Investigation,
     Mode,
+    Observation,
     Report,
 )
-from malamo.financials import METRIC_LABELS
+from malamo.financials import METRIC_LABELS, REPORTED_CONCEPTS
 from malamo.gemini import DEFAULT_MODEL
 from malamo.investigation import investigate
 from malamo.questions import answer_question
@@ -49,6 +51,11 @@ REPORT_LABELS = dict(
 )
 HISTORY_LABELS = dict(zip(("research", "ask", "compare", "investigate"), WORKFLOWS))
 FINANCIAL_METRICS = ("revenue", "operating_cash_flow", "free_cash_flow")
+CONCEPT_LABELS = {
+    concept: METRIC_LABELS[metric]
+    for metric, concepts in REPORTED_CONCEPTS.items()
+    for concept in concepts
+}
 STATUS = {"complete": "green", "partial": "orange", "failed": "red"}
 STYLES = """
 <style>
@@ -152,6 +159,59 @@ def show_financials(report: FinancialReport) -> None:
             st.info(f"No annual {METRIC_LABELS[metric].lower()} values were available.")
 
 
+def show_observation(observation: Observation) -> None:
+    filing = observation.filing
+    with st.container(border=True):
+        st.markdown(
+            f"**{CONCEPT_LABELS.get(observation.concept, 'SEC fact')}**"
+            f" · USD {Decimal(observation.original_value):,f}"
+        )
+        st.caption(
+            f"Fiscal period {observation.period_start} to {observation.period_end}"
+        )
+        if observation.original_value != observation.normalized_value:
+            st.caption(f"Used as USD {Decimal(observation.normalized_value):,f}")
+        st.code(observation.concept, language=None)
+        st.markdown(
+            f"[{filing.form} filed {filing.filed_on}](<{filing.url}>)"
+            f" · [SEC Company Facts](<{observation.source.url}>)"
+        )
+
+
+def show_metric_evidence(report: FinancialReport) -> None:
+    years = {year.end: year for year in reversed(report.fiscal_years)}
+    year_column, metric_column = st.columns(2)
+    year_end = year_column.selectbox(
+        "Fiscal year ended", tuple(years), format_func=date.isoformat, key="trace_year"
+    )
+    metrics = years[year_end].metrics
+    key = metric_column.selectbox(
+        "Metric",
+        tuple(metrics),
+        format_func=METRIC_LABELS.__getitem__,
+        key="trace_metric",
+    )
+    metric = metrics[key]
+    if metric.value is None:
+        st.markdown("**Figure unavailable**")
+    else:
+        amount = f"{Decimal(metric.value):,f}"
+        value = f"{amount}%" if metric.unit == "percent" else f"USD {amount}"
+        st.markdown(f"**{value}**")
+    if metric.formula:
+        st.code(metric.formula, language=None)
+    if metric.note:
+        st.info(metric.note)
+    if metric.evidence_ids:
+        st.markdown("**Calculation inputs**" if metric.formula else "**Reported fact**")
+        for observation_id in dict.fromkeys(metric.evidence_ids):
+            show_observation(report.evidence[observation_id])
+    if metric.alternative_evidence_ids:
+        with st.expander("Other figures in eligible filings"):
+            for observation_id in metric.alternative_evidence_ids:
+                show_observation(report.evidence[observation_id])
+
+
 def show_report(report: Report, *, can_save: bool = False) -> None:
     label = REPORT_LABELS[type(report)]
     source = "SEC snapshot" if report.mode == "offline" else "Live SEC"
@@ -174,7 +234,9 @@ def show_report(report: Report, *, can_save: bool = False) -> None:
         else:
             st.success("Saved to local report history.")
 
+    financial = None
     if isinstance(report, FinancialReport):
+        financial = report
         markdown = render_markdown(report)
         if report.fiscal_years:
             show_financials(report)
@@ -184,8 +246,24 @@ def show_report(report: Report, *, can_save: bool = False) -> None:
         markdown = render_comparison(report)
     else:
         markdown = render_investigation(report)
+        financial = next(
+            (
+                step.result
+                for step in report.results
+                if isinstance(step.result, FinancialReport)
+            ),
+            None,
+        )
 
-    details, evidence = st.tabs(("Report", "Source documents"))
+    has_figures = financial is not None and bool(financial.fiscal_years)
+    tab_names = ["Report", "Source documents"]
+    if has_figures:
+        tab_names.insert(1, "Trace figures")
+    details, *trace, evidence = st.tabs(tab_names)
+
+    if trace:
+        with trace[0]:
+            show_metric_evidence(financial)
     with details:
         st.markdown(markdown.partition("\n")[2].strip())
         issuer = report.issuer.ticker.lower() if report.issuer else "malamo"

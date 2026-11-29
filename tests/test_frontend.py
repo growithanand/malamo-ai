@@ -31,22 +31,74 @@ def test_open_workspace_with_offline_financial_brief():
     assert len(app.get("link_button")) == len(report.sources)
 
 
+def test_trace_calculated_figure_and_unavailable_year():
+    app = AppTest.from_file(APP_PATH, default_timeout=15).run()
+    app.selectbox(key="trace_metric").set_value("free_cash_flow").run()
+
+    trace = next(tab for tab in app.tabs if tab.label == "Trace figures")
+    assert {item.value for item in trace.code} == {
+        "operating cash flow - cash capital expenditure",
+        "NetCashProvidedByUsedInOperatingActivities",
+        "PaymentsToAcquirePropertyPlantAndEquipment",
+    }
+    assert trace.markdown[0].value == "**USD 71,611,000,000**"
+    assert any(
+        "msft-20250630.htm" in item.value and "[SEC Company Facts]" in item.value
+        for item in trace.markdown
+    )
+
+    app.selectbox(key="trace_year").set_value(date(2023, 6, 30))
+    app.selectbox(key="trace_metric").set_value("revenue_growth").run()
+    trace = next(tab for tab in app.tabs if tab.label == "Trace figures")
+    assert trace.markdown[0].value == "**Figure unavailable**"
+    assert trace.info[0].value == "Prior year is outside the report window."
+
+
 @pytest.mark.parametrize(
-    ("workflow", "question", "report_type"),
+    ("workflow", "question", "report_type", "company", "ticker", "has_figures"),
     [
-        ("Financial brief", "", FinancialReport),
-        ("Filing question", "What does Apple sell?", FilingAnswer),
-        ("Compare filings", "How did component supply risks change?", FilingComparison),
-        ("Investigation", "What does Apple sell?", Investigation),
+        ("Financial brief", "", FinancialReport, "Apple", "AAPL", True),
+        (
+            "Filing question",
+            "What does Apple sell?",
+            FilingAnswer,
+            "Apple",
+            "AAPL",
+            False,
+        ),
+        (
+            "Compare filings",
+            "How did component supply risks change?",
+            FilingComparison,
+            "Apple",
+            "AAPL",
+            False,
+        ),
+        (
+            "Investigation",
+            "What does Apple sell?",
+            Investigation,
+            "Apple",
+            "AAPL",
+            False,
+        ),
+        (
+            "Investigation",
+            "How has Microsoft's operating cash flow changed?",
+            Investigation,
+            "Microsoft",
+            "MSFT",
+            True,
+        ),
     ],
 )
 def test_submit_save_and_reopen_research_report(
-    workflow, question, report_type, tmp_path, monkeypatch
+    workflow, question, report_type, company, ticker, has_figures, tmp_path, monkeypatch
 ):
     monkeypatch.chdir(tmp_path)
     app = AppTest.from_file(APP_PATH, default_timeout=15).run()
     app.selectbox(key="workflow").set_value(workflow).run()
-    app.text_input[0].set_value("Apple")
+    app.text_input[0].set_value(company)
     if question:
         app.text_area[0].set_value(question)
     submit = next(button for button in app.button if button.label == "Run research")
@@ -56,7 +108,7 @@ def test_submit_save_and_reopen_research_report(
     assert not app.error
     report = app.session_state.report
     assert isinstance(report, report_type)
-    assert report.issuer.ticker == "AAPL"
+    assert report.issuer.ticker == ticker
     assert report.status == "complete"
     assert report.sources
     expected = report.model_dump_json()
@@ -80,6 +132,10 @@ def test_submit_save_and_reopen_research_report(
     assert reopened.header[0].value == report.issuer.name
     assert len(reopened.get("link_button")) == len(report.sources)
     assert len(reopened.download_button) == 2
+    assert any(tab.label == "Trace figures" for tab in reopened.tabs) == has_figures
+    if has_figures:
+        trace = next(tab for tab in reopened.tabs if tab.label == "Trace figures")
+        assert any("10-K filed" in item.value for item in trace.markdown)
 
 
 def test_saved_reports_is_empty_until_first_save(tmp_path, monkeypatch):

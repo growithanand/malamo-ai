@@ -40,6 +40,8 @@ The workspace opens with Microsoft's financial brief from the SEC snapshot. Use 
 
 Select **Save report** to keep a result in the local `reports/history.sqlite` database. Open **Saved reports** to view the report and its citations after restarting the workspace. The database stays on your machine in the Git-ignored `reports/` directory. Opening a saved report uses zero SEC or Gemini requests.
 
+Open **Trace figures** on a financial brief or an investigation with financial results. Choose a fiscal year and metric to see the exact amount, any calculation or data note, and the SEC tags and filings behind the figure. This also works on saved reports.
+
 Select **Live SEC** after setting the user agent described below. To enable Gemini for live questions and investigations, launch with both extras and your local `.env` file. Each run uses Gemini only when you select **Use Gemini**.
 
 ```sh
