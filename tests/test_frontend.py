@@ -1,4 +1,6 @@
+from datetime import UTC, date, datetime
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 
@@ -8,9 +10,11 @@ from malamo.evidence import (
     FinancialReport,
     Investigation,
 )
+from malamo.report_history import list_reports, load_report, save_report
 
 AppTest = pytest.importorskip("streamlit.testing.v1").AppTest
 APP_PATH = Path(__file__).resolve().parents[1] / "streamlit_app.py"
+HISTORY_PATH = Path("reports/history.sqlite")
 
 
 def test_open_workspace_with_offline_financial_brief():
@@ -36,13 +40,17 @@ def test_open_workspace_with_offline_financial_brief():
         ("Investigation", "What does Apple sell?", Investigation),
     ],
 )
-def test_submit_research_in_browser_form(workflow, question, report_type):
+def test_submit_save_and_reopen_research_report(
+    workflow, question, report_type, tmp_path, monkeypatch
+):
+    monkeypatch.chdir(tmp_path)
     app = AppTest.from_file(APP_PATH, default_timeout=15).run()
     app.selectbox(key="workflow").set_value(workflow).run()
     app.text_input[0].set_value("Apple")
     if question:
         app.text_area[0].set_value(question)
-    app.button[0].click().run()
+    submit = next(button for button in app.button if button.label == "Run research")
+    submit.click().run()
 
     assert not app.exception
     assert not app.error
@@ -51,3 +59,63 @@ def test_submit_research_in_browser_form(workflow, question, report_type):
     assert report.issuer.ticker == "AAPL"
     assert report.status == "complete"
     assert report.sources
+    expected = report.model_dump_json()
+
+    app.button(key="save_report").click().run()
+    assert app.success[0].value == "Saved to local report history."
+    app.button(key="save_report").click().run()
+    (saved,) = list_reports(HISTORY_PATH)
+    assert load_report(HISTORY_PATH, saved.report_id).model_dump_json() == expected
+
+    def unexpected_sec_read(*args, **kwargs):
+        pytest.fail("Opening a saved report read SEC data.")
+
+    monkeypatch.setattr("malamo.sec.FixtureSecSource.get", unexpected_sec_read)
+    reopened = AppTest.from_file(APP_PATH, default_timeout=15)
+    reopened.session_state.workspace = "Saved reports"
+    reopened.run()
+    assert not reopened.exception
+    assert not reopened.error
+    assert reopened.selectbox(key="saved_report").value == saved.report_id
+    assert reopened.header[0].value == report.issuer.name
+    assert len(reopened.get("link_button")) == len(report.sources)
+    assert len(reopened.download_button) == 2
+
+
+def test_saved_reports_is_empty_until_first_save(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    app = AppTest.from_file(APP_PATH, default_timeout=15).run()
+    app.radio(key="workspace").set_value("Saved reports").run()
+
+    assert not app.exception
+    assert not app.error
+    assert (
+        app.info[0].value
+        == "Use Save report on a research result to find it here later."
+    )
+    assert not HISTORY_PATH.exists()
+
+
+def test_saved_reports_can_open_entries_saved_at_the_same_time(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    app = AppTest.from_file(APP_PATH, default_timeout=15).run()
+    first = app.session_state.report
+    second = first.model_copy(update={"as_of": date(2025, 10, 31)})
+    with patch("malamo.report_history.datetime") as clock:
+        clock.now.return_value = datetime(2025, 11, 1, 12, tzinfo=UTC)
+        save_report(HISTORY_PATH, first)
+        save_report(HISTORY_PATH, second)
+
+    entries = list_reports(HISTORY_PATH)
+    app.radio(key="workspace").set_value("Saved reports").run()
+    picker = app.selectbox(key="saved_report")
+    assert len(set(picker.options)) == 2
+    for entry in entries:
+        picker.set_value(entry.report_id).run()
+        report = load_report(HISTORY_PATH, entry.report_id)
+        assert not app.exception
+        assert any(
+            f"Filings through {report.as_of:%b %d, %Y}" in caption.value
+            for caption in app.caption
+        )
+        picker = app.selectbox(key="saved_report")

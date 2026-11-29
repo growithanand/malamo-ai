@@ -13,6 +13,7 @@ from malamo.evidence import (
     FinancialReport,
     Investigation,
     Mode,
+    Report,
 )
 from malamo.financials import METRIC_LABELS
 from malamo.gemini import DEFAULT_MODEL
@@ -24,6 +25,12 @@ from malamo.report import (
     render_investigation,
     render_markdown,
 )
+from malamo.report_history import (
+    ReportHistoryError,
+    list_reports,
+    load_report,
+    save_report,
+)
 from malamo.research import research
 from malamo.sec import (
     TICKERS_URL,
@@ -34,13 +41,13 @@ from malamo.sec import (
 )
 from malamo.synthesis import add_gemini_synthesis
 
-type Report = FinancialReport | FilingAnswer | FilingComparison | Investigation
-
 FIXTURES = Path(__file__).resolve().parent / "tests" / "fixtures" / "sec"
+HISTORY = Path("reports/history.sqlite")
 WORKFLOWS = ("Financial brief", "Filing question", "Compare filings", "Investigation")
 REPORT_LABELS = dict(
     zip((FinancialReport, FilingAnswer, FilingComparison, Investigation), WORKFLOWS)
 )
+HISTORY_LABELS = dict(zip(("research", "ask", "compare", "investigate"), WORKFLOWS))
 FINANCIAL_METRICS = ("revenue", "operating_cash_flow", "free_cash_flow")
 STATUS = {"complete": "green", "partial": "orange", "failed": "red"}
 STYLES = """
@@ -145,7 +152,7 @@ def show_financials(report: FinancialReport) -> None:
             st.info(f"No annual {METRIC_LABELS[metric].lower()} values were available.")
 
 
-def show_report(report: Report) -> None:
+def show_report(report: Report, *, can_save: bool = False) -> None:
     label = REPORT_LABELS[type(report)]
     source = "SEC snapshot" if report.mode == "offline" else "Live SEC"
     st.caption(f"{label}  ·  {source}  ·  Filings through {report.as_of:%b %d, %Y}")
@@ -157,6 +164,15 @@ def show_report(report: Report) -> None:
     else:
         st.header(report.company_query)
     st.badge(report.status.capitalize(), color=STATUS[report.status])
+    if can_save and st.button(
+        "Save report", icon=":material/bookmark_add:", key="save_report"
+    ):
+        try:
+            save_report(HISTORY, report)
+        except ReportHistoryError as exc:
+            st.error(str(exc))
+        else:
+            st.success("Saved to local report history.")
 
     if isinstance(report, FinancialReport):
         markdown = render_markdown(report)
@@ -209,9 +225,42 @@ def show_report(report: Report) -> None:
             st.info("This run retrieved no source documents.")
 
 
-def main() -> None:
-    st.set_page_config(page_title="MALAMO | Research", layout="wide")
-    st.html(STYLES)
+def show_history() -> None:
+    st.title("Saved reports")
+    try:
+        entries = list_reports(HISTORY)
+        if not entries:
+            st.info("Use Save report on a research result to find it here later.")
+            return
+
+        labels = {}
+        displayed_labels = set()
+        for entry in entries:
+            label = (
+                f"{entry.company} · {HISTORY_LABELS[entry.kind]}"
+                f" · {entry.saved_at:%b %d, %H:%M:%S} UTC"
+            )
+            if entry.question:
+                question = " ".join(entry.question.split())
+                label += f" · {question[:56]}{'…' if len(question) > 56 else ''}"
+            if label in displayed_labels:
+                label += f" · {entry.report_id}"
+            displayed_labels.add(label)
+            labels[entry.report_id] = label
+
+        report_id = st.selectbox(
+            "Open a report", labels, format_func=labels.__getitem__, key="saved_report"
+        )
+        selected = next(entry for entry in entries if entry.report_id == report_id)
+        report = load_report(HISTORY, selected.report_id)
+    except ReportHistoryError as exc:
+        st.error(str(exc))
+    else:
+        st.caption(f"Saved {selected.saved_at:%b %d, %Y at %H:%M UTC}")
+        show_report(report)
+
+
+def show_research() -> None:
     st.title("Research workspace")
     st.caption("U.S. company research from SEC filings")
     try:
@@ -286,7 +335,23 @@ def main() -> None:
             st.error(str(exc))
 
     if "report" in st.session_state:
-        show_report(st.session_state.report)
+        show_report(st.session_state.report, can_save=True)
+
+
+def main() -> None:
+    st.set_page_config(page_title="MALAMO | Research", layout="wide")
+    st.html(STYLES)
+    workspace = st.radio(
+        "Workspace",
+        ("Research", "Saved reports"),
+        horizontal=True,
+        label_visibility="collapsed",
+        key="workspace",
+    )
+    if workspace == "Saved reports":
+        show_history()
+    else:
+        show_research()
 
 
 if __name__ == "__main__":

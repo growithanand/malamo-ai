@@ -200,6 +200,9 @@ class Investigation(BaseModel):
     notes: list[str] = Field(default_factory=list)
 
 
+type Report = FinancialReport | FilingAnswer | FilingComparison | Investigation
+
+
 class InvestigationProgress(BaseModel):
     schema_version: Literal[1] = 1
     report: Investigation

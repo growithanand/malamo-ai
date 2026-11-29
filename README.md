@@ -38,6 +38,8 @@ uv run --locked --extra ui streamlit run streamlit_app.py
 
 The workspace opens with Microsoft's financial brief from the SEC snapshot. Use the form to run a financial brief, ask a filing question, compare filings, or investigate. The report includes its citations and can be downloaded as Markdown or JSON.
 
+Select **Save report** to keep a result in the local `reports/history.sqlite` database. Open **Saved reports** to view the report and its citations after restarting the workspace. The database stays on your machine in the Git-ignored `reports/` directory. Opening a saved report uses zero SEC or Gemini requests.
+
 Select **Live SEC** after setting the user agent described below. To enable Gemini for live questions and investigations, launch with both extras and your local `.env` file. Each run uses Gemini only when you select **Use Gemini**.
 
 ```sh
