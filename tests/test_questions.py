@@ -83,12 +83,32 @@ def test_offline_ask_preserves_missing_filing_error():
     assert "offline snapshot has no document" in answer.notes[0]
 
 
-def test_extraction_uses_body_headings_and_ignores_hidden_and_tabular_text():
-    html = b"""
+def test_costco_management_heading_with_denomination_note_is_retrievable():
+    url = (
+        "https://www.sec.gov/Archives/edgar/data/909832/"
+        "000090983224000049/cost-20240901.htm"
+    )
+    document = FixtureSecSource(FIXTURES).get_raw(url)
+    [passage] = [
+        item
+        for item in extract_passages(document)
+        if item.section == "management_discussion"
+    ]
+    assert passage.url == f"{url}#ied98cc882e5d481daeb0d876006a17ac_46"
+    assert "from net sales and membership fees" in passage.text
+
+
+@pytest.mark.parametrize(
+    "business_heading", ["Item 1. Business", "Item 1—Business", "Item 1. Business."]
+)
+def test_extraction_uses_body_headings_and_ignores_hidden_and_tabular_text(
+    business_heading,
+):
+    html = f"""
     <html><body>
       <table><tr><td><a href="#business">Business</a></td></tr></table>
       <div id="business"></div>
-      <div>Item 1. Business</div>
+      <div>{business_heading}</div>
       <ix:header><div>An invisible XBRL header should never be presented as evidence.</div></ix:header>
       <div style="visibility: hidden"><p>Hidden narrative should never be presented as evidence.</p></div>
       <p>The company sells <span>bearings</span> and pumps to industrial customers.</p>
@@ -98,7 +118,7 @@ def test_extraction_uses_body_headings_and_ignores_hidden_and_tabular_text():
       <p>Item 1B. Unresolved Staff Comments</p>
       <p>This paragraph should not be assigned to the Risk Factors section.</p>
     </body></html>
-    """
+    """.encode()
     raw = RawDocument(
         SourceRecord(
             url="https://www.sec.gov/sample",

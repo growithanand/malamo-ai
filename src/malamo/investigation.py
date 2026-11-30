@@ -246,6 +246,7 @@ def _start_investigation(
     api_key: str = "",
     transport: httpx.BaseTransport | None = None,
     fixture_dir: Path | None = None,
+    plan_override: ResearchPlan | None = None,
 ) -> InvestigationProgress:
     report = Investigation(
         company_query=company, question=question, as_of=as_of, mode=mode
@@ -264,7 +265,11 @@ def _start_investigation(
         )
         return progress
     report.issuer = issuer
-    progress.plan = _plan(report, model, api_key, transport)
+    progress.plan = (
+        ResearchPlan.model_validate(plan_override)
+        if plan_override is not None
+        else _plan(report, model, api_key, transport)
+    )
     return progress
 
 
@@ -367,6 +372,7 @@ def investigate(
     fixture_dir: Path | None = None,
     allow_gemini_with_fixtures: bool = False,
     on_progress: Callable[[InvestigationProgress], None] | None = None,
+    plan_override: ResearchPlan | None = None,
 ) -> Investigation:
     cached = _RunSource(source)
     progress = _start_investigation(
@@ -380,6 +386,7 @@ def investigate(
         api_key=api_key,
         transport=transport,
         fixture_dir=fixture_dir,
+        plan_override=plan_override,
     )
     if checkpoint is not None:
         checkpoint.initialize(progress)

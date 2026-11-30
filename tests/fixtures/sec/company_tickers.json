@@ -8,5 +8,15 @@
     "cik_str": 789019,
     "ticker": "MSFT",
     "title": "MICROSOFT CORP"
+  },
+  "2": {
+    "cik_str": 909832,
+    "ticker": "COST",
+    "title": "COSTCO WHOLESALE CORP /NEW"
+  },
+  "3": {
+    "cik_str": 18230,
+    "ticker": "CAT",
+    "title": "CATERPILLAR INC"
   }
 }

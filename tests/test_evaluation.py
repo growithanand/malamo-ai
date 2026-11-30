@@ -1,18 +1,21 @@
 import hashlib
 import json
 import socket
+from datetime import date
 from pathlib import Path
+from statistics import median
 
 import httpx
 import pytest
 
 from malamo.cli import main
-from malamo.evaluation import evaluate
+from malamo.evaluation import EvaluationError, evaluate
 from malamo.gemini import DEFAULT_MODEL
 from malamo.investigation import investigate
 
 ROOT = Path(__file__).resolve().parents[1]
 CASES = ROOT / "evals" / "cases" / "investigations.json"
+BENCHMARK = CASES.with_name("research-benchmark.json")
 FIXTURES = ROOT / "tests" / "fixtures" / "sec"
 
 
@@ -88,6 +91,148 @@ def test_same_period_without_the_right_metric_evidence_does_not_pass(monkeypatch
     [case] = report.cases
     assert not case.passed
     assert not case.evidence[0].matched
+
+
+def test_fixed_baseline_scores_outcomes_without_changing_cli_status(capsys):
+    args = [
+        "evaluate",
+        "--cases",
+        str(CASES),
+        "--fixture-dir",
+        str(FIXTURES),
+        "--case",
+        "apple-business",
+        "--case",
+        "apple-component-supply",
+        "--format",
+        "json",
+    ]
+    assert main(args) == 0
+    adaptive = json.loads(capsys.readouterr().out)
+    assert main([*args, "--fixed-baseline"]) == 0
+    comparison = json.loads(capsys.readouterr().out)
+
+    fixed, rules = comparison["scores"]
+    assert (fixed["planner"], rules["planner"]) == ("fixed", "rules")
+    assert rules["cases_passed"] == rules["outcomes_passed"] == 2
+    assert rules["cases_passed"] == adaptive["scores"][0]["cases_passed"]
+    assert fixed["cases_passed"] == fixed["tool_matches"] == 0
+    assert fixed["outcomes_passed"] == 1
+    fixed_business, fixed_supply = [
+        case for case in comparison["cases"] if case["planner_requested"] == "fixed"
+    ]
+    assert fixed_business["planner_used"] == "fixed"
+    assert fixed_business["tools_expected"] == ["ask"]
+    assert fixed_business["tools_used"] == ["research", "ask"]
+    assert fixed_business["outcome_passed"]
+    assert not fixed_business["passed"]
+    assert not fixed_supply["outcome_passed"]
+
+    for score in comparison["scores"]:
+        times = [
+            case["elapsed_ms"]
+            for case in comparison["cases"]
+            if case["planner_requested"] == score["planner"]
+        ]
+        assert score["median_ms"] == round(median(times), 3)
+        assert score["p95_ms"] == max(times)
+
+
+def test_case_cutoff_selects_filing_before_the_dataset_cutoff(tmp_path):
+    dataset = json.loads(CASES.read_bytes())
+    business, *_ = dataset["cases"]
+    business["as_of"] = "2025-10-30"
+    business["passages"][0].update(
+        accession="0000320193-24-000123",
+        anchor="i7bfbfbe54b9647b1b4ba4ff4e0aba09d_13",
+    )
+    path = tmp_path / "cases.json"
+    path.write_text(json.dumps(dataset), encoding="utf-8")
+
+    report = evaluate(path, FIXTURES, case_ids=[business["id"]])
+
+    [case] = report.cases
+    assert report.as_of == date(2025, 11, 1)
+    assert case.as_of == date(2025, 10, 30)
+    assert case.outcome_passed and case.passed
+    assert case.evidence[0].matched
+
+
+def test_fixed_baseline_preserves_rule_failure_for_different_tool_order(
+    tmp_path, capsys
+):
+    dataset = json.loads(BENCHMARK.read_bytes())
+    reviewed = next(
+        case
+        for case in dataset["cases"]
+        if case["id"] == "apple-total-and-regional-sales"
+    )
+    reviewed["tools"].reverse()
+    dataset["cases"] = [reviewed]
+    path = tmp_path / "cases.json"
+    path.write_text(json.dumps(dataset), encoding="utf-8")
+    args = [
+        "evaluate",
+        "--cases",
+        str(path),
+        "--fixture-dir",
+        str(FIXTURES),
+        "--format",
+        "json",
+    ]
+
+    assert main(args) == 1
+    capsys.readouterr()
+    assert main([*args, "--fixed-baseline"]) == 1
+    report = json.loads(capsys.readouterr().out)
+
+    for case in report["cases"]:
+        assert case["tools_expected"] == ["ask", "research"]
+        assert case["tools_used"] == ["research", "ask"]
+        assert case["outcome_passed"]
+        assert not case["tools_match"] and not case["passed"]
+
+
+def test_case_cutoff_cannot_exceed_the_dataset_cutoff(tmp_path):
+    dataset = json.loads(CASES.read_bytes())
+    dataset["cases"][0]["as_of"] = "2025-11-02"
+    path = tmp_path / "cases.json"
+    path.write_text(json.dumps(dataset), encoding="utf-8")
+
+    with pytest.raises(EvaluationError, match="Cannot read a valid evaluation dataset"):
+        evaluate(path, FIXTURES)
+
+
+def test_derived_figure_requires_citations_for_all_inputs(monkeypatch):
+    case_id = "apple-free-and-operating-cash-flow"
+    baseline = evaluate(BENCHMARK, FIXTURES, case_ids=[case_id])
+    assert baseline.cases[0].outcome_passed
+
+    def with_missing_capex_citation(*args, **kwargs):
+        report = investigate(*args, **kwargs)
+        change = next(
+            change
+            for change in report.metric_changes
+            if change.metric == "free_cash_flow"
+        )
+        financial = report.results[0].result
+        year = next(
+            year for year in financial.fiscal_years if year.end == change.earlier_end
+        )
+        cash_flow_ids = year.metrics["operating_cash_flow"].evidence_ids
+        year.metrics["free_cash_flow"].evidence_ids = cash_flow_ids
+        change.earlier_evidence_ids = cash_flow_ids
+        return report
+
+    monkeypatch.setattr("malamo.evaluation.investigate", with_missing_capex_citation)
+    report = evaluate(BENCHMARK, FIXTURES, case_ids=[case_id])
+
+    [case] = report.cases
+    free_cash_flow, operating_cash_flow = case.evidence
+    assert case.tools_match and case.coverage_matches
+    assert not free_cash_flow.matched
+    assert operating_cash_flow.matched
+    assert not case.outcome_passed and not case.passed
 
 
 def test_gemini_comparison_shares_the_snapshot_and_does_not_credit_fallback():

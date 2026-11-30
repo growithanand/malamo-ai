@@ -17,7 +17,9 @@ Run `uv run --locked --offline pytest` from the repository root. The two benchma
 
 The fixture manifest links each excerpt to its SEC API URL and capture timestamp. It records a SHA-256 checksum of each checked-in JSON file. Submissions and Company Facts also record the hash of the original retrieved response.
 
-The Submissions excerpts retain issuer identity and annual filing metadata for report ends from 2022 onward that were filed by the cutoff. Company Facts excerpts retain relevant USD observations for those accessions and report ends. The ticker fixture is a two-row excerpt verified against the public SEC ticker index. [Fixture manifest](../tests/fixtures/sec/manifest.json) · [SEC ticker index](https://www.sec.gov/files/company_tickers.json)
+The Submissions excerpts retain issuer identity and annual filing metadata for report ends from 2022 onward that were filed by the cutoff. Company Facts excerpts retain relevant USD observations for those accessions and report ends. The ticker fixture covers Apple, Caterpillar, Costco, and Microsoft. [Fixture manifest](../tests/fixtures/sec/manifest.json) · [SEC ticker index](https://www.sec.gov/files/company_tickers.json)
+
+The Costco and Caterpillar excerpts retain their filing anchors and heading punctuation. Those captures exposed item headings with an adjacent em dash, trailing periods, and a long denomination note. The parser handles those formats, and case checks retain the original SEC accession and section link. [Costco 2024 10-K](https://www.sec.gov/Archives/edgar/data/909832/000090983224000049/cost-20240901.htm) · [Caterpillar 2024 10-K](https://www.sec.gov/Archives/edgar/data/18230/000001823025000008/cat-20241231.htm)
 
 Live responses can change as new filings arrive or upstream data is corrected. Frozen fixtures and the dependency lockfile allow offline replay.
 
@@ -33,7 +35,7 @@ The Gemini tests use the official SDK with an in-memory HTTP transport. They exe
 
 The comparison baseline uses reviewed 2024 and 2025 excerpts. It targets repeated supply-risk wording for Apple and two differently worded operating cash-flow disclosures for Microsoft. Each fixture case checks the selected annual periods and the two evidence links, and verifies the quoted text in each passage. Additional tests cover missing filings, weak matches, and offline execution. [Versioned comparison cases](../evals/cases/filing-comparisons.json)
 
-## Research planning
+## Research planning smoke test
 
 Run the research-planner evaluation against the frozen SEC snapshot.
 
@@ -42,7 +44,28 @@ uv run --locked --offline malamo evaluate
 uv run --locked --offline malamo evaluate --format json
 ```
 
-The five reviewed cases cover business, risk comparison, cash-flow figures, missing evidence, and a question that needs both figures and commentary. A case passes when it selects the expected tools in order, reports the expected coverage, and passes every evidence check. Evidence checks confirm filing section links and passages, fiscal-period figures and their citations, or the absence of passages for an unanswered question. The JSON report also records the dataset and fixture manifest checksums, per-case timings, and model token usage when available. [Versioned investigation cases](../evals/cases/investigations.json)
+The five reviewed smoke cases cover business, risk comparison, cash-flow figures, missing evidence, and a question that needs both figures and commentary. A strict pass requires the expected tools in order, the expected coverage, and every evidence check. The default `evaluate` command uses these cases for regression checks. [Versioned smoke cases](../evals/cases/investigations.json)
+
+## Expanded research benchmark
+
+Run the reviewed benchmark with a fixed workflow and the local rules on the same frozen SEC documents.
+
+```sh
+uv run --locked --offline malamo evaluate --cases evals/cases/research-benchmark.json --fixed-baseline
+```
+
+The fixed workflow runs a financial brief and a filing question for every eligible case. The local rules choose up to two tools. **Outcomes passed** measures coverage and cited evidence. **Cases passed** also requires the reference tool sequence and the requested planner. The fixed workflow contributes to the comparison table, and adaptive planner results determine the exit status. A known miss in the expanded suite therefore produces exit code `1`.
+
+Cases specify a company, a question, a category, and expected evidence. Some specify an earlier filing cutoff. The grader checks the filing accession, section anchor, and reviewed phrase for excerpts. Numeric checks match exact values and require the source issuer, filing cutoff, fiscal dates, units, and all cited inputs for a derived figure. The report includes median and 95th-percentile wall time, tools run, manifest and dataset hashes, and case-level coverage and evidence results. [Versioned benchmark cases](../evals/cases/research-benchmark.json)
+
+The first run covered 26 reviewed cases on the four-issuer snapshot.
+
+| Workflow | Outcomes passed | Strict passes | Evidence checks | Tools run |
+| --- | ---: | ---: | ---: | ---: |
+| Fixed | 13/26 | 3/26 | 28/35 | 50 |
+| Local rules | 23/26 | 22/26 | 32/35 | 29 |
+
+The rules missed three outcomes. They routed Apple's regional sales disclosure to company-wide financial research, marked an unsupported Apple product feature question complete, and missed the reviewed explanation of cash sources in an earlier Costco filing. The Microsoft cash-flow disclosure comparison passed its evidence checks and ran an extra financial step, which accounts for the remaining strict miss.
 
 To compare Gemini with the local rules on identical questions and evidence, install the Gemini extra, load your key, and explicitly request the model. `--case` selects a smaller run and can be repeated.
 
@@ -51,6 +74,6 @@ uv sync --locked --extra gemini
 uv run --locked --env-file .env --extra gemini malamo evaluate --gemini --case apple-business
 ```
 
-The comparison makes at most one Gemini planning request per chosen case. SEC data still comes from the frozen snapshot. Runs that use local fallback are identified and excluded from Gemini's score. The command exits with `1` if a case misses an expectation. This small suite measures regression coverage for the reviewed cases. Broader comparisons need additional cases.
+The comparison makes at most one Gemini planning request per chosen case. SEC data still comes from the frozen snapshot. Reports show local fallbacks and reported token counts. The requested Gemini cohort earns outcome credit when Gemini supplied the plan. A holdout suite and repeated model trials would extend this reviewed development benchmark.
 
 Checkpoint tests interrupt the Microsoft investigation during filing commentary, reopen the file, and verify that the financial result and plan are reused. They also cover completed reports, a changed source response after resumption, and concurrent attempts to write the same checkpoint.

@@ -8,6 +8,7 @@ import httpx
 import pytest
 
 from malamo.cli import main
+from malamo.evidence import FilingAnswer, FinancialReport, PlanStep, ResearchPlan
 from malamo.gemini import DEFAULT_MODEL
 from malamo.investigation import PLAN_MAX_OUTPUT_TOKENS, investigate
 from malamo.sec import FixtureSecSource, submissions_url
@@ -32,6 +33,48 @@ def test_local_planner_chooses_the_tools_the_question_needs(case):
     assert [step.tool for step in report.results] == case["tools"]
     assert report.status == case["status"]
     assert report.planning_usage is None
+
+
+def test_fixed_plan_runs_in_order_without_planning(monkeypatch):
+    question = MIXED["question"]
+    plan = ResearchPlan(
+        steps=[
+            PlanStep(
+                tool="ask",
+                focus="What did management report about cash from operations?",
+            ),
+            PlanStep(tool="research", focus=question),
+        ]
+    )
+
+    def unexpected_planning(*args, **kwargs):
+        pytest.fail("A fixed investigation plan must skip planning.")
+
+    monkeypatch.setattr("malamo.investigation._plan", unexpected_planning)
+    report = investigate(
+        MIXED["company"],
+        question,
+        FixtureSecSource(FIXTURES),
+        AS_OF,
+        "offline",
+        model=DEFAULT_MODEL,
+        api_key="unused",
+        allow_gemini_with_fixtures=True,
+        plan_override=plan,
+    )
+
+    assert report.issuer.ticker == "MSFT"
+    assert report.planner == "rules"
+    assert report.planning_usage is None
+    assert [(step.tool, step.focus) for step in report.results] == [
+        (step.tool, step.focus) for step in plan.steps
+    ]
+    commentary, financials = [step.result for step in report.results]
+    assert isinstance(commentary, FilingAnswer)
+    assert commentary.passages
+    assert isinstance(financials, FinancialReport)
+    assert financials.evidence
+    assert report.metric_changes[0].absolute_change == 17_614_000_000
 
 
 def test_mixed_question_cites_the_metric_change_and_reports_missing_explanation(

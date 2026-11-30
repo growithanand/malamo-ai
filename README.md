@@ -42,7 +42,7 @@ uv run --locked --offline malamo compare Apple "How did component supply risks c
 uv run --locked --offline malamo investigate Apple "What does Apple sell?"
 ```
 
-The offline snapshot covers financial facts through November 1, 2025 and includes short excerpts from the 2024 and 2025 Microsoft and Apple 10-Ks. The default output is Markdown. In JSON, the amounts are in full USD and percentage results are decimal strings to preserve precision. An unavailable financial value appears as `null` with a reason. [Example Microsoft financial brief](examples/msft-financial-brief.md)
+The offline snapshot covers selected financial facts and 10-K excerpts for Apple, Caterpillar, Costco, and Microsoft through November 1, 2025. The default output is Markdown. In JSON, amounts use full USD and percentages use decimal strings. An unavailable financial value appears as `null` with a reason. [Example Microsoft financial brief](examples/msft-financial-brief.md)
 
 To use an earlier filing cutoff:
 
@@ -113,6 +113,12 @@ uv run --locked --offline --extra gemini --extra ui --extra web pytest
 uv run --locked --offline ruff check .
 uv run --locked --offline ruff format --check .
 uv run --locked --offline malamo evaluate
+```
+
+Use the expanded benchmark to compare local planning with a fixed workflow on the same SEC snapshot. The results include the cases each workflow missed. [Benchmark guide](docs/evaluation.md#expanded-research-benchmark)
+
+```sh
+uv run --locked --offline malamo evaluate --cases evals/cases/research-benchmark.json --fixed-baseline
 ```
 
 The tests use frozen SEC data and mocked HTTP responses. The second test command covers the web API, Streamlit, and the official Gemini SDK request path with a mocked key. `evaluate` scores tool choice, coverage, and cited evidence against the reviewed cases. An explicit `evaluate --gemini` compares measured model results with the local baseline on the same SEC snapshot. [Evaluation cases and fixture provenance](docs/evaluation.md) · [Roadmap](ROADMAP.md)

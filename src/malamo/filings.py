@@ -20,11 +20,13 @@ _ITEMS: dict[str, FilingSection] = {
     "7": "management_discussion",
 }
 _ITEM_HEADING = re.compile(
-    r"^item\s+(\d{1,2}[a-c]?)\s*[.:\-\u2013\u2014]?\s+(.+)$", re.I
+    r"^item\s+(\d{1,2}[a-c]?)(?:\s*[.:\-\u2013\u2014]\s*|\s+)(\S.*)$",
+    re.I,
 )
 _BLOCK_NAMES = ("div", "p", "li", "h1", "h2", "h3", "h4", "h5", "h6")
 _HIDDEN_STYLE = re.compile(r"(?:display\s*:\s*none|visibility\s*:\s*hidden)\b", re.I)
 _MAX_FILING_BYTES = 24 * 1024 * 1024
+_MAX_ITEM_HEADING_LENGTH = 220
 _PASSAGE_LENGTH = 520
 _STOP_WORDS = set(
     "about after along also and any are can could did does for from had has have how its "
@@ -67,7 +69,7 @@ def _text(tag: Tag) -> str:
 
 
 def _section_title(title: str) -> FilingSection | None:
-    title = title.casefold().replace("\u2019", "'")
+    title = title.casefold().replace("\u2019", "'").rstrip(".")
     if title == "business":
         return "business"
     if title == "risk factors":
@@ -130,7 +132,11 @@ def extract_passages(document: RawDocument) -> list[FilingPassage]:
         text = _text(block)
         if not text:
             continue
-        heading = _ITEM_HEADING.fullmatch(text) if len(text) <= 180 else None
+        heading = (
+            _ITEM_HEADING.fullmatch(text)
+            if len(text) <= _MAX_ITEM_HEADING_LENGTH
+            else None
+        )
         if heading:
             section = _ITEMS.get(heading[1].upper())
             if section != _section_title(heading[2]):

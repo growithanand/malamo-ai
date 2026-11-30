@@ -1,0 +1,522 @@
+{
+  "schema_version": 1,
+  "as_of": "2025-11-01",
+  "cases": [
+    {
+      "id": "apple-business",
+      "category": "filing-question",
+      "company": "Apple",
+      "question": "What does Apple sell?",
+      "tools": ["ask"],
+      "status": "complete",
+      "passages": [
+        {
+          "accession": "0000320193-25-000079",
+          "section": "business",
+          "anchor": "i719388195b384d85a4e238ad88eba90a_13",
+          "contains": "smartphones, personal computers"
+        }
+      ]
+    },
+    {
+      "id": "apple-component-supply",
+      "category": "filing-comparison",
+      "company": "Apple",
+      "question": "How did component supply risks change?",
+      "tools": ["compare"],
+      "status": "complete",
+      "passages": [
+        {
+          "accession": "0000320193-24-000123",
+          "section": "risk_factors",
+          "anchor": "i7bfbfbe54b9647b1b4ba4ff4e0aba09d_52",
+          "contains": "significant supply and pricing risks"
+        },
+        {
+          "accession": "0000320193-25-000079",
+          "section": "risk_factors",
+          "anchor": "i719388195b384d85a4e238ad88eba90a_52",
+          "contains": "significant supply and pricing risks"
+        }
+      ]
+    },
+    {
+      "id": "microsoft-reported-cash-flow",
+      "category": "financial-change",
+      "company": "MSFT",
+      "question": "How has Microsoft's operating cash flow changed?",
+      "tools": ["research"],
+      "status": "complete",
+      "metric_changes": [
+        {
+          "metric": "operating_cash_flow",
+          "unit": "USD",
+          "earlier_end": "2024-06-30",
+          "earlier_value": 118548000000,
+          "later_end": "2025-06-30",
+          "later_value": 136162000000,
+          "absolute_change": 17614000000
+        }
+      ]
+    },
+    {
+      "id": "microsoft-unanswered",
+      "category": "missing-evidence",
+      "company": "MSFT",
+      "question": "Does Microsoft manufacture submarines?",
+      "tools": ["ask"],
+      "status": "partial",
+      "note_contains": "did not provide a close match",
+      "expect_no_passages": true
+    },
+    {
+      "id": "microsoft-cash-flow-and-explanation",
+      "category": "mixed-evidence",
+      "company": "Microsoft",
+      "question": "Did Microsoft's operating cash flow improve, and what did management say drove the change?",
+      "tools": ["research", "ask"],
+      "status": "partial",
+      "note_contains": "did not identify what drove every requested change",
+      "passages": [
+        {
+          "accession": "0000950170-25-100235",
+          "section": "management_discussion",
+          "anchor": "item_7_managements_discussion_analysis_f",
+          "contains": "Cash from operations increased $17.6 billion"
+        }
+      ],
+      "metric_changes": [
+        {
+          "metric": "operating_cash_flow",
+          "unit": "USD",
+          "earlier_end": "2024-06-30",
+          "earlier_value": 118548000000,
+          "later_end": "2025-06-30",
+          "later_value": 136162000000,
+          "absolute_change": 17614000000
+        }
+      ]
+    },
+    {
+      "id": "microsoft-business-segments",
+      "category": "filing-question",
+      "company": "Microsoft Corporation",
+      "question": "What are Microsoft's business segments?",
+      "tools": ["ask"],
+      "status": "complete",
+      "passages": [
+        {
+          "accession": "0000950170-25-100235",
+          "section": "business",
+          "anchor": "item_1_business",
+          "contains": "Productivity and Business Processes, Intelligent Cloud, and More Personal Computing"
+        }
+      ]
+    },
+    {
+      "id": "apple-americas-sales-disclosure",
+      "category": "filing-question",
+      "company": "AAPL",
+      "question": "Did Apple report growth in Americas net sales in its latest annual filing?",
+      "tools": ["ask"],
+      "status": "complete",
+      "passages": [
+        {
+          "accession": "0000320193-25-000079",
+          "section": "management_discussion",
+          "anchor": "i719388195b384d85a4e238ad88eba90a_94",
+          "contains": "Americas net sales increased during 2025 compared to 2024"
+        }
+      ]
+    },
+    {
+      "id": "microsoft-cash-flow-disclosure-comparison",
+      "category": "filing-comparison",
+      "company": "MSFT",
+      "question": "Compare what Microsoft's two most recent 10-Ks say about cash from operations.",
+      "tools": ["compare"],
+      "status": "complete",
+      "passages": [
+        {
+          "accession": "0000950170-24-087843",
+          "section": "management_discussion",
+          "anchor": "item_7_managements_discussion_analysis_f",
+          "contains": "Cash from operations increased $31.0 billion"
+        },
+        {
+          "accession": "0000950170-25-100235",
+          "section": "management_discussion",
+          "anchor": "item_7_managements_discussion_analysis_f",
+          "contains": "Cash from operations increased $17.6 billion"
+        }
+      ]
+    },
+    {
+      "id": "apple-sales-and-operating-income",
+      "category": "financial-change",
+      "company": "Apple",
+      "question": "How did Apple's net sales and operating income change from the prior fiscal year?",
+      "tools": ["research"],
+      "status": "complete",
+      "metric_changes": [
+        {
+          "metric": "revenue",
+          "unit": "USD",
+          "earlier_end": "2024-09-28",
+          "earlier_value": 391035000000,
+          "later_end": "2025-09-27",
+          "later_value": 416161000000,
+          "absolute_change": 25126000000
+        },
+        {
+          "metric": "operating_income",
+          "unit": "USD",
+          "earlier_end": "2024-09-28",
+          "earlier_value": 123216000000,
+          "later_end": "2025-09-27",
+          "later_value": 133050000000,
+          "absolute_change": 9834000000
+        }
+      ]
+    },
+    {
+      "id": "apple-free-and-operating-cash-flow",
+      "category": "financial-change",
+      "company": "AAPL",
+      "question": "How have Apple's free cash flow and operating cash flow changed year over year?",
+      "tools": ["research"],
+      "status": "complete",
+      "metric_changes": [
+        {
+          "metric": "free_cash_flow",
+          "unit": "USD",
+          "earlier_end": "2024-09-28",
+          "earlier_value": 108807000000,
+          "later_end": "2025-09-27",
+          "later_value": 98767000000,
+          "absolute_change": -10040000000
+        },
+        {
+          "metric": "operating_cash_flow",
+          "unit": "USD",
+          "earlier_end": "2024-09-28",
+          "earlier_value": 118254000000,
+          "later_end": "2025-09-27",
+          "later_value": 111482000000,
+          "absolute_change": -6772000000
+        }
+      ]
+    },
+    {
+      "id": "microsoft-operating-margin",
+      "category": "financial-change",
+      "company": "Microsoft",
+      "question": "By how many percentage points did Microsoft's operating margin change in the latest fiscal year?",
+      "tools": ["research"],
+      "status": "complete",
+      "metric_changes": [
+        {
+          "metric": "operating_margin",
+          "unit": "percent",
+          "earlier_end": "2024-06-30",
+          "earlier_value": "44.6443",
+          "later_end": "2025-06-30",
+          "later_value": "45.6220",
+          "absolute_change": "0.9777"
+        }
+      ]
+    },
+    {
+      "id": "apple-net-income-before-2025-filing",
+      "category": "cutoff",
+      "as_of": "2025-10-30",
+      "company": "Apple",
+      "question": "How did Apple's net income change across the two latest available fiscal years?",
+      "tools": ["research"],
+      "status": "complete",
+      "metric_changes": [
+        {
+          "metric": "net_income",
+          "unit": "USD",
+          "earlier_end": "2023-09-30",
+          "earlier_value": 96995000000,
+          "later_end": "2024-09-28",
+          "later_value": 93736000000,
+          "absolute_change": -3259000000
+        }
+      ]
+    },
+    {
+      "id": "apple-business-on-2024-filing-date",
+      "category": "cutoff",
+      "as_of": "2024-11-01",
+      "company": "AAPL",
+      "question": "What products and services did Apple describe in its latest eligible annual filing?",
+      "tools": ["ask"],
+      "status": "complete",
+      "passages": [
+        {
+          "accession": "0000320193-24-000123",
+          "section": "business",
+          "anchor": "i7bfbfbe54b9647b1b4ba4ff4e0aba09d_13",
+          "contains": "smartphones, personal computers, tablets, wearables and accessories"
+        }
+      ]
+    },
+    {
+      "id": "microsoft-risk-before-2025-filing",
+      "category": "cutoff",
+      "as_of": "2025-07-29",
+      "company": "MSFT",
+      "question": "How does Microsoft describe competition across its product markets?",
+      "tools": ["ask"],
+      "status": "complete",
+      "passages": [
+        {
+          "accession": "0000950170-24-087843",
+          "section": "risk_factors",
+          "anchor": "item_1a_risk_factors",
+          "contains": "intense competition across all markets for our products"
+        }
+      ]
+    },
+    {
+      "id": "apple-comparison-missing-earlier-filing",
+      "category": "cutoff",
+      "as_of": "2025-10-30",
+      "company": "Apple",
+      "question": "How did component supply risks change between Apple's last two annual filings?",
+      "tools": ["compare"],
+      "status": "partial",
+      "note_contains": "requires relevant evidence from both annual filings",
+      "passages": [
+        {
+          "accession": "0000320193-24-000123",
+          "section": "risk_factors",
+          "anchor": "i7bfbfbe54b9647b1b4ba4ff4e0aba09d_52",
+          "contains": "significant supply and pricing risks"
+        }
+      ]
+    },
+    {
+      "id": "apple-unsupported-satellite-feature",
+      "category": "missing-evidence",
+      "company": "Apple",
+      "question": "Which Apple personal computers support satellite messaging?",
+      "tools": ["ask"],
+      "status": "partial",
+      "note_contains": "did not provide a close match",
+      "expect_no_passages": true
+    },
+    {
+      "id": "issuer-outside-offline-snapshot",
+      "category": "missing-evidence",
+      "company": "NVDA",
+      "question": "What products does NVIDIA sell?",
+      "tools": [],
+      "status": "failed",
+      "note_contains": "was not found in the SEC ticker index",
+      "expect_no_passages": true
+    },
+    {
+      "id": "apple-total-and-regional-sales",
+      "category": "mixed-evidence",
+      "company": "AAPL",
+      "question": "How did Apple's total net sales change, and what did management report about Americas net sales?",
+      "tools": ["research", "ask"],
+      "status": "complete",
+      "passages": [
+        {
+          "accession": "0000320193-25-000079",
+          "section": "management_discussion",
+          "anchor": "i719388195b384d85a4e238ad88eba90a_94",
+          "contains": "Americas net sales increased during 2025 compared to 2024"
+        }
+      ],
+      "metric_changes": [
+        {
+          "metric": "revenue",
+          "unit": "USD",
+          "earlier_end": "2024-09-28",
+          "earlier_value": 391035000000,
+          "later_end": "2025-09-27",
+          "later_value": 416161000000,
+          "absolute_change": 25126000000
+        }
+      ]
+    },
+    {
+      "id": "costco-business-model",
+      "company": "COST",
+      "question": "What does Costco sell?",
+      "category": "filing-question",
+      "tools": [
+        "ask"
+      ],
+      "status": "complete",
+      "passages": [
+        {
+          "accession": "0000909832-25-000101",
+          "section": "business",
+          "anchor": "ie1561bbf248347fbab0c7507ac97c984_16",
+          "contains": "membership warehouses and e-commerce sites"
+        }
+      ]
+    },
+    {
+      "id": "costco-distribution-risk-comparison",
+      "company": "COST",
+      "question": "Compare merchandise distribution disruptions in Costco's last two annual filings.",
+      "category": "filing-comparison",
+      "tools": [
+        "compare"
+      ],
+      "status": "complete",
+      "passages": [
+        {
+          "accession": "0000909832-24-000049",
+          "section": "risk_factors",
+          "anchor": "ied98cc882e5d481daeb0d876006a17ac_19",
+          "contains": "Disruptions in merchandise distribution or processing"
+        },
+        {
+          "accession": "0000909832-25-000101",
+          "section": "risk_factors",
+          "anchor": "ie1561bbf248347fbab0c7507ac97c984_19",
+          "contains": "Disruptions in merchandise distribution or processing"
+        }
+      ]
+    },
+    {
+      "id": "costco-cash-flow-with-management",
+      "company": "COST",
+      "question": "How did Costco's operating cash flow change, and what did management report about it?",
+      "category": "mixed-evidence",
+      "tools": [
+        "research",
+        "ask"
+      ],
+      "status": "complete",
+      "passages": [
+        {
+          "accession": "0000909832-25-000101",
+          "section": "management_discussion",
+          "anchor": "ie1561bbf248347fbab0c7507ac97c984_49",
+          "contains": "from net sales and membership fees"
+        }
+      ],
+      "metric_changes": [
+        {
+          "metric": "operating_cash_flow",
+          "unit": "USD",
+          "earlier_end": "2024-09-01",
+          "earlier_value": 11339000000,
+          "later_end": "2025-08-31",
+          "later_value": 13335000000,
+          "absolute_change": 1996000000
+        }
+      ]
+    },
+    {
+      "id": "costco-derived-free-cash-flow",
+      "company": "COST",
+      "question": "How did Costco's free cash flow change over the last two years?",
+      "category": "financial-change",
+      "tools": [
+        "research"
+      ],
+      "status": "complete",
+      "metric_changes": [
+        {
+          "metric": "free_cash_flow",
+          "unit": "USD",
+          "earlier_end": "2024-09-01",
+          "earlier_value": 6629000000,
+          "later_end": "2025-08-31",
+          "later_value": 7837000000,
+          "absolute_change": 1208000000
+        }
+      ]
+    },
+    {
+      "id": "caterpillar-business-model",
+      "company": "CAT",
+      "question": "What does Caterpillar sell?",
+      "category": "filing-question",
+      "tools": [
+        "ask"
+      ],
+      "status": "complete",
+      "passages": [
+        {
+          "accession": "0000018230-25-000008",
+          "section": "business",
+          "anchor": "i1abb4ea399934c9cb5dd47156a7eb4dd_16",
+          "contains": "construction and mining equipment"
+        }
+      ]
+    },
+    {
+      "id": "caterpillar-supply-chain-comparison",
+      "company": "CAT",
+      "question": "Compare Caterpillar's supply chain disruption disclosures in the last two annual filings.",
+      "category": "filing-comparison",
+      "tools": [
+        "compare"
+      ],
+      "status": "complete",
+      "passages": [
+        {
+          "accession": "0000018230-24-000009",
+          "section": "risk_factors",
+          "anchor": "if62afbcc003744b6b977a3d415e60ff6_25",
+          "contains": "cause supply chain disruptions"
+        },
+        {
+          "accession": "0000018230-25-000008",
+          "section": "risk_factors",
+          "anchor": "i1abb4ea399934c9cb5dd47156a7eb4dd_28",
+          "contains": "cause supply chain disruptions"
+        }
+      ]
+    },
+    {
+      "id": "caterpillar-reported-cash-flow",
+      "company": "CAT",
+      "question": "How did Caterpillar's consolidated operating cash flow change?",
+      "category": "financial-change",
+      "tools": [
+        "research"
+      ],
+      "status": "partial",
+      "metric_changes": [
+        {
+          "metric": "operating_cash_flow",
+          "unit": "USD",
+          "earlier_end": "2023-12-31",
+          "earlier_value": 12885000000,
+          "later_end": "2024-12-31",
+          "later_value": 12035000000,
+          "absolute_change": -850000000
+        }
+      ]
+    },
+    {
+      "id": "costco-cash-sources-before-2025-filing",
+      "company": "COST",
+      "question": "What sources of cash does Costco describe in management's discussion?",
+      "category": "cutoff",
+      "as_of": "2025-10-07",
+      "tools": ["ask"],
+      "status": "complete",
+      "passages": [
+        {
+          "accession": "0000909832-24-000049",
+          "section": "management_discussion",
+          "anchor": "ied98cc882e5d481daeb0d876006a17ac_46",
+          "contains": "from net sales and membership fees"
+        }
+      ]
+    }
+  ]
+}

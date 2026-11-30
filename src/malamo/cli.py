@@ -223,6 +223,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="Also evaluate Gemini against the same fixtures. Uses one request per selected case.",
     )
     evaluation.add_argument(
+        "--fixed-baseline",
+        action="store_true",
+        help="Include an offline workflow that always runs financial research and a filing question.",
+    )
+    evaluation.add_argument(
         "--format", choices=("markdown", "json"), default="markdown"
     )
     args = parser.parse_args(argv)
@@ -255,6 +260,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 api_key=os.environ.get("GEMINI_API_KEY", "").strip()
                 if args.gemini
                 else "",
+                fixed_baseline=args.fixed_baseline,
             )
         else:
             with _open_source(args.mode, args.fixture_dir) as source:
@@ -295,7 +301,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     else:
         sys.stdout.write(render_markdown(report))
     if isinstance(report, EvaluationReport):
-        return int(not all(case.passed for case in report.cases))
+        return int(
+            not all(
+                case.passed
+                for case in report.cases
+                if case.planner_requested != "fixed"
+            )
+        )
     return EXIT_STATUS[report.status]
 
 
