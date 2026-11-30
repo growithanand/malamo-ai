@@ -1,0 +1,353 @@
+import argparse
+import asyncio
+import json
+import logging
+import os
+import re
+from collections.abc import AsyncIterator, Callable
+from datetime import date
+from importlib.util import find_spec
+from pathlib import Path
+from typing import Annotated, Literal, Self
+
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
+from starlette.applications import Starlette
+from starlette.exceptions import HTTPException
+from starlette.middleware import Middleware
+from starlette.middleware.trustedhost import TrustedHostMiddleware
+from starlette.requests import Request
+from starlette.responses import JSONResponse, StreamingResponse
+from starlette.routing import Mount, Route
+from starlette.staticfiles import StaticFiles
+
+from malamo.comparison import compare_filings
+from malamo.evidence import (
+    FilingAnswer,
+    FilingComparison,
+    FinancialReport,
+    Investigation,
+    InvestigationProgress,
+    Mode,
+    Report,
+)
+from malamo.gemini import DEFAULT_MODEL
+from malamo.investigation import investigate
+from malamo.questions import answer_question
+from malamo.report import (
+    render_comparison,
+    render_filing_answer,
+    render_investigation,
+    render_markdown,
+)
+from malamo.report_history import (
+    ReportHistoryError,
+    list_reports,
+    load_report,
+    save_report,
+)
+from malamo.research import research
+from malamo.sec import (
+    TICKERS_URL,
+    FixtureSecSource,
+    SecError,
+    find_company,
+    open_source,
+)
+from malamo.synthesis import add_gemini_synthesis
+
+type Workflow = Literal["research", "ask", "compare", "investigate"]
+type Event = dict[str, object]
+
+STATIC_DIR = Path(__file__).with_name("static")
+FIXTURE_DIR = Path("tests/fixtures/sec")
+REPORT_DATABASE = Path("reports/history.sqlite")
+REPORT_TYPES = {
+    "research": FinancialReport,
+    "ask": FilingAnswer,
+    "compare": FilingComparison,
+    "investigate": Investigation,
+}
+REPORT_KINDS = {report_type: kind for kind, report_type in REPORT_TYPES.items()}
+LOGGER = logging.getLogger(__name__)
+
+
+class ResearchRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    workflow: Workflow
+    company: Annotated[str, Field(min_length=1, max_length=160)]
+    question: Annotated[str, Field(max_length=600)] = ""
+    mode: Mode = "offline"
+    as_of: date | None = None
+    use_gemini: Annotated[bool, Field(strict=True)] = False
+    cik: Annotated[int, Field(strict=True, gt=0, le=9_999_999_999)] | None = None
+
+    @model_validator(mode="after")
+    def check_workflow(self) -> Self:
+        if self.workflow != "research" and not self.question:
+            raise ValueError("Enter a research question.")
+        if self.cik is not None and self.workflow != "ask":
+            raise ValueError(
+                "An explicit SEC issuer ID is available for filing questions."
+            )
+        if self.use_gemini and (
+            self.mode != "live" or self.workflow not in {"ask", "investigate"}
+        ):
+            raise ValueError("Gemini requires a live investigation or filing question.")
+        return self
+
+
+class SaveRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    kind: Workflow
+    report: dict[str, object]
+
+
+def _gemini_configured() -> bool:
+    return bool(
+        os.environ.get("GEMINI_API_KEY", "").strip()
+        and find_spec("google") is not None
+        and find_spec("google.genai") is not None
+    )
+
+
+def _report_data(report: Report) -> dict[str, object]:
+    if isinstance(report, FinancialReport):
+        markdown = render_markdown(report)
+    elif isinstance(report, FilingAnswer):
+        markdown = render_filing_answer(report)
+    elif isinstance(report, FilingComparison):
+        markdown = render_comparison(report)
+    else:
+        markdown = render_investigation(report)
+    return {
+        "kind": REPORT_KINDS[type(report)],
+        "report": report.model_dump(mode="json"),
+        "markdown": markdown,
+    }
+
+
+def _activity(progress: InvestigationProgress) -> Event:
+    steps = []
+    report = progress.report
+    if progress.plan is not None:
+        for index, step in enumerate(progress.plan.steps):
+            if index < len(report.results):
+                status = report.results[index].result.status
+            elif index == len(report.results):
+                status = "running"
+            else:
+                status = "queued"
+            steps.append({"tool": step.tool, "focus": step.focus, "status": status})
+    return {
+        "type": "activity",
+        "status": report.status if progress.finished else "running",
+        "planner": report.planner,
+        "steps": steps,
+    }
+
+
+def _run_research(
+    request: ResearchRequest, fixture_dir: Path, emit: Callable[[Event], None]
+) -> Report:
+    model, api_key = None, ""
+    if request.use_gemini:
+        if not _gemini_configured():
+            raise SecError("Install the Gemini extra and configure GEMINI_API_KEY.")
+        model = os.environ.get("GEMINI_MODEL", "").strip() or DEFAULT_MODEL
+        api_key = os.environ["GEMINI_API_KEY"].strip()
+
+    company, question, mode = request.company, request.question, request.mode
+    emit(
+        {
+            "type": "activity",
+            "status": "planning" if request.workflow == "investigate" else "running",
+        }
+    )
+    with open_source(mode, fixture_dir) as source:
+        latest = (
+            source.manifest.as_of
+            if isinstance(source, FixtureSecSource)
+            else date.today()
+        )
+        as_of = request.as_of or latest
+        if as_of > latest:
+            raise SecError(f"The filing cutoff must be on or before {latest}.")
+
+        if request.workflow == "investigate":
+            return investigate(
+                company,
+                question,
+                source,
+                as_of,
+                mode,
+                model=model,
+                api_key=api_key,
+                on_progress=lambda progress: emit(_activity(progress)),
+            )
+        if request.workflow == "compare":
+            return compare_filings(company, question, source, as_of, mode)
+        if request.workflow == "research":
+            index = source.get(TICKERS_URL)
+            try:
+                ticker, cik = find_company(index, company)
+            except ValidationError as exc:
+                raise SecError("The SEC ticker index has invalid values.") from exc
+            report = research(ticker, source, as_of, mode, cik=cik)
+            report.sources.insert(0, index.source)
+            return report
+
+        answer = answer_question(
+            company, question, source, as_of, mode, cik=request.cik
+        )
+        if model:
+            add_gemini_synthesis(answer, api_key, model)
+        return answer
+
+
+async def _research_events(
+    request: ResearchRequest, fixture_dir: Path
+) -> AsyncIterator[str]:
+    queue: asyncio.Queue[Event] = asyncio.Queue()
+    loop = asyncio.get_running_loop()
+
+    def emit(event: Event) -> None:
+        loop.call_soon_threadsafe(queue.put_nowait, event)
+
+    def run() -> None:
+        try:
+            report = _run_research(request, fixture_dir, emit)
+            emit({"type": "result", **_report_data(report)})
+        except SecError as exc:
+            emit({"type": "error", "message": str(exc)})
+        except Exception:
+            LOGGER.exception("Research request failed")
+            emit(
+                {
+                    "type": "error",
+                    "message": "Could not complete this research request.",
+                }
+            )
+
+    task = asyncio.create_task(asyncio.to_thread(run))
+    while (event := await queue.get())["type"] == "activity":
+        yield json.dumps(event, ensure_ascii=False) + "\n"
+    yield json.dumps(event, ensure_ascii=False) + "\n"
+    await task
+
+
+async def _read_body[Model: BaseModel](request: Request, model: type[Model]) -> Model:
+    content_type = (
+        request.headers.get("content-type", "").split(";", 1)[0].strip().lower()
+    )
+    if content_type != "application/json":
+        raise HTTPException(415, "Send this request as JSON.")
+    try:
+        return model.model_validate_json(await request.body())
+    except ValidationError as exc:
+        error = exc.errors(
+            include_url=False, include_context=False, include_input=False
+        )[0]
+        location = ".".join(str(part) for part in error["loc"])
+        message = error["msg"].removeprefix("Value error, ")
+        raise HTTPException(
+            422, f"{location}: {message}" if location else message
+        ) from exc
+
+
+def create_app(
+    fixture_dir: Path = FIXTURE_DIR, report_database: Path = REPORT_DATABASE
+) -> Starlette:
+    def config(_request: Request) -> JSONResponse:
+        try:
+            snapshot_date = FixtureSecSource(fixture_dir).manifest.as_of
+        except SecError as exc:
+            raise HTTPException(503, str(exc)) from exc
+        user_agent = os.environ.get("MALAMO_SEC_USER_AGENT", "").strip()
+        return JSONResponse(
+            {
+                "snapshot_date": snapshot_date.isoformat(),
+                "gemini_configured": _gemini_configured(),
+                "live_configured": bool(
+                    user_agent and user_agent.isascii() and user_agent.isprintable()
+                ),
+            }
+        )
+
+    async def start_research(request: Request) -> StreamingResponse:
+        payload = await _read_body(request, ResearchRequest)
+        return StreamingResponse(
+            _research_events(payload, fixture_dir),
+            media_type="application/x-ndjson",
+            headers={"Cache-Control": "no-store"},
+        )
+
+    def report_index(_request: Request) -> JSONResponse:
+        try:
+            entries = list_reports(report_database)
+        except ReportHistoryError as exc:
+            raise HTTPException(503, str(exc)) from exc
+        return JSONResponse([entry.model_dump(mode="json") for entry in entries])
+
+    def report_detail(request: Request) -> JSONResponse:
+        report_id = request.path_params["report_id"]
+        if not re.fullmatch(r"[a-f0-9]{64}", report_id):
+            raise HTTPException(404, "The selected report is unavailable.")
+        try:
+            report = load_report(report_database, report_id)
+        except ReportHistoryError as exc:
+            raise HTTPException(404, str(exc)) from exc
+        return JSONResponse(_report_data(report))
+
+    def persist_report(payload: SaveRequest) -> None:
+        report_type = REPORT_TYPES[payload.kind]
+        try:
+            if payload.report.keys() - report_type.model_fields.keys():
+                raise ValueError("Report fields do not match the report type.")
+            report = report_type.model_validate(payload.report)
+            _report_data(report)
+        except (KeyError, IndexError, ValueError) as exc:
+            raise HTTPException(
+                422, "Report data does not match the report type."
+            ) from exc
+        try:
+            save_report(report_database, report)
+        except ReportHistoryError as exc:
+            raise HTTPException(503, str(exc)) from exc
+
+    async def save(request: Request) -> JSONResponse:
+        payload = await _read_body(request, SaveRequest)
+        await asyncio.to_thread(persist_report, payload)
+        return JSONResponse({"status": "saved"})
+
+    async def error(_request: Request, exc: HTTPException) -> JSONResponse:
+        return JSONResponse({"message": exc.detail}, status_code=exc.status_code)
+
+    return Starlette(
+        routes=[
+            Route("/api/config", config),
+            Route("/api/research", start_research, methods=["POST"]),
+            Route("/api/reports", report_index),
+            Route("/api/reports", save, methods=["POST"]),
+            Route("/api/reports/{report_id}", report_detail),
+            Mount("/", StaticFiles(directory=STATIC_DIR, html=True, check_dir=False)),
+        ],
+        middleware=[
+            Middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
+        ],
+        exception_handlers={HTTPException: error},
+    )
+
+
+def main() -> None:
+    import uvicorn
+
+    parser = argparse.ArgumentParser(description="Start the local MALAMO workspace.")
+    parser.add_argument("--port", type=int, default=8512)
+    args = parser.parse_args()
+    uvicorn.run(create_app(), host="127.0.0.1", port=args.port)
+
+
+if __name__ == "__main__":
+    main()

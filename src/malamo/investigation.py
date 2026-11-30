@@ -1,4 +1,5 @@
 import re
+from collections.abc import Callable
 from datetime import date, timedelta
 from decimal import Context, Decimal, localcontext
 from pathlib import Path
@@ -335,7 +336,10 @@ def _run_progress(
     progress: InvestigationProgress,
     source: SecSource,
     checkpoint: Checkpoint | None,
+    on_progress: Callable[[InvestigationProgress], None] | None = None,
 ) -> Investigation:
+    if on_progress is not None:
+        on_progress(progress)
     while not progress.finished:
         if checkpoint is None:
             _advance(progress, source)
@@ -343,6 +347,8 @@ def _run_progress(
             with checkpoint.edit() as stored:
                 _advance(stored, source)
                 progress = stored
+        if on_progress is not None:
+            on_progress(progress)
     return progress.report
 
 
@@ -360,6 +366,7 @@ def investigate(
     checkpoint: Checkpoint | None = None,
     fixture_dir: Path | None = None,
     allow_gemini_with_fixtures: bool = False,
+    on_progress: Callable[[InvestigationProgress], None] | None = None,
 ) -> Investigation:
     cached = _RunSource(source)
     progress = _start_investigation(
@@ -376,7 +383,7 @@ def investigate(
     )
     if checkpoint is not None:
         checkpoint.initialize(progress)
-    return _run_progress(progress, cached, checkpoint)
+    return _run_progress(progress, cached, checkpoint, on_progress)
 
 
 def resume_investigation(checkpoint: Checkpoint, source: SecSource) -> Investigation:

@@ -426,6 +426,10 @@ gemini = [
 ui = [
     { name = "streamlit" },
 ]
+web = [
+    { name = "starlette" },
+    { name = "uvicorn" },
+]
 
 [package.dev-dependencies]
 dev = [
@@ -439,9 +443,11 @@ requires-dist = [
     { name = "google-genai", extras = ["httpx"], marker = "extra == 'gemini'", specifier = ">=3,<4" },
     { name = "httpx", specifier = ">=0.28,<0.29" },
     { name = "pydantic", specifier = ">=2.11,<3" },
+    { name = "starlette", marker = "extra == 'web'", specifier = ">=1.10,<2" },
     { name = "streamlit", marker = "extra == 'ui'", specifier = ">=1.67,<2" },
+    { name = "uvicorn", marker = "extra == 'web'", specifier = ">=0.55,<1" },
 ]
-provides-extras = ["gemini", "ui"]
+provides-extras = ["gemini", "ui", "web"]
 
 [package.metadata.requires-dev]
 dev = [

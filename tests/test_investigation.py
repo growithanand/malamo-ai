@@ -46,8 +46,31 @@ def test_mixed_question_cites_the_metric_change_and_reports_missing_explanation(
         return original(url)
 
     monkeypatch.setattr(source, "get_raw", counted)
-    report = investigate(MIXED["company"], MIXED["question"], source, AS_OF, "offline")
+    updates = []
 
+    def record_progress(progress):
+        updates.append(
+            (
+                tuple(step.tool for step in progress.plan.steps),
+                len(progress.report.results),
+                progress.finished,
+            )
+        )
+
+    report = investigate(
+        MIXED["company"],
+        MIXED["question"],
+        source,
+        AS_OF,
+        "offline",
+        on_progress=record_progress,
+    )
+
+    assert updates == [
+        (("research", "ask"), 0, False),
+        (("research", "ask"), 1, False),
+        (("research", "ask"), 2, True),
+    ]
     assert requests.count(submissions_url(789019)) == 1
     assert len(requests) == len(report.sources) == 4
     [change] = report.metric_changes

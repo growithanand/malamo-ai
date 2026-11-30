@@ -2,12 +2,34 @@
 
 MALAMO helps you read SEC filings for U.S. public companies. It can generate a three-year financial brief, find excerpts that answer a question, or compare disclosures across two annual filings. It can also choose which of those tools a question needs. The JSON reports retain the underlying evidence.
 
+![MALAMO’s dark workspace showing a completed Microsoft cash-flow investigation, its research plan, financial figures, and a cited SEC filing excerpt](docs/images/workspace.jpg)
+
+## Browser workspace
+
+Run this from the repository root, then open [the local workspace](http://127.0.0.1:8512).
+
+```sh
+uv run --locked --extra web malamo-web
+```
+
+Enter a company and a question, or select **Try Microsoft example** to run a complete investigation against the offline SEC snapshot. **Research activity** shows the tools MALAMO selects and updates as each one runs. The findings link to the SEC filings and support Markdown and JSON downloads. Use **Research type** for a financial brief, a filing question, or a comparison of two annual filings.
+
+Financial briefs include an interactive annual trend for revenue, operating cash flow, and free cash flow. **Trace figures** shows the reported values, formulas, and SEC tags behind financial results. **Ask follow-up** starts a filing question with the current issuer, data source, and filing cutoff. Each follow-up makes zero Gemini requests.
+
+**Save report** stores the report and its evidence in the local, Git-ignored `reports/history.sqlite` database. Reopen it from **Saved reports** without making any SEC or Gemini requests.
+
+Select **Live SEC** after setting the user agent described below. To enable Gemini for live questions and investigations, launch with both extras and your local `.env` file. Each run uses Gemini only when you select **Use Gemini** in **Research settings**.
+
+```sh
+uv run --locked --env-file .env --extra web --extra gemini malamo-web
+```
+
+## Command line quick start
+
 - `research` covers annual revenue, operating income, net income, operating cash flow, and cash capital expenditure. It calculates revenue growth, operating margin, and free cash flow in Python.
 - `ask` accepts a company name or ticker and a focused question. It searches Business, Risk Factors, and Management's Discussion and Analysis in the latest eligible 10-K.
 - `compare` searches the two most recent eligible 10-Ks for the same question. It highlights repeated and closely related wording and links to both filings.
 - `investigate` chooses up to two of these tools, then shows its choices and the evidence each tool found. For a question about changes in a financial metric, it calculates the difference between the latest two consecutive fiscal years and links to the source figures.
-
-## Quick start
 
 Use Python 3.13 and uv 0.13.10. Run these commands from the repository root. [Install uv](https://docs.astral.sh/uv/getting-started/installation/)
 
@@ -26,26 +48,6 @@ To use an earlier filing cutoff:
 
 ```sh
 uv run --locked --offline malamo research AAPL --as-of 2025-10-30
-```
-
-## Local browser workspace
-
-Run this from the repository root, then open [the local workspace](http://127.0.0.1:8501).
-
-```sh
-uv run --locked --extra ui streamlit run streamlit_app.py
-```
-
-The workspace opens with Microsoft's financial brief from the SEC snapshot. Use the form to run a financial brief, ask a filing question, compare filings, or investigate. The report includes its citations and can be downloaded as Markdown or JSON.
-
-Select **Save report** to keep a result in the local `reports/history.sqlite` database. Open **Saved reports** to view the report and its citations after restarting the workspace. The database stays on your machine in the Git-ignored `reports/` directory. Opening a saved report uses zero SEC or Gemini requests.
-
-Open **Trace figures** on a financial brief or an investigation with financial results. Choose a fiscal year and metric to see the exact amount, any calculation or data note, and the SEC tags and filings behind the figure. This also works on saved reports.
-
-Select **Live SEC** after setting the user agent described below. To enable Gemini for live questions and investigations, launch with both extras and your local `.env` file. Each run uses Gemini only when you select **Use Gemini**.
-
-```sh
-uv run --locked --env-file .env --extra ui --extra gemini streamlit run streamlit_app.py
 ```
 
 ## Live SEC data
@@ -107,10 +109,10 @@ Coverage is limited to domestic exchange-listed issuers outside SEC SIC codes 60
 
 ```sh
 uv run --locked --offline pytest
-uv run --locked --offline --extra gemini --extra ui pytest
+uv run --locked --offline --extra gemini --extra ui --extra web pytest
 uv run --locked --offline ruff check .
 uv run --locked --offline ruff format --check .
 uv run --locked --offline malamo evaluate
 ```
 
-The tests use frozen SEC data and mocked HTTP responses. Install both extras before running the second test command to cover the browser workflow and the official Gemini SDK request path without a key. `evaluate` scores tool choice, coverage, and cited evidence against the reviewed cases. An explicit `evaluate --gemini` compares measured model results with the local baseline on the same SEC snapshot. [Evaluation cases and fixture provenance](docs/evaluation.md) · [Roadmap](ROADMAP.md)
+The tests use frozen SEC data and mocked HTTP responses. The second test command covers the web API, Streamlit, and the official Gemini SDK request path with a mocked key. `evaluate` scores tool choice, coverage, and cited evidence against the reviewed cases. An explicit `evaluate --gemini` compares measured model results with the local baseline on the same SEC snapshot. [Evaluation cases and fixture provenance](docs/evaluation.md) · [Roadmap](ROADMAP.md)

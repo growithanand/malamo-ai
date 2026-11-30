@@ -12,9 +12,11 @@ dependencies = [
 [project.optional-dependencies]
 gemini = ["google-genai[httpx]>=3,<4"]
 ui = ["streamlit>=1.67,<2"]
+web = ["starlette>=1.10,<2", "uvicorn>=0.55,<1"]
 
 [project.scripts]
 malamo = "malamo.cli:main"
+malamo-web = "malamo.web:main"
 
 [dependency-groups]
 dev = [

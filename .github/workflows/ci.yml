@@ -19,7 +19,7 @@ jobs:
         with:
           version: "0.13.10"
       - run: uv python install
-      - run: uv sync --locked --extra gemini --extra ui
+      - run: uv sync --locked --extra gemini --extra ui --extra web
       - run: uv run --locked --offline --no-sync ruff check .
       - run: uv run --locked --offline --no-sync ruff format --check .
       - run: uv run --locked --offline --no-sync pytest

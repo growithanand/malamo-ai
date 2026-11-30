@@ -1,0 +1,920 @@
+const byId = (id) => document.getElementById(id);
+const ui = Object.fromEntries([
+  "nav-research", "nav-library", "research-view", "library-view", "saved-list",
+  "research-form", "workflow", "company", "question", "question-field", "source",
+  "cutoff", "gemini", "gemini-field", "run-button", "activity", "form-error",
+  "result", "result-content", "config-note", "announcement", "composer-heading",
+].map((id) => [id, byId(id)]));
+
+const workflows = {
+  investigate: "Investigation",
+  research: "Financial brief",
+  ask: "Filing question",
+  compare: "Filing comparison",
+};
+const runLabels = {
+  investigate: "Run investigation",
+  research: "Run financial brief",
+  ask: "Search filings",
+  compare: "Compare filings",
+};
+const toolNames = {
+  research: "Review annual financials",
+  ask: "Find relevant filing excerpts",
+  compare: "Compare annual filings",
+};
+const toolMarks = { research: "↗", ask: "≡", compare: "⇄" };
+const statuses = {
+  planning: "Planning",
+  queued: "Queued",
+  running: "Running",
+  complete: "Complete",
+  partial: "Partial",
+  failed: "Failed",
+};
+const metricNames = {
+  revenue: "Revenue",
+  operating_income: "Operating income",
+  net_income: "Net income",
+  operating_cash_flow: "Operating cash flow",
+  capital_expenditure: "Cash capital expenditure",
+  revenue_growth: "Revenue growth",
+  operating_margin: "Operating margin",
+  free_cash_flow: "Free cash flow",
+};
+const trendMetrics = ["revenue", "operating_cash_flow", "free_cash_flow"];
+const sectionNames = {
+  business: "Business",
+  risk_factors: "Risk factors",
+  management_discussion: "Management discussion",
+};
+const examples = {
+  microsoft: {
+    workflow: "investigate",
+    company: "MSFT",
+    question: "How did Microsoft's operating cash flow change, and what did management report about it?",
+  },
+  apple: {
+    workflow: "investigate",
+    company: "AAPL",
+    question: "What does Apple disclose about component supply risks?",
+  },
+};
+const state = { config: null, busy: false, view: "research", followUp: null, libraryLoad: 0 };
+const compactNumber = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 2 });
+const dateLabel = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: "UTC" });
+
+function element(tag, style, content) {
+  const node = document.createElement(tag);
+  if (style) node.className = style;
+  if (content !== undefined) node.textContent = content;
+  return node;
+}
+
+function action(label, handler, style = "button-secondary") {
+  const button = element("button", `button ${style}`, label);
+  button.type = "button";
+  button.addEventListener("click", handler);
+  return button;
+}
+
+function pill(status) {
+  const key = Object.hasOwn(statuses, status) ? status : "queued";
+  return element("span", `status-pill status-${key}`, statuses[key]);
+}
+
+function dateText(value) {
+  if (!value) return "";
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.valueOf()) ? String(value) : dateLabel.format(parsed);
+}
+
+function amount(value, unit, { exact = false, delta = false } = {}) {
+  if (value === null || value === undefined) return "Unavailable";
+  const sign = delta && Number(value) > 0 ? "+" : "";
+  const raw = String(value);
+  const whole = raw.replace(/^(-?)(\d+)(.*)$/, (_, minus, digits, tail) =>
+    minus + digits.replace(/\B(?=(\d{3})+(?!\d))/g, ",") + tail);
+  const number = exact ? whole : compactNumber.format(Number(value));
+  if (unit === "percent") return sign + number + (delta ? " pp" : "%");
+  return sign + (number.startsWith("-") ? "-$" + number.slice(1) : "$" + number);
+}
+
+function secLink(url, label) {
+  let parsed;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return null;
+  }
+  if (parsed.protocol !== "https:" || parsed.username || parsed.password ||
+      !(parsed.hostname === "sec.gov" || parsed.hostname.endsWith(".sec.gov"))) return null;
+  const link = element("a", "source-link", `${label} ↗`);
+  link.href = parsed.href;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  return link;
+}
+
+function appendLinks(container, items) {
+  const links = element("div", "citation-row");
+  for (const [url, label] of items) {
+    const link = secLink(url, label);
+    if (link) links.append(link);
+  }
+  if (links.childElementCount) container.append(links);
+}
+
+function failure(error) {
+  return error instanceof Error ? error.message : "MALAMO could not complete the request.";
+}
+
+async function checkResponse(response) {
+  if (response.ok) return response;
+  const payload = await response.json().catch(() => null);
+  throw new Error(payload?.message || `Request failed (${response.status}).`);
+}
+
+async function fetchJSON(url, options) {
+  const response = await checkResponse(await fetch(url, options));
+  return response.json();
+}
+
+function announce(message) {
+  ui.announcement.textContent = message;
+}
+
+function showError(message = "") {
+  ui["form-error"].textContent = message;
+  ui["form-error"].hidden = !message;
+}
+
+function switchView(view) {
+  state.view = view;
+  for (const [name, button] of [["research", ui["nav-research"]], ["library", ui["nav-library"]]]) {
+    button.classList.toggle("active", name === view);
+    if (name === view) button.setAttribute("aria-current", "page");
+    else button.removeAttribute("aria-current");
+  }
+  ui["research-view"].hidden = view !== "research";
+  ui["library-view"].hidden = view !== "library";
+  if (view !== "library") state.libraryLoad++;
+}
+
+function localDate() {
+  const clock = new Date();
+  return [clock.getFullYear(), clock.getMonth() + 1, clock.getDate()]
+    .map((part) => String(part).padStart(2, "0")).join("-");
+}
+
+function updateRunLabel() {
+  const arrow = element("span", "", "→");
+  arrow.setAttribute("aria-hidden", "true");
+  ui["run-button"].replaceChildren(
+    document.createTextNode(state.busy ? "Running…" : runLabels[ui.workflow.value] || "Run research"),
+    arrow,
+  );
+}
+
+function syncForm(resetDate = false) {
+  const isBrief = ui.workflow.value === "research";
+  ui["composer-heading"].textContent = state.followUp
+    ? "Follow-up question" : `New ${(workflows[ui.workflow.value] || "research").toLowerCase()}`;
+  updateRunLabel();
+  ui["question-field"].hidden = isBrief;
+  ui.question.required = !isBrief;
+  const offline = ui.source.value === "offline";
+  const upperBound = offline ? state.config?.snapshot_date : localDate();
+  ui.cutoff.max = upperBound || "";
+  if (resetDate || !ui.cutoff.value || (upperBound && ui.cutoff.value > upperBound)) {
+    ui.cutoff.value = upperBound || "";
+  }
+
+  const supportsGemini = !offline && ["investigate", "ask"].includes(ui.workflow.value) && !state.followUp;
+  ui["gemini-field"].hidden = !supportsGemini;
+  ui.gemini.disabled = !supportsGemini || !state.config?.gemini_configured;
+  if (ui.gemini.disabled) ui.gemini.checked = false;
+
+  let label = offline ? "Offline snapshot" : "Live SEC";
+  let detail = offline && upperBound ? `Filings through ${dateText(upperBound)}` : "";
+  if (!offline && state.config?.live_configured === false) {
+    label = "Live SEC setup needed";
+    detail = "Set MALAMO_SEC_USER_AGENT before using live SEC data.";
+  } else if (supportsGemini && !state.config?.gemini_configured) {
+    detail = "The local planner is ready. Configure Gemini to select the model planner.";
+  }
+  ui["config-note"].textContent = label;
+  ui["config-note"].title = detail;
+}
+
+function renderActivity(event) {
+  const content = document.createDocumentFragment();
+  if (event.planner) {
+    const planner = event.planner === "gemini" ? "Gemini planner" : "Local planner";
+    content.append(element("p", "planner-label", planner));
+  }
+  if (event.steps?.length) {
+    const list = element("ol", "timeline");
+    for (const step of event.steps) {
+      const row = element("li", `timeline-item step-${step.status}`);
+      const icon = element("span", "step-icon", toolMarks[step.tool] || "•");
+      icon.setAttribute("aria-hidden", "true");
+      const body = element("div", "step-body");
+      body.append(element("strong", "step-title", toolNames[step.tool] || workflows[step.tool] || "Research"));
+      if (step.focus) body.append(element("p", "step-focus", step.focus));
+      row.append(icon, body, pill(step.status));
+      list.append(row);
+    }
+    content.append(list);
+  } else {
+    const line = element("div", "empty-state");
+    line.append(pill(event.status));
+    if (event.message) line.append(element("p", "", event.message));
+    content.append(line);
+  }
+  ui.activity.replaceChildren(content);
+}
+
+function renderReportActivity(payload) {
+  const { kind, report } = payload;
+  const steps = (report.results || []).map(({ tool, focus, result }) => ({ tool, focus, status: result.status }));
+  renderActivity({
+    status: report.status,
+    planner: kind === "investigate" && steps.length ? report.planner : null,
+    steps,
+    message: workflows[kind],
+  });
+
+  const documents = new Map((report.sources || []).map(({ url }) => [url, sourceTitle(url)]));
+  if (!documents.size) return;
+  const evidence = element("section", "activity-evidence");
+  const heading = element("h3", "", "SEC sources");
+  heading.append(element("span", "source-count", documents.size));
+  const list = element("ul");
+  for (const [url, label] of documents) {
+    const link = secLink(url, label);
+    if (!link) continue;
+    const row = element("li");
+    row.append(link);
+    list.append(row);
+  }
+  evidence.append(heading, list);
+  ui.activity.append(evidence);
+}
+
+async function readResearch(payload, onEvent) {
+  const response = await checkResponse(await fetch("/api/research", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  }));
+  if (!response.body) throw new Error("The research response could not be opened.");
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let finished = false;
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      buffer += decoder.decode(value, { stream: !done });
+      const lines = buffer.split("\n");
+      buffer = done ? "" : lines.pop();
+      for (const line of lines) {
+        if (line.trim()) onEvent(JSON.parse(line));
+      }
+      if (done) {
+        finished = true;
+        break;
+      }
+    }
+  } finally {
+    if (!finished) await reader.cancel().catch(() => {});
+    reader.releaseLock();
+  }
+}
+
+function setBusy(busy) {
+  state.busy = busy;
+  ui["run-button"].disabled = busy;
+  updateRunLabel();
+  ui["research-form"].setAttribute("aria-busy", String(busy));
+  document.querySelectorAll("[data-example]").forEach((button) => { button.disabled = busy; });
+}
+
+async function runResearch() {
+  if (state.busy || !ui["research-form"].reportValidity()) return;
+  const payload = {
+    workflow: ui.workflow.value,
+    company: ui.company.value.trim(),
+    question: ui.question.value.trim(),
+    mode: ui.source.value,
+    as_of: ui.cutoff.value || undefined,
+    use_gemini: ui.gemini.checked && !ui.gemini.disabled,
+  };
+  if (!payload.company || (payload.workflow !== "research" && !payload.question)) {
+    showError("Enter a company and a research question.");
+    return;
+  }
+  if (payload.workflow === "research") delete payload.question;
+  if (state.followUp?.ticker === payload.company.toUpperCase() && payload.workflow === "ask") {
+    payload.cik = state.followUp.cik;
+    payload.use_gemini = false;
+  }
+  showError();
+  setBusy(true);
+  renderActivity({ status: "running", message: "Starting research." });
+  announce("Starting research.");
+  let result;
+  try {
+    await readResearch(payload, (event) => {
+      if (event.type === "activity") {
+        renderActivity({
+          ...event,
+          message: event.status === "planning" ? "Resolving the company and choosing research tools." : "Retrieving SEC material.",
+        });
+      } else if (event.type === "result") {
+        result = event;
+      } else if (event.type === "error") {
+        throw new Error(event.message);
+      }
+    });
+    if (!result) throw new Error("The research stream ended before a report was ready.");
+    renderReportActivity(result);
+    renderResult(result, { focus: state.view === "research" });
+    announce(`Research ${statuses[result.report.status]?.toLowerCase() || "finished"}.`);
+  } catch (error) {
+    const message = failure(error);
+    showError(message);
+    renderActivity({ status: "failed", message });
+    announce("Research failed.");
+  } finally {
+    setBusy(false);
+  }
+}
+
+function runExample(name) {
+  const example = Object.hasOwn(examples, name) ? examples[name] : null;
+  if (!example || state.busy) return;
+  state.followUp = null;
+  ui.workflow.value = example.workflow;
+  ui.company.value = example.company;
+  ui.question.value = example.question;
+  ui.source.value = "offline";
+  ui.gemini.checked = false;
+  syncForm(true);
+  void runResearch();
+}
+
+function beginFollowUp(report) {
+  if (!report.issuer) return;
+  state.followUp = report.issuer;
+  ui.workflow.value = "ask";
+  ui.company.value = report.issuer.ticker;
+  ui.question.value = "";
+  ui.source.value = report.mode;
+  ui.gemini.checked = false;
+  ui.cutoff.value = report.as_of;
+  syncForm();
+  switchView("research");
+  showError();
+  ui.question.focus();
+  announce(`Ask a follow-up about ${report.issuer.ticker} using filings through ${dateText(report.as_of)}.`);
+}
+
+function download(filename, body, type) {
+  const url = URL.createObjectURL(new Blob([body], { type }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function resultActions(payload, saved) {
+  const { kind, report, markdown } = payload;
+  const actions = element("div", "result-actions");
+  const ticker = (report.issuer?.ticker || report.ticker || "malamo").replace(/[^a-zA-Z0-9.-]/g, "-");
+  const filename = `${ticker.toLowerCase()}-${kind}-${report.as_of}`;
+  const feedback = element("p", "result-meta");
+  feedback.setAttribute("role", "status");
+  const save = action(saved ? "Saved" : "Save report", async () => {
+    save.disabled = true;
+    feedback.textContent = "";
+    try {
+      await fetchJSON("/api/reports", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kind, report }),
+      });
+      save.textContent = "Saved";
+      feedback.textContent = "Added to saved reports.";
+    } catch (error) {
+      feedback.textContent = failure(error);
+      save.disabled = false;
+    }
+  }, "button-primary");
+  save.disabled = saved;
+  actions.append(save);
+  if (report.issuer) actions.append(action("Ask follow-up", () => beginFollowUp(report)));
+  actions.append(
+    action("Download Markdown", () => download(`${filename}.md`, markdown, "text/markdown;charset=utf-8")),
+    action("Download JSON", () => download(`${filename}.json`, JSON.stringify(report, null, 2) + "\n", "application/json")),
+    feedback,
+  );
+  return actions;
+}
+
+function metricCard(label, value, context, { gain = false, fraction = null } = {}) {
+  const card = element("div", "metric-card");
+  card.append(
+    element("p", "metric-label", label),
+    element("p", "metric-value", value),
+    element("p", gain ? "metric-delta" : "metric-period", context),
+  );
+  if (fraction !== null) {
+    const scale = element("div", "figure-scale");
+    const track = element("div", "figure-track");
+    const fill = element("span", "figure-fill");
+    fill.style.width = `${fraction * 100}%`;
+    scale.setAttribute("aria-hidden", "true");
+    track.append(fill);
+    scale.append(track);
+    card.append(scale);
+  }
+  return card;
+}
+
+function renderChanges(changes, financial) {
+  const section = element("div", "result-card");
+  section.append(element("h3", "section-title", "Changes in financial figures"));
+  for (const change of changes) {
+    const name = metricNames[change.metric] || change.metric;
+    const values = [Number(change.earlier_value), Number(change.later_value)];
+    const upper = Math.max(...values);
+    const fractions = upper > 0 && values.every((value) => value >= 0 && Number.isFinite(value))
+      ? values.map((value) => value / upper)
+      : [null, null];
+    const grid = element("div", "metric-grid change-grid");
+    grid.append(
+      metricCard(name, amount(change.earlier_value, change.unit), `FY ended ${dateText(change.earlier_end)}`, { fraction: fractions[0] }),
+      metricCard(name, amount(change.later_value, change.unit), `FY ended ${dateText(change.later_end)}`, { fraction: fractions[1] }),
+      metricCard("Year-over-year change", amount(change.absolute_change, change.unit, { delta: true }),
+        `${change.earlier_end.slice(0, 4)} → ${change.later_end.slice(0, 4)}`, { gain: Number(change.absolute_change) > 0 }),
+    );
+    section.append(grid);
+    const ids = [...change.earlier_evidence_ids, ...change.later_evidence_ids];
+    const filings = new Map();
+    for (const id of ids) {
+      const filing = financial?.evidence?.[id]?.filing;
+      if (filing) filings.set(filing.url, `10-K for ${dateText(filing.period_end)}`);
+    }
+    appendLinks(section, filings);
+  }
+  return section;
+}
+
+function renderAnnualTrend(years) {
+  const region = element("section", "annual-trend");
+  const heading = element("div", "trend-heading");
+  const label = element("label", "trend-picker");
+  label.append(element("span", "", "Trend metric"));
+  const picker = element("select");
+  for (const key of trendMetrics) {
+    picker.append(new Option(metricNames[key], key));
+  }
+  label.append(picker);
+  heading.append(element("h4", "", "Annual trend"), label);
+  const chart = element("ol", "trend-series");
+  chart.setAttribute("aria-live", "polite");
+  region.append(heading, chart);
+
+  function updateTrend() {
+    const metrics = years.map((year) => year.metrics[picker.value]);
+    const values = metrics.map((metric) =>
+      metric?.value == null ? null : Number(metric.value));
+    const numeric = values.filter(Number.isFinite);
+    const min = Math.min(0, ...numeric);
+    const max = Math.max(0, ...numeric);
+    const range = max - min || 1;
+    const scale = (value) => (value - min) / range * 100;
+    chart.setAttribute("aria-label", `${metricNames[picker.value]} by fiscal year`);
+    chart.replaceChildren(...years.map((year, index) => {
+      const row = element("li", "trend-row");
+      const track = element("span", "trend-track");
+      track.setAttribute("aria-hidden", "true");
+      track.style.setProperty("--zero", `${scale(0)}%`);
+      const value = values[index];
+      if (Number.isFinite(value)) {
+        const bar = element("span", value < 0 ? "trend-bar trend-negative" : "trend-bar");
+        bar.style.insetInlineStart = `${scale(Math.min(value, 0))}%`;
+        bar.style.width = `${Math.abs(value) / range * 100}%`;
+        track.append(bar);
+      }
+      const metric = metrics[index];
+      const figure = element("strong", "trend-amount", amount(metric?.value, metric?.unit));
+      figure.title = amount(metric?.value, metric?.unit, { exact: true });
+      row.append(element("span", "trend-date", dateText(year.end)), track, figure);
+      return row;
+    }));
+  }
+
+  picker.addEventListener("change", updateTrend);
+  updateTrend();
+  return region;
+}
+
+function renderFinancial(report) {
+  const section = element("div", "result-card");
+  section.append(element("h3", "section-title", "Annual financials"));
+  const years = report.fiscal_years || [];
+  if (!years.length) {
+    section.append(element("p", "empty-state", "No financial figures were available for this run."));
+    return section;
+  }
+  const latest = years.at(-1);
+  const highlights = element("div", "metric-grid");
+  for (const key of trendMetrics) {
+    const metric = latest.metrics[key];
+    highlights.append(metricCard(
+      metricNames[key], amount(metric?.value, metric?.unit), `FY ended ${dateText(latest.end)}`,
+    ));
+  }
+  section.append(highlights);
+  section.append(renderAnnualTrend(years));
+  const wrapper = element("div", "fact-table-wrap");
+  const table = element("table", "fact-table");
+  const head = element("thead");
+  const dates = element("tr");
+  for (const label of ["Metric", ...years.map((year) => dateText(year.end))]) {
+    const header = element("th", "", label);
+    header.scope = "col";
+    dates.append(header);
+  }
+  head.append(dates);
+  const rows = element("tbody");
+  const filings = new Map();
+  for (const [key, label] of Object.entries(metricNames)) {
+    const row = element("tr");
+    const header = element("th", "", label);
+    header.scope = "row";
+    row.append(header);
+    for (const year of years) {
+      const metric = year.metrics[key];
+      row.append(element("td", "", amount(metric?.value, metric?.unit)));
+      for (const id of metric?.evidence_ids || []) {
+        const filing = report.evidence[id]?.filing;
+        if (filing) filings.set(filing.url, `${filing.form} filed ${dateText(filing.filed_on)}`);
+      }
+    }
+    rows.append(row);
+  }
+  table.append(head, rows);
+  wrapper.append(table);
+  section.append(wrapper);
+  appendLinks(section, filings);
+  return section;
+}
+
+function renderPassage(passage) {
+  const quote = element("div", "excerpt");
+  quote.append(
+    element("h4", "section-title", sectionNames[passage.section] || "Filing excerpt"),
+    element("blockquote", "", passage.text),
+  );
+  appendLinks(quote, [[passage.url, "Read in SEC filing"]]);
+  return quote;
+}
+
+function renderFilingAnswer(report) {
+  const section = element("div", "result-card");
+  if (report.claims?.length) {
+    section.append(element("h3", "section-title", "Cited summary"));
+    const summary = element("ul", "report-content");
+    for (const claim of report.claims) {
+      const row = element("li", "", claim.text);
+      const source = report.passages.find((passage) => passage.id === claim.evidence_id);
+      if (source) appendLinks(row, [[source.url, "Read supporting passage"]]);
+      summary.append(row);
+    }
+    section.append(summary);
+  }
+  section.append(element("h3", "section-title", "SEC filing excerpts"));
+  for (const passage of report.passages || []) section.append(renderPassage(passage));
+  if (!report.passages?.length) section.append(element("p", "empty-state", "No matching excerpt was available."));
+  if (report.filing) {
+    appendLinks(section, [[report.filing.url, `${report.filing.form} filed ${dateText(report.filing.filed_on)}`]]);
+  }
+  return section;
+}
+
+function renderComparison(report) {
+  const section = element("div", "result-card");
+  section.append(element("h3", "section-title", "Annual filing comparison"));
+  const byPassage = new Map();
+  for (const review of report.filings || []) {
+    for (const passage of review.passages) byPassage.set(passage.id, passage);
+  }
+  for (const match of report.matches || []) {
+    const pair = element("div", "excerpt");
+    pair.append(element("h4", "section-title", match.kind === "repeated" ? "Wording in both filings" : "Similar disclosures"));
+    pair.append(element("blockquote", "", match.earlier_text));
+    if (match.kind !== "repeated") pair.append(element("blockquote", "", match.later_text));
+    appendLinks(pair, [
+      [byPassage.get(match.earlier_id)?.url, "Earlier filing"],
+      [byPassage.get(match.later_id)?.url, "Later filing"],
+    ]);
+    section.append(pair);
+  }
+  for (const review of report.filings || []) {
+    section.append(element("h4", "section-title", `Fiscal year ended ${dateText(review.filing.period_end)}`));
+    appendLinks(section, [[review.filing.url, "Open SEC filing"]]);
+    if (review.note) section.append(element("p", "result-meta", review.note));
+    for (const passage of review.passages) section.append(renderPassage(passage));
+  }
+  if (!report.filings?.length) section.append(element("p", "empty-state", "No comparable filings were available."));
+  return section;
+}
+
+function renderFindings(payload, financial) {
+  const { kind, report } = payload;
+  const findings = element("div", "finding-grid");
+  const reports = kind === "investigate"
+    ? report.results.map(({ tool, result }) => [tool, result])
+    : [[kind, report]];
+  findings.classList.toggle("single-result", reports.length <= 1);
+  for (const [tool, item] of reports) {
+    if (tool === "research") {
+      findings.append(report.metric_changes?.length ? renderChanges(report.metric_changes, financial) : renderFinancial(item));
+    } else if (tool === "ask") {
+      findings.append(renderFilingAnswer(item));
+    } else if (tool === "compare") {
+      findings.append(renderComparison(item));
+    }
+  }
+  const notes = new Set(report.notes);
+  for (const [, item] of reports) for (const note of item.notes || []) notes.add(note);
+  if (notes.size) {
+    const card = element("div", "result-card analysis-notes");
+    const list = element("ul", "report-content");
+    for (const note of notes) list.append(element("li", "", note));
+    card.append(element("h3", "section-title", "Coverage notes"), list);
+    findings.append(card);
+  }
+  if (!findings.childElementCount) findings.append(element("p", "empty-state", "This run did not return findings."));
+  return findings;
+}
+
+function renderTrace(report) {
+  const section = element("div", "result-card");
+  section.append(element("h3", "section-title", "Trace figures"));
+  const controls = element("div", "trace-controls");
+  const yearLabel = element("label", "", "Fiscal year ended");
+  const yearPicker = element("select");
+  yearLabel.append(yearPicker);
+  const metricLabel = element("label", "", "Metric");
+  const metricPicker = element("select");
+  metricLabel.append(metricPicker);
+  const years = [...report.fiscal_years].reverse();
+  for (const year of years) yearPicker.append(new Option(dateText(year.end), year.end));
+  controls.append(yearLabel, metricLabel);
+  const output = element("div", "report-content");
+  section.append(controls, output);
+
+  function updateFacts() {
+    const metrics = years.find((year) => year.end === yearPicker.value)?.metrics;
+    const metric = metrics?.[metricPicker.value];
+    if (!metric) {
+      output.replaceChildren(element("p", "empty-state", "No stored figure matches this selection."));
+      return;
+    }
+    const facts = document.createDocumentFragment();
+    facts.append(element("p", "metric-value", amount(metric.value, metric.unit, { exact: true })));
+    if (metric.formula) {
+      const formula = element("p", "result-meta", "Formula ");
+      formula.append(element("code", "", metric.formula));
+      facts.append(formula);
+    }
+    if (metric.note) facts.append(element("p", "result-meta", metric.note));
+    for (const [label, ids] of [
+      ["Supporting fact", metric.evidence_ids],
+      ["Alternative fact", metric.alternative_evidence_ids],
+    ]) {
+      for (const id of ids || []) {
+        const fact = report.evidence[id];
+        if (!fact) continue;
+        const card = element("div", "excerpt");
+        card.append(
+          element("h4", "section-title", label),
+          element("p", "", amount(fact.original_value, fact.unit, { exact: true })),
+          element("p", "result-meta", `${fact.concept} · ${fact.period_start} to ${fact.period_end}`),
+        );
+        if (String(fact.original_value) !== String(fact.normalized_value)) {
+          card.append(element("p", "result-meta", `Normalized figure ${amount(fact.normalized_value, fact.unit, { exact: true })}`));
+        }
+        appendLinks(card, [[fact.filing.url, `${fact.filing.form} filed ${dateText(fact.filing.filed_on)}`], [fact.source.url, "Raw SEC data"]]);
+        facts.append(card);
+      }
+    }
+    output.replaceChildren(facts);
+  }
+
+  function updateMetrics() {
+    const previous = metricPicker.value;
+    const metrics = years.find((year) => year.end === yearPicker.value)?.metrics || {};
+    metricPicker.replaceChildren(...Object.keys(metrics).map((key) => new Option(metricNames[key] || key, key)));
+    if (Object.hasOwn(metrics, previous)) metricPicker.value = previous;
+    updateFacts();
+  }
+  yearPicker.addEventListener("change", updateMetrics);
+  metricPicker.addEventListener("change", updateFacts);
+  updateMetrics();
+  return section;
+}
+
+function sourceTitle(url) {
+  if (/company_tickers\.json$/i.test(url)) return "SEC company ticker index";
+  if (/\/submissions\/CIK/i.test(url)) return "Issuer submissions";
+  if (/\/companyfacts\/CIK/i.test(url)) return "Company Facts";
+  return "SEC filing";
+}
+
+function renderSources(sources) {
+  const section = element("div", "result-card");
+  section.append(element("h3", "section-title", "SEC source documents"));
+  const list = element("ul", "source-list");
+  const shown = new Set();
+  for (const source of sources || []) {
+    const version = `${source.url} ${source.sha256}`;
+    if (shown.has(version)) continue;
+    shown.add(version);
+    const row = element("li", "excerpt");
+    const link = secLink(source.url, sourceTitle(source.url));
+    row.append(link || element("strong", "", sourceTitle(source.url)));
+    row.append(element("p", "result-meta", `Retrieved ${dateText(source.retrieved_at)}`));
+    if (source.sha256) {
+      const details = element("details");
+      details.append(element("summary", "", "SHA-256 checksum"), element("code", "", source.sha256));
+      row.append(details);
+    }
+    list.append(row);
+  }
+  section.append(list.childElementCount ? list : element("p", "empty-state", "This run did not retrieve source documents."));
+  return section;
+}
+
+function renderTabs(tabs) {
+  const wrapper = element("div");
+  const strip = element("div", "findings-tabs");
+  strip.setAttribute("role", "tablist");
+  strip.setAttribute("aria-label", "Report details");
+  const buttons = [];
+  const panels = [];
+  const activate = (selected, focus = false) => {
+    buttons.forEach((button, index) => {
+      const active = index === selected;
+      button.setAttribute("aria-selected", String(active));
+      button.tabIndex = active ? 0 : -1;
+      panels[index].hidden = !active;
+    });
+    if (focus) buttons[selected].focus();
+  };
+  tabs.forEach(([label, content], index) => {
+    const button = action(label, () => activate(index), "findings-tab");
+    const panel = element("div", "result-panel");
+    button.id = `findings-tab-${index}`;
+    button.setAttribute("role", "tab");
+    button.setAttribute("aria-controls", `findings-panel-${index}`);
+    panel.id = `findings-panel-${index}`;
+    panel.setAttribute("role", "tabpanel");
+    panel.setAttribute("aria-labelledby", button.id);
+    panel.tabIndex = 0;
+    panel.append(content);
+    button.addEventListener("keydown", (event) => {
+      const target = {
+        ArrowLeft: (index + tabs.length - 1) % tabs.length,
+        ArrowRight: (index + 1) % tabs.length,
+        Home: 0,
+        End: tabs.length - 1,
+      }[event.key];
+      if (target === undefined) return;
+      event.preventDefault();
+      activate(target, true);
+    });
+    buttons.push(button);
+    panels.push(panel);
+    strip.append(button);
+  });
+  wrapper.append(strip, ...panels);
+  activate(0);
+  return wrapper;
+}
+
+function renderResult(payload, { saved = false, focus = false } = {}) {
+  const { kind, report } = payload;
+  const header = element("header", "result-header");
+  const title = element("div");
+  const company = report.issuer?.name || report.ticker || report.company_query || "Research report";
+  const heading = element("h2", "result-title", company);
+  heading.tabIndex = -1;
+  const meta = [workflows[kind], report.mode === "offline" ? "Offline snapshot" : "Live SEC"];
+  if (report.as_of) meta.push(`Filings through ${dateText(report.as_of)}`);
+  const identity = element("div", "result-identity");
+  identity.append(heading, pill(report.status));
+  title.append(element("p", "result-meta", meta.join(" · ")), identity);
+  if (report.question) title.append(element("p", "question-summary", report.question));
+  header.append(title, resultActions(payload, saved));
+
+  const financial = kind === "research" ? report : report.results?.find((step) => step.tool === "research")?.result;
+  const tabs = [["Findings", renderFindings(payload, financial)]];
+  if (financial?.fiscal_years?.length) tabs.push(["Trace figures", renderTrace(financial)]);
+  tabs.push(["Sources", renderSources(report.sources)]);
+  ui["result-content"].replaceChildren(header, renderTabs(tabs));
+  ui.result.hidden = false;
+  if (focus) heading.focus();
+}
+
+async function openSaved(reportId, button, feedback) {
+  if (state.busy) {
+    feedback.textContent = "Wait for the current investigation to finish.";
+    return;
+  }
+  const currentLoad = state.libraryLoad;
+  button.disabled = true;
+  feedback.textContent = "";
+  try {
+    const payload = await fetchJSON(`/api/reports/${encodeURIComponent(reportId)}`);
+    if (state.view !== "library" || state.libraryLoad !== currentLoad) return;
+    switchView("research");
+    renderReportActivity(payload);
+    renderResult(payload, { saved: true, focus: true });
+    announce("Saved report opened.");
+  } catch (error) {
+    feedback.textContent = failure(error);
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function showLibrary() {
+  switchView("library");
+  const currentLoad = ++state.libraryLoad;
+  ui["saved-list"].replaceChildren(element("p", "empty-state", "Loading saved reports…"));
+  try {
+    const entries = await fetchJSON("/api/reports");
+    if (state.view !== "library" || state.libraryLoad !== currentLoad) return;
+    if (!entries.length) {
+      ui["saved-list"].replaceChildren(element("p", "empty-state", "Save a research report to find it here."));
+      return;
+    }
+    const rows = document.createDocumentFragment();
+    for (const entry of entries) {
+      const row = element("article", "library-row");
+      const copy = element("div", "library-copy");
+      const feedback = element("p", "library-meta");
+      feedback.setAttribute("role", "status");
+      copy.append(
+        element("h3", "section-title", `${entry.company} · ${workflows[entry.kind]}`),
+        element("p", "library-meta", `Saved ${dateText(entry.saved_at)}`),
+      );
+      if (entry.question) copy.append(element("p", "question-summary", entry.question));
+      copy.append(feedback);
+      const open = action("Open report", () => { void openSaved(entry.report_id, open, feedback); });
+      row.append(copy, open);
+      rows.append(row);
+    }
+    ui["saved-list"].replaceChildren(rows);
+  } catch (error) {
+    if (state.view === "library" && state.libraryLoad === currentLoad) {
+      ui["saved-list"].replaceChildren(element("p", "empty-state", failure(error)));
+    }
+  }
+}
+
+ui["nav-research"].addEventListener("click", () => switchView("research"));
+ui["nav-library"].addEventListener("click", () => { void showLibrary(); });
+ui["research-form"].addEventListener("submit", (event) => {
+  event.preventDefault();
+  void runResearch();
+});
+ui.workflow.addEventListener("change", () => {
+  if (ui.workflow.value !== "ask") state.followUp = null;
+  syncForm();
+});
+ui.source.addEventListener("change", () => syncForm(true));
+ui.company.addEventListener("input", () => {
+  if (state.followUp && ui.company.value.trim().toUpperCase() !== state.followUp.ticker) {
+    state.followUp = null;
+    syncForm();
+  }
+});
+document.querySelectorAll("[data-example]").forEach((button) => {
+  button.addEventListener("click", () => runExample(button.dataset.example));
+});
+
+syncForm();
+void fetchJSON("/api/config").then((config) => {
+  state.config = config;
+  syncForm();
+}).catch((error) => showError(failure(error)));

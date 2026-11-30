@@ -1,4 +1,5 @@
 import os
+from collections.abc import Callable
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
@@ -13,9 +14,11 @@ from malamo.evidence import (
     FilingComparison,
     FinancialReport,
     Investigation,
+    InvestigationProgress,
     Mode,
     Observation,
     Report,
+    ResearchPlan,
 )
 from malamo.financials import METRIC_LABELS, REPORTED_CONCEPTS
 from malamo.gemini import DEFAULT_MODEL
@@ -50,6 +53,15 @@ REPORT_LABELS = dict(
     zip((FinancialReport, FilingAnswer, FilingComparison, Investigation), WORKFLOWS)
 )
 HISTORY_LABELS = dict(zip(("research", "ask", "compare", "investigate"), WORKFLOWS))
+TOOL_LABELS = {
+    "research": "Review annual financials",
+    "ask": "Find relevant filing excerpts",
+    "compare": "Compare annual filings",
+}
+EXAMPLE_QUESTION = (
+    "How did Microsoft's operating cash flow change, "
+    "and what did management report about it?"
+)
 FINANCIAL_METRICS = ("revenue", "operating_cash_flow", "free_cash_flow")
 CONCEPT_LABELS = {
     concept: METRIC_LABELS[metric]
@@ -59,29 +71,67 @@ CONCEPT_LABELS = {
 STATUS = {"complete": "green", "partial": "orange", "failed": "red"}
 STYLES = """
 <style>
-    [data-testid="stMainBlockContainer"] { max-width: 1120px; padding-top: 3rem; }
-    [data-testid="stSidebar"] { border-right: 1px solid #DCE6E1; }
-    [data-testid="stSidebarContent"] [data-testid="stHeading"] h2 {
-        font-family: Georgia, serif;
-        font-weight: 500;
-        letter-spacing: -.06em;
-        font-size: 2.3rem;
+    [data-testid="stMainBlockContainer"] { max-width: 1260px; padding-top: 4.6rem; }
+    [data-testid="stSidebarContent"] { padding-top: 2.3rem; }
+    .malamo-brand {
+        align-items: center;
+        display: flex;
+        gap: 12px;
+        color: #F3F6EF;
+        font-size: 1.05rem;
+        font-weight: 680;
+        letter-spacing: .17em;
+        margin: 0 0 1.6rem;
     }
-    h1 {
-        font-family: Georgia, serif;
-        letter-spacing: -.045em;
-        font-weight: 500;
+    .malamo-brand-mark {
+        display: grid;
+        place-items: center;
+        width: 34px;
+        height: 34px;
+        border-radius: 8px;
+        background: #CEE88F;
+        color: #172F26;
+        font: 600 1.35rem Georgia, serif;
     }
+    .malamo-intro {
+        padding: clamp(1.65rem, 5vw, 3.4rem);
+        border-radius: 18px;
+        background: radial-gradient(ellipse at 94% -15%, #3D7056 0%, transparent 63%),
+                    linear-gradient(117deg, #172F26, #244A38);
+        color: #FFFDF5;
+    }
+    .malamo-intro h1 {
+        margin: 0;
+        padding: 0;
+        color: #FFFDF5;
+        font: 500 clamp(2.4rem, 4.9vw, 4.5rem)/1.04 Georgia, serif;
+        letter-spacing: -.055em;
+    }
+    .malamo-intro p {
+        max-width: 38rem;
+        color: #DCEBDD;
+        font-size: 1rem;
+        margin: 1rem 0 0;
+    }
+    .st-key-composer [data-testid="stVerticalBlockBorderWrapper"],
+    .st-key-activity [data-testid="stVerticalBlockBorderWrapper"] {
+        border-color: #DCE2D7;
+    }
+    .st-key-composer, .st-key-activity {
+        background: #FFFDF9;
+        border-radius: 14px;
+    }
+    .st-key-activity [data-testid="stText"] { overflow-wrap: anywhere; white-space: pre-wrap; }
     [data-testid="stMetric"] {
-        background: #fff;
-        border: 1px solid #DCE6E1;
+        background: #FFFDF9;
+        border: 1px solid #DCE2D7;
         border-radius: .65rem;
         padding: .85rem 1rem;
     }
     [data-testid="stMetricValue"] { font-variant-numeric: tabular-nums; }
     [data-testid="stTabs"] { margin-top: 1rem; }
     @media (max-width: 640px) {
-        [data-testid="stMainBlockContainer"] { padding-top: 2rem; }
+        .malamo-intro { border-radius: 12px; }
     }
 </style>
 """
@@ -95,6 +145,7 @@ def run_report(
     as_of: date,
     *,
     use_gemini: bool = False,
+    on_progress: Callable[[InvestigationProgress], None] | None = None,
 ) -> Report:
     api_key = os.environ.get("GEMINI_API_KEY", "").strip() if use_gemini else ""
     model = (
@@ -117,13 +168,62 @@ def run_report(
             return compare_filings(company, question, source, as_of, mode)
         if workflow == "Investigation":
             return investigate(
-                company, question, source, as_of, mode, model=model, api_key=api_key
+                company,
+                question,
+                source,
+                as_of,
+                mode,
+                model=model,
+                api_key=api_key,
+                on_progress=on_progress,
             )
 
         answer = answer_question(company, question, source, as_of, mode)
         if model:
             add_gemini_synthesis(answer, api_key, model)
         return answer
+
+
+def show_activity(
+    report: Report | None = None,
+    *,
+    plan: ResearchPlan | None = None,
+    running: bool = False,
+) -> None:
+    if running and report is None:
+        st.badge("Planning", color="blue")
+        st.caption("Resolving the issuer and choosing research tools.")
+        return
+    if report is None:
+        st.badge("Ready", color="gray")
+        st.caption("An investigation chooses up to two tools.")
+        st.markdown("\n".join(f"- {label}" for label in TOOL_LABELS.values()))
+        return
+
+    if isinstance(report, Investigation):
+        steps = plan.steps if plan is not None else report.results
+        if steps:
+            st.caption(
+                "Gemini planner" if report.planner == "gemini" else "Local planner"
+            )
+        for index, step in enumerate(steps):
+            if index < len(report.results):
+                status = report.results[index].result.status
+                label, color = status.capitalize(), STATUS[status]
+            elif index == len(report.results):
+                label, color = "Running", "blue"
+            else:
+                label, color = "Queued", "gray"
+            with st.container(border=True):
+                st.markdown(f"**{TOOL_LABELS[step.tool]}**")
+                st.text(step.focus)
+                st.badge(label, color=color)
+        if running:
+            return
+
+    count = len({record.url for record in report.sources})
+    st.caption(f"{count} SEC source document{'s' if count != 1 else ''}")
+    st.badge(report.status.capitalize(), color=STATUS[report.status])
 
 
 def show_financials(report: FinancialReport) -> None:
@@ -212,6 +312,55 @@ def show_metric_evidence(report: FinancialReport) -> None:
                 show_observation(report.evidence[observation_id])
 
 
+def show_follow_up(report: Report, source_label: str) -> None:
+    issuer = report.issuer
+    if issuer is None:
+        return
+
+    with st.expander("Ask a follow-up", icon=":material/question_answer:"):
+        st.caption(f"{issuer.ticker} · {source_label} · Filings through {report.as_of}")
+        with st.form(
+            f"follow_up_{issuer.cik}_{report.mode}_{report.as_of}", clear_on_submit=True
+        ):
+            question = st.text_area(
+                "Follow-up question",
+                placeholder="What risks does the company describe?",
+                max_chars=600,
+            ).strip()
+            submitted = st.form_submit_button("Search filings", type="primary")
+        if not submitted:
+            return
+        if not question:
+            st.error("Enter a question about the company's filings.")
+            return
+
+        try:
+            with (
+                st.spinner("Searching filings…"),
+                open_source(report.mode, FIXTURES) as source,
+            ):
+                if (
+                    isinstance(source, FixtureSecSource)
+                    and report.as_of > source.manifest.as_of
+                ):
+                    raise SecError(
+                        f"The offline snapshot runs through {source.manifest.as_of}."
+                    )
+                answer = answer_question(
+                    issuer.ticker,
+                    question,
+                    source,
+                    report.as_of,
+                    report.mode,
+                    cik=issuer.cik,
+                )
+        except SecError as exc:
+            st.error(str(exc))
+        else:
+            st.session_state.follow_up_result = answer
+            st.rerun()
+
+
 def show_report(report: Report, *, can_save: bool = False) -> None:
     label = REPORT_LABELS[type(report)]
     source = "SEC snapshot" if report.mode == "offline" else "Live SEC"
@@ -233,6 +382,7 @@ def show_report(report: Report, *, can_save: bool = False) -> None:
             st.error(str(exc))
         else:
             st.success("Saved to local report history.")
+    show_follow_up(report, source)
 
     financial = None
     if isinstance(report, FinancialReport):
@@ -246,6 +396,18 @@ def show_report(report: Report, *, can_save: bool = False) -> None:
         markdown = render_comparison(report)
     else:
         markdown = render_investigation(report)
+        for change in report.metric_changes:
+            if change.unit == "USD":
+                latest = f"USD {Decimal(change.later_value) / 1_000_000_000:,.2f}B"
+                delta = f"{Decimal(change.absolute_change) / 1_000_000_000:+,.2f}B USD"
+            else:
+                latest = f"{change.later_value:,.2f}%"
+                delta = f"{change.absolute_change:+,.2f} pp"
+            st.metric(
+                f"{METRIC_LABELS[change.metric]} · FY ended {change.later_end}",
+                latest,
+                f"{delta} vs {change.earlier_end}",
+            )
         financial = next(
             (
                 step.result
@@ -335,43 +497,65 @@ def show_history() -> None:
         st.error(str(exc))
     else:
         st.caption(f"Saved {selected.saved_at:%b %d, %Y at %H:%M UTC}")
-        show_report(report)
+        if isinstance(report, Investigation):
+            findings, activity = st.columns((2.15, 1), gap="medium")
+            with activity, st.container(border=True, key="activity"):
+                st.subheader("Research activity")
+                show_activity(report)
+            with findings:
+                show_report(report)
+        else:
+            show_report(report)
 
 
 def show_research() -> None:
-    st.title("Research workspace")
-    st.caption("U.S. company research from SEC filings")
+    st.html(
+        '<header class="malamo-intro">'
+        "<h1>Investigate a company</h1>"
+        "<p>Ask a question about a U.S. public company. Follow the research from the tool plan to the SEC evidence.</p>"
+        "</header>"
+    )
     try:
         snapshot_date = FixtureSecSource(FIXTURES).manifest.as_of
     except SecError as exc:
         st.error(str(exc))
         return
 
-    with st.sidebar:
-        st.header("MALAMO")
-        workflow = st.selectbox("Research type", WORKFLOWS, key="workflow")
-        mode: Mode = st.radio(
+    composer, activity_column = st.columns((2.15, 1), gap="medium")
+    with composer, st.container(border=True, key="composer"):
+        st.subheader("New research")
+        controls, data = st.columns(2)
+        workflow = controls.selectbox(
+            "Research type",
+            ("Investigation", "Financial brief", "Filing question", "Compare filings"),
+            key="workflow",
+        )
+        mode: Mode = data.radio(
             "Data source",
             ("offline", "live"),
             format_func={"offline": "Offline snapshot", "live": "Live SEC"}.__getitem__,
+            horizontal=True,
             key="source",
         )
         max_date = snapshot_date if mode == "offline" else date.today()
-        with st.form("research"):
-            company = st.text_input("Company or ticker", "MSFT", max_chars=160).strip()
-            question = ""
-            if workflow != "Financial brief":
-                question = st.text_area(
-                    "Filing question",
-                    placeholder="What are the main supply risks?",
-                    max_chars=600,
-                ).strip()
-            as_of = st.date_input(
+        with st.form("research", border=False):
+            company_column, cutoff_column = st.columns(2)
+            company = company_column.text_input(
+                "Company or ticker", "MSFT", max_chars=160
+            ).strip()
+            as_of = cutoff_column.date_input(
                 "Include filings through",
                 max_date,
                 max_value=max_date,
                 key=f"cutoff_{mode}",
             )
+            question = ""
+            if workflow != "Financial brief":
+                question = st.text_area(
+                    "Research question",
+                    placeholder="How did operating cash flow change, and what did management report about it?",
+                    max_chars=600,
+                ).strip()
             use_gemini = False
             if mode == "live" and workflow in {"Filing question", "Investigation"}:
                 has_key = bool(os.environ.get("GEMINI_API_KEY", "").strip())
@@ -386,46 +570,83 @@ def show_research() -> None:
                     ),
                 )
             submitted = st.form_submit_button(
-                "Run research", type="primary", width="stretch"
+                "Run investigation" if workflow == "Investigation" else "Run research",
+                type="primary",
+                width="stretch",
             )
         if mode == "offline":
             st.caption("Snapshot coverage includes Microsoft and Apple.")
+        example = st.button("Run Microsoft example", icon=":material/play_arrow:")
 
-    if submitted:
+    with activity_column, st.container(border=True, key="activity"):
+        st.subheader("Research activity")
+        activity = st.empty()
+
+    def update_activity(progress: InvestigationProgress) -> None:
+        with activity.container():
+            show_activity(
+                progress.report, plan=progress.plan, running=not progress.finished
+            )
+
+    if example:
+        workflow, company, question = "Investigation", "MSFT", EXAMPLE_QUESTION
+        mode, as_of, use_gemini = "offline", snapshot_date, False
+
+    if submitted or example:
         if not company or (workflow != "Financial brief" and not question):
             st.error("Enter the company and any required filing question.")
         elif as_of is None:
             st.error("Choose a filing cutoff.")
         else:
             try:
+                with activity.container():
+                    if workflow == "Investigation":
+                        show_activity(running=True)
+                    else:
+                        st.badge("Running", color="blue")
+                        st.caption("Reviewing SEC filings.")
                 with st.spinner("Reviewing filings…"):
                     st.session_state.report = run_report(
-                        workflow, company, question, mode, as_of, use_gemini=use_gemini
+                        workflow,
+                        company,
+                        question,
+                        mode,
+                        as_of,
+                        use_gemini=use_gemini,
+                        on_progress=update_activity,
                     )
             except SecError as exc:
                 st.error(str(exc))
-    elif "report" not in st.session_state:
-        try:
-            st.session_state.report = run_report(
-                "Financial brief", "MSFT", "", "offline", snapshot_date
-            )
-        except SecError as exc:
-            st.error(str(exc))
 
-    if "report" in st.session_state:
-        show_report(st.session_state.report, can_save=True)
+    report = st.session_state.get("report")
+    with activity.container():
+        show_activity(report)
+        if report is not None:
+            st.markdown("[View findings](#findings)")
+    if report is not None:
+        st.divider()
+        st.header("Findings", anchor="findings")
+        show_report(report, can_save=True)
 
 
 def main() -> None:
     st.set_page_config(page_title="MALAMO | Research", layout="wide")
     st.html(STYLES)
-    workspace = st.radio(
-        "Workspace",
-        ("Research", "Saved reports"),
-        horizontal=True,
-        label_visibility="collapsed",
-        key="workspace",
-    )
+    if (follow_up := st.session_state.pop("follow_up_result", None)) is not None:
+        st.session_state.report = follow_up
+        st.session_state.workspace = "Research"
+    with st.sidebar:
+        st.html(
+            '<div class="malamo-brand">'
+            '<span class="malamo-brand-mark" aria-hidden="true">M</span>'
+            "<span>MALAMO</span>"
+            "</div>"
+        )
+        workspace = st.radio(
+            "Workspace",
+            ("Research", "Saved reports"),
+            key="workspace",
+        )
     if workspace == "Saved reports":
         show_history()
     else:
