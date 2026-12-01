@@ -62,18 +62,30 @@ The benchmark covers 26 reviewed cases on the four-issuer snapshot.
 
 | Workflow | Outcomes passed | Strict passes | Evidence checks | Tools run |
 | --- | ---: | ---: | ---: | ---: |
-| Fixed | 13/26 | 3/26 | 29/35 | 50 |
-| Local rules | 24/26 | 23/26 | 33/35 | 29 |
+| Fixed | 14/26 | 3/26 | 30/35 | 50 |
+| Local rules | 26/26 | 26/26 | 35/35 | 28 |
 
-The local rules passed 23 outcomes on the first run. Requiring passages to match more of the terms in focused questions made the unsupported Apple satellite-messaging case partial with zero excerpts. The rules still route Apple's regional sales disclosure to company-wide financial research and miss the reviewed explanation of cash sources in an earlier Costco filing. The Microsoft cash-flow disclosure comparison passes its evidence checks and runs an extra financial step, which accounts for the remaining strict miss.
+The local rules passed 23 outcomes on the first run. Requiring more term overlap for focused questions raised that to 24 by correctly returning partial coverage for Apple's satellite-messaging question. The planner now routes Apple's regional sales question to a filing excerpt and uses a single comparison step for Microsoft's cash-flow wording. Passage retrieval uses the requested management discussion section and recognizes how Costco describes the sources of its cash. The full development suite runs as a regression test.
 
-To compare Gemini with the local rules on identical questions and evidence, install the Gemini extra, load your key, and explicitly request the model. `--case` selects a smaller run and can be repeated.
+## Research holdout
+
+Six questions across the four issuers were set aside before revising the planner and retrieval rules. They cover reported figures, filing excerpts, a historical cutoff, disclosure wording, missing evidence, and a question that needs figures and an explanation. The holdout shares the frozen SEC documents with the development benchmark. [Holdout questions and expected evidence](../evals/cases/research-holdout.json)
 
 ```sh
+uv run --locked --offline malamo evaluate --cases evals/cases/research-holdout.json
 uv sync --locked --extra gemini
-uv run --locked --env-file .env --extra gemini malamo evaluate --gemini --case apple-business
+uv run --locked --env-file .env --extra gemini malamo evaluate --cases evals/cases/research-holdout.json --gemini --format json
 ```
 
-The comparison makes at most one Gemini planning request per chosen case. SEC data still comes from the frozen snapshot. Reports show local fallbacks and reported token counts. The requested Gemini cohort earns outcome credit when Gemini supplied the plan. A holdout suite and repeated model trials would extend this reviewed development benchmark.
+On December 1, 2026, both planners ran the same six questions with the same SEC cutoff. Gemini 4 Hydrogen supplied a plan on all six requests using prompt version `research-plan-v2`. Both planners used the same local tools for evidence retrieval and calculations.
+
+| Planner | Outcomes / strict passes | Correct tool sequences | Evidence checks | Tools run | Median wall time | P95 wall time |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Local rules | 4/6 each | 6/6 | 5/7 | 7 | 1.571 ms | 57.980 ms |
+| Gemini 4 Hydrogen | 4/6 each | 6/6 | 5/7 | 7 | 3,038.991 ms | 7,667.977 ms |
+
+Both planners missed Apple's hardware categories and Costco's description of warehouses and e-commerce in its earlier filing. The reviewed excerpts were in the snapshot. The shared retriever rejected them because they matched too few query terms. The two misses produce exit code `1`. The table records a single run on a small question set, with the slowest case reported as P95.
+
+Gemini reported 3,000 input tokens, 388 response tokens, and 829 thinking tokens across six requests. At Google's standard paid rates of $1.50 per million input tokens and $7.50 per million response and thinking tokens, the estimated total was **$0.0136**. The local run made zero Gemini requests. [Gemini 4 Hydrogen pricing](https://aistudio.google.com/docs/pricing#gemini-4-hydrogen)
 
 Checkpoint tests interrupt the Microsoft investigation during filing commentary, reopen the file, and verify that the financial result and plan are reused. They also cover completed reports, a changed source response after resumption, and concurrent attempts to write the same checkpoint.

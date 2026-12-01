@@ -158,6 +158,12 @@ def test_case_cutoff_selects_filing_before_the_dataset_cutoff(tmp_path):
     assert case.evidence[0].matched
 
 
+def test_reviewed_development_benchmark_preserves_plans_and_evidence():
+    report = evaluate(BENCHMARK, FIXTURES)
+    failures = [case.case_id for case in report.cases if not case.passed]
+    assert failures == []
+
+
 def test_fixed_baseline_preserves_rule_failure_for_different_tool_order(
     tmp_path, capsys
 ):

@@ -1,0 +1,109 @@
+{
+  "schema_version": 1,
+  "as_of": "2025-11-01",
+  "cases": [
+    {
+      "id": "apple-hardware-categories",
+      "category": "filing-question",
+      "company": "AAPL",
+      "question": "Does Apple's business description include tablets and wearables?",
+      "tools": ["ask"],
+      "status": "complete",
+      "passages": [
+        {
+          "accession": "0000320193-25-000079",
+          "section": "business",
+          "anchor": "i719388195b384d85a4e238ad88eba90a_13",
+          "contains": "tablets, wearables and accessories"
+        }
+      ]
+    },
+    {
+      "id": "microsoft-capital-spending",
+      "category": "financial-change",
+      "company": "MSFT",
+      "question": "By how much did Microsoft's capital expenditures increase between its latest two fiscal years?",
+      "tools": ["research"],
+      "status": "complete",
+      "metric_changes": [
+        {
+          "metric": "capital_expenditure",
+          "unit": "USD",
+          "earlier_end": "2024-06-30",
+          "earlier_value": 44477000000,
+          "later_end": "2025-06-30",
+          "later_value": 64551000000,
+          "absolute_change": 20074000000
+        }
+      ]
+    },
+    {
+      "id": "costco-warehouse-and-online-sales-at-cutoff",
+      "category": "cutoff",
+      "company": "COST",
+      "as_of": "2025-10-07",
+      "question": "Did Costco's business description mention both warehouses and e-commerce?",
+      "tools": ["ask"],
+      "status": "complete",
+      "passages": [
+        {
+          "accession": "0000909832-24-000049",
+          "section": "business",
+          "anchor": "ied98cc882e5d481daeb0d876006a17ac_16",
+          "contains": "membership warehouses and e-commerce sites"
+        }
+      ]
+    },
+    {
+      "id": "microsoft-competition-wording",
+      "category": "filing-comparison",
+      "company": "MSFT",
+      "question": "Was the wording about intense competition across product markets the same in Microsoft's two latest annual reports?",
+      "tools": ["compare"],
+      "status": "complete",
+      "passages": [
+        {
+          "accession": "0000950170-24-087843",
+          "section": "risk_factors",
+          "anchor": "item_1a_risk_factors",
+          "contains": "intense competition across all markets for our products"
+        },
+        {
+          "accession": "0000950170-25-100235",
+          "section": "risk_factors",
+          "anchor": "item_1a_risk_factors",
+          "contains": "intense competition across all markets for our products"
+        }
+      ]
+    },
+    {
+      "id": "caterpillar-unsupported-fuel-cells",
+      "category": "missing-evidence",
+      "company": "CAT",
+      "question": "Does Caterpillar say its mining equipment runs on hydrogen fuel cells?",
+      "tools": ["ask"],
+      "status": "partial",
+      "expect_no_passages": true
+    },
+    {
+      "id": "apple-operating-income-and-missing-driver",
+      "category": "mixed",
+      "company": "AAPL",
+      "question": "How much did Apple's operating income change, and what drove that change?",
+      "tools": ["research", "ask"],
+      "status": "partial",
+      "note_contains": "did not identify what drove every requested change",
+      "metric_changes": [
+        {
+          "metric": "operating_income",
+          "unit": "USD",
+          "earlier_end": "2024-09-28",
+          "earlier_value": 123216000000,
+          "later_end": "2025-09-27",
+          "later_value": 133050000000,
+          "absolute_change": 9834000000
+        }
+      ]
+    }
+  ]
+}

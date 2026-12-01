@@ -121,4 +121,4 @@ Use the expanded benchmark to compare local planning with a fixed workflow on th
 uv run --locked --offline malamo evaluate --cases evals/cases/research-benchmark.json --fixed-baseline
 ```
 
-The tests use frozen SEC data and mocked HTTP responses. The second test command covers the web API, Streamlit, and the official Gemini SDK request path with a mocked key. `evaluate` scores tool choice, coverage, and cited evidence against the reviewed cases. An explicit `evaluate --gemini` compares measured model results with the local baseline on the same SEC snapshot. [Evaluation cases and fixture provenance](docs/evaluation.md) · [Roadmap](ROADMAP.md)
+The tests use frozen SEC data and mocked HTTP responses. The second test command covers the web API, Streamlit, and the official Gemini SDK request path with a mocked key. `evaluate` scores tool choice, coverage, and cited evidence against the reviewed cases. The six-question holdout records where the local rules and Gemini agreed, which excerpts they both missed, and what the Gemini run cost. [Holdout results and replay commands](docs/evaluation.md#research-holdout) · [Roadmap](ROADMAP.md)
