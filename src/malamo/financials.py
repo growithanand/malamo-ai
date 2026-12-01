@@ -10,6 +10,10 @@ REPORTED_CONCEPTS = {
         "Revenues",
         "SalesRevenueNet",
     ),
+    "net_sales": (
+        "SalesRevenueNet",
+        "RevenueFromContractWithCustomerExcludingAssessedTax",
+    ),
     "operating_income": ("OperatingIncomeLoss",),
     "net_income": ("NetIncomeLoss",),
     "operating_cash_flow": ("NetCashProvidedByUsedInOperatingActivities",),
@@ -17,7 +21,8 @@ REPORTED_CONCEPTS = {
 }
 
 METRIC_LABELS = {
-    "revenue": "Revenue",
+    "revenue": "Total revenue",
+    "net_sales": "Net sales",
     "operating_income": "Operating income",
     "net_income": "Net income",
     "operating_cash_flow": "Operating cash flow",

@@ -90,7 +90,12 @@ def render_markdown(report: FinancialReport) -> str:
             ]
         )
         for key, label in METRIC_LABELS.items():
-            values = " | ".join(cell(year.metrics[key]) for year in report.fiscal_years)
+            metrics = [year.metrics.get(key) for year in report.fiscal_years]
+            if not any(metric is not None for metric in metrics):
+                continue
+            values = " | ".join(
+                cell(metric) if metric is not None else "N/A" for metric in metrics
+            )
             output.append(f"| {label} | {values} |")
         output.extend(
             [
@@ -258,7 +263,8 @@ def render_comparison(report: FilingComparison) -> str:
 
 def _financial_links(report: FinancialReport, evidence_ids: list[str]) -> str:
     filings = dict.fromkeys(
-        report.evidence[evidence_id].filing.url for evidence_id in evidence_ids
+        item.statement_url or item.filing.url
+        for item in (report.evidence[evidence_id] for evidence_id in evidence_ids)
     )
     return " ".join(f"[10-K](<{url}>)" for url in filings)
 

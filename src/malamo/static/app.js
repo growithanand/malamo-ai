@@ -33,7 +33,8 @@ const statuses = {
   failed: "Failed",
 };
 const metricNames = {
-  revenue: "Revenue",
+  revenue: "Total revenue",
+  net_sales: "Net sales",
   operating_income: "Operating income",
   net_income: "Net income",
   operating_cash_flow: "Operating cash flow",
@@ -485,8 +486,8 @@ function renderChanges(changes, financial, openTrace) {
     const ids = [...change.earlier_evidence_ids, ...change.later_evidence_ids];
     const filings = new Map();
     for (const id of ids) {
-      const filing = financial?.evidence?.[id]?.filing;
-      if (filing) filings.set(filing.url, `10-K for ${dateText(filing.period_end)}`);
+      const fact = financial?.evidence?.[id];
+      if (fact) filings.set(fact.statement_url || fact.filing.url, `10-K figure for ${dateText(fact.period_end)}`);
     }
     appendLinks(section, filings);
   }
@@ -576,6 +577,7 @@ function renderFinancial(report, openTrace) {
   const rows = element("tbody");
   const filings = new Map();
   for (const [key, label] of Object.entries(metricNames)) {
+    if (!years.some((year) => year.metrics[key])) continue;
     const row = element("tr");
     const header = element("th", "", label);
     header.scope = "row";
@@ -771,7 +773,7 @@ function renderTrace(report) {
         if (String(fact.original_value) !== String(fact.normalized_value)) {
           card.append(element("p", "result-meta", `Normalized figure ${amount(fact.normalized_value, fact.unit, { exact: true })}`));
         }
-        appendLinks(card, [[fact.filing.url, `${fact.filing.form} filed ${dateText(fact.filing.filed_on)}`], [fact.source.url, "Raw SEC data"]]);
+        appendLinks(card, [[fact.statement_url || fact.filing.url, `${fact.filing.form} filed ${dateText(fact.filing.filed_on)}`], [fact.source.url, "Raw SEC data"]]);
         facts.append(card);
       }
     }

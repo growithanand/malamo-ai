@@ -50,6 +50,15 @@ To use an earlier filing cutoff:
 uv run --locked --offline malamo research AAPL --as-of 2025-10-30
 ```
 
+Walmart’s 10-K reports net sales and total revenue separately. The offline Walmart example shows both changes and links to the exact filing figures. Use March 12, 2026 as the cutoff to see what the prior filing reported.
+
+```sh
+uv run --locked --offline malamo investigate Walmart "How did Walmart net sales and total revenue change?" --fixture-dir tests/fixtures/sec-walmart
+uv run --locked --extra web malamo-web --fixture-dir tests/fixtures/sec-walmart
+```
+
+Enter Walmart and the same question in the browser workspace. Under **Research settings**, set **Include filings through** to March 12, 2026 to run it against the earlier filing.
+
 ## Live SEC data
 
 Set an identifying user agent with a contact address you monitor. The SEC endpoints used here are public. [SEC EDGAR APIs](https://www.sec.gov/search-filings/edgar-application-programming-interfaces) · [SEC automated access guidance](https://www.sec.gov/about/webmaster-frequently-asked-questions)

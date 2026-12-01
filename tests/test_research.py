@@ -1,6 +1,7 @@
 import json
 import shutil
 import socket
+from dataclasses import replace
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
@@ -10,6 +11,7 @@ import pytest
 
 from malamo.cli import main
 from malamo.financials import REPORTED_CONCEPTS
+from malamo.investigation import investigate
 from malamo.research import research
 from malamo.sec import TICKERS_URL, FixtureSecSource, company_facts_url, submissions_url
 
@@ -142,6 +144,93 @@ def test_cutoff_excludes_later_filings():
     ]
     assert all(item.filing.filed_on <= cutoff for item in report.evidence.values())
     assert report.fiscal_years[-1].metrics["revenue"].value == 391_035_000_000
+
+
+@pytest.mark.parametrize(
+    ("cutoff", "accession", "earlier", "later", "values"),
+    [
+        (
+            date(2026, 3, 12),
+            "0000104169-25-000021",
+            date(2024, 1, 31),
+            date(2025, 1, 31),
+            {
+                "revenue": (648_125_000_000, 680_985_000_000, 32_860_000_000),
+                "net_sales": (642_637_000_000, 674_538_000_000, 31_901_000_000),
+            },
+        ),
+        (
+            date(2026, 3, 13),
+            "0000104169-26-000055",
+            date(2025, 1, 31),
+            date(2026, 1, 31),
+            {
+                "revenue": (680_985_000_000, 713_163_000_000, 32_178_000_000),
+                "net_sales": (674_538_000_000, 706_413_000_000, 31_875_000_000),
+            },
+        ),
+    ],
+)
+def test_walmart_distinguishes_reported_sales_and_total_revenue(
+    cutoff, accession, earlier, later, values
+):
+    source = FixtureSecSource(FIXTURES.with_name("sec-walmart"))
+    report = investigate(
+        "Walmart",
+        "How did Walmart's net sales and total revenue change?",
+        source,
+        cutoff,
+        "offline",
+    )
+    [step] = report.results
+    assert step.tool == "research"
+    assert set(values) == {change.metric for change in report.metric_changes}
+    for change in report.metric_changes:
+        assert (change.earlier_end, change.later_end) == (earlier, later)
+        assert (change.earlier_value, change.later_value, change.absolute_change) == (
+            values[change.metric]
+        )
+        anchors = ("f-88", "f-87") if change.metric == "revenue" else ("f-82", "f-81")
+        for ids, period_end, anchor in zip(
+            (change.earlier_evidence_ids, change.later_evidence_ids),
+            (earlier, later),
+            anchors,
+            strict=True,
+        ):
+            [evidence_id] = ids
+            fact = step.result.evidence[evidence_id]
+            assert fact.filing.accession == accession
+            assert fact.filing.filed_on <= cutoff
+            assert fact.period_end == period_end
+            assert fact.concept == (
+                "Revenues"
+                if change.metric == "revenue"
+                else "RevenueFromContractWithCustomerExcludingAssessedTax"
+            )
+            assert fact.statement_url == f"{fact.filing.url}#{anchor}"
+
+
+def test_distinct_looking_revenue_tags_need_matching_filing_rows():
+    source = FixtureSecSource(FIXTURES.with_name("sec-walmart"))
+
+    def unverified_statement(url):
+        document = source.get_raw(url)
+        return replace(
+            document,
+            content=document.content.replace(b">Net sales<", b">Unlabeled sales<"),
+        )
+
+    report = research(
+        "WMT",
+        SimpleNamespace(get=source.get, get_raw=unverified_statement),
+        date(2026, 3, 13),
+        "offline",
+    )
+    latest = report.fiscal_years[-1].metrics
+    assert report.status == "partial"
+    assert "net_sales" not in latest
+    assert latest["revenue"].value is None
+    assert latest["operating_cash_flow"].value is not None
 
 
 def test_missing_annual_usd_fact_keeps_the_rest_of_the_report():

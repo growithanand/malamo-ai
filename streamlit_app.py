@@ -66,6 +66,7 @@ FINANCIAL_METRICS = ("revenue", "operating_cash_flow", "free_cash_flow")
 CONCEPT_LABELS = {
     concept: METRIC_LABELS[metric]
     for metric, concepts in REPORTED_CONCEPTS.items()
+    if metric != "net_sales"
     for concept in concepts
 }
 STATUS = {"complete": "green", "partial": "orange", "failed": "red"}
@@ -259,13 +260,11 @@ def show_financials(report: FinancialReport) -> None:
             st.info(f"No annual {METRIC_LABELS[metric].lower()} values were available.")
 
 
-def show_observation(observation: Observation) -> None:
+def show_observation(observation: Observation, label: str | None = None) -> None:
     filing = observation.filing
+    title = label or CONCEPT_LABELS.get(observation.concept, "SEC fact")
     with st.container(border=True):
-        st.markdown(
-            f"**{CONCEPT_LABELS.get(observation.concept, 'SEC fact')}**"
-            f" · USD {Decimal(observation.original_value):,f}"
-        )
+        st.markdown(f"**{title}** · USD {Decimal(observation.original_value):,f}")
         st.caption(
             f"Fiscal period {observation.period_start} to {observation.period_end}"
         )
@@ -273,7 +272,7 @@ def show_observation(observation: Observation) -> None:
             st.caption(f"Used as USD {Decimal(observation.normalized_value):,f}")
         st.code(observation.concept, language=None)
         st.markdown(
-            f"[{filing.form} filed {filing.filed_on}](<{filing.url}>)"
+            f"[{filing.form} filed {filing.filed_on}](<{observation.statement_url or filing.url}>)"
             f" · [SEC Company Facts](<{observation.source.url}>)"
         )
 
@@ -304,12 +303,13 @@ def show_metric_evidence(report: FinancialReport) -> None:
         st.info(metric.note)
     if metric.evidence_ids:
         st.markdown("**Calculation inputs**" if metric.formula else "**Reported fact**")
+        label = None if metric.formula else METRIC_LABELS[key]
         for observation_id in dict.fromkeys(metric.evidence_ids):
-            show_observation(report.evidence[observation_id])
+            show_observation(report.evidence[observation_id], label)
     if metric.alternative_evidence_ids:
         with st.expander("Other figures in eligible filings"):
             for observation_id in metric.alternative_evidence_ids:
-                show_observation(report.evidence[observation_id])
+                show_observation(report.evidence[observation_id], METRIC_LABELS[key])
 
 
 def show_follow_up(report: Report, source_label: str) -> None:

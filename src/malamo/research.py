@@ -1,5 +1,7 @@
 from collections import defaultdict
+from collections.abc import Callable
 from datetime import date, timedelta
+from decimal import Decimal
 
 from pydantic import ValidationError
 
@@ -11,6 +13,7 @@ from malamo.evidence import (
     Observation,
     Status,
 )
+from malamo.filings import StatementFacts, revenue_statement_facts
 from malamo.financials import REPORTED_CONCEPTS, derived_metrics
 from malamo.sec import (
     TICKERS_URL,
@@ -90,15 +93,91 @@ def _period_start(
     return starts.pop() if len(starts) == 1 else None
 
 
+def _separate_sales_and_revenue(
+    observations: list[Observation],
+    statement: Callable[[Observation], StatementFacts],
+    evidence: dict[str, Observation],
+) -> dict[str, Metric]:
+    candidates = {
+        item.id: item
+        for item in observations
+        if item.concept in REPORTED_CONCEPTS["revenue"]
+    }
+    if not candidates:
+        return {}
+    latest = max(item.filing.filed_on for item in candidates.values())
+    current = [item for item in candidates.values() if item.filing.filed_on == latest]
+    if (
+        len(current) != 2
+        or current[0].filing != current[1].filing
+        or current[0].concept == current[1].concept
+        or current[0].normalized_value == current[1].normalized_value
+    ):
+        return {}
+
+    labels = statement(current[0])
+    matched = {}
+    for metric in ("revenue", "net_sales"):
+        for item in current:
+            if item.concept not in REPORTED_CONCEPTS[metric]:
+                continue
+            anchor = labels.get(
+                (
+                    metric,
+                    item.concept,
+                    item.period_start.isoformat(),
+                    item.period_end.isoformat(),
+                    Decimal(item.original_value),
+                )
+            )
+            if anchor:
+                matched[metric] = item.model_copy(
+                    update={"statement_url": f"{item.filing.url}#{anchor}"}
+                )
+    if len(matched) != 2 or matched["revenue"].id == matched["net_sales"].id:
+        return {}
+    return {
+        metric: _reported_metric(
+            metric,
+            [
+                chosen,
+                *(
+                    item
+                    for item in candidates.values()
+                    if item.concept == chosen.concept and item.filing.filed_on < latest
+                ),
+            ],
+            evidence,
+        )
+        for metric, chosen in matched.items()
+    }
+
+
 def research(
     ticker: str, source: SecSource, as_of: date, mode: Mode, *, cik: int | None = None
 ) -> FinancialReport:
     report = FinancialReport(ticker=ticker, as_of=as_of, mode=mode)
+    statements: dict[str, StatementFacts] = {}
 
     def fetch(url: str) -> Document:
         document = source.get(url)
         report.sources.append(document.source)
         return document
+
+    def statement(item: Observation) -> StatementFacts:
+        url = item.filing.url
+        if url not in statements:
+            try:
+                document = source.get_raw(url)
+            except SecError as exc:
+                report.notes.append(
+                    f"Could not verify separate revenue line items. {exc}"
+                )
+                statements[url] = {}
+            else:
+                report.sources.append(document.source)
+                statements[url] = revenue_statement_facts(document, item.issuer_cik)
+        return statements[url]
 
     try:
         if cik is None:
@@ -160,10 +239,15 @@ def research(
                 f"The annual start date for {end} could not be established."
             )
         candidates = [item for item in candidates if item.period_start == start]
+        sales_and_revenue = _separate_sales_and_revenue(
+            candidates, statement, report.evidence
+        )
         metrics = {
             key: _reported_metric(key, candidates, report.evidence)
             for key in REPORTED_CONCEPTS
+            if key != "net_sales" and key not in sales_and_revenue
         }
+        metrics.update(sales_and_revenue)
         prior = (
             report.fiscal_years[-1].metrics["revenue"] if report.fiscal_years else None
         )
@@ -197,7 +281,10 @@ def research(
 
 def _status(years: list[FiscalYear]) -> Status:
     if all(
-        year.metrics[key].value is None for year in years for key in REPORTED_CONCEPTS
+        year.metrics[key].value is None
+        for year in years
+        for key in REPORTED_CONCEPTS
+        if key in year.metrics
     ):
         return "failed"
     if len(years) < YEARS_IN_REPORT or any(

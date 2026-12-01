@@ -23,6 +23,12 @@ The Costco and Caterpillar excerpts retain their filing anchors and heading punc
 
 Live responses can change as new filings arrive or upstream data is corrected. Frozen fixtures and the dependency lockfile allow offline replay.
 
+## Walmart revenue reconciliation
+
+A separate Walmart snapshot preserves the annual Company Facts observations and the labeled net sales and total revenue rows from the FY2025 and FY2026 filings. The fixture manifest retains the SEC URLs, capture timestamps, and checksums for both the original documents and the checked-in excerpts. [Walmart fixture manifest](../tests/fixtures/sec-walmart/manifest.json) · [FY2025 10-K](https://www.sec.gov/Archives/edgar/data/104169/000010416925000021/wmt-20250131.htm) · [FY2026 10-K](https://www.sec.gov/Archives/edgar/data/104169/000010416926000055/wmt-20260131.htm)
+
+The regression checks the amounts, differences, eligible filing accession, and source links on both sides of the March 13, 2026 filing date. MALAMO separates differently valued Company Facts only when it can match each fact to a distinct labeled filing row with the same issuer, fiscal period, USD unit, and value. Unverified conflicts still leave the figure unavailable.
+
 ## Filing questions
 
 The v0.2 cases cover a Business question, a Risk Factors question, a Management's Discussion and Analysis question, and an out-of-scope question. For an answerable case, the first excerpt must match the reviewed section, anchor, and phrase. For the out-of-scope case, the result must be partial with zero excerpts. These tests establish a retrieval regression baseline for two issuers. [Versioned filing question cases](../evals/cases/filing-questions.json)

@@ -40,7 +40,8 @@ _INSTRUCTIONS = (
     "Only produce the plan, with no answer or financial predictions."
 )
 _METRIC_PATTERNS = {
-    "revenue": r"\b(?:revenues?|net sales)\b",
+    "revenue": r"\brevenues?\b",
+    "net_sales": r"\bnet sales\b",
     "operating_income": r"\b(?:operating income|operating profit)\b",
     "net_income": r"\b(?:net income|net profit|earnings)\b",
     "operating_cash_flow": r"\b(?:operating cash flows?|cash from operations|cash flows? from operating activities)\b",
@@ -81,6 +82,7 @@ _SEGMENT_SCOPE = re.compile(
 _FOLLOW_UP = re.compile(r",?\s+and\s+(?=(?:what|why|how|where)\b)", re.I)
 _MANAGEMENT_TERMS = {
     "revenue": "revenue and net sales",
+    "net_sales": "net sales",
     "operating_cash_flow": "cash from operations",
     "capital_expenditure": "cash spent on property plant and equipment",
 }
@@ -208,9 +210,11 @@ def _compare_metrics(result: FinancialReport, keys: list[str]) -> list[MetricCha
 
     output = []
     for metric in keys:
-        before, after = earlier.metrics[metric], later.metrics[metric]
+        before, after = earlier.metrics.get(metric), later.metrics.get(metric)
         if (
-            before.value is None
+            before is None
+            or after is None
+            or before.value is None
             or after.value is None
             or before.unit != after.unit
             or not before.evidence_ids
@@ -306,6 +310,14 @@ def _finish_report(report: Investigation) -> None:
     )
     missing_comparisons = False
     if financial is not None:
+        if (
+            "net_sales" in metrics
+            and "revenue" not in metrics
+            and not any("net_sales" in year.metrics for year in financial.fiscal_years)
+        ):
+            metrics = [
+                "revenue" if metric == "net_sales" else metric for metric in metrics
+            ]
         report.metric_changes = _compare_metrics(financial, metrics)
         missing_comparisons = len(report.metric_changes) < len(metrics)
     if missing_comparisons:

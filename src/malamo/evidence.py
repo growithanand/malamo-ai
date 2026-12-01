@@ -42,6 +42,7 @@ class Observation(BaseModel):
     normalized_value: int | Decimal
     filing: Filing
     source: SourceRecord
+    statement_url: str | None = None
 
     @property
     def id(self) -> str:
