@@ -93,6 +93,27 @@ def test_same_period_without_the_right_metric_evidence_does_not_pass(monkeypatch
     assert not case.evidence[0].matched
 
 
+def test_reviewed_metric_citations_check_the_accession(tmp_path):
+    dataset = json.loads(CASES.read_bytes())
+    reviewed = next(
+        case
+        for case in dataset["cases"]
+        if case["id"] == "microsoft-reported-cash-flow"
+    )
+    dataset["cases"] = [reviewed]
+    [change] = reviewed["metric_changes"]
+    change["earlier_accession"] = change["later_accession"] = "0000950170-25-100235"
+    path = tmp_path / "cases.json"
+    path.write_text(json.dumps(dataset), encoding="utf-8")
+    assert evaluate(path, FIXTURES).cases[0].passed
+
+    change["earlier_accession"] = "0000950170-24-087843"
+    path.write_text(json.dumps(dataset), encoding="utf-8")
+    [case] = evaluate(path, FIXTURES).cases
+    assert case.tools_match and case.coverage_matches
+    assert not case.evidence[0].matched and not case.passed
+
+
 def test_fixed_baseline_scores_outcomes_without_changing_cli_status(capsys):
     args = [
         "evaluate",
@@ -251,7 +272,7 @@ def test_gemini_comparison_shares_the_snapshot_and_does_not_credit_fallback():
         assert set(prompt) == {"company", "question"}
         requests.append(prompt["question"])
         steps = (
-            [{"tool": "ask", "focus": "What does Apple sell?"}]
+            [{"tool": "ask", "focus": "What products and services does Apple sell?"}]
             if "Apple" in prompt["company"]
             else []
         )
@@ -294,6 +315,10 @@ def test_gemini_comparison_shares_the_snapshot_and_does_not_credit_fallback():
     assert gemini.fallbacks == 1
     assert gemini.evidence_matches == 1 and gemini.evidence_checks == 2
     assert gemini.reported_tokens == 254
-    _, fallback = [case for case in report.cases if case.planner_requested == "gemini"]
+    apple, fallback = [
+        case for case in report.cases if case.planner_requested == "gemini"
+    ]
+    assert apple.tool_focuses == ["What products and services does Apple sell?"]
     assert fallback.planner_used == "rules" and fallback.tools_match
+    assert fallback.tool_focuses == [fallback.question]
     assert not fallback.passed

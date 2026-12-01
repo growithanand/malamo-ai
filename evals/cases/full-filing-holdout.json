@@ -1,0 +1,207 @@
+{
+  "schema_version": 1,
+  "as_of": "2025-11-01",
+  "cases": [
+    {
+      "id": "nvidia-wafer-foundries",
+      "category": "filing-question",
+      "company": "NVDA",
+      "question": "What does NVIDIA say about relying on TSMC and Samsung for wafer fabrication?",
+      "tools": ["ask"],
+      "status": "complete",
+      "passages": [
+        {
+          "accession": "0001045810-25-000023",
+          "section": "business",
+          "anchor": "if3830601512b46079053ec0daaf407ac_13",
+          "contains": "to produce our semiconductor wafers"
+        }
+      ]
+    },
+    {
+      "id": "nvidia-china-export-disclosures",
+      "category": "filing-comparison",
+      "company": "NVDA",
+      "question": "Compare what NVIDIA's last two 10-Ks said about export licensing requirements for chip shipments to China.",
+      "tools": ["compare"],
+      "status": "complete",
+      "passages": [
+        {
+          "accession": "0001045810-24-000029",
+          "section": "risk_factors",
+          "anchor": "i13eac97307cc485c971e826acbda8be7_16",
+          "contains": "not received licenses to ship these restricted products to China"
+        },
+        {
+          "accession": "0001045810-25-000023",
+          "section": "risk_factors",
+          "anchor": "if3830601512b46079053ec0daaf407ac_16",
+          "contains": "B200 are also subject to these requirements"
+        }
+      ]
+    },
+    {
+      "id": "nvidia-revenue-growth-in-dollars",
+      "category": "financial-change",
+      "company": "NVDA",
+      "question": "By how many dollars did NVIDIA's total revenue rise in its latest fiscal year?",
+      "tools": ["research"],
+      "status": "complete",
+      "metric_changes": [
+        {
+          "metric": "revenue",
+          "unit": "USD",
+          "earlier_end": "2024-01-28",
+          "earlier_value": 60922000000,
+          "later_end": "2025-01-26",
+          "later_value": 130497000000,
+          "absolute_change": 69575000000,
+          "earlier_accession": "0001045810-25-000023",
+          "later_accession": "0001045810-25-000023"
+        }
+      ]
+    },
+    {
+      "id": "nvidia-unsupported-geforce-warranty",
+      "category": "missing-evidence",
+      "company": "NVDA",
+      "question": "Which NVIDIA GeForce GPUs come with a ten-year parts warranty?",
+      "tools": ["ask"],
+      "status": "partial",
+      "expect_no_passages": true
+    },
+    {
+      "id": "home-depot-cash-flow-and-working-capital",
+      "category": "mixed-evidence",
+      "company": "HD",
+      "question": "How did Home Depot's operating cash flow change, and what did management say drove the change?",
+      "tools": ["research", "ask"],
+      "status": "complete",
+      "metric_changes": [
+        {
+          "metric": "operating_cash_flow",
+          "unit": "USD",
+          "earlier_end": "2024-01-28",
+          "earlier_value": 21172000000,
+          "later_end": "2025-02-02",
+          "later_value": 19810000000,
+          "absolute_change": -1362000000,
+          "earlier_accession": "0000354950-25-000085",
+          "later_accession": "0000354950-25-000085"
+        }
+      ],
+      "passages": [
+        {
+          "accession": "0000354950-25-000085",
+          "section": "management_discussion",
+          "anchor": "i67080f5ae94d4415b551275add3209ce_52",
+          "contains": "primarily due to changes in working capital"
+        }
+      ]
+    },
+    {
+      "id": "home-depot-trades-served-by-srs",
+      "category": "filing-question",
+      "company": "HD",
+      "question": "Which professional trades does Home Depot say its SRS Distribution subsidiary serves?",
+      "tools": ["ask"],
+      "status": "complete",
+      "passages": [
+        {
+          "accession": "0000354950-25-000085",
+          "section": "business",
+          "anchor": "i67080f5ae94d4415b551275add3209ce_22",
+          "contains": "professional roofer, landscaper, and pool contractor"
+        }
+      ]
+    },
+    {
+      "id": "home-depot-pro-customers-at-cutoff",
+      "category": "cutoff",
+      "company": "HD",
+      "as_of": "2025-03-20",
+      "question": "How did Home Depot describe the types of professionals it serves?",
+      "tools": ["ask"],
+      "status": "complete",
+      "passages": [
+        {
+          "accession": "0000354950-24-000062",
+          "section": "business",
+          "anchor": "ie8ea8ac8adfa4f9db3fd6d3359e3f98d_22",
+          "contains": "maintenance professionals, handymen, property managers"
+        }
+      ]
+    },
+    {
+      "id": "home-depot-unsupported-installation-price",
+      "category": "missing-evidence",
+      "company": "HD",
+      "question": "How much free installation labor does Home Depot include with the purchase of an electric water heater?",
+      "tools": ["ask"],
+      "status": "partial",
+      "expect_no_passages": true
+    },
+    {
+      "id": "union-pacific-severe-weather",
+      "category": "filing-question",
+      "company": "UNP",
+      "question": "What disruption to its rail network does Union Pacific cite as a risk from severe weather?",
+      "tools": ["ask"],
+      "status": "complete",
+      "passages": [
+        {
+          "accession": "0000100885-25-000042",
+          "section": "risk_factors",
+          "anchor": "idba64231467a472f8d7c1b3c8b6a4729_22",
+          "contains": "Line outages and other interruptions caused by these conditions"
+        }
+      ]
+    },
+    {
+      "id": "union-pacific-operating-cash",
+      "category": "financial-change",
+      "company": "UNP",
+      "question": "What was the year-over-year change in Union Pacific's operating cash flow?",
+      "tools": ["research"],
+      "status": "complete",
+      "metric_changes": [
+        {
+          "metric": "operating_cash_flow",
+          "unit": "USD",
+          "earlier_end": "2023-12-31",
+          "earlier_value": 8379000000,
+          "later_end": "2024-12-31",
+          "later_value": 9346000000,
+          "absolute_change": 967000000,
+          "earlier_accession": "0000100885-25-000042",
+          "later_accession": "0000100885-25-000042"
+        }
+      ]
+    },
+    {
+      "id": "union-pacific-company-defined-free-cash-flow",
+      "category": "filing-question",
+      "company": "UNP",
+      "question": "How does Union Pacific define free cash flow in its latest annual filing?",
+      "tools": ["ask"],
+      "status": "complete",
+      "passages": [
+        {
+          "accession": "0000100885-25-000042",
+          "section": "management_discussion",
+          "anchor": "idba64231467a472f8d7c1b3c8b6a4729_52",
+          "contains": "less cash used in investing activities and dividends paid"
+        }
+      ]
+    },
+    {
+      "id": "union-pacific-unsupported-locomotive-equipment",
+      "category": "missing-evidence",
+      "company": "UNP",
+      "question": "Which Union Pacific freight locomotives come equipped with a heated windshield?",
+      "tools": ["ask"],
+      "status": "partial",
+      "expect_no_passages": true
+    }
+  ]
+}

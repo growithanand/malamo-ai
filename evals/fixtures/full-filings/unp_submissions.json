@@ -1,0 +1,41 @@
+{
+  "cik": "0000100885",
+  "name": "UNION PACIFIC CORP",
+  "sic": "4011",
+  "stateOfIncorporation": "UT",
+  "tickers": [
+    "UNP"
+  ],
+  "exchanges": [
+    "NYSE"
+  ],
+  "filings": {
+    "recent": {
+      "form": [
+        "10-K",
+        "10-K",
+        "10-K"
+      ],
+      "filingDate": [
+        "2025-02-07",
+        "2024-02-09",
+        "2023-02-10"
+      ],
+      "reportDate": [
+        "2024-12-31",
+        "2023-12-31",
+        "2022-12-31"
+      ],
+      "accessionNumber": [
+        "0000100885-25-000042",
+        "0001437749-24-003599",
+        "0001437749-23-002959"
+      ],
+      "primaryDocument": [
+        "unp-20241231.htm",
+        "unp20231231_10k.htm",
+        "unp20221231_10k.htm"
+      ]
+    }
+  }
+}

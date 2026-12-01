@@ -87,6 +87,7 @@ def compare_filings(
     mode: Mode,
     *,
     cik: int | None = None,
+    original_question: str | None = None,
 ) -> FilingComparison:
     report = FilingComparison(
         company_query=company, question=question, as_of=as_of, mode=mode
@@ -115,7 +116,12 @@ def compare_filings(
     for index, filing in enumerate(reversed(filings[:2]), start=1):
         try:
             review = review_filing(
-                filing, question, report.issuer, source, report.sources
+                filing,
+                question,
+                report.issuer,
+                source,
+                report.sources,
+                original_question=original_question,
             )
         except SecError as exc:
             review = FilingReview(filing=filing, status="failed", note=str(exc))

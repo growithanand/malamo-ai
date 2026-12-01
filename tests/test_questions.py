@@ -1,13 +1,15 @@
 import json
 import socket
+from dataclasses import replace
 from datetime import UTC, date, datetime
 from pathlib import Path
 
 import pytest
 
 from malamo.cli import main
-from malamo.evidence import SourceRecord
+from malamo.evidence import PlanStep, ResearchPlan, SourceRecord
 from malamo.filings import extract_passages
+from malamo.investigation import investigate
 from malamo.questions import answer_question
 from malamo.sec import FixtureSecSource, RawDocument, SecError, find_company
 
@@ -67,6 +69,89 @@ def test_offline_cutoff_never_uses_a_later_10k():
     assert answer.filing.filed_on == date(2024, 11, 1)
     assert answer.status == "complete"
     assert answer.passages[0].section == "business"
+
+
+@pytest.mark.parametrize(
+    "price",
+    [
+        None,
+        "Electric water heater installation is $199 per unit.",
+        "We offer free installation for each electric water heater purchased in our stores.",
+    ],
+)
+def test_price_evidence_must_apply_to_the_service_requested(monkeypatch, price):
+    source = FixtureSecSource(FIXTURES)
+    original = source.get_raw
+    paragraphs = [
+        "Our electric water heater installation service is available at select stores.",
+        "Electric water heaters cost $500, and installation is available in select stores.",
+        "We offer free delivery for electric water heaters and provide installation on request.",
+        "We offer free estimates for electric water heater installation at select stores.",
+        "For electric water heater installation, estimates are free at select stores.",
+        "Gas water heater installation is $99 per unit.",
+    ]
+    if price is not None:
+        paragraphs.append(price)
+
+    def get_raw(url):
+        document = original(url)
+        if not url.endswith("msft-20250630.htm"):
+            return document
+        markup = "".join(f"<p>{text}</p>" for text in paragraphs).encode()
+        return replace(
+            document,
+            content=document.content.replace(
+                b'<h2 id="item_1_business">Item 1. Business</h2>',
+                b'<h2 id="item_1_business">Item 1. Business</h2>' + markup,
+            ),
+        )
+
+    monkeypatch.setattr(source, "get_raw", get_raw)
+    question = "How much does Microsoft charge to install an electric water heater?"
+    direct = answer_question("MSFT", question, source, source.manifest.as_of, "offline")
+    rewritten = investigate(
+        "MSFT",
+        question,
+        source,
+        source.manifest.as_of,
+        "offline",
+        plan_override=ResearchPlan(
+            steps=[
+                PlanStep(
+                    tool="ask",
+                    focus="What installation services are available for water heaters?",
+                )
+            ]
+        ),
+    )
+    expected_status = "complete" if price else "partial"
+    assert rewritten.status == direct.status == expected_status
+    for answer in (direct, rewritten.results[0].result):
+        assert [passage.text for passage in answer.passages] == (
+            [price] if price else []
+        )
+        if not price:
+            assert any(
+                "did not establish the requested price" in note for note in answer.notes
+            )
+
+
+def test_financial_brief_alone_does_not_establish_a_service_price():
+    source = FixtureSecSource(FIXTURES)
+    question = (
+        "What does Microsoft charge for installation of an electric water heater?"
+    )
+    report = investigate(
+        "MSFT",
+        question,
+        source,
+        source.manifest.as_of,
+        "offline",
+        plan_override=ResearchPlan(steps=[PlanStep(tool="research", focus=question)]),
+    )
+    assert report.results[0].result.status == "complete"
+    assert report.status == "partial"
+    assert "The financial brief did not establish the requested price." in report.notes
 
 
 def test_offline_ask_preserves_missing_filing_error():

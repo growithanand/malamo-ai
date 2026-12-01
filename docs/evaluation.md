@@ -94,4 +94,55 @@ Both planners missed Apple's hardware categories and Costco's description of war
 
 Gemini reported 3,000 input tokens, 388 response tokens, and 829 thinking tokens across six requests. At Google's standard paid rates of $1.50 per million input tokens and $7.50 per million response and thinking tokens, the estimated total was **$0.0136**. The local run made zero Gemini requests. [Gemini 4 Hydrogen pricing](https://aistudio.google.com/docs/pricing#gemini-4-hydrogen)
 
+## Full filing holdout
+
+This benchmark uses 12 questions across NVIDIA, The Home Depot, and Union Pacific, three issuers outside the earlier fixtures. It uses five complete primary 10-K documents and retains annual USD facts from the filings available by November 1, 2025. The expected excerpts were reviewed against the documents and the numeric cases pin the expected figures, fiscal periods, and source accessions. Three questions test whether MALAMO reports missing evidence for product or service details the filings do not establish. [Reviewed cases](../evals/cases/full-filing-holdout.json) · [Frozen source manifest](../evals/fixtures/full-filings/manifest.json)
+
+With the SEC user agent configured, prepare the snapshot once. The script downloads the five 10-Ks into the local `reports/full-filings` directory and checks each response against its recorded SHA-256. Subsequent runs reuse verified files. The evaluation reads only the resulting local snapshot. [SEC setup](../README.md#live-sec-data)
+
+```sh
+uv run --locked python scripts/prepare_full_filing_benchmark.py
+uv run --locked --offline malamo evaluate --cases evals/cases/full-filing-holdout.json --fixture-dir reports/full-filings --fixed-baseline
+```
+
+The initial run used the research and retrieval code from `4175a40` with no Gemini calls. Both planners used the same filings and facts.
+
+| Workflow | Outcomes passed | Strict passes | Correct tool sequences | Evidence checks | Tools run |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Fixed | 6/12 | 0/12 | 1/12 | 10/14 | 24 |
+| Local rules | 7/12 | 7/12 | 11/12 | 10/14 | 13 |
+
+The local rules passed all three numeric evidence checks and left all three unsupported questions partial with zero excerpts. They found four of eight reviewed narrative passages. Five cases missed the strict target.
+
+- NVIDIA's export licensing comparison missed the later filing's disclosure about Blackwell systems.
+- NVIDIA's revenue change matched the reviewed figures and accession. The investigation inherited the financial brief's partial status because the brief did not have a supported capital expenditure fact.
+- Home Depot's cash-flow change matched its reviewed figures. The selected excerpts missed management's explanation about working capital.
+- Home Depot's historical question used the correct filing and missed the paragraph describing its professional customers.
+- Union Pacific's question about its own definition of free cash flow received a standard financial calculation. The company's definition is in its filing and deducts net cash used in investing activities and dividends paid. [Union Pacific 2024 10-K](https://www.sec.gov/Archives/edgar/data/100885/000010088525000042/unp-20241231.htm)
+
+The current misses make the evaluation exit with code `1`. Add `--format json` for the scores, case details, and hashes.
+
+### Gemini planning on the same filings
+
+Gemini 4 Hydrogen ran once per question with prompt version `research-plan-v2`. The two planners used the same frozen questions, filings, and scoring rules. Each Gemini request supplied the company and question for planning. Both workflows retrieved the evidence and calculated financial changes in Python.
+
+```sh
+uv run --locked --env-file .env --extra gemini malamo evaluate --cases evals/cases/full-filing-holdout.json --fixture-dir reports/full-filings --gemini --format json
+```
+
+| Planner | Outcomes / strict passes | Correct tool sequences | Evidence checks | Unsupported questions left partial | Median wall time | P95 wall time |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Local rules | 7/12 each | 11/12 | 10/14 | 3/3 | 375 ms | 716 ms |
+| Gemini 4 Hydrogen | 8/12 each | 12/12 | 11/14 | 2/3 | 2.76 s | 4.75 s |
+
+Gemini routed Union Pacific's question about its own free cash flow definition to the filing and found the definition. Adding “professional customers” to the historical Home Depot search retrieved the paragraph the local plan missed. The model also rewrote the Home Depot question about free water-heater installation. That search retrieved a general paragraph about installation services and the report marked coverage complete, although the passage lacked evidence about free installation. Both planners missed Home Depot's cash-flow explanation.
+
+Gemini completed all 12 planner calls without fallback. It reported 6,005 input tokens, 751 response tokens, and 1,874 thinking tokens. The estimated cost was **$0.0287** at standard paid rates. The JSON report records each search question in `tool_focuses`, which lets us replay the selected tools without another model call. This run measures planning and retrieved evidence. A separate evaluation can grade the claims in a synthesized answer. [Gemini 4 Hydrogen pricing](https://aistudio.google.com/docs/pricing#gemini-4-hydrogen)
+
+### Price evidence regression
+
+The Home Depot failure became a regression case for how MALAMO marks coverage. For direct price questions, the filing must contain an explicit price or no-charge statement tied to the requested product or service. The check uses the user's original question even if the planner rewrites the search. Tests cover a valid price, free installation, free estimates, and pricing for a different product. A financial brief alone leaves a price question partial.
+
+Replaying the saved plans on the same filings moved the Home Depot installation question from complete with an unrelated excerpt to **Partial** with zero excerpts. The saved Gemini plans passed **9/12** after the fix, up from **8/12** in the original run. All three unsupported questions returned partial. The local plans still passed **7/12**. These are regression results from the saved plans, with zero additional model calls.
+
 Checkpoint tests interrupt the Microsoft investigation during filing commentary, reopen the file, and verify that the financial result and plan are reused. They also cover completed reports, a changed source response after resumption, and concurrent attempts to write the same checkpoint.

@@ -57,6 +57,12 @@ class ExpectedMetricChange(BaseModel):
     later_end: date
     later_value: int | Decimal
     absolute_change: int | Decimal
+    earlier_accession: str | None = Field(
+        default=None, pattern=r"^[0-9]{10}-[0-9]{2}-[0-9]{6}$"
+    )
+    later_accession: str | None = Field(
+        default=None, pattern=r"^[0-9]{10}-[0-9]{2}-[0-9]{6}$"
+    )
 
 
 class EvaluationCase(BaseModel):
@@ -104,6 +110,7 @@ class CaseScore(BaseModel):
     planner_used: PlannerName
     tools_expected: list[ResearchTool]
     tools_used: list[ResearchTool]
+    tool_focuses: list[str] = Field(default_factory=list)
     status_expected: Status
     status: Status
     tools_match: bool
@@ -148,6 +155,7 @@ def _can_cite_metric(
     evidence_ids: list[str],
     period_end: date,
     unit: Unit,
+    accession: str | None = None,
 ) -> bool:
     index = next(
         (
@@ -184,6 +192,7 @@ def _can_cite_metric(
             and observation.concept in concepts
             and observation.normalized_value == value
             and observation.filing.filed_on <= result.as_of
+            and (accession is None or observation.filing.accession == accession)
             and observation.source in result.sources
             for evidence_id, observation in zip(evidence_ids, observations, strict=True)
         )
@@ -206,6 +215,7 @@ def _can_cite_metric(
                 input_metric.evidence_ids,
                 input_year.end,
                 "USD",
+                accession,
             )
         ):
             return False
@@ -240,6 +250,7 @@ def _matches_metric(report: Investigation, expected: ExpectedMetricChange) -> bo
                 change.earlier_evidence_ids,
                 change.earlier_end,
                 change.unit,
+                expected.earlier_accession,
             )
             and _can_cite_metric(
                 financial,
@@ -248,6 +259,7 @@ def _matches_metric(report: Investigation, expected: ExpectedMetricChange) -> bo
                 change.later_evidence_ids,
                 change.later_end,
                 change.unit,
+                expected.later_accession,
             )
         ):
             return True
@@ -328,6 +340,7 @@ def _score(
         planner_used=planner_used,
         tools_expected=case.tools,
         tools_used=tools_used,
+        tool_focuses=[step.focus for step in report.results],
         status_expected=case.status,
         status=report.status,
         tools_match=tools_match,

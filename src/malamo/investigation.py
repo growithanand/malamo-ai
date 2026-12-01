@@ -20,6 +20,7 @@ from malamo.evidence import (
     ResearchPlan,
     ResearchResult,
 )
+from malamo.filings import asks_for_price
 from malamo.gemini import GeminiRequestError, request_json
 from malamo.questions import answer_question, locate_annual_filings
 from malamo.research import research
@@ -331,10 +332,18 @@ def _finish_report(report: Investigation) -> None:
         report.notes.append(
             "The retrieved excerpts did not identify what drove every requested change."
         )
+    missing_price = asks_for_price(report.question) and all(
+        step.tool == "research" for step in results
+    )
+    if missing_price:
+        report.notes.append(
+            "The financial brief did not establish the requested price."
+        )
     if (
         all(step.result.status == "complete" for step in results)
         and not missing_comparisons
         and not missing_explanation
+        and not missing_price
     ):
         report.status = "complete"
     elif any(step.result.status != "failed" for step in results):
@@ -356,11 +365,23 @@ def _advance(progress: InvestigationProgress, source: SecSource) -> None:
         result = research(issuer.ticker, source, as_of, mode, cik=issuer.cik)
     elif step.tool == "ask":
         result = answer_question(
-            issuer.ticker, step.focus, source, as_of, mode, cik=issuer.cik
+            issuer.ticker,
+            step.focus,
+            source,
+            as_of,
+            mode,
+            cik=issuer.cik,
+            original_question=report.question,
         )
     else:
         result = compare_filings(
-            issuer.ticker, step.focus, source, as_of, mode, cik=issuer.cik
+            issuer.ticker,
+            step.focus,
+            source,
+            as_of,
+            mode,
+            cik=issuer.cik,
+            original_question=report.question,
         )
     report.results.append(
         ResearchResult(tool=step.tool, focus=step.focus, result=result)

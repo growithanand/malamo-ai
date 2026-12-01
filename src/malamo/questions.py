@@ -10,7 +10,13 @@ from malamo.evidence import (
     Mode,
     SourceRecord,
 )
-from malamo.filings import extract_passages, rank_passages
+from malamo.filings import (
+    MAX_PASSAGES,
+    asks_for_price,
+    extract_passages,
+    pricing_passages,
+    rank_passages,
+)
 from malamo.sec import (
     TICKERS_URL,
     SecError,
@@ -54,13 +60,26 @@ def review_filing(
     issuer: Issuer,
     source: SecSource,
     sources: list[SourceRecord],
+    *,
+    original_question: str | None = None,
 ) -> FilingReview:
     document = source.get_raw(filing.url)
     sources.append(document.source)
     passages = extract_passages(document)
-    selected = rank_passages(passages, question, issuer)
+    evidence_question = original_question or question
+    price_requested = asks_for_price(evidence_question)
+    candidates = (
+        pricing_passages(passages, evidence_question, issuer)
+        if price_requested
+        else passages
+    )
+    selected = rank_passages(candidates, question, issuer)
+    if price_requested and not selected:
+        selected = candidates[:MAX_PASSAGES]
     if not passages:
         note = "The parser found no narrative passages in Items 1, 1A, or 7."
+    elif price_requested and not selected:
+        note = "The analyzed filing sections did not establish the requested price or whether the service is free."
     elif not selected:
         note = "The analyzed filing sections did not provide a close match for this question."
     else:
@@ -81,6 +100,7 @@ def answer_question(
     mode: Mode,
     *,
     cik: int | None = None,
+    original_question: str | None = None,
 ) -> FilingAnswer:
     answer = FilingAnswer(
         company_query=company, question=question, as_of=as_of, mode=mode
@@ -104,6 +124,7 @@ def answer_question(
             answer.issuer,
             source,
             answer.sources,
+            original_question=original_question,
         )
     except SecError as exc:
         answer.notes.append(str(exc))
