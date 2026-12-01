@@ -33,7 +33,7 @@ _STOP_WORDS = set(
     "into more most other our say says show some than that the their them there these they "
     "this those through use was were what when where which who why will with would your "
     "company filing report reports annual discuss tell describe inc corp corporation "
-    "between change changed compare differ difference last latest previous prior since two "
+    "between change changed changes compare differ difference drove last latest previous prior since two "
     "year years".split()
 )
 _TOPIC_TERMS = {
@@ -198,6 +198,8 @@ def rank_passages(
     query = _terms(question) - _terms(f"{issuer.name} {issuer.ticker}")
     if topic:
         query -= _BROAD_QUERY_WORDS
+    # A couple of generic terms can overlap even when a specific detail is absent.
+    minimum_overlap = min(len(query), max(2, math.ceil(len(query) / 2)))
     corpus = [
         (passage, _terms(passage.text))
         for passage in passages
@@ -207,7 +209,7 @@ def rank_passages(
     ranked = []
     for passage, terms in corpus:
         overlap = terms & query
-        if topic is None and len(overlap) < min(2, len(query)):
+        if topic is None and len(overlap) < minimum_overlap:
             continue
         score = sum(
             math.log1p(len(corpus) / frequency[term]) for term in sorted(overlap)

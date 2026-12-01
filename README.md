@@ -14,7 +14,7 @@ uv run --locked --extra web malamo-web
 
 Enter a company and a question, or select **Try Microsoft example** to run a complete investigation against the offline SEC snapshot. **Research activity** shows the tools MALAMO selects and updates as each one runs. The findings link to the SEC filings and support Markdown and JSON downloads. Use **Research type** for a financial brief, a filing question, or a comparison of two annual filings.
 
-Financial briefs include an interactive annual trend for revenue, operating cash flow, and free cash flow. **Trace figures** shows the reported values, formulas, and SEC tags behind financial results. **Ask follow-up** starts a filing question with the current issuer, data source, and filing cutoff. Each follow-up makes zero Gemini requests.
+Financial briefs include an interactive annual trend for revenue, operating cash flow, and free cash flow. Select a reported figure to open **Trace figures** for its exact value and SEC sources. **Findings** shows compared excerpts under their respective filing dates and explains evidence gaps when an answer is partial. **Ask follow-up** starts a filing question with the current issuer, data source, and filing cutoff. Each follow-up makes zero Gemini requests.
 
 **Save report** stores the report and its evidence in the local, Git-ignored `reports/history.sqlite` database. Reopen it from **Saved reports** without making any SEC or Gemini requests.
 

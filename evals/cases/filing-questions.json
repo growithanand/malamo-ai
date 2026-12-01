@@ -42,6 +42,14 @@
       "ticker": "MSFT",
       "accession": "0000950170-25-100235",
       "status": "partial"
+    },
+    {
+      "id": "generic-overlap-without-product-feature",
+      "company": "Apple",
+      "question": "Which Apple personal computers support satellite messaging?",
+      "ticker": "AAPL",
+      "accession": "0000320193-25-000079",
+      "status": "partial"
     }
   ]
 }

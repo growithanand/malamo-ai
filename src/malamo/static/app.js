@@ -426,11 +426,19 @@ function resultActions(payload, saved) {
   return actions;
 }
 
-function metricCard(label, value, context, { gain = false, fraction = null } = {}) {
+function metricCard(label, value, context, { gain = false, fraction = null, trace = null } = {}) {
   const card = element("div", "metric-card");
+  const figure = element(trace ? "button" : "p", "metric-value", value);
+  if (trace) {
+    figure.type = "button";
+    figure.classList.add("metric-trace");
+    figure.setAttribute("aria-label", `Trace ${label.toLowerCase()} for ${context}, ${value}`);
+    figure.title = "View the exact figure and its SEC evidence";
+    figure.addEventListener("click", trace);
+  }
   card.append(
     element("p", "metric-label", label),
-    element("p", "metric-value", value),
+    figure,
     element("p", gain ? "metric-delta" : "metric-period", context),
   );
   if (fraction !== null) {
@@ -446,23 +454,33 @@ function metricCard(label, value, context, { gain = false, fraction = null } = {
   return card;
 }
 
-function renderChanges(changes, financial) {
+function renderChanges(changes, financial, openTrace) {
   const section = element("div", "result-card");
   section.append(element("h3", "section-title", "Changes in financial figures"));
   for (const change of changes) {
     const name = metricNames[change.metric] || change.metric;
-    const values = [Number(change.earlier_value), Number(change.later_value)];
+    const periods = [
+      [change.earlier_end, change.earlier_value, change.earlier_evidence_ids],
+      [change.later_end, change.later_value, change.later_evidence_ids],
+    ];
+    const values = periods.map(([, value]) => Number(value));
     const upper = Math.max(...values);
     const fractions = upper > 0 && values.every((value) => value >= 0 && Number.isFinite(value))
       ? values.map((value) => value / upper)
       : [null, null];
     const grid = element("div", "metric-grid change-grid");
-    grid.append(
-      metricCard(name, amount(change.earlier_value, change.unit), `FY ended ${dateText(change.earlier_end)}`, { fraction: fractions[0] }),
-      metricCard(name, amount(change.later_value, change.unit), `FY ended ${dateText(change.later_end)}`, { fraction: fractions[1] }),
-      metricCard("Year-over-year change", amount(change.absolute_change, change.unit, { delta: true }),
-        `${change.earlier_end.slice(0, 4)} → ${change.later_end.slice(0, 4)}`, { gain: Number(change.absolute_change) > 0 }),
-    );
+    for (const [index, [end, value, evidence]] of periods.entries()) {
+      grid.append(metricCard(name, amount(value, change.unit), `FY ended ${dateText(end)}`, {
+        fraction: fractions[index],
+        trace: openTrace && evidence.length ? () => openTrace(change.metric, end) : null,
+      }));
+    }
+    grid.append(metricCard(
+      "Year-over-year change",
+      amount(change.absolute_change, change.unit, { delta: true }),
+      `${change.earlier_end.slice(0, 4)} → ${change.later_end.slice(0, 4)}`,
+      { gain: Number(change.absolute_change) > 0 },
+    ));
     section.append(grid);
     const ids = [...change.earlier_evidence_ids, ...change.later_evidence_ids];
     const filings = new Map();
@@ -525,7 +543,7 @@ function renderAnnualTrend(years) {
   return region;
 }
 
-function renderFinancial(report) {
+function renderFinancial(report, openTrace) {
   const section = element("div", "result-card");
   section.append(element("h3", "section-title", "Annual financials"));
   const years = report.fiscal_years || [];
@@ -539,6 +557,8 @@ function renderFinancial(report) {
     const metric = latest.metrics[key];
     highlights.append(metricCard(
       metricNames[key], amount(metric?.value, metric?.unit), `FY ended ${dateText(latest.end)}`,
+      { trace: openTrace && metric?.value != null && metric.evidence_ids.length
+        ? () => openTrace(key, latest.end) : null },
     ));
   }
   section.append(highlights);
@@ -600,9 +620,12 @@ function renderFilingAnswer(report) {
     }
     section.append(summary);
   }
-  section.append(element("h3", "section-title", "SEC filing excerpts"));
-  for (const passage of report.passages || []) section.append(renderPassage(passage));
-  if (!report.passages?.length) section.append(element("p", "empty-state", "No matching excerpt was available."));
+  if (report.passages?.length) {
+    section.append(element("h3", "section-title", "SEC filing excerpts"));
+    for (const passage of report.passages) section.append(renderPassage(passage));
+  } else if (report.filing) {
+    section.append(element("h3", "section-title", "Selected filing"));
+  }
   if (report.filing) {
     appendLinks(section, [[report.filing.url, `${report.filing.form} filed ${dateText(report.filing.filed_on)}`]]);
   }
@@ -610,52 +633,87 @@ function renderFilingAnswer(report) {
 }
 
 function renderComparison(report) {
-  const section = element("div", "result-card");
+  const section = element("div", "result-card comparison-card");
   section.append(element("h3", "section-title", "Annual filing comparison"));
+  if (!report.filings?.length) {
+    section.append(element("p", "empty-state", "No comparable filings were available."));
+    return section;
+  }
+
+  const columns = element("div", "comparison-grid");
   const byPassage = new Map();
-  for (const review of report.filings || []) {
-    for (const passage of review.passages) byPassage.set(passage.id, passage);
+  for (const { filing, note, passages } of report.filings) {
+    const column = element("article", "comparison-filing");
+    column.append(element("h4", "comparison-period", `Fiscal year ended ${dateText(filing.period_end)}`));
+    appendLinks(column, [[filing.url, `${filing.form} filed ${dateText(filing.filed_on)}`]]);
+    if (note) column.append(element("p", "result-meta", note));
+    for (const passage of passages) {
+      byPassage.set(passage.id, passage);
+      column.append(renderPassage(passage));
+    }
+    columns.append(column);
   }
-  for (const match of report.matches || []) {
-    const pair = element("div", "excerpt");
-    pair.append(element("h4", "section-title", match.kind === "repeated" ? "Wording in both filings" : "Similar disclosures"));
-    pair.append(element("blockquote", "", match.earlier_text));
-    if (match.kind !== "repeated") pair.append(element("blockquote", "", match.later_text));
-    appendLinks(pair, [
-      [byPassage.get(match.earlier_id)?.url, "Earlier filing"],
-      [byPassage.get(match.later_id)?.url, "Later filing"],
-    ]);
-    section.append(pair);
+  section.append(columns);
+
+  if (report.matches?.length) {
+    const matches = element("details", "comparison-matches");
+    matches.append(element("summary", "", `Wording matches (${report.matches.length})`));
+    for (const match of report.matches) {
+      const pair = element("div", "excerpt");
+      pair.append(element("h4", "section-title", match.kind === "repeated" ? "Wording in both filings" : "Similar disclosures"));
+      const excerpts = element("div", "comparison-grid");
+      for (const [id, label, quote] of [
+        [match.earlier_id, "Earlier filing", match.earlier_text],
+        [match.later_id, "Later filing", match.later_text],
+      ]) {
+        const excerpt = element("div");
+        excerpt.append(element("blockquote", "", quote));
+        appendLinks(excerpt, [[byPassage.get(id)?.url, label]]);
+        excerpts.append(excerpt);
+      }
+      pair.append(excerpts);
+      matches.append(pair);
+    }
+    section.append(matches);
   }
-  for (const review of report.filings || []) {
-    section.append(element("h4", "section-title", `Fiscal year ended ${dateText(review.filing.period_end)}`));
-    appendLinks(section, [[review.filing.url, "Open SEC filing"]]);
-    if (review.note) section.append(element("p", "result-meta", review.note));
-    for (const passage of review.passages) section.append(renderPassage(passage));
-  }
-  if (!report.filings?.length) section.append(element("p", "empty-state", "No comparable filings were available."));
   return section;
 }
 
-function renderFindings(payload, financial) {
+function renderFindings(payload, openTrace) {
   const { kind, report } = payload;
   const findings = element("div", "finding-grid");
   const reports = kind === "investigate"
     ? report.results.map(({ tool, result }) => [tool, result])
     : [[kind, report]];
   findings.classList.toggle("single-result", reports.length <= 1);
+  const notes = new Set(report.notes);
+  for (const [, item] of reports) for (const note of item.notes || []) notes.add(note);
+  const hasGap = report.status === "partial" || report.status === "failed";
+  if (hasGap) {
+    const gap = element("div", `result-card coverage-gap coverage-${report.status}`);
+    const title = report.status === "partial" ? "Evidence gap" : "Research unavailable";
+    gap.append(element("h3", "section-title", title));
+    if (!notes.size) notes.add("The available evidence is incomplete.");
+    if (notes.size === 1) {
+      gap.append(element("p", "report-content", notes.values().next().value));
+    } else {
+      const list = element("ul", "report-content");
+      for (const note of notes) list.append(element("li", "", note));
+      gap.append(list);
+    }
+    findings.append(gap);
+  }
   for (const [tool, item] of reports) {
     if (tool === "research") {
-      findings.append(report.metric_changes?.length ? renderChanges(report.metric_changes, financial) : renderFinancial(item));
-    } else if (tool === "ask") {
+      findings.append(report.metric_changes?.length
+        ? renderChanges(report.metric_changes, item, openTrace) : renderFinancial(item, openTrace));
+    } else if (tool === "ask" && (item.filing || item.claims?.length || item.passages?.length)) {
       findings.append(renderFilingAnswer(item));
     } else if (tool === "compare") {
       findings.append(renderComparison(item));
     }
   }
-  const notes = new Set(report.notes);
-  for (const [, item] of reports) for (const note of item.notes || []) notes.add(note);
-  if (notes.size) {
+  if (!hasGap && notes.size) {
     const card = element("div", "result-card analysis-notes");
     const list = element("ul", "report-content");
     for (const note of notes) list.append(element("li", "", note));
@@ -720,17 +778,22 @@ function renderTrace(report) {
     output.replaceChildren(facts);
   }
 
-  function updateMetrics() {
-    const previous = metricPicker.value;
+  function updateMetrics(preferred = metricPicker.value) {
     const metrics = years.find((year) => year.end === yearPicker.value)?.metrics || {};
     metricPicker.replaceChildren(...Object.keys(metrics).map((key) => new Option(metricNames[key] || key, key)));
-    if (Object.hasOwn(metrics, previous)) metricPicker.value = previous;
+    if (Object.hasOwn(metrics, preferred)) metricPicker.value = preferred;
     updateFacts();
   }
-  yearPicker.addEventListener("change", updateMetrics);
+  yearPicker.addEventListener("change", () => updateMetrics());
   metricPicker.addEventListener("change", updateFacts);
   updateMetrics();
-  return section;
+  return {
+    section,
+    selectFigure(metric, periodEnd) {
+      yearPicker.value = periodEnd;
+      updateMetrics(metric);
+    },
+  };
 }
 
 function sourceTitle(url) {
@@ -808,7 +871,13 @@ function renderTabs(tabs) {
   });
   wrapper.append(strip, ...panels);
   activate(0);
-  return wrapper;
+  return {
+    node: wrapper,
+    open(label) {
+      const index = tabs.findIndex(([title]) => title === label);
+      if (index >= 0) activate(index, true);
+    },
+  };
 }
 
 function renderResult(payload, { saved = false, focus = false } = {}) {
@@ -827,10 +896,16 @@ function renderResult(payload, { saved = false, focus = false } = {}) {
   header.append(title, resultActions(payload, saved));
 
   const financial = kind === "research" ? report : report.results?.find((step) => step.tool === "research")?.result;
-  const tabs = [["Findings", renderFindings(payload, financial)]];
-  if (financial?.fiscal_years?.length) tabs.push(["Trace figures", renderTrace(financial)]);
+  const trace = financial?.fiscal_years?.length ? renderTrace(financial) : null;
+  const openTrace = trace ? (metric, periodEnd) => {
+    trace.selectFigure(metric, periodEnd);
+    reportTabs.open("Trace figures");
+  } : null;
+  const tabs = [["Findings", renderFindings(payload, openTrace)]];
+  if (trace) tabs.push(["Trace figures", trace.section]);
   tabs.push(["Sources", renderSources(report.sources)]);
-  ui["result-content"].replaceChildren(header, renderTabs(tabs));
+  const reportTabs = renderTabs(tabs);
+  ui["result-content"].replaceChildren(header, reportTabs.node);
   ui.result.hidden = false;
   if (focus) heading.focus();
 }

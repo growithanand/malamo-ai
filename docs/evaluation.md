@@ -58,14 +58,14 @@ The fixed workflow runs a financial brief and a filing question for every eligib
 
 Cases specify a company, a question, a category, and expected evidence. Some specify an earlier filing cutoff. The grader checks the filing accession, section anchor, and reviewed phrase for excerpts. Numeric checks match exact values and require the source issuer, filing cutoff, fiscal dates, units, and all cited inputs for a derived figure. The report includes median and 95th-percentile wall time, tools run, manifest and dataset hashes, and case-level coverage and evidence results. [Versioned benchmark cases](../evals/cases/research-benchmark.json)
 
-The first run covered 26 reviewed cases on the four-issuer snapshot.
+The benchmark covers 26 reviewed cases on the four-issuer snapshot.
 
 | Workflow | Outcomes passed | Strict passes | Evidence checks | Tools run |
 | --- | ---: | ---: | ---: | ---: |
-| Fixed | 13/26 | 3/26 | 28/35 | 50 |
-| Local rules | 23/26 | 22/26 | 32/35 | 29 |
+| Fixed | 13/26 | 3/26 | 29/35 | 50 |
+| Local rules | 24/26 | 23/26 | 33/35 | 29 |
 
-The rules missed three outcomes. They routed Apple's regional sales disclosure to company-wide financial research, marked an unsupported Apple product feature question complete, and missed the reviewed explanation of cash sources in an earlier Costco filing. The Microsoft cash-flow disclosure comparison passed its evidence checks and ran an extra financial step, which accounts for the remaining strict miss.
+The local rules passed 23 outcomes on the first run. Requiring passages to match more of the terms in focused questions made the unsupported Apple satellite-messaging case partial with zero excerpts. The rules still route Apple's regional sales disclosure to company-wide financial research and miss the reviewed explanation of cash sources in an earlier Costco filing. The Microsoft cash-flow disclosure comparison passes its evidence checks and runs an extra financial step, which accounts for the remaining strict miss.
 
 To compare Gemini with the local rules on identical questions and evidence, install the Gemini extra, load your key, and explicitly request the model. `--case` selects a smaller run and can be repeated.
 
