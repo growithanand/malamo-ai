@@ -155,4 +155,26 @@ uv run --locked --offline malamo investigate HD "How did operating cash flow cha
 
 Tests check that the quoted sentence comes from the same retrieved passage as its citation. They also check that opposite-direction changes, forecasts, quarterly commentary, and an explanation for another metric leave the annual explanation unresolved. On the same frozen questions, replaying the local plans moved from **7/12 to 8/12** and replaying the saved Gemini plans moved from **9/12 to 10/12**, both with zero model calls. The answer uses the filing's own words. This establishes a baseline for grading future model-written answers.
 
+### Gemini answer writing on fixed excerpts
+
+The six-case synthesis comparison freezes the question and excerpts before the model call. It exercises four answerable questions, one question paired with a deliberately related excerpt that lacks the requested price, and one question with no qualifying excerpt. Both runs record the same passage hashes. In the Home Depot cash-flow case, the numbers and the change come from the same Python calculation in both runs. Gemini receives the question about management's explanation and the retrieved excerpts. [Synthesis cases and expected answers](../evals/cases/filing-synthesis.json)
+
+```sh
+uv run --locked --offline python scripts/evaluate_filing_synthesis.py > reports/filing-synthesis-baseline.json
+uv run --locked --env-file .env --extra gemini python scripts/evaluate_filing_synthesis.py --gemini > reports/filing-synthesis-gemini.json
+```
+
+In the Gemini 4 Hydrogen run with `filing-answer-v1`, a supported answer passed review if it addressed the requested detail and each claim followed from its cited quote. Missing evidence passed when the model abstained or the application skipped the call for an empty evidence set. The schema and quote checks ran in code. The comparison below also included manual review of all four accepted claims.
+
+| Case | Result |
+| --- | --- |
+| Union Pacific's free cash flow definition | An accurate one-sentence answer with both deductions. |
+| NVIDIA's wafer foundries | A concise answer that names TSMC and Samsung. |
+| Home Depot's professional customers | A supported answer from the filing available at the historical cutoff. |
+| Home Depot's working-capital explanation | The response failed schema validation. The calculated decline and quoted explanation remained available. |
+| Home Depot's installation price with a related excerpt | Gemini abstained. The excerpt described services without establishing the price. |
+| Home Depot's installation price with no excerpts | MALAMO skipped the model call. |
+
+Gemini wrote usable summaries in **3/4 answerable cases**. In each successful case, the answer was shorter than the excerpts it summarized. Both missing-evidence cases avoided an unsupported answer. The five requests reported 3,458 input tokens, 710 response tokens, and 1,510 thinking tokens. Median model time was **3.48 seconds** and estimated total cost was **$0.0218** at standard paid rates. The report now records schema rejection, citation rejection, abstention, and skipped calls separately. [Gemini 4 Hydrogen pricing](https://aistudio.google.com/docs/pricing#gemini-4-hydrogen)
+
 Checkpoint tests interrupt the Microsoft investigation during filing commentary, reopen the file, and verify that the financial result and plan are reused. They also cover completed reports, a changed source response after resumption, and concurrent attempts to write the same checkpoint.

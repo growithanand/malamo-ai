@@ -113,8 +113,11 @@ def test_unsupported_claim_uses_excerpts(answer, claim_text, evidence_id, quote)
         )
     )
 
-    add_gemini_synthesis(answer, "test-key", DEFAULT_MODEL, transport=transport)
+    outcome = add_gemini_synthesis(
+        answer, "test-key", DEFAULT_MODEL, transport=transport
+    )
 
+    assert outcome == "invalid_citations"
     assert answer.synthesis == "excerpts"
     assert answer.claims == []
     assert answer.passages[0].text == PASSAGE
@@ -138,6 +141,44 @@ def test_quota_error_does_not_retry_or_expose_provider_error(answer):
     assert len(calls) == 1
     assert answer.synthesis == "excerpts"
     assert answer.notes == ["Gemini request failed (HTTP 429). Showing SEC excerpts."]
+
+
+def test_empty_claims_record_an_abstention(answer):
+    pytest.importorskip("google.genai")
+    outcome = add_gemini_synthesis(
+        answer,
+        "test-key",
+        DEFAULT_MODEL,
+        transport=httpx.MockTransport(lambda _: _model_response([])),
+    )
+    assert outcome == "abstained"
+    assert answer.synthesis == "excerpts" and answer.claims == []
+    assert answer.usage.total_tokens == 214
+    assert "insufficient evidence" in answer.notes[0]
+
+
+def test_invalid_answer_format_is_distinct_from_invalid_citations(answer):
+    pytest.importorskip("google.genai")
+    outcome = add_gemini_synthesis(
+        answer,
+        "test-key",
+        DEFAULT_MODEL,
+        transport=httpx.MockTransport(
+            lambda _: _model_response({"text": "Missing claims array."})
+        ),
+    )
+    assert outcome == "invalid_format"
+    assert answer.synthesis == "excerpts" and answer.claims == []
+
+
+def test_missing_evidence_skips_the_model_call(answer, monkeypatch):
+    def unexpected_request(*args, **kwargs):
+        pytest.fail("No synthesis request should be sent without filing excerpts.")
+
+    answer.passages = []
+    monkeypatch.setattr("malamo.synthesis.request_json", unexpected_request)
+    assert add_gemini_synthesis(answer, "test-key", DEFAULT_MODEL) == "no_evidence"
+    assert answer.usage is None and answer.claims == []
 
 
 def test_missing_key_preserves_excerpts(answer):

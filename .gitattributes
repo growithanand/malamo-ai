@@ -3,4 +3,5 @@ tests/fixtures/sec/*.htm text eol=lf
 tests/fixtures/sec-walmart/*.json text eol=lf
 tests/fixtures/sec-walmart/*.htm text eol=lf
 evals/cases/full-filing-holdout.json text eol=lf
+evals/cases/filing-synthesis.json text eol=lf
 evals/fixtures/full-filings/*.json text eol=lf

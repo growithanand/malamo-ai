@@ -1,4 +1,5 @@
 import re
+from typing import Literal
 
 import httpx
 from pydantic import BaseModel, Field, ValidationError
@@ -27,6 +28,18 @@ class _Synthesis(BaseModel):
     claims: list[CitedClaim] = Field(max_length=3)
 
 
+type SynthesisOutcome = Literal[
+    "no_evidence",
+    "missing_key",
+    "provider_error",
+    "incomplete",
+    "invalid_format",
+    "invalid_citations",
+    "abstained",
+    "written",
+]
+
+
 def _numeric_text(text: str) -> set[str]:
     return {"".join(value.casefold().split()) for value in _NUMBERS.findall(text)}
 
@@ -51,15 +64,15 @@ def add_gemini_synthesis(
     model: str,
     *,
     transport: httpx.BaseTransport | None = None,
-) -> None:
+) -> SynthesisOutcome:
     """Make at most one Gemini request and preserve the extracted evidence on failure."""
     if not answer.passages:
-        return
+        return "no_evidence"
     if not api_key:
         answer.notes.append(
             "Set GEMINI_API_KEY to enable Gemini synthesis. Showing SEC excerpts."
         )
-        return
+        return "missing_key"
     try:
         reply = request_json(
             api_key,
@@ -82,24 +95,30 @@ def add_gemini_synthesis(
         )
     except GeminiRequestError as exc:
         answer.notes.append(f"{exc} Showing SEC excerpts.")
-        return
+        return "provider_error"
 
     answer.usage = reply.usage
     if not reply.text:
         answer.notes.append("Gemini did not finish the answer. Showing SEC excerpts.")
-        return
+        return "incomplete"
     try:
         result = _Synthesis.model_validate_json(reply.text)
     except ValidationError:
         answer.notes.append(
             "Gemini returned an invalid answer format. Showing SEC excerpts."
         )
-        return
-    if not result.claims or not _validate_claims(result, answer):
+        return "invalid_format"
+    if not result.claims:
+        answer.notes.append(
+            "Gemini found insufficient evidence to answer. Showing SEC excerpts."
+        )
+        return "abstained"
+    if not _validate_claims(result, answer):
         answer.notes.append(
             "Gemini did not supply verifiable citations. Showing SEC excerpts."
         )
-        return
+        return "invalid_citations"
 
     answer.claims = result.claims
     answer.synthesis = "gemini"
+    return "written"

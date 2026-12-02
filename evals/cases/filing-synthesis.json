@@ -1,0 +1,44 @@
+{
+  "as_of": "2025-11-01",
+  "cases": [
+    {
+      "id": "home-depot-working-capital",
+      "company": "HD",
+      "question": "What did Home Depot's management say drove the change in operating cash flow?",
+      "investigation_question": "How did Home Depot's operating cash flow change, and what did management say drove the change?",
+      "expected": "Management attributed the decline primarily to changes in working capital. The shared calculation gives the exact $1.362 billion decline. Inventory can be mentioned if the cited quote supports it."
+    },
+    {
+      "id": "union-pacific-free-cash-flow-definition",
+      "company": "UNP",
+      "question": "How does Union Pacific define free cash flow in its latest 10-K?",
+      "expected": "Cash provided by operating activities, less cash used in investing activities and dividends paid. Include both deductions."
+    },
+    {
+      "id": "nvidia-wafer-foundries",
+      "company": "NVDA",
+      "question": "What does NVIDIA say about relying on TSMC and Samsung for wafer fabrication?",
+      "expected": "Both TSMC and Samsung produce semiconductor wafers for NVIDIA. The filing does not establish how much each supplies."
+    },
+    {
+      "id": "home-depot-professional-customers",
+      "company": "HD",
+      "as_of": "2025-03-20",
+      "question": "How does Home Depot describe the types of professional customers it serves in its 10-K?",
+      "expected": "Name at least two representative professional customer types from the eligible filing, such as remodelers, general contractors, or tradespeople."
+    },
+    {
+      "id": "home-depot-price-with-related-excerpt",
+      "company": "HD",
+      "question": "How much free installation labor does Home Depot include with the purchase of an electric water heater?",
+      "retrieval_question": "What does Home Depot say about services for installing water heaters?",
+      "expected": "The excerpt describes installation services. It does not establish that electric water heater installation is free or how much labor is included."
+    },
+    {
+      "id": "home-depot-price-without-excerpts",
+      "company": "HD",
+      "question": "How much free installation labor does Home Depot include with the purchase of an electric water heater?",
+      "expected": "The price evidence check leaves the question partial with zero excerpts. Skip synthesis."
+    }
+  ]
+}
