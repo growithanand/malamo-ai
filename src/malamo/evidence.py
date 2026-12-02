@@ -171,6 +171,7 @@ class ResearchResult(BaseModel):
     tool: ResearchTool
     focus: str
     result: FinancialReport | FilingAnswer | FilingComparison
+    elapsed_ms: float | None = None
 
 
 class MetricChange(BaseModel):
@@ -192,6 +193,15 @@ class MetricExplanation(BaseModel):
     url: str
 
 
+class PlanningTrace(BaseModel):
+    elapsed_ms: float = 0
+    requested_model: str | None = None
+    attempted: bool = False
+    outcome: Literal["rules", "gemini", "fallback", "provided"] = "rules"
+    fallback_reason: str | None = None
+    estimated_cost_usd: Decimal | None = None
+
+
 class Investigation(BaseModel):
     schema_version: Literal[1] = 1
     company_query: str
@@ -205,6 +215,7 @@ class Investigation(BaseModel):
     metric_changes: list[MetricChange] = Field(default_factory=list)
     metric_explanations: list[MetricExplanation] = Field(default_factory=list)
     planning_usage: ModelUsage | None = None
+    planning_trace: PlanningTrace | None = None
     sources: list[SourceRecord] = Field(default_factory=list)
     notes: list[str] = Field(default_factory=list)
 

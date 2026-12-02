@@ -1,8 +1,14 @@
 # MALAMO AI
 
-MALAMO helps you read SEC filings for U.S. public companies. It can generate a three-year financial brief, find excerpts that answer a question, or compare disclosures across two annual filings. It can also choose which of those tools a question needs. The JSON reports retain the underlying evidence.
+MALAMO answers questions about U.S. companies using SEC filings. It retrieves passages, calculates financial changes in Python, and links the results to the filings. Gemini can choose which tools to run or draft an answer from the retrieved passages.
 
 ![MALAMO’s dark workspace showing a completed Microsoft cash-flow investigation, its research plan, financial figures, and a cited SEC filing excerpt](docs/images/workspace.jpg)
+
+## Demo
+
+Ask why Home Depot’s operating cash flow fell. MALAMO calculates the $1.362 billion decline and cites management’s explanation. The saved run shows what happens when Gemini times out and local planning takes over. A question about free installation returns **Partial** because the filing gives no price. [Run the demo](docs/demo.md)
+
+On 12 questions using complete SEC filings, local planning passed 8 and replayed Gemini plans passed 10. A separate six-question evaluation found that Gemini wrote usable answers for three of four answerable questions and made no unsupported claims in the two cases with missing evidence. [Full filing benchmark](docs/evaluation.md#full-filing-holdout) · [Answer writing results](docs/evaluation.md#gemini-answer-writing-on-fixed-excerpts)
 
 ## Browser workspace
 
@@ -17,6 +23,8 @@ Enter a company and a question, or select **Try Microsoft example** to run a com
 Financial briefs include an interactive annual trend for revenue, operating cash flow, and free cash flow. Select a reported figure to open **Trace figures** for its exact value and SEC sources. When an investigation finds what drove a financial change, **Findings** opens with the calculated change and a cited quote from management's discussion. Findings also shows compared excerpts under their filing dates and explains evidence gaps when an answer is partial. **Ask follow-up** starts a filing question with the current issuer, data source, and filing cutoff. Each follow-up makes zero Gemini requests.
 
 **Save report** stores the report and its evidence in the local, Git-ignored `reports/history.sqlite` database. Reopen it from **Saved reports** without making any SEC or Gemini requests.
+
+Open **Run details** on an investigation to see the planner, request count, reported tokens, estimated planning cost, and time for each tool. If the provider returns no usage, the cost is shown as unavailable.
 
 Select **Live SEC** after setting the user agent described below. To enable Gemini for live questions and investigations, launch with both extras and your local `.env` file. Each run uses Gemini only when you select **Use Gemini** in **Research settings**.
 
@@ -97,6 +105,18 @@ If your key is stored in the Git-ignored `.env` file, load it with `--env-file .
 uv run --locked --env-file .env --extra gemini malamo investigate MSFT "Did operating cash flow improve, and what drove the change?" --live --gemini
 ```
 
+## MCP client setup
+
+MALAMO exposes one read-only tool over standard input and output. `ask_filing` takes a company or ticker, a question, and an optional `as_of` date in `YYYY-MM-DD` format. It returns the same excerpts and citations as the filing-question workflow.
+
+Register this command with your MCP client and replace the directory with the absolute path to your checkout. The default source is the bundled SEC snapshot.
+
+```text
+uv --directory /absolute/path/to/malamo run --locked --extra mcp malamo-mcp
+```
+
+For live filings, add `--live` after `malamo-mcp` and configure `MALAMO_SEC_USER_AGENT` in the client’s environment. [Run an MCP example](docs/demo.md#what-the-script-checks)
+
 ## Save and resume an investigation
 
 Pass `--checkpoint` with a new file path to save the research plan and the result of each finished step. Use `resume` with that path if the process stops. The resumed run keeps the original company, filing cutoff, and data mode.
@@ -118,7 +138,7 @@ Coverage is limited to domestic exchange-listed issuers outside SEC SIC codes 60
 
 ```sh
 uv run --locked --offline pytest
-uv run --locked --offline --extra gemini --extra ui --extra web pytest
+uv run --locked --offline --extra gemini --extra ui --extra web --extra mcp pytest
 uv run --locked --offline ruff check .
 uv run --locked --offline ruff format --check .
 uv run --locked --offline malamo evaluate
@@ -130,4 +150,4 @@ Use the expanded benchmark to compare local planning with a fixed workflow on th
 uv run --locked --offline malamo evaluate --cases evals/cases/research-benchmark.json --fixed-baseline
 ```
 
-The tests use frozen SEC data and mocked HTTP responses. The second test command covers the web API, Streamlit, and the official Gemini SDK request path with a mocked key. The full filing benchmark compares the local and Gemini planners. A separate six-case comparison measures Gemini's answer writing against fixed filing excerpts. [Full filing benchmark](docs/evaluation.md#full-filing-holdout) · [Answer writing results](docs/evaluation.md#gemini-answer-writing-on-fixed-excerpts) · [Roadmap](ROADMAP.md)
+The tests use frozen SEC data and mocked HTTP responses. The second test command covers the web API, Streamlit, the Gemini SDK with a mocked transport, and an MCP client connected to the server over standard input and output. [Roadmap](ROADMAP.md)

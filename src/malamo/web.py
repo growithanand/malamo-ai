@@ -346,9 +346,12 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Start the local MALAMO workspace.")
     parser.add_argument("--port", type=int, default=8512)
     parser.add_argument("--fixture-dir", type=Path, default=FIXTURE_DIR)
+    parser.add_argument("--report-database", type=Path, default=REPORT_DATABASE)
     args = parser.parse_args()
     uvicorn.run(
-        create_app(fixture_dir=args.fixture_dir), host="127.0.0.1", port=args.port
+        create_app(fixture_dir=args.fixture_dir, report_database=args.report_database),
+        host="127.0.0.1",
+        port=args.port,
     )
 
 

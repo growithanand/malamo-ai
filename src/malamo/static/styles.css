@@ -406,6 +406,18 @@ h1, h2, h3, p, blockquote { margin: 0; }
 .metric-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 146px), 1fr)); }
 .result-card { padding: 15px; }
 .result-panel { border: 0; background: transparent; }
+.run-details {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 7px 12px;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.run-details dt { color: var(--muted); }
+.run-details dd { margin: 0; }
+.run-fallback { margin-top: 12px; color: #f5cd91; }
+.run-steps { margin-bottom: 0; }
+.run-steps li + li { margin-top: 8px; }
 .coverage-gap, .comparison-card, .analysis-notes, .investigation-answer { grid-column: 1 / -1; }
 .answer-item + .answer-item { margin-top: 12px; }
 .answer-item > .citation-row { margin-top: 5px; }

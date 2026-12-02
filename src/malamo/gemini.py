@@ -1,5 +1,6 @@
 import json
 from dataclasses import dataclass
+from decimal import Decimal
 
 import httpx
 from pydantic import BaseModel
@@ -18,6 +19,20 @@ class GeminiRequestError(Exception):
 class GeminiReply:
     text: str | None
     usage: ModelUsage
+
+
+def estimate_planning_cost(usage: ModelUsage | None) -> Decimal | None:
+    if (
+        usage is None
+        or usage.model.removeprefix("models/") != DEFAULT_MODEL
+        or usage.input_tokens is None
+        or usage.total_tokens is None
+        or usage.total_tokens < usage.input_tokens
+    ):
+        return None
+    # Gemini 4 Hydrogen standard paid text rates, verified December 2, 2026.
+    output = usage.total_tokens - usage.input_tokens
+    return (Decimal("1.50") * usage.input_tokens + Decimal("7.50") * output) / 1_000_000
 
 
 def request_json(
@@ -68,6 +83,10 @@ def request_json(
                 )
     except Exception as exc:
         # Interactions and the other SDK endpoints expose different error classes.
+        if isinstance(exc, httpx.TimeoutException) or isinstance(
+            exc.__cause__, httpx.TimeoutException
+        ):
+            raise GeminiRequestError("Gemini request timed out.") from exc
         status = getattr(exc, "status_code", None)
         detail = f" (HTTP {status})" if isinstance(status, int) else ""
         raise GeminiRequestError(f"Gemini request failed{detail}.") from exc

@@ -870,6 +870,46 @@ function renderSources(sources) {
   return section;
 }
 
+function renderRunDetails(report) {
+  const trace = report.planning_trace;
+  const usage = report.planning_usage;
+  const section = element("div", "result-card");
+  section.append(element("h3", "section-title", "Run details"));
+  const summary = element("dl", "run-details");
+  const planner = { rules: "Local rules", gemini: "Gemini", fallback: "Local fallback", provided: "Provided plan" };
+  const cost = trace.estimated_cost_usd == null
+    ? "Unavailable"
+    : Number(trace.estimated_cost_usd).toLocaleString("en-US", {
+      style: "currency", currency: "USD", maximumFractionDigits: 7,
+    });
+  const rows = [
+    ["Planner", planner[trace.outcome]],
+    ["Planning time", `${trace.elapsed_ms.toLocaleString("en-US")} ms`],
+    ["Model requested", trace.requested_model],
+    ["Planning requests", trace.attempted ? "1" : "0"],
+    ["Reported tokens", usage?.total_tokens?.toLocaleString("en-US")],
+    ["Estimated API cost", cost],
+  ];
+  for (const [label, value] of rows) {
+    if (value == null) continue;
+    summary.append(element("dt", "", label), element("dd", "", value));
+  }
+  section.append(summary);
+  if (trace.fallback_reason) {
+    section.append(element("p", "run-fallback", trace.fallback_reason));
+  }
+  const steps = element("ol", "run-steps");
+  for (const step of report.results) {
+    const row = element("li");
+    const detail = `${step.result.status[0].toUpperCase()}${step.result.status.slice(1)}`
+      + (step.elapsed_ms == null ? "" : ` · ${step.elapsed_ms.toLocaleString("en-US")} ms`);
+    row.append(element("strong", "", toolNames[step.tool]), element("p", "result-meta", detail));
+    steps.append(row);
+  }
+  if (steps.childElementCount) section.append(steps);
+  return section;
+}
+
 function renderTabs(tabs) {
   const wrapper = element("div");
   const strip = element("div", "findings-tabs");
@@ -946,6 +986,7 @@ function renderResult(payload, { saved = false, focus = false } = {}) {
   } : null;
   const tabs = [["Findings", renderFindings(payload, openTrace)]];
   if (trace) tabs.push(["Trace figures", trace.section]);
+  if (report.planning_trace) tabs.push(["Run details", renderRunDetails(report)]);
   tabs.push(["Sources", renderSources(report.sources)]);
   const reportTabs = renderTabs(tabs);
   ui["result-content"].replaceChildren(header, reportTabs.node);

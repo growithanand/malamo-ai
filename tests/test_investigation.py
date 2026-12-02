@@ -2,6 +2,7 @@ import json
 import socket
 from dataclasses import replace
 from datetime import date
+from decimal import Decimal
 from pathlib import Path
 
 import httpx
@@ -298,10 +299,42 @@ def test_live_planner_uses_one_request_and_preserves_a_valid_plan():
     assert len(requests) == 1
     assert report.planner == "gemini"
     assert report.planning_usage.total_tokens == 165
+    assert report.planning_trace.outcome == "gemini"
+    assert report.planning_trace.attempted
+    assert report.planning_trace.estimated_cost_usd == Decimal("0.0006975")
+    assert all(step.elapsed_ms is not None for step in report.results)
     assert [step.tool for step in report.results] == ["research", "ask"]
     assert (
         report.results[0].focus == "What did operating cash flow total in each period?"
     )
+
+
+def test_planning_timeout_keeps_the_filing_evidence_and_records_fallback():
+    pytest.importorskip("google.genai")
+    requests = []
+
+    def timeout(request):
+        requests.append(request)
+        raise httpx.ReadTimeout("Provider detail.", request=request)
+
+    report = investigate(
+        MIXED["company"],
+        MIXED["question"],
+        FixtureSecSource(FIXTURES),
+        AS_OF,
+        "offline",
+        model=DEFAULT_MODEL,
+        api_key="test-key",
+        transport=httpx.MockTransport(timeout),
+        allow_gemini_with_fixtures=True,
+    )
+    assert len(requests) == 1
+    assert report.planner == "rules"
+    assert report.planning_trace.outcome == "fallback"
+    assert report.planning_trace.fallback_reason == "Gemini request timed out."
+    assert report.planning_trace.estimated_cost_usd is None
+    assert report.metric_changes[0].absolute_change == 17_614_000_000
+    assert report.results[1].result.passages
 
 
 @pytest.mark.parametrize(

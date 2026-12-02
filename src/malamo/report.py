@@ -286,6 +286,35 @@ def render_investigation(report: Investigation) -> str:
             output.append(
                 f"{index}. **{step.tool}** ({step.result.status}) | {_markdown_text(step.focus)}"
             )
+    if trace := report.planning_trace:
+        output.extend(
+            [
+                "",
+                "## Run details",
+                "",
+                f"- Planning took {trace.elapsed_ms:,.3f} ms.",
+                f"- Planning requests sent to Gemini: {int(trace.attempted)}.",
+            ]
+        )
+        if trace.requested_model:
+            output.append(
+                f"- Model requested: {_markdown_text(trace.requested_model)}."
+            )
+        if trace.estimated_cost_usd is not None:
+            output.append(f"- Estimated API cost: USD {trace.estimated_cost_usd:f}.")
+        else:
+            output.append("- Estimated API cost unavailable.")
+        if report.planning_usage and report.planning_usage.total_tokens is not None:
+            output.append(
+                f"- Reported model tokens: {report.planning_usage.total_tokens:,}."
+            )
+        if trace.fallback_reason:
+            output.append(f"- Fallback: {_markdown_text(trace.fallback_reason)}")
+        for step in report.results:
+            if step.elapsed_ms is not None:
+                output.append(
+                    f"- {step.tool} took {step.elapsed_ms:,.3f} ms ({step.result.status})."
+                )
     explanations = {item.metric: item for item in report.metric_explanations}
     for step in report.results:
         result = step.result

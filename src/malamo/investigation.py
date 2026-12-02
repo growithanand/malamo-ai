@@ -3,6 +3,7 @@ from collections.abc import Callable, Iterator
 from datetime import date, timedelta
 from decimal import Context, Decimal, localcontext
 from pathlib import Path
+from time import perf_counter
 
 import httpx
 from pydantic import ValidationError
@@ -19,13 +20,14 @@ from malamo.evidence import (
     MetricChange,
     MetricExplanation,
     Mode,
+    PlanningTrace,
     PlanStep,
     ResearchPlan,
     ResearchResult,
 )
 from malamo.explanations import CAUSE_QUESTION, attributed_sentence, question_metrics
 from malamo.filings import asks_for_price
-from malamo.gemini import GeminiRequestError, request_json
+from malamo.gemini import GeminiRequestError, estimate_planning_cost, request_json
 from malamo.questions import answer_question, locate_annual_filings
 from malamo.research import research
 from malamo.sec import Document, RawDocument, SecError, SecSource
@@ -131,6 +133,13 @@ def rule_plan(question: str) -> ResearchPlan:
     return ResearchPlan(steps=steps)
 
 
+def _record_fallback(report: Investigation, reason: str) -> None:
+    report.notes.append(f"{reason} Using the local research plan.")
+    if report.planning_trace is not None:
+        report.planning_trace.outcome = "fallback"
+        report.planning_trace.fallback_reason = reason
+
+
 def _plan(
     report: Investigation,
     model: str | None,
@@ -158,25 +167,23 @@ def _plan(
             report.planning_usage = reply.usage
             plan = ResearchPlan.model_validate_json(reply.text or "")
         except GeminiRequestError as exc:
-            report.notes.append(f"{exc} Using the local research plan.")
+            _record_fallback(report, str(exc))
         except ValidationError:
-            report.notes.append(
-                "Gemini returned an invalid research plan. Using the local research plan."
-            )
+            _record_fallback(report, "Gemini returned an invalid research plan.")
         else:
             tools = {step.tool for step in plan.steps}
             if len(fallback.steps) == 2 and (len(tools) < 2 or "research" not in tools):
-                report.notes.append(
-                    "Gemini's plan missed the financial figures or filing commentary. "
-                    "Using the local research plan."
+                _record_fallback(
+                    report,
+                    "Gemini's plan missed the financial figures or filing commentary.",
                 )
             else:
                 report.planner = "gemini"
+                if report.planning_trace is not None:
+                    report.planning_trace.outcome = "gemini"
                 return plan
     elif model is not None:
-        report.notes.append(
-            "Set GEMINI_API_KEY to enable planning with Gemini. Using the local research plan."
-        )
+        _record_fallback(report, "Set GEMINI_API_KEY to enable planning with Gemini.")
     return fallback
 
 
@@ -294,10 +301,23 @@ def _start_investigation(
         )
         return progress
     report.issuer = issuer
+    planning = PlanningTrace(
+        requested_model=model if plan_override is None else None,
+        attempted=bool(plan_override is None and model and api_key),
+        outcome="provided" if plan_override is not None else "rules",
+    )
+    report.planning_trace = planning
+    started = perf_counter()
     progress.plan = (
         ResearchPlan.model_validate(plan_override)
         if plan_override is not None
         else _plan(report, model, api_key, transport)
+    )
+    planning.elapsed_ms = round((perf_counter() - started) * 1000, 3)
+    planning.estimated_cost_usd = (
+        estimate_planning_cost(report.planning_usage)
+        if planning.attempted
+        else Decimal(0)
     )
     return progress
 
@@ -378,6 +398,7 @@ def _advance(progress: InvestigationProgress, source: SecSource) -> None:
 
     step = progress.plan.steps[len(report.results)]
     issuer, as_of, mode = report.issuer, report.as_of, report.mode
+    started = perf_counter()
     if step.tool == "research":
         result = research(issuer.ticker, source, as_of, mode, cik=issuer.cik)
     elif step.tool == "ask":
@@ -401,7 +422,12 @@ def _advance(progress: InvestigationProgress, source: SecSource) -> None:
             original_question=report.question,
         )
     report.results.append(
-        ResearchResult(tool=step.tool, focus=step.focus, result=result)
+        ResearchResult(
+            tool=step.tool,
+            focus=step.focus,
+            result=result,
+            elapsed_ms=round((perf_counter() - started) * 1000, 3),
+        )
     )
     sources = {(record.url, record.sha256): record for record in report.sources}
     for record in result.sources:
