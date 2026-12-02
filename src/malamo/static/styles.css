@@ -406,7 +406,9 @@ h1, h2, h3, p, blockquote { margin: 0; }
 .metric-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 146px), 1fr)); }
 .result-card { padding: 15px; }
 .result-panel { border: 0; background: transparent; }
-.coverage-gap, .comparison-card, .analysis-notes { grid-column: 1 / -1; }
+.coverage-gap, .comparison-card, .analysis-notes, .investigation-answer { grid-column: 1 / -1; }
+.answer-item + .answer-item { margin-top: 12px; }
+.answer-item > .citation-row { margin-top: 5px; }
 .coverage-gap {
   border-color: #655036;
   border-inline-start: 3px solid #e8bc78;

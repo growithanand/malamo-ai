@@ -1,5 +1,5 @@
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from datetime import date, timedelta
 from decimal import Context, Decimal, localcontext
 from pathlib import Path
@@ -10,16 +10,20 @@ from pydantic import ValidationError
 from malamo.checkpoint import Checkpoint
 from malamo.comparison import compare_filings
 from malamo.evidence import (
+    Filing,
     FilingAnswer,
+    FilingPassage,
     FinancialReport,
     Investigation,
     InvestigationProgress,
     MetricChange,
+    MetricExplanation,
     Mode,
     PlanStep,
     ResearchPlan,
     ResearchResult,
 )
+from malamo.explanations import CAUSE_QUESTION, attributed_sentence, question_metrics
 from malamo.filings import asks_for_price
 from malamo.gemini import GeminiRequestError, request_json
 from malamo.questions import answer_question, locate_annual_filings
@@ -40,29 +44,11 @@ _INSTRUCTIONS = (
     "Use the terminology of the filing in narrative questions, such as 'cash from operations'. "
     "Only produce the plan, with no answer or financial predictions."
 )
-_METRIC_PATTERNS = {
-    "revenue": r"\brevenues?\b",
-    "net_sales": r"\bnet sales\b",
-    "operating_income": r"\b(?:operating income|operating profit)\b",
-    "net_income": r"\b(?:net income|net profit|earnings)\b",
-    "operating_cash_flow": r"\b(?:operating cash flows?|cash from operations|cash flows? from operating activities)\b",
-    "capital_expenditure": r"\b(?:capex|capital expenditures?|capital spending)\b",
-    "revenue_growth": r"\b(?:revenue|sales) growth\b",
-    "operating_margin": r"\boperating margins?\b",
-    "free_cash_flow": r"\b(?:free cash flow|fcf)\b",
-}
 _FINANCIAL = re.compile(
     r"\b(?:financials|financial performance|profitability|cash flows?|margins?)\b", re.I
 )
 _EXPLANATION = re.compile(
     r"\b(?:explain\w*|management|commentary|say|said|disclos\w*)\b", re.I
-)
-_CAUSE_QUESTION = re.compile(
-    r"\b(?:why|drivers?|drove|driven|caus\w*|due to|led to)\b", re.I
-)
-_ATTRIBUTION = re.compile(
-    r"\b(?:due to|driven by|because|attributable to|owing to|result(?:ed|ing)? from|reflect(?:s|ed|ing))\b",
-    re.I,
 )
 _COMPARISON = re.compile(
     r"\b(?:compar\w*|chang\w*|evolv\w*|differ\w*|between|year.over.year|previous|prior|last two)\b",
@@ -108,14 +94,6 @@ class _RunSource:
         return self.raw_documents[url]
 
 
-def _question_metrics(question: str) -> list[str]:
-    return [
-        metric
-        for metric, pattern in _METRIC_PATTERNS.items()
-        if re.search(pattern, question, re.I)
-    ]
-
-
 def rule_plan(question: str) -> ResearchPlan:
     parts = _FOLLOW_UP.split(question, maxsplit=1)
     if (
@@ -125,10 +103,10 @@ def rule_plan(question: str) -> ResearchPlan:
     ):
         return ResearchPlan(steps=[PlanStep(tool="compare", focus=question)])
 
-    metrics = _question_metrics(question)
+    metrics = question_metrics(question)
     scoped_metric = bool(metrics and _SEGMENT_SCOPE.search(question))
     if scoped_metric and (
-        _SEGMENT_SCOPE.search(parts[0]) or not _question_metrics(parts[0])
+        _SEGMENT_SCOPE.search(parts[0]) or not question_metrics(parts[0])
     ):
         return ResearchPlan(steps=[PlanStep(tool="ask", focus=question)])
     if not metrics and not _FINANCIAL.search(question):
@@ -136,7 +114,7 @@ def rule_plan(question: str) -> ResearchPlan:
         return ResearchPlan(steps=[PlanStep(tool=tool, focus=question)])
 
     steps = [PlanStep(tool="research", focus=question)]
-    asks_for_cause = bool(_CAUSE_QUESTION.search(question))
+    asks_for_cause = bool(CAUSE_QUESTION.search(question))
     if asks_for_cause or scoped_metric or _EXPLANATION.search(question):
         focus = question
         if scoped_metric:
@@ -242,25 +220,47 @@ def _compare_metrics(result: FinancialReport, keys: list[str]) -> list[MetricCha
     return output
 
 
-def _has_explanations(results: list[ResearchResult], metrics: list[str]) -> bool:
-    attributed = []
+def _filing_passages(
+    results: list[ResearchResult],
+) -> Iterator[tuple[Filing, FilingPassage]]:
     for step in results:
         result = step.result
         if isinstance(result, FinancialReport):
             continue
         if isinstance(result, FilingAnswer):
-            passages = result.passages
+            if result.filing:
+                for passage in result.passages:
+                    yield result.filing, passage
         else:
-            passages = [
-                passage for review in result.filings for passage in review.passages
-            ]
-        attributed.extend(
-            passage.text for passage in passages if _ATTRIBUTION.search(passage.text)
-        )
-    return bool(attributed) and all(
-        any(re.search(_METRIC_PATTERNS[key], text, re.I) for text in attributed)
-        for key in metrics
-    )
+            for review in result.filings:
+                for passage in review.passages:
+                    yield review.filing, passage
+
+
+def _metric_explanations(report: Investigation) -> list[MetricExplanation]:
+    passages = list(_filing_passages(report.results))
+    explanations = []
+    for change in report.metric_changes:
+        for filing, passage in passages:
+            if (
+                passage.section != "management_discussion"
+                or filing.period_end != change.later_end
+            ):
+                continue
+            quote = attributed_sentence(
+                passage.text, change.metric, change.absolute_change
+            )
+            if quote:
+                explanations.append(
+                    MetricExplanation(
+                        metric=change.metric,
+                        passage_id=passage.id,
+                        quote=quote,
+                        url=passage.url,
+                    )
+                )
+                break
+    return explanations
 
 
 def _start_investigation(
@@ -303,7 +303,7 @@ def _start_investigation(
 
 
 def _finish_report(report: Investigation) -> None:
-    metrics = _question_metrics(report.question)
+    metrics = question_metrics(report.question)
     results = report.results
     financial = next(
         (step.result for step in results if isinstance(step.result, FinancialReport)),
@@ -325,9 +325,19 @@ def _finish_report(report: Investigation) -> None:
         report.notes.append(
             "Some requested metrics could not be compared across consecutive fiscal years."
         )
-    missing_explanation = bool(
-        _CAUSE_QUESTION.search(report.question)
-    ) and not _has_explanations(results, metrics)
+    missing_explanation = False
+    if CAUSE_QUESTION.search(report.question):
+        if financial is not None and metrics:
+            report.metric_explanations = _metric_explanations(report)
+            missing_explanation = len(report.metric_explanations) < len(metrics)
+        else:
+            passages = list(_filing_passages(results))
+            missing_explanation = not all(
+                any(
+                    attributed_sentence(passage.text, metric) for _, passage in passages
+                )
+                for metric in metrics or [None]
+            )
     if missing_explanation:
         report.notes.append(
             "The retrieved excerpts did not identify what drove every requested change."
@@ -339,8 +349,15 @@ def _finish_report(report: Investigation) -> None:
         report.notes.append(
             "The financial brief did not establish the requested price."
         )
+    explains_requested_changes = (
+        bool(report.metric_explanations) and not missing_explanation
+    )
     if (
-        all(step.result.status == "complete" for step in results)
+        all(
+            step.result.status == "complete"
+            or (step.tool == "research" and explains_requested_changes)
+            for step in results
+        )
         and not missing_comparisons
         and not missing_explanation
         and not missing_price

@@ -10,6 +10,7 @@ from malamo.evidence import (
     Mode,
     SourceRecord,
 )
+from malamo.explanations import CAUSE_QUESTION, attributed_sentence, question_metrics
 from malamo.filings import (
     MAX_PASSAGES,
     asks_for_price,
@@ -73,7 +74,18 @@ def review_filing(
         if price_requested
         else passages
     )
-    selected = rank_passages(candidates, question, issuer)
+    metrics = (
+        question_metrics(evidence_question)
+        if CAUSE_QUESTION.search(evidence_question)
+        else []
+    )
+    preferred = {
+        passage.id
+        for passage in candidates
+        if passage.section == "management_discussion"
+        and any(attributed_sentence(passage.text, metric) for metric in metrics)
+    }
+    selected = rank_passages(candidates, question, issuer, preferred=preferred)
     if price_requested and not selected:
         selected = candidates[:MAX_PASSAGES]
     if not passages:

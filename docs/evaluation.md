@@ -145,4 +145,14 @@ The Home Depot failure became a regression case for how MALAMO marks coverage. F
 
 Replaying the saved plans on the same filings moved the Home Depot installation question from complete with an unrelated excerpt to **Partial** with zero excerpts. The saved Gemini plans passed **9/12** after the fix, up from **8/12** in the original run. All three unsupported questions returned partial. The local plans still passed **7/12**. These are regression results from the saved plans, with zero additional model calls.
 
+### Cited answers to financial change questions
+
+The Home Depot cash-flow investigation now puts the calculated **$1.362 billion decline** alongside management's explanation that working capital drove the change. The answer retains both fiscal periods, links the figures to the filing, and quotes the relevant sentence from management's discussion. The investigation can show complete coverage of the question when the requested figures and explanation are available and the broader financial brief still lacks an unrelated metric. [Home Depot fiscal 2024 10-K](https://www.sec.gov/Archives/edgar/data/354950/000035495025000085/hd-20250202.htm#i67080f5ae94d4415b551275add3209ce_52)
+
+```sh
+uv run --locked --offline malamo investigate HD "How did operating cash flow change, and what did management say drove the change?" --fixture-dir reports/full-filings
+```
+
+Tests check that the quoted sentence comes from the same retrieved passage as its citation. They also check that opposite-direction changes, forecasts, quarterly commentary, and an explanation for another metric leave the annual explanation unresolved. On the same frozen questions, replaying the local plans moved from **7/12 to 8/12** and replaying the saved Gemini plans moved from **9/12 to 10/12**, both with zero model calls. The answer uses the filing's own words. This establishes a baseline for grading future model-written answers.
+
 Checkpoint tests interrupt the Microsoft investigation during filing commentary, reopen the file, and verify that the financial result and plan are reused. They also cover completed reports, a changed source response after resumption, and concurrent attempts to write the same checkpoint.

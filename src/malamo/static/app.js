@@ -455,6 +455,49 @@ function metricCard(label, value, context, { gain = false, fraction = null, trac
   return card;
 }
 
+function changeSources(change, financial) {
+  const filings = new Map();
+  for (const id of [...change.earlier_evidence_ids, ...change.later_evidence_ids]) {
+    const fact = financial?.evidence?.[id];
+    if (!fact) continue;
+    const url = fact.statement_url || fact.filing.url;
+    if (!filings.has(url)) filings.set(url, new Set());
+    filings.get(url).add(dateText(fact.period_end));
+  }
+  return [...filings].map(([url, dates]) => [
+    url, `10-K ${dates.size === 1 ? "figure" : "figures"} for ${[...dates].join(" and ")}`,
+  ]);
+}
+
+function renderInvestigationAnswer(report, financial) {
+  const section = element("div", "result-card investigation-answer");
+  section.append(element("h3", "section-title", "Answer"));
+  const explanations = new Map(report.metric_explanations.map((item) => [item.metric, item]));
+  for (const change of report.metric_changes) {
+    const item = element("div", "answer-item");
+    const name = metricNames[change.metric] || change.metric;
+    const before = amount(change.earlier_value, change.unit, { exact: true });
+    const after = amount(change.later_value, change.unit, { exact: true });
+    const delta = Number(change.absolute_change);
+    const direction = delta > 0 ? "rose" : "fell";
+    const size = change.unit === "percent"
+      ? `${Math.abs(delta).toLocaleString("en-US", { maximumFractionDigits: 4 })} percentage points`
+      : amount(String(change.absolute_change).replace(/^-/, ""), change.unit, { exact: true });
+    const changeText = delta === 0 ? "was unchanged" : `${direction} by ${size}`;
+    item.append(element("p", "", `${name} ${changeText}, from ${before} for the year ended ${dateText(change.earlier_end)} to ${after} for the year ended ${dateText(change.later_end)}.`));
+    appendLinks(item, changeSources(change, financial));
+    const explanation = explanations.get(change.metric);
+    if (explanation) {
+      const quote = element("div", "excerpt");
+      quote.append(element("h4", "section-title", "Management’s explanation"), element("blockquote", "", explanation.quote));
+      appendLinks(quote, [[explanation.url, "Read in SEC filing"]]);
+      item.append(quote);
+    }
+    section.append(item);
+  }
+  return section;
+}
+
 function renderChanges(changes, financial, openTrace) {
   const section = element("div", "result-card");
   section.append(element("h3", "section-title", "Changes in financial figures"));
@@ -483,13 +526,7 @@ function renderChanges(changes, financial, openTrace) {
       { gain: Number(change.absolute_change) > 0 },
     ));
     section.append(grid);
-    const ids = [...change.earlier_evidence_ids, ...change.later_evidence_ids];
-    const filings = new Map();
-    for (const id of ids) {
-      const fact = financial?.evidence?.[id];
-      if (fact) filings.set(fact.statement_url || fact.filing.url, `10-K figure for ${dateText(fact.period_end)}`);
-    }
-    appendLinks(section, filings);
+    appendLinks(section, changeSources(change, financial));
   }
   return section;
 }
@@ -688,6 +725,10 @@ function renderFindings(payload, openTrace) {
     ? report.results.map(({ tool, result }) => [tool, result])
     : [[kind, report]];
   findings.classList.toggle("single-result", reports.length <= 1);
+  if (report.metric_explanations?.length) {
+    const financial = reports.find(([tool]) => tool === "research")?.[1];
+    findings.append(renderInvestigationAnswer(report, financial));
+  }
   const notes = new Set(report.notes);
   for (const [, item] of reports) for (const note of item.notes || []) notes.add(note);
   const hasGap = report.status === "partial" || report.status === "failed";

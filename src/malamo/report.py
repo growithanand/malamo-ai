@@ -286,10 +286,12 @@ def render_investigation(report: Investigation) -> str:
             output.append(
                 f"{index}. **{step.tool}** ({step.result.status}) | {_markdown_text(step.focus)}"
             )
+    explanations = {item.metric: item for item in report.metric_explanations}
     for step in report.results:
         result = step.result
         if isinstance(result, FinancialReport) and report.metric_changes:
-            output.extend(["", "## Changes in financial figures", ""])
+            title = "Answer" if explanations else "Changes in financial figures"
+            output.extend(["", f"## {title}", ""])
             for change in report.metric_changes:
                 before = _display_value(change.earlier_value, change.unit)
                 after = _display_value(change.later_value, change.unit)
@@ -309,6 +311,16 @@ def render_investigation(report: Investigation) -> str:
                         f"  ({delta_text}).",
                     ]
                 )
+                if explanation := explanations.get(change.metric):
+                    output.extend(
+                        [
+                            "",
+                            f"> {_markdown_text(explanation.quote)}",
+                            "",
+                            f"Management’s explanation. [10-K](<{explanation.url}>)",
+                            "",
+                        ]
+                    )
             output.extend(f"- {_markdown_text(note)}" for note in result.notes)
             continue
         if isinstance(result, FinancialReport):

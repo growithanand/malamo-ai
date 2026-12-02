@@ -11,6 +11,7 @@ from malamo.cli import main
 from malamo.evidence import FilingAnswer, FinancialReport, PlanStep, ResearchPlan
 from malamo.gemini import DEFAULT_MODEL
 from malamo.investigation import PLAN_MAX_OUTPUT_TOKENS, investigate
+from malamo.report import render_investigation
 from malamo.sec import FixtureSecSource, submissions_url
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -128,6 +129,7 @@ def test_mixed_question_cites_the_metric_change_and_reports_missing_explanation(
     assert financial.evidence[later_id].period_end == change.later_end
     assert any(p.section == "management_discussion" for p in commentary.passages)
     assert report.status == "partial"
+    assert report.metric_explanations == []
     assert report.notes == [
         "The retrieved excerpts did not identify what drove every requested change."
     ]
@@ -165,7 +167,48 @@ def test_explanations_must_cover_each_requested_metric(monkeypatch, question, st
 
     assert report.status == status
     assert bool(report.notes) == (status == "partial")
-    assert "due to higher receipts" in report.results[1].result.passages[0].text
+    passage = report.results[1].result.passages[0]
+    [explanation] = report.metric_explanations
+    assert explanation.metric == "operating_cash_flow"
+    assert explanation.passage_id == passage.id
+    assert explanation.url == passage.url
+    assert explanation.quote in passage.text
+    assert "due to higher receipts" in explanation.quote
+    markdown = render_investigation(report)
+    assert "## Answer" in markdown and explanation.quote in markdown
+
+
+@pytest.mark.parametrize(
+    "disclosure",
+    [
+        "Cash from operations decreased due to lower receipts from customers.",
+        "We expect cash from operations to increase due to higher customer receipts.",
+        "First-quarter cash from operations increased due to higher receipts.",
+        "Cash from operations increased. Revenue increased due to higher sales.",
+    ],
+)
+def test_mixed_answer_requires_attribution_for_the_reported_change(
+    monkeypatch, disclosure
+):
+    source = FixtureSecSource(FIXTURES)
+    original = source.get_raw
+
+    def with_unrelated_explanation(url):
+        document = original(url)
+        if url.endswith("msft-20250630.htm"):
+            return replace(
+                document,
+                content=document.content.replace(
+                    b"Cash from operations increased $17.6 billion", disclosure.encode()
+                ),
+            )
+        return document
+
+    monkeypatch.setattr(source, "get_raw", with_unrelated_explanation)
+    report = investigate(MIXED["company"], MIXED["question"], source, AS_OF, "offline")
+    assert report.status == "partial"
+    assert report.metric_changes[0].absolute_change == 17_614_000_000
+    assert report.metric_explanations == []
 
 
 def test_investigate_cli_outputs_the_plan_offline(monkeypatch, capsys):

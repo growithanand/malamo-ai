@@ -185,6 +185,13 @@ class MetricChange(BaseModel):
     later_evidence_ids: list[str]
 
 
+class MetricExplanation(BaseModel):
+    metric: str
+    passage_id: str
+    quote: str
+    url: str
+
+
 class Investigation(BaseModel):
     schema_version: Literal[1] = 1
     company_query: str
@@ -196,6 +203,7 @@ class Investigation(BaseModel):
     planner: Literal["rules", "gemini"] = "rules"
     results: list[ResearchResult] = Field(default_factory=list)
     metric_changes: list[MetricChange] = Field(default_factory=list)
+    metric_explanations: list[MetricExplanation] = Field(default_factory=list)
     planning_usage: ModelUsage | None = None
     sources: list[SourceRecord] = Field(default_factory=list)
     notes: list[str] = Field(default_factory=list)

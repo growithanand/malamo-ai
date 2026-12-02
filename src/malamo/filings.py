@@ -327,7 +327,11 @@ def _broad_topic(question: str) -> FilingSection | None:
 
 
 def rank_passages(
-    passages: list[FilingPassage], question: str, issuer: Issuer
+    passages: list[FilingPassage],
+    question: str,
+    issuer: Issuer,
+    *,
+    preferred: set[str] | None = None,
 ) -> list[FilingPassage]:
     question = question.casefold()
     topic = _broad_topic(question)
@@ -351,7 +355,8 @@ def rank_passages(
     ranked = []
     for passage, terms in corpus:
         overlap = terms & query
-        if topic is None and len(overlap) < minimum_overlap:
+        priority = bool(preferred and passage.id in preferred)
+        if not priority and topic is None and len(overlap) < minimum_overlap:
             continue
         score = sum(
             math.log1p(len(corpus) / frequency[term]) for term in sorted(overlap)
@@ -371,7 +376,7 @@ def rank_passages(
             ("additional information", "for more information")
         ):
             score -= 3
-        if score > 0:
-            ranked.append((score, passage))
-    ranked.sort(key=lambda pair: pair[0], reverse=True)
-    return [passage for _, passage in ranked[:MAX_PASSAGES]]
+        if score > 0 or priority:
+            ranked.append((priority, score, passage))
+    ranked.sort(key=lambda item: (item[0], item[1]), reverse=True)
+    return [passage for _, _, passage in ranked[:MAX_PASSAGES]]
