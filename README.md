@@ -6,7 +6,7 @@ MALAMO answers questions about U.S. companies using SEC filings. It retrieves pa
 
 ## Demo
 
-Ask why Home Depot’s operating cash flow fell. MALAMO calculates the $1.362 billion decline and cites management’s explanation. The saved run shows what happens when Gemini times out and local planning takes over. A question about free installation returns **Partial** because the filing gives no price. [Run the demo](docs/demo.md)
+Ask why Home Depot’s operating cash flow fell. MALAMO calculates the $1.362 billion decline and cites management’s explanation. The saved run shows what happens when Gemini times out and local planning takes over. A question about free installation returns **Partial** because the filing gives no price. [Watch the 75-second demo](docs/demo.mp4) · [Run it locally](docs/demo.md)
 
 On 12 questions using complete SEC filings, local planning passed 8 and replayed Gemini plans passed 10. A separate six-question evaluation found that Gemini wrote usable answers for three of four answerable questions and made no unsupported claims in the two cases with missing evidence. [Full filing benchmark](docs/evaluation.md#full-filing-holdout) · [Answer writing results](docs/evaluation.md#gemini-answer-writing-on-fixed-excerpts)
 

@@ -17,13 +17,16 @@ Open the workspace and choose **Saved reports**. If you have run the demo more t
 
 ## 75-second walkthrough
 
+[Watch the captioned walkthrough](demo.mp4)
+
 | Time | Show | Explain |
 | --- | --- | --- |
 | 0–12 s | Open the Home Depot cash-flow investigation. | “I asked why operating cash flow fell. MALAMO uses the filed annual figures to calculate a decline of $1.362 billion.” |
-| 12–27 s | In **Trace figures**, choose **Operating cash flow** and switch between the two latest fiscal years. Go back to **Findings** for management’s citation. | “The reported figures are $21.172 billion and $19.810 billion. Management attributed the decline primarily to changes in working capital.” |
+| 12–27 s | In **Trace figures**, choose **Operating cash flow** and switch between the two latest fiscal years. | “The reported figures are $21.172 billion and $19.810 billion. Each figure links to its filed fact.” |
 | 27–42 s | Open **Run details**. | “This demo simulates a timeout in the Gemini request. Local rules select the tools and the run finishes. The report shows the timeout and leaves cost unavailable because the provider returned no usage.” |
 | 42–56 s | Open the saved question about free electric water heater installation. | “The filing mentions installation. It gives no price, so MALAMO marks this question partial.” |
-| 56–75 s | Show the MCP check in the terminal and the evaluation table. | “An MCP client gets the same four excerpts as the local filing workflow for a Union Pacific question. On the 12-question set, local planning passed eight and the saved Gemini plans passed ten.” |
+| 56–66 s | Show the MCP check in the terminal. | “An MCP client gets the same four excerpts as the local filing workflow for a Union Pacific question.” |
+| 66–75 s | Show the evaluation results. | “On the 12-question set, local planning passed eight and the saved Gemini plans passed ten.” |
 
 ## What the script checks
 
