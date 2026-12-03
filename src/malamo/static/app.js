@@ -2,7 +2,7 @@ const byId = (id) => document.getElementById(id);
 const ui = Object.fromEntries([
   "nav-research", "nav-library", "research-view", "library-view", "saved-list",
   "research-form", "workflow", "company", "question", "question-field", "source",
-  "cutoff", "gemini", "gemini-field", "run-button", "activity", "form-error",
+  "cutoff", "gemini", "gemini-field", "gemini-note", "run-button", "activity", "form-error",
   "result", "result-content", "config-note", "announcement", "composer-heading",
 ].map((id) => [id, byId(id)]));
 
@@ -26,6 +26,7 @@ const toolNames = {
 const toolMarks = { research: "↗", ask: "≡", compare: "⇄" };
 const statuses = {
   planning: "Planning",
+  summarizing: "Drafting summary",
   queued: "Queued",
   running: "Running",
   complete: "Complete",
@@ -51,17 +52,31 @@ const sectionNames = {
 };
 const examples = {
   microsoft: {
+    label: "Try Microsoft example",
     workflow: "investigate",
     company: "MSFT",
     question: "How did Microsoft's operating cash flow change, and what did management report about it?",
   },
   apple: {
+    label: "Try Apple",
     workflow: "investigate",
     company: "AAPL",
     question: "What does Apple disclose about component supply risks?",
   },
+  homeDepot: {
+    label: "Try Home Depot example",
+    workflow: "investigate",
+    company: "HD",
+    question: "How did Home Depot's operating cash flow change, and what did management say drove the change?",
+  },
+  unionPacific: {
+    label: "Try Union Pacific",
+    workflow: "ask",
+    company: "UNP",
+    question: "How does Union Pacific define free cash flow in its latest 10-K?",
+  },
 };
-const state = { config: null, busy: false, view: "research", followUp: null, libraryLoad: 0 };
+const state = { config: null, busy: false, view: "research", followUp: null, libraryLoad: 0, useGemini: true, sourceChanged: false };
 const compactNumber = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 2 });
 const dateLabel = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: "UTC" });
 
@@ -191,10 +206,13 @@ function syncForm(resetDate = false) {
     ui.cutoff.value = upperBound || "";
   }
 
-  const supportsGemini = !offline && ["investigate", "ask"].includes(ui.workflow.value) && !state.followUp;
+  const supportsGemini = ["investigate", "ask"].includes(ui.workflow.value) && !state.followUp && !state.config?.offline_only;
   ui["gemini-field"].hidden = !supportsGemini;
-  ui.gemini.disabled = !supportsGemini || !state.config?.gemini_configured;
-  if (ui.gemini.disabled) ui.gemini.checked = false;
+  ui.gemini.disabled = !supportsGemini || offline || !state.config?.gemini_configured;
+  ui.gemini.checked = !ui.gemini.disabled && state.useGemini;
+  ui["gemini-note"].textContent = offline || !state.config?.gemini_configured
+    ? "Requires Live SEC and a Gemini API key."
+    : ui.workflow.value === "investigate" ? "Up to two API requests per investigation." : "One API request when supporting excerpts are available.";
 
   let label = offline ? "Offline snapshot" : "Live SEC";
   let detail = offline && upperBound ? `Filings through ${dateText(upperBound)}` : "";
@@ -331,7 +349,8 @@ async function runResearch() {
       if (event.type === "activity") {
         renderActivity({
           ...event,
-          message: event.status === "planning" ? "Resolving the company and choosing research tools." : "Retrieving SEC material.",
+          message: event.status === "summarizing" ? "Gemini is drafting a summary from the retrieved excerpts."
+            : event.status === "planning" ? "Resolving the company and choosing research tools." : "Retrieving SEC material.",
         });
       } else if (event.type === "result") {
         result = event;
@@ -341,7 +360,7 @@ async function runResearch() {
     });
     if (!result) throw new Error("The research stream ended before a report was ready.");
     renderReportActivity(result);
-    renderResult(result, { focus: state.view === "research" });
+    renderResult(result, { saved: result.saved, focus: state.view === "research" });
     announce(`Research ${statuses[result.report.status]?.toLowerCase() || "finished"}.`);
   } catch (error) {
     const message = failure(error);
@@ -364,6 +383,25 @@ function runExample(name) {
   ui.gemini.checked = false;
   syncForm(true);
   void runResearch();
+}
+
+function showSnapshotExamples(tickers) {
+  const choices = Object.entries(examples).filter(([, example]) => tickers.includes(example.company));
+  document.querySelectorAll("[data-example]").forEach((button, index) => {
+    const choice = choices[index];
+    button.hidden = !choice;
+    if (choice) {
+      const [name, example] = choice;
+      button.dataset.example = name;
+      const label = button.querySelector(".example-label") ?? button;
+      label.textContent = example.label;
+    }
+  });
+  const [first] = choices;
+  const company = first?.[1].company || tickers[0] || "";
+  if (ui.company.value === ui.company.defaultValue) ui.company.value = company;
+  ui.company.placeholder = company ? `e.g. ${company}` : "Company or ticker";
+  ui.question.placeholder = first?.[1].question || "Ask about the company's filings";
 }
 
 function beginFollowUp(report) {
@@ -649,7 +687,7 @@ function renderPassage(passage) {
 function renderFilingAnswer(report) {
   const section = element("div", "result-card");
   if (report.claims?.length) {
-    section.append(element("h3", "section-title", "Cited summary"));
+    section.append(element("h3", "section-title", "Gemini summary"));
     const summary = element("ul", "report-content");
     for (const claim of report.claims) {
       const row = element("li", "", claim.text);
@@ -725,6 +763,17 @@ function renderFindings(payload, openTrace) {
     ? report.results.map(({ tool, result }) => [tool, result])
     : [[kind, report]];
   findings.classList.toggle("single-result", reports.length <= 1);
+  if (report.synthesis?.claims?.length) {
+    const section = element("div", "result-card investigation-answer");
+    const claims = element("ul", "report-content");
+    for (const claim of report.synthesis.claims) {
+      const row = element("li", "", claim.text);
+      appendLinks(row, [[claim.url, "Read supporting passage"]]);
+      claims.append(row);
+    }
+    section.append(element("h3", "section-title", "Gemini summary"), claims);
+    findings.append(section);
+  }
   if (report.metric_explanations?.length) {
     const financial = reports.find(([tool]) => tool === "research")?.[1];
     findings.append(renderInvestigationAnswer(report, financial));
@@ -877,9 +926,9 @@ function renderRunDetails(report) {
   section.append(element("h3", "section-title", "Run details"));
   const summary = element("dl", "run-details");
   const planner = { rules: "Local rules", gemini: "Gemini", fallback: "Local fallback", provided: "Provided plan" };
-  const cost = trace.estimated_cost_usd == null
+  const cost = (value) => value == null
     ? "Unavailable"
-    : Number(trace.estimated_cost_usd).toLocaleString("en-US", {
+    : Number(value).toLocaleString("en-US", {
       style: "currency", currency: "USD", maximumFractionDigits: 7,
     });
   const rows = [
@@ -888,8 +937,17 @@ function renderRunDetails(report) {
     ["Model requested", trace.requested_model],
     ["Planning requests", trace.attempted ? "1" : "0"],
     ["Reported tokens", usage?.total_tokens?.toLocaleString("en-US")],
-    ["Estimated API cost", cost],
+    ["Estimated planning cost", cost(trace.estimated_cost_usd)],
   ];
+  if (report.synthesis) {
+    const synthesis = report.synthesis;
+    rows.push(
+      ["Summary request", synthesis.outcome === "written" ? "1 · Accepted" : "1 · Showing filing evidence"],
+      ["Summary time", `${synthesis.elapsed_ms.toLocaleString("en-US")} ms`],
+      ["Reported summary tokens", synthesis.usage?.total_tokens?.toLocaleString("en-US")],
+      ["Estimated summary cost", cost(synthesis.estimated_cost_usd)],
+    );
+  }
   for (const [label, value] of rows) {
     if (value == null) continue;
     summary.append(element("dt", "", label), element("dd", "", value));
@@ -976,6 +1034,7 @@ function renderResult(payload, { saved = false, focus = false } = {}) {
   identity.append(heading, pill(report.status));
   title.append(element("p", "result-meta", meta.join(" · ")), identity);
   if (report.question) title.append(element("p", "question-summary", report.question));
+  if (payload.save_error) title.append(element("p", "result-meta", payload.save_error));
   header.append(title, resultActions(payload, saved));
 
   const financial = kind === "research" ? report : report.results?.find((step) => step.tool === "research")?.result;
@@ -1061,7 +1120,11 @@ ui.workflow.addEventListener("change", () => {
   if (ui.workflow.value !== "ask") state.followUp = null;
   syncForm();
 });
-ui.source.addEventListener("change", () => syncForm(true));
+ui.source.addEventListener("change", () => {
+  state.sourceChanged = true;
+  syncForm(true);
+});
+ui.gemini.addEventListener("change", () => { state.useGemini = ui.gemini.checked; });
 ui.company.addEventListener("input", () => {
   if (state.followUp && ui.company.value.trim().toUpperCase() !== state.followUp.ticker) {
     state.followUp = null;
@@ -1075,5 +1138,12 @@ document.querySelectorAll("[data-example]").forEach((button) => {
 syncForm();
 void fetchJSON("/api/config").then((config) => {
   state.config = config;
-  syncForm();
+  showSnapshotExamples(config.snapshot_tickers ?? []);
+  if (config.offline_only) ui.source.querySelector('[value="live"]').hidden = true;
+  if (!state.busy && !state.sourceChanged && config.live_configured && config.gemini_configured) {
+    ui.source.value = "live";
+    syncForm(true);
+  } else {
+    syncForm();
+  }
 }).catch((error) => showError(failure(error)));

@@ -185,6 +185,10 @@ def _run_research(
                 model=model,
                 api_key=api_key,
                 on_progress=lambda progress: emit(_activity(progress)),
+                synthesize=request.use_gemini,
+                on_synthesis=lambda: emit(
+                    {"type": "activity", "status": "summarizing", "planner": "gemini"}
+                ),
             )
         if request.workflow == "compare":
             return compare_filings(company, question, source, as_of, mode)
@@ -207,7 +211,7 @@ def _run_research(
 
 
 async def _research_events(
-    request: ResearchRequest, fixture_dir: Path
+    request: ResearchRequest, fixture_dir: Path, report_database: Path
 ) -> AsyncIterator[str]:
     queue: asyncio.Queue[Event] = asyncio.Queue()
     loop = asyncio.get_running_loop()
@@ -218,7 +222,14 @@ async def _research_events(
     def run() -> None:
         try:
             report = _run_research(request, fixture_dir, emit)
-            emit({"type": "result", **_report_data(report)})
+            event: Event = {"type": "result", **_report_data(report)}
+            if isinstance(report, Investigation):
+                try:
+                    save_report(report_database, report)
+                    event["saved"] = True
+                except ReportHistoryError as exc:
+                    event["save_error"] = str(exc)
+            emit(event)
         except SecError as exc:
             emit({"type": "error", "message": str(exc)})
         except Exception:
@@ -257,28 +268,49 @@ async def _read_body[Model: BaseModel](request: Request, model: type[Model]) -> 
 
 
 def create_app(
-    fixture_dir: Path = FIXTURE_DIR, report_database: Path = REPORT_DATABASE
+    fixture_dir: Path = FIXTURE_DIR,
+    report_database: Path = REPORT_DATABASE,
+    *,
+    offline_only: bool = False,
 ) -> Starlette:
     def config(_request: Request) -> JSONResponse:
         try:
-            snapshot_date = FixtureSecSource(fixture_dir).manifest.as_of
+            snapshot = FixtureSecSource(fixture_dir)
         except SecError as exc:
             raise HTTPException(503, str(exc)) from exc
+        try:
+            ticker_entries = snapshot.get(TICKERS_URL).data.values()
+        except SecError:
+            ticker_entries = ()
+        tickers = sorted(
+            {
+                entry["ticker"]
+                for entry in ticker_entries
+                if isinstance(entry, dict) and isinstance(entry.get("ticker"), str)
+            }
+        )
         user_agent = os.environ.get("MALAMO_SEC_USER_AGENT", "").strip()
         return JSONResponse(
             {
-                "snapshot_date": snapshot_date.isoformat(),
-                "gemini_configured": _gemini_configured(),
+                "snapshot_date": snapshot.manifest.as_of.isoformat(),
+                "snapshot_tickers": tickers,
+                "gemini_configured": not offline_only and _gemini_configured(),
                 "live_configured": bool(
-                    user_agent and user_agent.isascii() and user_agent.isprintable()
+                    not offline_only
+                    and user_agent
+                    and user_agent.isascii()
+                    and user_agent.isprintable()
                 ),
+                "offline_only": offline_only,
             }
         )
 
     async def start_research(request: Request) -> StreamingResponse:
         payload = await _read_body(request, ResearchRequest)
+        if offline_only and payload.mode == "live":
+            raise HTTPException(422, "This workspace only uses the offline snapshot.")
         return StreamingResponse(
-            _research_events(payload, fixture_dir),
+            _research_events(payload, fixture_dir, report_database),
             media_type="application/x-ndjson",
             headers={"Cache-Control": "no-store"},
         )
@@ -340,16 +372,25 @@ def create_app(
     )
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
     import uvicorn
 
     parser = argparse.ArgumentParser(description="Start the local MALAMO workspace.")
     parser.add_argument("--port", type=int, default=8512)
     parser.add_argument("--fixture-dir", type=Path, default=FIXTURE_DIR)
     parser.add_argument("--report-database", type=Path, default=REPORT_DATABASE)
-    args = parser.parse_args()
+    parser.add_argument(
+        "--offline-only",
+        action="store_true",
+        help="Disable live SEC and Gemini in this workspace.",
+    )
+    args = parser.parse_args(argv)
     uvicorn.run(
-        create_app(fixture_dir=args.fixture_dir, report_database=args.report_database),
+        create_app(
+            fixture_dir=args.fixture_dir,
+            report_database=args.report_database,
+            offline_only=args.offline_only,
+        ),
         host="127.0.0.1",
         port=args.port,
     )

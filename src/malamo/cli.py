@@ -150,6 +150,7 @@ def _run(
                 fixture_dir=args.fixture_dir.resolve()
                 if checkpoint and args.mode == "offline"
                 else None,
+                synthesize=args.gemini,
             )
 
     answer = answer_question(
@@ -193,7 +194,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     investigation.add_argument(
         "--gemini",
         action="store_true",
-        help="Use one Gemini request to choose the research tools.",
+        help="Use Gemini to plan research and summarize matching filing excerpts (up to two requests).",
     )
     investigation.add_argument(
         "--checkpoint",
@@ -217,10 +218,16 @@ def main(argv: Sequence[str] | None = None) -> int:
     evaluation.add_argument(
         "--case", action="append", help="Run only this case ID. Can be repeated."
     )
-    evaluation.add_argument(
+    planning_mode = evaluation.add_mutually_exclusive_group()
+    planning_mode.add_argument(
         "--gemini",
         action="store_true",
         help="Also evaluate Gemini against the same fixtures. Uses one request per selected case.",
+    )
+    planning_mode.add_argument(
+        "--saved-plans",
+        type=Path,
+        help="Replay the Gemini plans from a saved evaluation without making model requests.",
     )
     evaluation.add_argument(
         "--fixed-baseline",
@@ -261,6 +268,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 if args.gemini
                 else "",
                 fixed_baseline=args.fixed_baseline,
+                saved_plans=args.saved_plans,
             )
         else:
             with _open_source(args.mode, args.fixture_dir) as source:

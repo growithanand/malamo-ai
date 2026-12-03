@@ -30,7 +30,7 @@ from malamo.financials import METRIC_LABELS, REPORTED_CONCEPTS
 from malamo.investigation import investigate
 from malamo.sec import FixtureSecSource
 
-PlannerName = Literal["fixed", "rules", "gemini"]
+PlannerName = Literal["fixed", "rules", "gemini", "gemini_replay"]
 DERIVED_INPUTS = {
     "free_cash_flow": ((0, "operating_cash_flow"), (0, "capital_expenditure")),
     "operating_margin": ((0, "operating_income"), (0, "revenue")),
@@ -328,7 +328,7 @@ def _score(
                 label="no passages when evidence is missing", matched=not passages
             )
         )
-    planner_used = "fixed" if planner == "fixed" else report.planner
+    planner_used = planner if planner in {"fixed", "gemini_replay"} else report.planner
     outcome_passed = coverage_matches and all(check.matched for check in checks)
     return CaseScore(
         case_id=case.id,
@@ -382,6 +382,53 @@ def _summarize(planner: PlannerName, cases: list[CaseScore]) -> PlannerScore:
     )
 
 
+def _read_saved_plans(
+    path: Path, dataset_hash: str, manifest_hash: str, cases: list[EvaluationCase]
+) -> dict[str, ResearchPlan]:
+    try:
+        saved = EvaluationReport.model_validate_json(path.read_bytes())
+    except (OSError, ValidationError) as exc:
+        raise EvaluationError(f"Cannot read a saved evaluation at {path}.") from exc
+    if (
+        saved.dataset_sha256 != dataset_hash
+        or saved.fixture_manifest_sha256 != manifest_hash
+    ):
+        raise EvaluationError(
+            "Saved plans require the original cases and SEC snapshot."
+        )
+
+    selected_ids = {case.id for case in cases}
+    plans = {}
+    for row in saved.cases:
+        if (
+            row.case_id not in selected_ids
+            or row.planner_requested != "gemini"
+            or row.planner_used != "gemini"
+        ):
+            continue
+        if row.case_id in plans:
+            raise EvaluationError(f"More than one saved Gemini plan for {row.case_id}.")
+        try:
+            plans[row.case_id] = ResearchPlan(
+                steps=[
+                    PlanStep(tool=tool, focus=focus)
+                    for tool, focus in zip(
+                        row.tools_used, row.tool_focuses, strict=True
+                    )
+                ]
+            )
+        except ValueError as exc:
+            raise EvaluationError(
+                f"Invalid saved Gemini plan for {row.case_id}."
+            ) from exc
+    missing = selected_ids - plans.keys()
+    if missing:
+        raise EvaluationError(
+            f"Missing saved Gemini plans for {', '.join(sorted(missing))}."
+        )
+    return plans
+
+
 def evaluate(
     cases_path: Path,
     fixture_dir: Path,
@@ -391,6 +438,7 @@ def evaluate(
     api_key: str = "",
     transport: httpx.BaseTransport | None = None,
     fixed_baseline: bool = False,
+    saved_plans: Path | None = None,
 ) -> EvaluationReport:
     try:
         dataset_bytes = cases_path.read_bytes()
@@ -406,8 +454,11 @@ def evaluate(
         raise EvaluationError(
             f"Unknown evaluation case: {', '.join(sorted(invalid_ids))}."
         )
-    if model is not None and not api_key:
-        raise EvaluationError("Set GEMINI_API_KEY to compare the Gemini planner.")
+    if model is not None:
+        if saved_plans is not None:
+            raise EvaluationError("Choose a live Gemini run or a saved-plan replay.")
+        if not api_key:
+            raise EvaluationError("Set GEMINI_API_KEY to compare the Gemini planner.")
     source = FixtureSecSource(fixture_dir)
     if dataset.as_of > source.manifest.as_of:
         raise EvaluationError(
@@ -422,6 +473,12 @@ def evaluate(
     cases = [
         case for case in dataset.cases if not selected_ids or case.id in selected_ids
     ]
+    dataset_hash = hashlib.sha256(dataset_bytes).hexdigest()
+    replay_plans = (
+        _read_saved_plans(saved_plans, dataset_hash, manifest_hash, cases)
+        if saved_plans is not None
+        else {}
+    )
 
     scores = []
     case_scores = []
@@ -430,20 +487,22 @@ def evaluate(
         planners.insert(0, "fixed")
     if model is not None:
         planners.append("gemini")
+    if replay_plans:
+        planners.append("gemini_replay")
     for planner in planners:
         group = []
         for case in cases:
             started = perf_counter_ns()
-            plan = (
-                ResearchPlan(
+            plan = None
+            if planner == "fixed":
+                plan = ResearchPlan(
                     steps=[
                         PlanStep(tool="research", focus=case.question),
                         PlanStep(tool="ask", focus=case.question),
                     ]
                 )
-                if planner == "fixed"
-                else None
-            )
+            elif planner == "gemini_replay":
+                plan = replay_plans[case.id]
             report = investigate(
                 case.company,
                 case.question,
@@ -462,7 +521,7 @@ def evaluate(
         case_scores.extend(group)
     return EvaluationReport(
         as_of=dataset.as_of,
-        dataset_sha256=hashlib.sha256(dataset_bytes).hexdigest(),
+        dataset_sha256=dataset_hash,
         fixture_manifest_sha256=manifest_hash,
         scores=scores,
         cases=case_scores,
@@ -480,11 +539,12 @@ def render_evaluation(report: EvaluationReport) -> str:
     ]
     for score in report.scores:
         total = score.total_cases
+        planner = score.planner.replace("_", " ")
         tokens = (
             str(score.reported_tokens) if score.reported_tokens is not None else "—"
         )
         output.append(
-            f"| {score.planner} | {score.cases_passed}/{total} | {score.tool_matches}/{total} "
+            f"| {planner} | {score.cases_passed}/{total} | {score.tool_matches}/{total} "
             f"| {score.coverage_matches}/{total} | {score.evidence_matches}/{score.evidence_checks} "
             f"| {score.fallbacks} | {tokens} | {score.outcomes_passed}/{total} "
             f"| {score.median_ms:.3f} | {score.p95_ms:.3f} | {score.tools_run} |"
@@ -518,6 +578,6 @@ def render_evaluation(report: EvaluationReport) -> str:
                 if not check.matched
             )
             output.append(
-                f"- **{case.case_id}** ({case.planner_requested}) — {', '.join(issues)}"
+                f"- **{case.case_id}** ({case.planner_requested.replace('_', ' ')}) — {', '.join(issues)}"
             )
     return "\n".join(output) + "\n"

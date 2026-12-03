@@ -1,19 +1,17 @@
-# MALAMO demo
+# MALAMO offline demo
 
-The demo uses complete SEC filings for Home Depot and Union Pacific. The Gemini SDK request runs against a local test transport that raises a timeout. No Gemini key is needed.
+The demo uses complete SEC filings for Home Depot and Union Pacific. The Gemini SDK request runs against a local test transport that raises a timeout. Once dependencies are installed, the demo runs without internet access or credentials.
 
 ## Run it
 
-Use the repository root. Set `MALAMO_SEC_USER_AGENT` as described in the README before the first download of the filing archive. Subsequent runs reuse the downloaded files. [SEC setup](../README.md#live-sec-data)
+Run these commands from the repository root. The first installs the locked dependencies. The second runs the checks, saves the two reports, and starts the browser workspace.
 
 ```sh
 uv sync --locked --extra gemini --extra web --extra mcp
-uv run --locked --no-sync python scripts/prepare_full_filing_benchmark.py
-uv run --locked --offline --no-sync python scripts/portfolio_demo.py
-uv run --locked --offline --no-sync malamo-web --fixture-dir reports/full-filings --report-database reports/portfolio-demo.sqlite
+uv run --locked --offline --no-sync python scripts/portfolio_demo.py --serve
 ```
 
-Open the workspace and choose **Saved reports**. If you have run the demo more than once, open the latest report for each question. [Local workspace](http://127.0.0.1:8512)
+Open the workspace and choose **Saved reports** to see the simulated timeout and the partial answer. If you have run the demo more than once, open the latest report for each question. **Try Home Depot example** runs a fresh investigation using local rules. Omit `--serve` to run the checks without starting the workspace. [Local workspace](http://127.0.0.1:8512)
 
 ## 75-second walkthrough
 

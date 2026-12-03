@@ -1,10 +1,9 @@
 import re
-from typing import Literal
 
 import httpx
 from pydantic import BaseModel, Field, ValidationError
 
-from malamo.evidence import CitedClaim, FilingAnswer
+from malamo.evidence import CitedClaim, FilingAnswer, SynthesisOutcome
 from malamo.gemini import DEFAULT_MODEL as DEFAULT_MODEL
 from malamo.gemini import GeminiRequestError, request_json
 
@@ -26,18 +25,6 @@ _NUMBERS = re.compile(
 
 class _Synthesis(BaseModel):
     claims: list[CitedClaim] = Field(max_length=3)
-
-
-type SynthesisOutcome = Literal[
-    "no_evidence",
-    "missing_key",
-    "provider_error",
-    "incomplete",
-    "invalid_format",
-    "invalid_citations",
-    "abstained",
-    "written",
-]
 
 
 def _numeric_text(text: str) -> set[str]:

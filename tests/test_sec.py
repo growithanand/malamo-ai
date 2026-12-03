@@ -1,9 +1,31 @@
+import gzip
 from datetime import date
+from pathlib import Path
 
 import httpx
+import pytest
 
 from malamo.research import research
-from malamo.sec import TICKERS_URL, LiveSecSource
+from malamo.sec import TICKERS_URL, FixtureSecSource, LiveSecSource, SecError
+
+
+def test_compressed_fixture_checks_the_uncompressed_bytes(tmp_path):
+    fixtures = Path(__file__).parent / "fixtures" / "sec"
+    manifest = (fixtures / "manifest.json").read_bytes()
+    original = FixtureSecSource(fixtures).get_raw(TICKERS_URL)
+    (tmp_path / "manifest.json").write_bytes(manifest)
+    archive = tmp_path / "company_tickers.json.gz"
+    archive.write_bytes(gzip.compress(original.content, mtime=0))
+
+    source = FixtureSecSource(tmp_path)
+    assert source.get_raw(TICKERS_URL) == original
+
+    archive.write_bytes(gzip.compress(b"{}", mtime=0))
+    with pytest.raises(SecError, match="checksum mismatch"):
+        source.get_raw(TICKERS_URL)
+    archive.write_bytes(b"not a gzip archive")
+    with pytest.raises(SecError, match="Cannot read the offline snapshot document"):
+        source.get_raw(TICKERS_URL)
 
 
 def test_sec_timeout_retries_then_produces_failed_report():

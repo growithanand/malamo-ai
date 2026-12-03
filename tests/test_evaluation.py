@@ -17,6 +17,9 @@ ROOT = Path(__file__).resolve().parents[1]
 CASES = ROOT / "evals" / "cases" / "investigations.json"
 BENCHMARK = CASES.with_name("research-benchmark.json")
 FIXTURES = ROOT / "tests" / "fixtures" / "sec"
+FULL_CASES = CASES.with_name("full-filing-holdout.json")
+FULL_FIXTURES = ROOT / "evals" / "fixtures" / "full-filings"
+SAVED_GEMINI = ROOT / "evals" / "results" / "full-filing-gemini.json"
 
 
 def test_evaluation_cli_checks_tool_coverage_and_cited_evidence_offline(
@@ -44,6 +47,47 @@ def test_evaluation_cli_checks_tool_coverage_and_cited_evidence_offline(
     )
     assert main(args) == 0
     assert "| rules | 5/5 | 5/5 | 5/5 | 7/7 |" in capsys.readouterr().out
+
+
+def test_saved_gemini_plan_replays_against_the_filing_without_network(
+    monkeypatch, capsys
+):
+    def unexpected_connection(*args, **kwargs):
+        pytest.fail("Saved-plan replay attempted a network connection.")
+
+    monkeypatch.setattr(socket.socket, "connect", unexpected_connection)
+    args = [
+        "evaluate",
+        "--cases",
+        str(FULL_CASES),
+        "--fixture-dir",
+        str(FULL_FIXTURES),
+        "--saved-plans",
+        str(SAVED_GEMINI),
+        "--case",
+        "union-pacific-company-defined-free-cash-flow",
+        "--format",
+        "json",
+    ]
+    assert main(args) == 1  # The local planner misses this case.
+    report = json.loads(capsys.readouterr().out)
+    rules, replay = report["cases"]
+    assert not rules["passed"]
+    assert replay["planner_requested"] == replay["planner_used"] == "gemini_replay"
+    assert replay["passed"] and replay["tools_used"] == ["ask"]
+    original = json.loads(SAVED_GEMINI.read_bytes())
+    saved = next(
+        row
+        for row in original["cases"]
+        if row["planner_used"] == "gemini" and row["case_id"] == replay["case_id"]
+    )
+    assert replay["tool_focuses"] == saved["tool_focuses"]
+    assert replay["planning_usage"] is None
+
+
+def test_saved_gemini_plans_require_the_original_snapshot():
+    with pytest.raises(EvaluationError, match="original cases and SEC snapshot"):
+        evaluate(FULL_CASES, FIXTURES, saved_plans=SAVED_GEMINI)
 
 
 def test_wrong_citation_anchor_is_an_evaluation_failure(tmp_path, capsys):

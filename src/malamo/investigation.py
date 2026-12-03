@@ -2,6 +2,7 @@ import re
 from collections.abc import Callable, Iterator
 from datetime import date, timedelta
 from decimal import Context, Decimal, localcontext
+from itertools import zip_longest
 from pathlib import Path
 from time import perf_counter
 
@@ -16,7 +17,9 @@ from malamo.evidence import (
     FilingPassage,
     FinancialReport,
     Investigation,
+    InvestigationClaim,
     InvestigationProgress,
+    InvestigationSynthesis,
     MetricChange,
     MetricExplanation,
     Mode,
@@ -27,10 +30,11 @@ from malamo.evidence import (
 )
 from malamo.explanations import CAUSE_QUESTION, attributed_sentence, question_metrics
 from malamo.filings import asks_for_price
-from malamo.gemini import GeminiRequestError, estimate_planning_cost, request_json
+from malamo.gemini import GeminiRequestError, estimate_gemini_cost, request_json
 from malamo.questions import answer_question, locate_annual_filings
 from malamo.research import research
 from malamo.sec import Document, RawDocument, SecError, SecSource
+from malamo.synthesis import add_gemini_synthesis
 
 PLAN_VERSION = "research-plan-v2"
 PLAN_MAX_OUTPUT_TOKENS = 512
@@ -315,7 +319,7 @@ def _start_investigation(
     )
     planning.elapsed_ms = round((perf_counter() - started) * 1000, 3)
     planning.estimated_cost_usd = (
-        estimate_planning_cost(report.planning_usage)
+        estimate_gemini_cost(report.planning_usage)
         if planning.attempted
         else Decimal(0)
     )
@@ -457,6 +461,50 @@ def _run_progress(
     return progress.report
 
 
+def _write_summary(
+    report: Investigation,
+    api_key: str,
+    model: str,
+    transport: httpx.BaseTransport | None,
+    on_synthesis: Callable[[], None] | None,
+) -> None:
+    by_filing: dict[str, list[FilingPassage]] = {}
+    for filing, passage in _filing_passages(report.results):
+        by_filing.setdefault(filing.accession, []).append(passage)
+    passages = [
+        passage
+        for group in zip_longest(*by_filing.values())
+        for passage in group
+        if passage is not None
+    ][:4]
+    if not passages:
+        return
+    answer = FilingAnswer(
+        company_query=report.company_query,
+        issuer=report.issuer,
+        question=report.question,
+        as_of=report.as_of,
+        mode=report.mode,
+        passages=passages,
+    )
+    if on_synthesis is not None:
+        on_synthesis()
+    started = perf_counter()
+    outcome = add_gemini_synthesis(answer, api_key, model, transport=transport)
+    sources = {passage.id: passage.url for passage in passages}
+    report.synthesis = InvestigationSynthesis(
+        outcome=outcome,
+        elapsed_ms=round((perf_counter() - started) * 1000, 3),
+        claims=[
+            InvestigationClaim(**claim.model_dump(), url=sources[claim.evidence_id])
+            for claim in answer.claims
+        ],
+        usage=answer.usage,
+        estimated_cost_usd=estimate_gemini_cost(answer.usage),
+    )
+    report.notes.extend(answer.notes)
+
+
 def investigate(
     company: str,
     question: str,
@@ -473,6 +521,8 @@ def investigate(
     allow_gemini_with_fixtures: bool = False,
     on_progress: Callable[[InvestigationProgress], None] | None = None,
     plan_override: ResearchPlan | None = None,
+    synthesize: bool = False,
+    on_synthesis: Callable[[], None] | None = None,
 ) -> Investigation:
     cached = _RunSource(source)
     progress = _start_investigation(
@@ -490,7 +540,13 @@ def investigate(
     )
     if checkpoint is not None:
         checkpoint.initialize(progress)
-    return _run_progress(progress, cached, checkpoint, on_progress)
+    report = _run_progress(progress, cached, checkpoint, on_progress)
+    if synthesize and model and report.planner == "gemini":
+        _write_summary(report, api_key, model, transport, on_synthesis)
+        if checkpoint is not None and report.synthesis is not None:
+            with checkpoint.edit() as stored:
+                stored.report = report
+    return report
 
 
 def resume_investigation(checkpoint: Checkpoint, source: SecSource) -> Investigation:

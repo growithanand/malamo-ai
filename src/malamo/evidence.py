@@ -202,6 +202,30 @@ class PlanningTrace(BaseModel):
     estimated_cost_usd: Decimal | None = None
 
 
+type SynthesisOutcome = Literal[
+    "no_evidence",
+    "missing_key",
+    "provider_error",
+    "incomplete",
+    "invalid_format",
+    "invalid_citations",
+    "abstained",
+    "written",
+]
+
+
+class InvestigationClaim(CitedClaim):
+    url: str
+
+
+class InvestigationSynthesis(BaseModel):
+    outcome: SynthesisOutcome
+    elapsed_ms: float
+    claims: list[InvestigationClaim]
+    usage: ModelUsage | None = None
+    estimated_cost_usd: Decimal | None = None
+
+
 class Investigation(BaseModel):
     schema_version: Literal[1] = 1
     company_query: str
@@ -216,6 +240,7 @@ class Investigation(BaseModel):
     metric_explanations: list[MetricExplanation] = Field(default_factory=list)
     planning_usage: ModelUsage | None = None
     planning_trace: PlanningTrace | None = None
+    synthesis: InvestigationSynthesis | None = None
     sources: list[SourceRecord] = Field(default_factory=list)
     notes: list[str] = Field(default_factory=list)
 

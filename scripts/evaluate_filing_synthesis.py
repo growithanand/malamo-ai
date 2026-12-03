@@ -134,7 +134,7 @@ def main() -> None:
         description="Compare final answers on the same SEC excerpts."
     )
     parser.add_argument(
-        "--fixture-dir", type=Path, default=ROOT / "reports" / "full-filings"
+        "--fixture-dir", type=Path, default=ROOT / "evals" / "fixtures" / "full-filings"
     )
     parser.add_argument(
         "--gemini",

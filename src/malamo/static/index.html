@@ -45,8 +45,8 @@
           <section class="card composer" aria-labelledby="composer-heading">
             <div class="card-heading">
               <h2 id="composer-heading">New investigation</h2>
-              <button class="button button-outline button-compact" type="button" data-example="microsoft">
-                <span class="play-icon" aria-hidden="true"></span> Try Microsoft example
+              <button class="button button-outline button-compact" type="button" data-example="microsoft" hidden>
+                <span class="play-icon" aria-hidden="true"></span> <span class="example-label">Try Microsoft example</span>
               </button>
             </div>
             <form id="research-form">
@@ -75,21 +75,22 @@
               </label>
               <details class="research-options">
                 <summary>Research settings</summary>
-                <div class="settings-grid">
-                  <label class="field" for="cutoff"><span>Include filings through</span>
-                    <input type="date" id="cutoff" name="cutoff">
-                  </label>
-                  <label class="checkbox-field" id="gemini-field" for="gemini" hidden>
-                    <input type="checkbox" id="gemini" name="gemini"> Use Gemini
-                  </label>
-                </div>
+                <label class="field settings-grid" for="cutoff"><span>Include filings through</span>
+                  <input type="date" id="cutoff" name="cutoff">
+                </label>
               </details>
+              <div class="gemini-setting" id="gemini-field" hidden>
+                <label class="checkbox-field" for="gemini">
+                  <input type="checkbox" id="gemini" name="gemini" aria-describedby="gemini-note"> Use Gemini
+                </label>
+                <p id="gemini-note"></p>
+              </div>
               <div id="form-error" class="form-error" role="alert" hidden></div>
               <div class="composer-actions">
                 <button type="submit" class="button button-primary" id="run-button">
                   Run investigation <span aria-hidden="true">→</span>
                 </button>
-                <button class="button button-quiet button-compact" type="button" data-example="apple">Try Apple</button>
+                <button class="button button-quiet button-compact" type="button" data-example="apple" hidden><span class="example-label">Try Apple</span></button>
               </div>
             </form>
           </section>

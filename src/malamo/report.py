@@ -301,9 +301,11 @@ def render_investigation(report: Investigation) -> str:
                 f"- Model requested: {_markdown_text(trace.requested_model)}."
             )
         if trace.estimated_cost_usd is not None:
-            output.append(f"- Estimated API cost: USD {trace.estimated_cost_usd:f}.")
+            output.append(
+                f"- Estimated planning cost: USD {trace.estimated_cost_usd:f}."
+            )
         else:
-            output.append("- Estimated API cost unavailable.")
+            output.append("- Estimated planning cost unavailable.")
         if report.planning_usage and report.planning_usage.total_tokens is not None:
             output.append(
                 f"- Reported model tokens: {report.planning_usage.total_tokens:,}."
@@ -315,6 +317,25 @@ def render_investigation(report: Investigation) -> str:
                 output.append(
                     f"- {step.tool} took {step.elapsed_ms:,.3f} ms ({step.result.status})."
                 )
+        if synthesis := report.synthesis:
+            outcome = synthesis.outcome.replace("_", " ")
+            output.append(
+                f"- Summary request took {synthesis.elapsed_ms:,.3f} ms ({outcome})."
+            )
+            if synthesis.usage and synthesis.usage.total_tokens is not None:
+                output.append(
+                    f"- Reported summary tokens: {synthesis.usage.total_tokens:,}."
+                )
+            if synthesis.estimated_cost_usd is not None:
+                output.append(
+                    f"- Estimated summary cost: USD {synthesis.estimated_cost_usd:f}."
+                )
+            else:
+                output.append("- Estimated summary cost unavailable.")
+    if report.synthesis and report.synthesis.claims:
+        output.extend(["", "## Gemini summary", ""])
+        for claim in report.synthesis.claims:
+            output.append(f"- {_markdown_text(claim.text)} [SEC filing](<{claim.url}>)")
     explanations = {item.metric: item for item in report.metric_explanations}
     for step in report.results:
         result = step.result

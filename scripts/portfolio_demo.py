@@ -42,12 +42,15 @@ def main() -> None:
         description="Prepare two offline reports for the MALAMO demo."
     )
     parser.add_argument(
-        "--fixture-dir", type=Path, default=ROOT / "reports" / "full-filings"
+        "--fixture-dir", type=Path, default=ROOT / "evals" / "fixtures" / "full-filings"
     )
     parser.add_argument(
         "--report-database",
         type=Path,
         default=ROOT / "reports" / "portfolio-demo.sqlite",
+    )
+    parser.add_argument(
+        "--serve", action="store_true", help="Open the local workspace server."
     )
     args = parser.parse_args()
     requests = 0
@@ -115,6 +118,21 @@ def main() -> None:
         f"Union Pacific: MCP returned the same {len(mcp_answer.passages)} cited excerpts as the local filing tool."
     )
     print(f"Saved the Home Depot reports to {args.report_database}.")
+    if args.serve:
+        try:
+            from malamo.web import main as start_workspace
+
+            start_workspace(
+                [
+                    "--offline-only",
+                    "--fixture-dir",
+                    str(source.directory),
+                    "--report-database",
+                    str(args.report_database),
+                ]
+            )
+        except ModuleNotFoundError as exc:
+            parser.exit(1, f"Could not start the workspace. {exc}\n")
 
 
 if __name__ == "__main__":

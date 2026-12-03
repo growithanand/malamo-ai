@@ -21,7 +21,7 @@ class GeminiReply:
     usage: ModelUsage
 
 
-def estimate_planning_cost(usage: ModelUsage | None) -> Decimal | None:
+def estimate_gemini_cost(usage: ModelUsage | None) -> Decimal | None:
     if (
         usage is None
         or usage.model.removeprefix("models/") != DEFAULT_MODEL

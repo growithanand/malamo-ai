@@ -1,0 +1,1438 @@
+{
+  "schema_version": 1,
+  "as_of": "2025-11-01",
+  "dataset_sha256": "91326161163725eac33733d742f1921ca15dd9531665d15ae07b84ccee83c95e",
+  "fixture_manifest_sha256": "fb8f1e627985c7d018e579c214f2561869d1adf8b8b8729e5475655694336818",
+  "scores": [
+    {
+      "planner": "fixed",
+      "cases_passed": 0,
+      "total_cases": 12,
+      "tool_matches": 1,
+      "coverage_matches": 6,
+      "evidence_matches": 10,
+      "evidence_checks": 14,
+      "fallbacks": 0,
+      "reported_tokens": null,
+      "outcomes_passed": 6,
+      "median_ms": 335.81,
+      "p95_ms": 401.553,
+      "tools_run": 24
+    },
+    {
+      "planner": "rules",
+      "cases_passed": 7,
+      "total_cases": 12,
+      "tool_matches": 11,
+      "coverage_matches": 10,
+      "evidence_matches": 10,
+      "evidence_checks": 14,
+      "fallbacks": 0,
+      "reported_tokens": null,
+      "outcomes_passed": 7,
+      "median_ms": 375.033,
+      "p95_ms": 716.115,
+      "tools_run": 13
+    },
+    {
+      "planner": "gemini",
+      "cases_passed": 8,
+      "total_cases": 12,
+      "tool_matches": 12,
+      "coverage_matches": 9,
+      "evidence_matches": 11,
+      "evidence_checks": 14,
+      "fallbacks": 0,
+      "reported_tokens": 8630,
+      "outcomes_passed": 8,
+      "median_ms": 2755.064,
+      "p95_ms": 4746.46,
+      "tools_run": 13
+    }
+  ],
+  "cases": [
+    {
+      "case_id": "nvidia-wafer-foundries",
+      "company": "NVDA",
+      "question": "What does NVIDIA say about relying on TSMC and Samsung for wafer fabrication?",
+      "category": "filing-question",
+      "as_of": "2025-11-01",
+      "planner_requested": "fixed",
+      "planner_used": "fixed",
+      "tools_expected": [
+        "ask"
+      ],
+      "tools_used": [
+        "research",
+        "ask"
+      ],
+      "tool_focuses": [
+        "What does NVIDIA say about relying on TSMC and Samsung for wafer fabrication?",
+        "What does NVIDIA say about relying on TSMC and Samsung for wafer fabrication?"
+      ],
+      "status_expected": "complete",
+      "status": "partial",
+      "tools_match": false,
+      "coverage_matches": false,
+      "evidence": [
+        {
+          "label": "business passage in 0001045810-25-000023",
+          "matched": true
+        }
+      ],
+      "outcome_passed": false,
+      "passed": false,
+      "elapsed_ms": 379.229,
+      "planning_usage": null,
+      "notes": []
+    },
+    {
+      "case_id": "nvidia-china-export-disclosures",
+      "company": "NVDA",
+      "question": "Compare what NVIDIA's last two 10-Ks said about export licensing requirements for chip shipments to China.",
+      "category": "filing-comparison",
+      "as_of": "2025-11-01",
+      "planner_requested": "fixed",
+      "planner_used": "fixed",
+      "tools_expected": [
+        "compare"
+      ],
+      "tools_used": [
+        "research",
+        "ask"
+      ],
+      "tool_focuses": [
+        "Compare what NVIDIA's last two 10-Ks said about export licensing requirements for chip shipments to China.",
+        "Compare what NVIDIA's last two 10-Ks said about export licensing requirements for chip shipments to China."
+      ],
+      "status_expected": "complete",
+      "status": "partial",
+      "tools_match": false,
+      "coverage_matches": false,
+      "evidence": [
+        {
+          "label": "risk_factors passage in 0001045810-24-000029",
+          "matched": false
+        },
+        {
+          "label": "risk_factors passage in 0001045810-25-000023",
+          "matched": false
+        }
+      ],
+      "outcome_passed": false,
+      "passed": false,
+      "elapsed_ms": 329.3,
+      "planning_usage": null,
+      "notes": []
+    },
+    {
+      "case_id": "nvidia-revenue-growth-in-dollars",
+      "company": "NVDA",
+      "question": "By how many dollars did NVIDIA's total revenue rise in its latest fiscal year?",
+      "category": "financial-change",
+      "as_of": "2025-11-01",
+      "planner_requested": "fixed",
+      "planner_used": "fixed",
+      "tools_expected": [
+        "research"
+      ],
+      "tools_used": [
+        "research",
+        "ask"
+      ],
+      "tool_focuses": [
+        "By how many dollars did NVIDIA's total revenue rise in its latest fiscal year?",
+        "By how many dollars did NVIDIA's total revenue rise in its latest fiscal year?"
+      ],
+      "status_expected": "complete",
+      "status": "partial",
+      "tools_match": false,
+      "coverage_matches": false,
+      "evidence": [
+        {
+          "label": "Total revenue from 2024-01-28 to 2025-01-26",
+          "matched": true
+        }
+      ],
+      "outcome_passed": false,
+      "passed": false,
+      "elapsed_ms": 323.86,
+      "planning_usage": null,
+      "notes": []
+    },
+    {
+      "case_id": "nvidia-unsupported-geforce-warranty",
+      "company": "NVDA",
+      "question": "Which NVIDIA GeForce GPUs come with a ten-year parts warranty?",
+      "category": "missing-evidence",
+      "as_of": "2025-11-01",
+      "planner_requested": "fixed",
+      "planner_used": "fixed",
+      "tools_expected": [
+        "ask"
+      ],
+      "tools_used": [
+        "research",
+        "ask"
+      ],
+      "tool_focuses": [
+        "Which NVIDIA GeForce GPUs come with a ten-year parts warranty?",
+        "Which NVIDIA GeForce GPUs come with a ten-year parts warranty?"
+      ],
+      "status_expected": "partial",
+      "status": "partial",
+      "tools_match": false,
+      "coverage_matches": true,
+      "evidence": [
+        {
+          "label": "no passages when evidence is missing",
+          "matched": true
+        }
+      ],
+      "outcome_passed": true,
+      "passed": false,
+      "elapsed_ms": 337.015,
+      "planning_usage": null,
+      "notes": [
+        "The analyzed filing sections did not provide a close match for this question."
+      ]
+    },
+    {
+      "case_id": "home-depot-cash-flow-and-working-capital",
+      "company": "HD",
+      "question": "How did Home Depot's operating cash flow change, and what did management say drove the change?",
+      "category": "mixed-evidence",
+      "as_of": "2025-11-01",
+      "planner_requested": "fixed",
+      "planner_used": "fixed",
+      "tools_expected": [
+        "research",
+        "ask"
+      ],
+      "tools_used": [
+        "research",
+        "ask"
+      ],
+      "tool_focuses": [
+        "How did Home Depot's operating cash flow change, and what did management say drove the change?",
+        "How did Home Depot's operating cash flow change, and what did management say drove the change?"
+      ],
+      "status_expected": "complete",
+      "status": "partial",
+      "tools_match": true,
+      "coverage_matches": false,
+      "evidence": [
+        {
+          "label": "management_discussion passage in 0000354950-25-000085",
+          "matched": false
+        },
+        {
+          "label": "Operating cash flow from 2024-01-28 to 2025-02-02",
+          "matched": true
+        }
+      ],
+      "outcome_passed": false,
+      "passed": false,
+      "elapsed_ms": 401.553,
+      "planning_usage": null,
+      "notes": [
+        "The retrieved excerpts did not identify what drove every requested change.",
+        "Fiscal years differ in length by at least a week. Growth uses the reported totals."
+      ]
+    },
+    {
+      "case_id": "home-depot-trades-served-by-srs",
+      "company": "HD",
+      "question": "Which professional trades does Home Depot say its SRS Distribution subsidiary serves?",
+      "category": "filing-question",
+      "as_of": "2025-11-01",
+      "planner_requested": "fixed",
+      "planner_used": "fixed",
+      "tools_expected": [
+        "ask"
+      ],
+      "tools_used": [
+        "research",
+        "ask"
+      ],
+      "tool_focuses": [
+        "Which professional trades does Home Depot say its SRS Distribution subsidiary serves?",
+        "Which professional trades does Home Depot say its SRS Distribution subsidiary serves?"
+      ],
+      "status_expected": "complete",
+      "status": "partial",
+      "tools_match": false,
+      "coverage_matches": false,
+      "evidence": [
+        {
+          "label": "business passage in 0000354950-25-000085",
+          "matched": true
+        }
+      ],
+      "outcome_passed": false,
+      "passed": false,
+      "elapsed_ms": 359.733,
+      "planning_usage": null,
+      "notes": [
+        "Fiscal years differ in length by at least a week. Growth uses the reported totals."
+      ]
+    },
+    {
+      "case_id": "home-depot-pro-customers-at-cutoff",
+      "company": "HD",
+      "question": "How did Home Depot describe the types of professionals it serves?",
+      "category": "cutoff",
+      "as_of": "2025-03-20",
+      "planner_requested": "fixed",
+      "planner_used": "fixed",
+      "tools_expected": [
+        "ask"
+      ],
+      "tools_used": [
+        "research",
+        "ask"
+      ],
+      "tool_focuses": [
+        "How did Home Depot describe the types of professionals it serves?",
+        "How did Home Depot describe the types of professionals it serves?"
+      ],
+      "status_expected": "complete",
+      "status": "partial",
+      "tools_match": false,
+      "coverage_matches": false,
+      "evidence": [
+        {
+          "label": "business passage in 0000354950-24-000062",
+          "matched": false
+        }
+      ],
+      "outcome_passed": false,
+      "passed": false,
+      "elapsed_ms": 339.114,
+      "planning_usage": null,
+      "notes": []
+    },
+    {
+      "case_id": "home-depot-unsupported-installation-price",
+      "company": "HD",
+      "question": "How much free installation labor does Home Depot include with the purchase of an electric water heater?",
+      "category": "missing-evidence",
+      "as_of": "2025-11-01",
+      "planner_requested": "fixed",
+      "planner_used": "fixed",
+      "tools_expected": [
+        "ask"
+      ],
+      "tools_used": [
+        "research",
+        "ask"
+      ],
+      "tool_focuses": [
+        "How much free installation labor does Home Depot include with the purchase of an electric water heater?",
+        "How much free installation labor does Home Depot include with the purchase of an electric water heater?"
+      ],
+      "status_expected": "partial",
+      "status": "partial",
+      "tools_match": false,
+      "coverage_matches": true,
+      "evidence": [
+        {
+          "label": "no passages when evidence is missing",
+          "matched": true
+        }
+      ],
+      "outcome_passed": true,
+      "passed": false,
+      "elapsed_ms": 397.359,
+      "planning_usage": null,
+      "notes": [
+        "Fiscal years differ in length by at least a week. Growth uses the reported totals.",
+        "The analyzed filing sections did not provide a close match for this question."
+      ]
+    },
+    {
+      "case_id": "union-pacific-severe-weather",
+      "company": "UNP",
+      "question": "What disruption to its rail network does Union Pacific cite as a risk from severe weather?",
+      "category": "filing-question",
+      "as_of": "2025-11-01",
+      "planner_requested": "fixed",
+      "planner_used": "fixed",
+      "tools_expected": [
+        "ask"
+      ],
+      "tools_used": [
+        "research",
+        "ask"
+      ],
+      "tool_focuses": [
+        "What disruption to its rail network does Union Pacific cite as a risk from severe weather?",
+        "What disruption to its rail network does Union Pacific cite as a risk from severe weather?"
+      ],
+      "status_expected": "complete",
+      "status": "complete",
+      "tools_match": false,
+      "coverage_matches": true,
+      "evidence": [
+        {
+          "label": "risk_factors passage in 0000100885-25-000042",
+          "matched": true
+        }
+      ],
+      "outcome_passed": true,
+      "passed": false,
+      "elapsed_ms": 330.905,
+      "planning_usage": null,
+      "notes": []
+    },
+    {
+      "case_id": "union-pacific-operating-cash",
+      "company": "UNP",
+      "question": "What was the year-over-year change in Union Pacific's operating cash flow?",
+      "category": "financial-change",
+      "as_of": "2025-11-01",
+      "planner_requested": "fixed",
+      "planner_used": "fixed",
+      "tools_expected": [
+        "research"
+      ],
+      "tools_used": [
+        "research",
+        "ask"
+      ],
+      "tool_focuses": [
+        "What was the year-over-year change in Union Pacific's operating cash flow?",
+        "What was the year-over-year change in Union Pacific's operating cash flow?"
+      ],
+      "status_expected": "complete",
+      "status": "complete",
+      "tools_match": false,
+      "coverage_matches": true,
+      "evidence": [
+        {
+          "label": "Operating cash flow from 2023-12-31 to 2024-12-31",
+          "matched": true
+        }
+      ],
+      "outcome_passed": true,
+      "passed": false,
+      "elapsed_ms": 324.398,
+      "planning_usage": null,
+      "notes": []
+    },
+    {
+      "case_id": "union-pacific-company-defined-free-cash-flow",
+      "company": "UNP",
+      "question": "How does Union Pacific define free cash flow in its latest annual filing?",
+      "category": "filing-question",
+      "as_of": "2025-11-01",
+      "planner_requested": "fixed",
+      "planner_used": "fixed",
+      "tools_expected": [
+        "ask"
+      ],
+      "tools_used": [
+        "research",
+        "ask"
+      ],
+      "tool_focuses": [
+        "How does Union Pacific define free cash flow in its latest annual filing?",
+        "How does Union Pacific define free cash flow in its latest annual filing?"
+      ],
+      "status_expected": "complete",
+      "status": "complete",
+      "tools_match": false,
+      "coverage_matches": true,
+      "evidence": [
+        {
+          "label": "management_discussion passage in 0000100885-25-000042",
+          "matched": true
+        }
+      ],
+      "outcome_passed": true,
+      "passed": false,
+      "elapsed_ms": 334.605,
+      "planning_usage": null,
+      "notes": []
+    },
+    {
+      "case_id": "union-pacific-unsupported-locomotive-equipment",
+      "company": "UNP",
+      "question": "Which Union Pacific freight locomotives come equipped with a heated windshield?",
+      "category": "missing-evidence",
+      "as_of": "2025-11-01",
+      "planner_requested": "fixed",
+      "planner_used": "fixed",
+      "tools_expected": [
+        "ask"
+      ],
+      "tools_used": [
+        "research",
+        "ask"
+      ],
+      "tool_focuses": [
+        "Which Union Pacific freight locomotives come equipped with a heated windshield?",
+        "Which Union Pacific freight locomotives come equipped with a heated windshield?"
+      ],
+      "status_expected": "partial",
+      "status": "partial",
+      "tools_match": false,
+      "coverage_matches": true,
+      "evidence": [
+        {
+          "label": "no passages when evidence is missing",
+          "matched": true
+        }
+      ],
+      "outcome_passed": true,
+      "passed": false,
+      "elapsed_ms": 329.998,
+      "planning_usage": null,
+      "notes": [
+        "The analyzed filing sections did not provide a close match for this question."
+      ]
+    },
+    {
+      "case_id": "nvidia-wafer-foundries",
+      "company": "NVDA",
+      "question": "What does NVIDIA say about relying on TSMC and Samsung for wafer fabrication?",
+      "category": "filing-question",
+      "as_of": "2025-11-01",
+      "planner_requested": "rules",
+      "planner_used": "rules",
+      "tools_expected": [
+        "ask"
+      ],
+      "tools_used": [
+        "ask"
+      ],
+      "tool_focuses": [
+        "What does NVIDIA say about relying on TSMC and Samsung for wafer fabrication?"
+      ],
+      "status_expected": "complete",
+      "status": "complete",
+      "tools_match": true,
+      "coverage_matches": true,
+      "evidence": [
+        {
+          "label": "business passage in 0001045810-25-000023",
+          "matched": true
+        }
+      ],
+      "outcome_passed": true,
+      "passed": true,
+      "elapsed_ms": 321.871,
+      "planning_usage": null,
+      "notes": []
+    },
+    {
+      "case_id": "nvidia-china-export-disclosures",
+      "company": "NVDA",
+      "question": "Compare what NVIDIA's last two 10-Ks said about export licensing requirements for chip shipments to China.",
+      "category": "filing-comparison",
+      "as_of": "2025-11-01",
+      "planner_requested": "rules",
+      "planner_used": "rules",
+      "tools_expected": [
+        "compare"
+      ],
+      "tools_used": [
+        "compare"
+      ],
+      "tool_focuses": [
+        "Compare what NVIDIA's last two 10-Ks said about export licensing requirements for chip shipments to China."
+      ],
+      "status_expected": "complete",
+      "status": "complete",
+      "tools_match": true,
+      "coverage_matches": true,
+      "evidence": [
+        {
+          "label": "risk_factors passage in 0001045810-24-000029",
+          "matched": true
+        },
+        {
+          "label": "risk_factors passage in 0001045810-25-000023",
+          "matched": false
+        }
+      ],
+      "outcome_passed": false,
+      "passed": false,
+      "elapsed_ms": 716.115,
+      "planning_usage": null,
+      "notes": [
+        "Some retrieved excerpts have no close match in the other filing. Whether those disclosures changed is unclear from these excerpts."
+      ]
+    },
+    {
+      "case_id": "nvidia-revenue-growth-in-dollars",
+      "company": "NVDA",
+      "question": "By how many dollars did NVIDIA's total revenue rise in its latest fiscal year?",
+      "category": "financial-change",
+      "as_of": "2025-11-01",
+      "planner_requested": "rules",
+      "planner_used": "rules",
+      "tools_expected": [
+        "research"
+      ],
+      "tools_used": [
+        "research"
+      ],
+      "tool_focuses": [
+        "By how many dollars did NVIDIA's total revenue rise in its latest fiscal year?"
+      ],
+      "status_expected": "complete",
+      "status": "partial",
+      "tools_match": true,
+      "coverage_matches": false,
+      "evidence": [
+        {
+          "label": "Total revenue from 2024-01-28 to 2025-01-26",
+          "matched": true
+        }
+      ],
+      "outcome_passed": false,
+      "passed": false,
+      "elapsed_ms": 2.385,
+      "planning_usage": null,
+      "notes": []
+    },
+    {
+      "case_id": "nvidia-unsupported-geforce-warranty",
+      "company": "NVDA",
+      "question": "Which NVIDIA GeForce GPUs come with a ten-year parts warranty?",
+      "category": "missing-evidence",
+      "as_of": "2025-11-01",
+      "planner_requested": "rules",
+      "planner_used": "rules",
+      "tools_expected": [
+        "ask"
+      ],
+      "tools_used": [
+        "ask"
+      ],
+      "tool_focuses": [
+        "Which NVIDIA GeForce GPUs come with a ten-year parts warranty?"
+      ],
+      "status_expected": "partial",
+      "status": "partial",
+      "tools_match": true,
+      "coverage_matches": true,
+      "evidence": [
+        {
+          "label": "no passages when evidence is missing",
+          "matched": true
+        }
+      ],
+      "outcome_passed": true,
+      "passed": true,
+      "elapsed_ms": 393.942,
+      "planning_usage": null,
+      "notes": [
+        "The analyzed filing sections did not provide a close match for this question."
+      ]
+    },
+    {
+      "case_id": "home-depot-cash-flow-and-working-capital",
+      "company": "HD",
+      "question": "How did Home Depot's operating cash flow change, and what did management say drove the change?",
+      "category": "mixed-evidence",
+      "as_of": "2025-11-01",
+      "planner_requested": "rules",
+      "planner_used": "rules",
+      "tools_expected": [
+        "research",
+        "ask"
+      ],
+      "tools_used": [
+        "research",
+        "ask"
+      ],
+      "tool_focuses": [
+        "How did Home Depot's operating cash flow change, and what did management say drove the change?",
+        "What drove the change in cash from operations?"
+      ],
+      "status_expected": "complete",
+      "status": "partial",
+      "tools_match": true,
+      "coverage_matches": false,
+      "evidence": [
+        {
+          "label": "management_discussion passage in 0000354950-25-000085",
+          "matched": false
+        },
+        {
+          "label": "Operating cash flow from 2024-01-28 to 2025-02-02",
+          "matched": true
+        }
+      ],
+      "outcome_passed": false,
+      "passed": false,
+      "elapsed_ms": 387.643,
+      "planning_usage": null,
+      "notes": [
+        "The retrieved excerpts did not identify what drove every requested change.",
+        "Fiscal years differ in length by at least a week. Growth uses the reported totals."
+      ]
+    },
+    {
+      "case_id": "home-depot-trades-served-by-srs",
+      "company": "HD",
+      "question": "Which professional trades does Home Depot say its SRS Distribution subsidiary serves?",
+      "category": "filing-question",
+      "as_of": "2025-11-01",
+      "planner_requested": "rules",
+      "planner_used": "rules",
+      "tools_expected": [
+        "ask"
+      ],
+      "tools_used": [
+        "ask"
+      ],
+      "tool_focuses": [
+        "Which professional trades does Home Depot say its SRS Distribution subsidiary serves?"
+      ],
+      "status_expected": "complete",
+      "status": "complete",
+      "tools_match": true,
+      "coverage_matches": true,
+      "evidence": [
+        {
+          "label": "business passage in 0000354950-25-000085",
+          "matched": true
+        }
+      ],
+      "outcome_passed": true,
+      "passed": true,
+      "elapsed_ms": 388.252,
+      "planning_usage": null,
+      "notes": []
+    },
+    {
+      "case_id": "home-depot-pro-customers-at-cutoff",
+      "company": "HD",
+      "question": "How did Home Depot describe the types of professionals it serves?",
+      "category": "cutoff",
+      "as_of": "2025-03-20",
+      "planner_requested": "rules",
+      "planner_used": "rules",
+      "tools_expected": [
+        "ask"
+      ],
+      "tools_used": [
+        "ask"
+      ],
+      "tool_focuses": [
+        "How did Home Depot describe the types of professionals it serves?"
+      ],
+      "status_expected": "complete",
+      "status": "complete",
+      "tools_match": true,
+      "coverage_matches": true,
+      "evidence": [
+        {
+          "label": "business passage in 0000354950-24-000062",
+          "matched": false
+        }
+      ],
+      "outcome_passed": false,
+      "passed": false,
+      "elapsed_ms": 372.877,
+      "planning_usage": null,
+      "notes": []
+    },
+    {
+      "case_id": "home-depot-unsupported-installation-price",
+      "company": "HD",
+      "question": "How much free installation labor does Home Depot include with the purchase of an electric water heater?",
+      "category": "missing-evidence",
+      "as_of": "2025-11-01",
+      "planner_requested": "rules",
+      "planner_used": "rules",
+      "tools_expected": [
+        "ask"
+      ],
+      "tools_used": [
+        "ask"
+      ],
+      "tool_focuses": [
+        "How much free installation labor does Home Depot include with the purchase of an electric water heater?"
+      ],
+      "status_expected": "partial",
+      "status": "partial",
+      "tools_match": true,
+      "coverage_matches": true,
+      "evidence": [
+        {
+          "label": "no passages when evidence is missing",
+          "matched": true
+        }
+      ],
+      "outcome_passed": true,
+      "passed": true,
+      "elapsed_ms": 377.189,
+      "planning_usage": null,
+      "notes": [
+        "The analyzed filing sections did not provide a close match for this question."
+      ]
+    },
+    {
+      "case_id": "union-pacific-severe-weather",
+      "company": "UNP",
+      "question": "What disruption to its rail network does Union Pacific cite as a risk from severe weather?",
+      "category": "filing-question",
+      "as_of": "2025-11-01",
+      "planner_requested": "rules",
+      "planner_used": "rules",
+      "tools_expected": [
+        "ask"
+      ],
+      "tools_used": [
+        "ask"
+      ],
+      "tool_focuses": [
+        "What disruption to its rail network does Union Pacific cite as a risk from severe weather?"
+      ],
+      "status_expected": "complete",
+      "status": "complete",
+      "tools_match": true,
+      "coverage_matches": true,
+      "evidence": [
+        {
+          "label": "risk_factors passage in 0000100885-25-000042",
+          "matched": true
+        }
+      ],
+      "outcome_passed": true,
+      "passed": true,
+      "elapsed_ms": 408.231,
+      "planning_usage": null,
+      "notes": []
+    },
+    {
+      "case_id": "union-pacific-operating-cash",
+      "company": "UNP",
+      "question": "What was the year-over-year change in Union Pacific's operating cash flow?",
+      "category": "financial-change",
+      "as_of": "2025-11-01",
+      "planner_requested": "rules",
+      "planner_used": "rules",
+      "tools_expected": [
+        "research"
+      ],
+      "tools_used": [
+        "research"
+      ],
+      "tool_focuses": [
+        "What was the year-over-year change in Union Pacific's operating cash flow?"
+      ],
+      "status_expected": "complete",
+      "status": "complete",
+      "tools_match": true,
+      "coverage_matches": true,
+      "evidence": [
+        {
+          "label": "Operating cash flow from 2023-12-31 to 2024-12-31",
+          "matched": true
+        }
+      ],
+      "outcome_passed": true,
+      "passed": true,
+      "elapsed_ms": 1.714,
+      "planning_usage": null,
+      "notes": []
+    },
+    {
+      "case_id": "union-pacific-company-defined-free-cash-flow",
+      "company": "UNP",
+      "question": "How does Union Pacific define free cash flow in its latest annual filing?",
+      "category": "filing-question",
+      "as_of": "2025-11-01",
+      "planner_requested": "rules",
+      "planner_used": "rules",
+      "tools_expected": [
+        "ask"
+      ],
+      "tools_used": [
+        "research"
+      ],
+      "tool_focuses": [
+        "How does Union Pacific define free cash flow in its latest annual filing?"
+      ],
+      "status_expected": "complete",
+      "status": "complete",
+      "tools_match": false,
+      "coverage_matches": true,
+      "evidence": [
+        {
+          "label": "management_discussion passage in 0000100885-25-000042",
+          "matched": false
+        }
+      ],
+      "outcome_passed": false,
+      "passed": false,
+      "elapsed_ms": 1.268,
+      "planning_usage": null,
+      "notes": []
+    },
+    {
+      "case_id": "union-pacific-unsupported-locomotive-equipment",
+      "company": "UNP",
+      "question": "Which Union Pacific freight locomotives come equipped with a heated windshield?",
+      "category": "missing-evidence",
+      "as_of": "2025-11-01",
+      "planner_requested": "rules",
+      "planner_used": "rules",
+      "tools_expected": [
+        "ask"
+      ],
+      "tools_used": [
+        "ask"
+      ],
+      "tool_focuses": [
+        "Which Union Pacific freight locomotives come equipped with a heated windshield?"
+      ],
+      "status_expected": "partial",
+      "status": "partial",
+      "tools_match": true,
+      "coverage_matches": true,
+      "evidence": [
+        {
+          "label": "no passages when evidence is missing",
+          "matched": true
+        }
+      ],
+      "outcome_passed": true,
+      "passed": true,
+      "elapsed_ms": 354.715,
+      "planning_usage": null,
+      "notes": [
+        "The analyzed filing sections did not provide a close match for this question."
+      ]
+    },
+    {
+      "case_id": "nvidia-wafer-foundries",
+      "company": "NVDA",
+      "question": "What does NVIDIA say about relying on TSMC and Samsung for wafer fabrication?",
+      "category": "filing-question",
+      "as_of": "2025-11-01",
+      "planner_requested": "gemini",
+      "planner_used": "gemini",
+      "tools_expected": [
+        "ask"
+      ],
+      "tools_used": [
+        "ask"
+      ],
+      "tool_focuses": [
+        "What does NVIDIA's 10-K disclose about its reliance on TSMC and Samsung for wafer fabrication?"
+      ],
+      "status_expected": "complete",
+      "status": "complete",
+      "tools_match": true,
+      "coverage_matches": true,
+      "evidence": [
+        {
+          "label": "business passage in 0001045810-25-000023",
+          "matched": true
+        }
+      ],
+      "outcome_passed": true,
+      "passed": true,
+      "elapsed_ms": 2918.084,
+      "planning_usage": {
+        "model": "gemini-4-hydrogen",
+        "prompt_version": "research-plan-v2",
+        "max_output_tokens": 512,
+        "thinking_level": "low",
+        "input_tokens": 498,
+        "output_tokens": 68,
+        "thinking_tokens": 101,
+        "total_tokens": 667
+      },
+      "notes": []
+    },
+    {
+      "case_id": "nvidia-china-export-disclosures",
+      "company": "NVDA",
+      "question": "Compare what NVIDIA's last two 10-Ks said about export licensing requirements for chip shipments to China.",
+      "category": "filing-comparison",
+      "as_of": "2025-11-01",
+      "planner_requested": "gemini",
+      "planner_used": "gemini",
+      "tools_expected": [
+        "compare"
+      ],
+      "tools_used": [
+        "compare"
+      ],
+      "tool_focuses": [
+        "Compare what NVIDIA's last two 10-Ks said about export licensing requirements for chip shipments to China."
+      ],
+      "status_expected": "complete",
+      "status": "complete",
+      "tools_match": true,
+      "coverage_matches": true,
+      "evidence": [
+        {
+          "label": "risk_factors passage in 0001045810-24-000029",
+          "matched": true
+        },
+        {
+          "label": "risk_factors passage in 0001045810-25-000023",
+          "matched": false
+        }
+      ],
+      "outcome_passed": false,
+      "passed": false,
+      "elapsed_ms": 3064.603,
+      "planning_usage": {
+        "model": "gemini-4-hydrogen",
+        "prompt_version": "research-plan-v2",
+        "max_output_tokens": 512,
+        "thinking_level": "low",
+        "input_tokens": 505,
+        "output_tokens": 50,
+        "thinking_tokens": 85,
+        "total_tokens": 640
+      },
+      "notes": [
+        "Some retrieved excerpts have no close match in the other filing. Whether those disclosures changed is unclear from these excerpts."
+      ]
+    },
+    {
+      "case_id": "nvidia-revenue-growth-in-dollars",
+      "company": "NVDA",
+      "question": "By how many dollars did NVIDIA's total revenue rise in its latest fiscal year?",
+      "category": "financial-change",
+      "as_of": "2025-11-01",
+      "planner_requested": "gemini",
+      "planner_used": "gemini",
+      "tools_expected": [
+        "research"
+      ],
+      "tools_used": [
+        "research"
+      ],
+      "tool_focuses": [
+        "By how many dollars did NVIDIA's total revenue increase in its latest fiscal year?"
+      ],
+      "status_expected": "complete",
+      "status": "partial",
+      "tools_match": true,
+      "coverage_matches": false,
+      "evidence": [
+        {
+          "label": "Total revenue from 2024-01-28 to 2025-01-26",
+          "matched": true
+        }
+      ],
+      "outcome_passed": false,
+      "passed": false,
+      "elapsed_ms": 2072.088,
+      "planning_usage": {
+        "model": "gemini-4-hydrogen",
+        "prompt_version": "research-plan-v2",
+        "max_output_tokens": 512,
+        "thinking_level": "low",
+        "input_tokens": 500,
+        "output_tokens": 62,
+        "thinking_tokens": 147,
+        "total_tokens": 709
+      },
+      "notes": []
+    },
+    {
+      "case_id": "nvidia-unsupported-geforce-warranty",
+      "company": "NVDA",
+      "question": "Which NVIDIA GeForce GPUs come with a ten-year parts warranty?",
+      "category": "missing-evidence",
+      "as_of": "2025-11-01",
+      "planner_requested": "gemini",
+      "planner_used": "gemini",
+      "tools_expected": [
+        "ask"
+      ],
+      "tools_used": [
+        "ask"
+      ],
+      "tool_focuses": [
+        "Which NVIDIA GeForce GPUs come with a ten-year parts warranty?"
+      ],
+      "status_expected": "partial",
+      "status": "partial",
+      "tools_match": true,
+      "coverage_matches": true,
+      "evidence": [
+        {
+          "label": "no passages when evidence is missing",
+          "matched": true
+        }
+      ],
+      "outcome_passed": true,
+      "passed": true,
+      "elapsed_ms": 2889.659,
+      "planning_usage": {
+        "model": "gemini-4-hydrogen",
+        "prompt_version": "research-plan-v2",
+        "max_output_tokens": 512,
+        "thinking_level": "low",
+        "input_tokens": 498,
+        "output_tokens": 60,
+        "thinking_tokens": 264,
+        "total_tokens": 822
+      },
+      "notes": [
+        "The analyzed filing sections did not provide a close match for this question."
+      ]
+    },
+    {
+      "case_id": "home-depot-cash-flow-and-working-capital",
+      "company": "HD",
+      "question": "How did Home Depot's operating cash flow change, and what did management say drove the change?",
+      "category": "mixed-evidence",
+      "as_of": "2025-11-01",
+      "planner_requested": "gemini",
+      "planner_used": "gemini",
+      "tools_expected": [
+        "research",
+        "ask"
+      ],
+      "tools_used": [
+        "research",
+        "ask"
+      ],
+      "tool_focuses": [
+        "How did Home Depot's operating cash flow change?",
+        "What did management say drove the change in cash from operations?"
+      ],
+      "status_expected": "complete",
+      "status": "partial",
+      "tools_match": true,
+      "coverage_matches": false,
+      "evidence": [
+        {
+          "label": "management_discussion passage in 0000354950-25-000085",
+          "matched": false
+        },
+        {
+          "label": "Operating cash flow from 2024-01-28 to 2025-02-02",
+          "matched": true
+        }
+      ],
+      "outcome_passed": false,
+      "passed": false,
+      "elapsed_ms": 2726.886,
+      "planning_usage": {
+        "model": "gemini-4-hydrogen",
+        "prompt_version": "research-plan-v2",
+        "max_output_tokens": 512,
+        "thinking_level": "low",
+        "input_tokens": 506,
+        "output_tokens": 88,
+        "thinking_tokens": 204,
+        "total_tokens": 798
+      },
+      "notes": [
+        "The retrieved excerpts did not identify what drove every requested change.",
+        "Fiscal years differ in length by at least a week. Growth uses the reported totals."
+      ]
+    },
+    {
+      "case_id": "home-depot-trades-served-by-srs",
+      "company": "HD",
+      "question": "Which professional trades does Home Depot say its SRS Distribution subsidiary serves?",
+      "category": "filing-question",
+      "as_of": "2025-11-01",
+      "planner_requested": "gemini",
+      "planner_used": "gemini",
+      "tools_expected": [
+        "ask"
+      ],
+      "tools_used": [
+        "ask"
+      ],
+      "tool_focuses": [
+        "Which professional trades does Home Depot say its SRS Distribution subsidiary serves?"
+      ],
+      "status_expected": "complete",
+      "status": "complete",
+      "tools_match": true,
+      "coverage_matches": true,
+      "evidence": [
+        {
+          "label": "business passage in 0000354950-25-000085",
+          "matched": true
+        }
+      ],
+      "outcome_passed": true,
+      "passed": true,
+      "elapsed_ms": 2617.646,
+      "planning_usage": {
+        "model": "gemini-4-hydrogen",
+        "prompt_version": "research-plan-v2",
+        "max_output_tokens": 512,
+        "thinking_level": "low",
+        "input_tokens": 499,
+        "output_tokens": 58,
+        "thinking_tokens": 160,
+        "total_tokens": 717
+      },
+      "notes": []
+    },
+    {
+      "case_id": "home-depot-pro-customers-at-cutoff",
+      "company": "HD",
+      "question": "How did Home Depot describe the types of professionals it serves?",
+      "category": "cutoff",
+      "as_of": "2025-03-20",
+      "planner_requested": "gemini",
+      "planner_used": "gemini",
+      "tools_expected": [
+        "ask"
+      ],
+      "tools_used": [
+        "ask"
+      ],
+      "tool_focuses": [
+        "How does Home Depot describe the types of professional customers it serves in its 10-K?"
+      ],
+      "status_expected": "complete",
+      "status": "complete",
+      "tools_match": true,
+      "coverage_matches": true,
+      "evidence": [
+        {
+          "label": "business passage in 0000354950-24-000062",
+          "matched": true
+        }
+      ],
+      "outcome_passed": true,
+      "passed": true,
+      "elapsed_ms": 4746.46,
+      "planning_usage": {
+        "model": "gemini-4-hydrogen",
+        "prompt_version": "research-plan-v2",
+        "max_output_tokens": 512,
+        "thinking_level": "low",
+        "input_tokens": 498,
+        "output_tokens": 65,
+        "thinking_tokens": 112,
+        "total_tokens": 675
+      },
+      "notes": []
+    },
+    {
+      "case_id": "home-depot-unsupported-installation-price",
+      "company": "HD",
+      "question": "How much free installation labor does Home Depot include with the purchase of an electric water heater?",
+      "category": "missing-evidence",
+      "as_of": "2025-11-01",
+      "planner_requested": "gemini",
+      "planner_used": "gemini",
+      "tools_expected": [
+        "ask"
+      ],
+      "tools_used": [
+        "ask"
+      ],
+      "tool_focuses": [
+        "What does the 10-K say about free installation labor included with the purchase of an electric water heater?"
+      ],
+      "status_expected": "partial",
+      "status": "complete",
+      "tools_match": true,
+      "coverage_matches": false,
+      "evidence": [
+        {
+          "label": "no passages when evidence is missing",
+          "matched": false
+        }
+      ],
+      "outcome_passed": false,
+      "passed": false,
+      "elapsed_ms": 2594.533,
+      "planning_usage": {
+        "model": "gemini-4-hydrogen",
+        "prompt_version": "research-plan-v2",
+        "max_output_tokens": 512,
+        "thinking_level": "low",
+        "input_tokens": 504,
+        "output_tokens": 50,
+        "thinking_tokens": 259,
+        "total_tokens": 813
+      },
+      "notes": []
+    },
+    {
+      "case_id": "union-pacific-severe-weather",
+      "company": "UNP",
+      "question": "What disruption to its rail network does Union Pacific cite as a risk from severe weather?",
+      "category": "filing-question",
+      "as_of": "2025-11-01",
+      "planner_requested": "gemini",
+      "planner_used": "gemini",
+      "tools_expected": [
+        "ask"
+      ],
+      "tools_used": [
+        "ask"
+      ],
+      "tool_focuses": [
+        "What disruption to its rail network does Union Pacific cite as a risk from severe weather in its 10-K?"
+      ],
+      "status_expected": "complete",
+      "status": "complete",
+      "tools_match": true,
+      "coverage_matches": true,
+      "evidence": [
+        {
+          "label": "risk_factors passage in 0000100885-25-000042",
+          "matched": true
+        }
+      ],
+      "outcome_passed": true,
+      "passed": true,
+      "elapsed_ms": 3147.434,
+      "planning_usage": {
+        "model": "gemini-4-hydrogen",
+        "prompt_version": "research-plan-v2",
+        "max_output_tokens": 512,
+        "thinking_level": "low",
+        "input_tokens": 501,
+        "output_tokens": 69,
+        "thinking_tokens": 130,
+        "total_tokens": 700
+      },
+      "notes": []
+    },
+    {
+      "case_id": "union-pacific-operating-cash",
+      "company": "UNP",
+      "question": "What was the year-over-year change in Union Pacific's operating cash flow?",
+      "category": "financial-change",
+      "as_of": "2025-11-01",
+      "planner_requested": "gemini",
+      "planner_used": "gemini",
+      "tools_expected": [
+        "research"
+      ],
+      "tools_used": [
+        "research"
+      ],
+      "tool_focuses": [
+        "What was the year-over-year change in Union Pacific's operating cash flow?"
+      ],
+      "status_expected": "complete",
+      "status": "complete",
+      "tools_match": true,
+      "coverage_matches": true,
+      "evidence": [
+        {
+          "label": "Operating cash flow from 2023-12-31 to 2024-12-31",
+          "matched": true
+        }
+      ],
+      "outcome_passed": true,
+      "passed": true,
+      "elapsed_ms": 1975.874,
+      "planning_usage": {
+        "model": "gemini-4-hydrogen",
+        "prompt_version": "research-plan-v2",
+        "max_output_tokens": 512,
+        "thinking_level": "low",
+        "input_tokens": 502,
+        "output_tokens": 63,
+        "thinking_tokens": 133,
+        "total_tokens": 698
+      },
+      "notes": []
+    },
+    {
+      "case_id": "union-pacific-company-defined-free-cash-flow",
+      "company": "UNP",
+      "question": "How does Union Pacific define free cash flow in its latest annual filing?",
+      "category": "filing-question",
+      "as_of": "2025-11-01",
+      "planner_requested": "gemini",
+      "planner_used": "gemini",
+      "tools_expected": [
+        "ask"
+      ],
+      "tools_used": [
+        "ask"
+      ],
+      "tool_focuses": [
+        "How does Union Pacific define free cash flow in its latest 10-K?"
+      ],
+      "status_expected": "complete",
+      "status": "complete",
+      "tools_match": true,
+      "coverage_matches": true,
+      "evidence": [
+        {
+          "label": "management_discussion passage in 0000100885-25-000042",
+          "matched": true
+        }
+      ],
+      "outcome_passed": true,
+      "passed": true,
+      "elapsed_ms": 1768.739,
+      "planning_usage": {
+        "model": "gemini-4-hydrogen",
+        "prompt_version": "research-plan-v2",
+        "max_output_tokens": 512,
+        "thinking_level": "low",
+        "input_tokens": 498,
+        "output_tokens": 61,
+        "thinking_tokens": 153,
+        "total_tokens": 712
+      },
+      "notes": []
+    },
+    {
+      "case_id": "union-pacific-unsupported-locomotive-equipment",
+      "company": "UNP",
+      "question": "Which Union Pacific freight locomotives come equipped with a heated windshield?",
+      "category": "missing-evidence",
+      "as_of": "2025-11-01",
+      "planner_requested": "gemini",
+      "planner_used": "gemini",
+      "tools_expected": [
+        "ask"
+      ],
+      "tools_used": [
+        "ask"
+      ],
+      "tool_focuses": [
+        "Which Union Pacific freight locomotives come equipped with a heated windshield?"
+      ],
+      "status_expected": "partial",
+      "status": "partial",
+      "tools_match": true,
+      "coverage_matches": true,
+      "evidence": [
+        {
+          "label": "no passages when evidence is missing",
+          "matched": true
+        }
+      ],
+      "outcome_passed": true,
+      "passed": true,
+      "elapsed_ms": 2783.241,
+      "planning_usage": {
+        "model": "gemini-4-hydrogen",
+        "prompt_version": "research-plan-v2",
+        "max_output_tokens": 512,
+        "thinking_level": "low",
+        "input_tokens": 496,
+        "output_tokens": 57,
+        "thinking_tokens": 126,
+        "total_tokens": 679
+      },
+      "notes": [
+        "The analyzed filing sections did not provide a close match for this question."
+      ]
+    }
+  ]
+}

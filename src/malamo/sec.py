@@ -1,3 +1,4 @@
+import gzip
 import hashlib
 import json
 import os
@@ -12,6 +13,7 @@ from email.utils import parsedate_to_datetime
 from pathlib import Path
 from typing import Any, Protocol, Self
 from urllib.parse import quote
+from zlib import error as ZlibError
 
 import httpx
 from pydantic import AwareDatetime, BaseModel, Field, StrictInt, model_validator
@@ -174,15 +176,22 @@ class FixtureSecSource:
         record = self.manifest.documents.get(url)
         if record is None:
             raise SecError(f"The offline snapshot has no document for {url}.")
-        path = (self.directory / record.file).resolve()
+        path = self.directory / record.file
+        compressed = not path.is_file()
+        if compressed:
+            path = path.with_name(f"{path.name}.gz")
+        path = path.resolve()
         if not path.is_relative_to(self.directory):
             raise SecError(f"Fixture path outside the snapshot for {url}.")
         try:
-            document = _raw_document(url, record.retrieved_at, path.read_bytes())
-        except OSError as exc:
+            content = path.read_bytes()
+            if compressed:
+                content = gzip.decompress(content)
+        except (OSError, EOFError, ZlibError) as exc:
             raise SecError(
                 f"Cannot read the offline snapshot document for {url}."
             ) from exc
+        document = _raw_document(url, record.retrieved_at, content)
         if document.source.sha256 != record.sha256:
             raise SecError(f"Offline snapshot checksum mismatch for {url}.")
         return document

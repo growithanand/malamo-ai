@@ -98,11 +98,10 @@ Gemini reported 3,000 input tokens, 388 response tokens, and 829 thinking tokens
 
 This benchmark uses 12 questions across NVIDIA, The Home Depot, and Union Pacific, three issuers outside the earlier fixtures. It uses five complete primary 10-K documents and retains annual USD facts from the filings available by November 1, 2025. The expected excerpts were reviewed against the documents and the numeric cases pin the expected figures, fiscal periods, and source accessions. Three questions test whether MALAMO reports missing evidence for product or service details the filings do not establish. [Reviewed cases](../evals/cases/full-filing-holdout.json) · [Frozen source manifest](../evals/fixtures/full-filings/manifest.json)
 
-With the SEC user agent configured, prepare the snapshot once. The script downloads the five 10-Ks into the local `reports/full-filings` directory and checks each response against its recorded SHA-256. Subsequent runs reuse verified files. The evaluation reads only the resulting local snapshot. [SEC setup](../README.md#live-sec-data)
+The repository includes the five complete 10-Ks as gzip files. MALAMO decompresses them and checks the original bytes against the SHA-256 in the manifest. Run this command to reproduce the scores for local rules and saved Gemini plans. The saved report contains the original tool choices and search questions. The replay verifies that the cases and snapshot match the original run and makes zero model requests. [Original Gemini report](../evals/results/full-filing-gemini.json)
 
 ```sh
-uv run --locked python scripts/prepare_full_filing_benchmark.py
-uv run --locked --offline malamo evaluate --cases evals/cases/full-filing-holdout.json --fixture-dir reports/full-filings --fixed-baseline
+uv run --locked --offline malamo evaluate --cases evals/cases/full-filing-holdout.json --fixture-dir evals/fixtures/full-filings --fixed-baseline --saved-plans evals/results/full-filing-gemini.json
 ```
 
 The initial run used the research and retrieval code from `4175a40` with no Gemini calls. Both planners used the same filings and facts.
@@ -127,7 +126,7 @@ The current misses make the evaluation exit with code `1`. Add `--format json` f
 Gemini 4 Hydrogen ran once per question with prompt version `research-plan-v2`. The two planners used the same frozen questions, filings, and scoring rules. Each Gemini request supplied the company and question for planning. Both workflows retrieved the evidence and calculated financial changes in Python.
 
 ```sh
-uv run --locked --env-file .env --extra gemini malamo evaluate --cases evals/cases/full-filing-holdout.json --fixture-dir reports/full-filings --gemini --format json
+uv run --locked --env-file .env --extra gemini malamo evaluate --cases evals/cases/full-filing-holdout.json --fixture-dir evals/fixtures/full-filings --gemini --format json
 ```
 
 | Planner | Outcomes / strict passes | Correct tool sequences | Evidence checks | Unsupported questions left partial | Median wall time | P95 wall time |
@@ -150,7 +149,7 @@ Replaying the saved plans on the same filings moved the Home Depot installation 
 The Home Depot cash-flow investigation now puts the calculated **$1.362 billion decline** alongside management's explanation that working capital drove the change. The answer retains both fiscal periods, links the figures to the filing, and quotes the relevant sentence from management's discussion. The investigation can show complete coverage of the question when the requested figures and explanation are available and the broader financial brief still lacks an unrelated metric. [Home Depot fiscal 2024 10-K](https://www.sec.gov/Archives/edgar/data/354950/000035495025000085/hd-20250202.htm#i67080f5ae94d4415b551275add3209ce_52)
 
 ```sh
-uv run --locked --offline malamo investigate HD "How did operating cash flow change, and what did management say drove the change?" --fixture-dir reports/full-filings
+uv run --locked --offline malamo investigate HD "How did operating cash flow change, and what did management say drove the change?" --fixture-dir evals/fixtures/full-filings
 ```
 
 Tests check that the quoted sentence comes from the same retrieved passage as its citation. They also check that opposite-direction changes, forecasts, quarterly commentary, and an explanation for another metric leave the annual explanation unresolved. On the same frozen questions, replaying the local plans moved from **7/12 to 8/12** and replaying the saved Gemini plans moved from **9/12 to 10/12**, both with zero model calls. The answer uses the filing's own words. This establishes a baseline for grading future model-written answers.

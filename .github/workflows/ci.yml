@@ -23,6 +23,7 @@ jobs:
       - run: uv run --locked --offline --no-sync ruff check .
       - run: uv run --locked --offline --no-sync ruff format --check .
       - run: uv run --locked --offline --no-sync pytest
+      - run: uv run --locked --offline --no-sync python scripts/portfolio_demo.py
       - run: uv run --locked --offline malamo research MSFT --offline > brief.md
       - run: uv run --locked --offline malamo ask Microsoft "How does Microsoft make money?" --offline > filing-answer.md
       - run: uv run --locked --offline malamo compare Apple "How did component supply risks change?" --offline > comparison.md

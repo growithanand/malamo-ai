@@ -2,6 +2,7 @@ import json
 from contextlib import nullcontext
 from pathlib import Path
 
+import httpx
 import pytest
 
 TestClient = pytest.importorskip("starlette.testclient").TestClient
@@ -21,8 +22,10 @@ def client(tmp_path, monkeypatch):
 def test_config_shows_the_local_snapshot(client):
     assert client.get("/api/config").json() == {
         "snapshot_date": "2025-11-01",
+        "snapshot_tickers": ["AAPL", "CAT", "COST", "MSFT"],
         "gemini_configured": False,
         "live_configured": False,
+        "offline_only": False,
     }
 
 
@@ -53,7 +56,11 @@ def test_research_uses_existing_reports_and_can_be_saved(client, workflow, quest
     assert result["markdown"].startswith("# ")
 
     save_payload = {"kind": result["kind"], "report": result["report"]}
-    assert client.get("/api/reports").json() == []
+    if workflow == "investigate":
+        assert result["saved"] is True
+        assert len(client.get("/api/reports").json()) == 1
+    else:
+        assert client.get("/api/reports").json() == []
     for _ in range(2):
         assert client.post("/api/reports", json=save_payload).json() == {
             "status": "saved"
@@ -150,6 +157,145 @@ def test_paid_request_requires_its_explicit_opt_in(client, monkeypatch):
         == 200
     )
     assert calls == [True]
+
+
+@pytest.mark.parametrize("valid_citation", [True, False])
+def test_gemini_investigation_saves_the_plan_and_cited_summary(
+    client, monkeypatch, valid_citation
+):
+    pytest.importorskip("google.genai")
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(
+        web, "open_source", lambda _mode, path: nullcontext(web.FixtureSecSource(path))
+    )
+    requests = []
+    question = "What does Apple sell?"
+    quote = "smartphones, personal computers, tablets, wearables and accessories"
+
+    def reply(request):
+        assert request.url.path == "/v1/interactions"
+        body = json.loads(request.content)
+        assert body["store"] is False
+        prompt = json.loads(body["input"])
+        requests.append(prompt)
+        if "excerpts" in prompt:
+            assert prompt["question"] == question
+            excerpt = next(item for item in prompt["excerpts"] if quote in item["text"])
+            payload = {
+                "claims": [
+                    {
+                        "text": "Apple sells smartphones, personal computers, tablets, wearables and accessories.",
+                        "evidence_id": excerpt["id"]
+                        if valid_citation
+                        else "made-up-id",
+                        "quote": quote,
+                    }
+                ]
+            }
+        else:
+            assert set(prompt) == {"company", "question"}
+            payload = {
+                "steps": [
+                    {
+                        "tool": "ask",
+                        "focus": "What smartphones, personal computers and tablets does Apple sell?",
+                    }
+                ]
+            }
+        return httpx.Response(
+            200,
+            json={
+                "id": "test-response",
+                "object": "interaction",
+                "status": "completed",
+                "model": web.DEFAULT_MODEL,
+                "steps": [
+                    {
+                        "type": "model_output",
+                        "content": [{"type": "text", "text": json.dumps(payload)}],
+                    }
+                ],
+                "usage": {
+                    "total_input_tokens": 90,
+                    "total_output_tokens": 25,
+                    "total_tokens": 115,
+                },
+            },
+        )
+
+    investigate = web.investigate
+    monkeypatch.setattr(
+        web,
+        "investigate",
+        lambda *args, **kwargs: investigate(
+            *args, **kwargs, transport=httpx.MockTransport(reply)
+        ),
+    )
+    response = client.post(
+        "/api/research",
+        json={
+            "workflow": "investigate",
+            "company": "Apple",
+            "question": question,
+            "mode": "live",
+            "use_gemini": True,
+        },
+    )
+    events = [json.loads(line) for line in response.iter_lines()]
+    assert len(requests) == 2
+    assert events[-2]["status"] == "summarizing"
+    result = events[-1]
+    assert result["saved"] is True
+    report = result["report"]
+    assert report["status"] == "complete" and report["planner"] == "gemini"
+    [step] = report["results"]
+    assert (
+        step["focus"]
+        == "What smartphones, personal computers and tablets does Apple sell?"
+    )
+    synthesis = report["synthesis"]
+    assert synthesis["usage"]["total_tokens"] == 115
+    assert synthesis["outcome"] == (
+        "written" if valid_citation else "invalid_citations"
+    )
+    if valid_citation:
+        [claim] = synthesis["claims"]
+        assert claim["quote"] == quote
+        assert claim["url"] == next(
+            passage["url"]
+            for passage in step["result"]["passages"]
+            if passage["id"] == claim["evidence_id"]
+        )
+        assert "## Gemini summary" in result["markdown"]
+    else:
+        assert synthesis["claims"] == []
+        assert quote in result["markdown"]
+    [saved] = client.get("/api/reports").json()
+    assert client.get(f"/api/reports/{saved['report_id']}").json()["report"] == report
+    assert len(requests) == 2
+
+
+def test_offline_demo_has_no_live_research_even_with_configured_keys(
+    tmp_path, monkeypatch
+):
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setenv("MALAMO_SEC_USER_AGENT", "MALAMO contact@example.com")
+    app = web.create_app(FIXTURES, tmp_path / "demo.sqlite", offline_only=True)
+    with TestClient(app, base_url="http://127.0.0.1") as client:
+        config = client.get("/api/config").json()
+        assert config["offline_only"]
+        assert not config["live_configured"] and not config["gemini_configured"]
+        response = client.post(
+            "/api/research",
+            json={
+                "workflow": "investigate",
+                "company": "Apple",
+                "question": "What does Apple sell?",
+                "mode": "live",
+                "use_gemini": True,
+            },
+        )
+        assert response.status_code == 422
 
 
 def test_write_endpoints_accept_only_json_and_validate_report_kind(client):
