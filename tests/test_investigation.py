@@ -19,6 +19,7 @@ from malamo.synthesis import COMPARISON_OUTPUT_TOKENS
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "tests" / "fixtures" / "sec"
 FULL_FILINGS = ROOT / "evals" / "fixtures" / "full-filings"
+UNSEEN_FILINGS = ROOT / "evals" / "fixtures" / "unseen-filings"
 CASES = json.loads((ROOT / "evals/cases/investigations.json").read_bytes())
 AS_OF = date.fromisoformat(CASES["as_of"])
 MIXED = CASES["cases"][-1]
@@ -37,6 +38,29 @@ def test_local_planner_chooses_the_tools_the_question_needs(case):
     assert [step.tool for step in report.results] == case["tools"]
     assert report.status == case["status"]
     assert report.planning_usage is None
+
+
+def test_ups_cash_flow_keeps_short_bullets_with_their_attribution():
+    source = FixtureSecSource(UNSEEN_FILINGS)
+    report = investigate(
+        "UPS",
+        "How much did UPS's operating cash flow change in 2024, and what two factors did management list as reducing it?",
+        source,
+        source.manifest.as_of,
+        "offline",
+    )
+
+    assert report.status == "complete"
+    [change] = report.metric_changes
+    assert change.absolute_change == -116_000_000
+    [explanation] = report.metric_explanations
+    assert "reduction in net income" in explanation.quote
+    assert "Increased 401(k) plan contributions" in explanation.quote
+    assert "Hurricane Helene" not in explanation.quote
+    answer = report.results[1].result
+    assert explanation.url == next(
+        p.url for p in answer.passages if p.id == explanation.passage_id
+    )
 
 
 def test_fixed_plan_runs_in_order_without_planning(monkeypatch):

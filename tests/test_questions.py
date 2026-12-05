@@ -184,7 +184,13 @@ def test_costco_management_heading_with_denomination_note_is_retrievable():
 
 
 @pytest.mark.parametrize(
-    "business_heading", ["Item 1. Business", "Item 1—Business", "Item 1. Business."]
+    "business_heading",
+    [
+        "Item 1. Business",
+        "Item 1—Business",
+        "Item 1. Business.",
+        "<table><tr><td>&nbsp;</td></tr><tr><td>Item&nbsp;1.</td><td>Business</td></tr></table>",
+    ],
 )
 def test_extraction_uses_body_headings_and_ignores_hidden_and_tabular_text(
     business_heading,

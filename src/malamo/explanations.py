@@ -8,7 +8,7 @@ METRIC_PATTERNS = {
     "net_income": r"\b(?:net income|net profit|earnings)\b",
     "operating_cash_flow": (
         r"\b(?:operating cash flows?|cash from operations|"
-        r"cash (?:flows? from|provided by|used in) operating activities)\b"
+        r"cash (?:from|flows? from|provided by|used in) operating activities)\b"
     ),
     "capital_expenditure": r"\b(?:capex|capital expenditures?|capital spending)\b",
     "revenue_growth": r"\b(?:revenue|sales) growth\b",
@@ -16,7 +16,9 @@ METRIC_PATTERNS = {
     "free_cash_flow": r"\b(?:free cash flow|fcf)\b",
 }
 CAUSE_QUESTION = re.compile(
-    r"\b(?:why|drivers?|drove|driven|caus\w*|due to|led to)\b", re.I
+    r"\b(?:why|drivers?|drove|driven|caus\w*|due to|led to|"
+    r"what(?: (?:one|two|three|four|five|main|key|\d+))? factors)\b",
+    re.I,
 )
 _ATTRIBUTION = re.compile(
     r"\b(?:due (?:primarily )?to|driven by|because|attributable to|owing to|"

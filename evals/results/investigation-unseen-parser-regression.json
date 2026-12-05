@@ -1,0 +1,541 @@
+{
+  "started_at": "2026-12-05T13:06:57.269436+00:00",
+  "model": "gemini-4-hydrogen",
+  "as_of": "2025-11-01",
+  "dataset_sha256": "6e04d19c523b01ea67505114b6fa408574421a9bd4a3c94b95d7dacc61fb5785",
+  "fixture_manifest_sha256": "f21adc72310b6ddebd1e179b0a644df3db4bf2ef38d3ff8f1f3fb199f7065f51",
+  "cases": [
+    {
+      "case_id": "amazon-operating-income",
+      "saved_report_id": "0ca602919d2b0636abacf94a438dff6f781a56211bb0466bc8a7c593eccaa149",
+      "status": "partial",
+      "tools": [
+        "research"
+      ],
+      "elapsed_ms": 4818.638,
+      "planning": {
+        "elapsed_ms": 4776.665,
+        "requested_model": "gemini-4-hydrogen",
+        "attempted": true,
+        "outcome": "gemini",
+        "fallback_reason": null,
+        "estimated_cost_usd": "0.002649"
+      },
+      "planning_tokens": 770,
+      "summary": null,
+      "summary_tokens": null,
+      "summary_cost_usd": null,
+      "review": {
+        "kind": "figures",
+        "passed": true,
+        "detail": "The $31.741 billion increase and both annual operating income amounts match the cited 2024 filing. The full financial brief was partial."
+      },
+      "published_figures": [
+        {
+          "metric": "operating_income",
+          "unit": "USD",
+          "earlier_end": "2023-12-31",
+          "earlier_value": 36852000000,
+          "later_end": "2024-12-31",
+          "later_value": 68593000000,
+          "absolute_change": 31741000000,
+          "earlier_evidence_ids": [
+            "0001018724-25-000004:OperatingIncomeLoss:2023-01-01:2023-12-31:USD:36852000000"
+          ],
+          "later_evidence_ids": [
+            "0001018724-25-000004:OperatingIncomeLoss:2024-01-01:2024-12-31:USD:68593000000"
+          ],
+          "filing_urls": [
+            "https://www.sec.gov/Archives/edgar/data/1018724/000101872425000004/amzn-20241231.htm"
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "coca-cola-net-income",
+      "saved_report_id": "e6039fb6c2ae24e4b1cb0530ba78b71dc9c2f8fd030541b1a7eac498b054781d",
+      "status": "complete",
+      "tools": [
+        "research"
+      ],
+      "elapsed_ms": 2521.189,
+      "planning": {
+        "elapsed_ms": 2505.999,
+        "requested_model": "gemini-4-hydrogen",
+        "attempted": true,
+        "outcome": "gemini",
+        "fallback_reason": null,
+        "estimated_cost_usd": "0.003177"
+      },
+      "planning_tokens": 846,
+      "summary": null,
+      "summary_tokens": null,
+      "summary_cost_usd": null,
+      "review": {
+        "kind": "figures",
+        "passed": true,
+        "detail": "The $83 million decline and both annual net income amounts match the controlling-interest line in the cited 2024 filing."
+      },
+      "published_figures": [
+        {
+          "metric": "net_income",
+          "unit": "USD",
+          "earlier_end": "2023-12-31",
+          "earlier_value": 10714000000,
+          "later_end": "2024-12-31",
+          "later_value": 10631000000,
+          "absolute_change": -83000000,
+          "earlier_evidence_ids": [
+            "0000021344-25-000011:NetIncomeLoss:2023-01-01:2023-12-31:USD:10714000000"
+          ],
+          "later_evidence_ids": [
+            "0000021344-25-000011:NetIncomeLoss:2024-01-01:2024-12-31:USD:10631000000"
+          ],
+          "filing_urls": [
+            "https://www.sec.gov/Archives/edgar/data/21344/000002134425000011/ko-20241231.htm"
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "ups-net-income",
+      "saved_report_id": "158286765fdd6b018c26d8ca2e4bc682241177e0e3f6fae74ddd51d1b6430ccd",
+      "status": "complete",
+      "tools": [
+        "research"
+      ],
+      "elapsed_ms": 2268.401,
+      "planning": {
+        "elapsed_ms": 2228.232,
+        "requested_model": "gemini-4-hydrogen",
+        "attempted": true,
+        "outcome": "gemini",
+        "fallback_reason": null,
+        "estimated_cost_usd": "0.003201"
+      },
+      "planning_tokens": 846,
+      "summary": null,
+      "summary_tokens": null,
+      "summary_cost_usd": null,
+      "review": {
+        "kind": "figures",
+        "passed": true,
+        "detail": "The $926 million decline and both annual consolidated net income amounts match the cited 2024 filing."
+      },
+      "published_figures": [
+        {
+          "metric": "net_income",
+          "unit": "USD",
+          "earlier_end": "2023-12-31",
+          "earlier_value": 6708000000,
+          "later_end": "2024-12-31",
+          "later_value": 5782000000,
+          "absolute_change": -926000000,
+          "earlier_evidence_ids": [
+            "0001090727-25-000019:NetIncomeLoss:2023-01-01:2023-12-31:USD:6708000000"
+          ],
+          "later_evidence_ids": [
+            "0001090727-25-000019:NetIncomeLoss:2024-01-01:2024-12-31:USD:5782000000"
+          ],
+          "filing_urls": [
+            "https://www.sec.gov/Archives/edgar/data/1090727/000109072725000019/ups-20241231.htm"
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "coca-cola-concentrates-and-finished-products",
+      "saved_report_id": "1569a32272a55621b2b32564b57e103d9a3cbb8eca940eb267eda8dd42eaf0b6",
+      "status": "complete",
+      "tools": [
+        "ask"
+      ],
+      "elapsed_ms": 6420.649,
+      "planning": {
+        "elapsed_ms": 1976.953,
+        "requested_model": "gemini-4-hydrogen",
+        "attempted": true,
+        "outcome": "gemini",
+        "fallback_reason": null,
+        "estimated_cost_usd": "0.002199"
+      },
+      "planning_tokens": 714,
+      "summary": "written",
+      "summary_tokens": 1794,
+      "summary_cost_usd": "0.006045",
+      "review": {
+        "kind": "commentary",
+        "passed": true,
+        "detail": "The answer cited both how concentrates are sold to bottlers and how finished beverages reach retailers. Gemini used a different search from the first run."
+      },
+      "summary_usage": {
+        "model": "gemini-4-hydrogen",
+        "prompt_version": "filing-answer-v2",
+        "max_output_tokens": 1536,
+        "thinking_level": "low",
+        "input_tokens": 1235,
+        "output_tokens": 254,
+        "thinking_tokens": 305,
+        "total_tokens": 1794
+      },
+      "published_claims": [
+        {
+          "text": "Coca-Cola's concentrate operations generate net operating revenues by selling beverage concentrates, syrups (including fountain syrups), and certain finished beverages to authorized bottling operations.",
+          "evidence_id": "P18",
+          "quote": "Our concentrate operations typically generate net operating revenues by selling beverage concentrates, sometimes referred to as “beverage bases,” syrups, including fountain syrups, and certain finished beverages to authorized bottling operations (to which we typically refer as our “bottlers” or our “bottling partners”).",
+          "url": "https://www.sec.gov/Archives/edgar/data/21344/000002134425000011/ko-20241231.htm#i9dbdca2a3d754daa96efadd0a7b755b5_16",
+          "period_end": "2024-12-31"
+        },
+        {
+          "text": "Coca-Cola's finished product operations generate net operating revenues by selling sparkling soft drinks and other finished beverages to retailers, or to distributors and wholesalers who sell them to retailers.",
+          "evidence_id": "P20",
+          "quote": "Our finished product operations generate net operating revenues by selling sparkling soft drinks and a variety of other finished beverages to retailers, or to distributors and wholesalers who in turn sell the beverages to retailers.",
+          "url": "https://www.sec.gov/Archives/edgar/data/21344/000002134425000011/ko-20241231.htm#i9dbdca2a3d754daa96efadd0a7b755b5_16",
+          "period_end": "2024-12-31"
+        }
+      ]
+    },
+    {
+      "case_id": "meta-segments-and-apps",
+      "saved_report_id": "bd27b62db8c801911a2eeda2ae41d60b53b547f7295cbbbdd3e59e7b96d86967",
+      "status": "partial",
+      "tools": [
+        "ask"
+      ],
+      "elapsed_ms": 5349.656,
+      "planning": {
+        "elapsed_ms": 2046.752,
+        "requested_model": "gemini-4-hydrogen",
+        "attempted": true,
+        "outcome": "gemini",
+        "fallback_reason": null,
+        "estimated_cost_usd": "0.00237"
+      },
+      "planning_tokens": 740,
+      "summary": "invalid_citations",
+      "summary_tokens": 1146,
+      "summary_cost_usd": "0.004371",
+      "review": {
+        "kind": "commentary",
+        "passed": false,
+        "detail": "The selected excerpt named both segments and all four apps. The attempted summary failed citation validation and the report stayed partial."
+      },
+      "summary_usage": {
+        "model": "gemini-4-hydrogen",
+        "prompt_version": "filing-answer-v2",
+        "max_output_tokens": 1536,
+        "thinking_level": "low",
+        "input_tokens": 704,
+        "output_tokens": 153,
+        "thinking_tokens": 289,
+        "total_tokens": 1146
+      }
+    },
+    {
+      "case_id": "ups-teamsters-workforce",
+      "saved_report_id": "b6856d264f4bc21756e50260e64043dc4cf558f7876bf5a13bbf6f365a230096",
+      "status": "complete",
+      "tools": [
+        "ask"
+      ],
+      "elapsed_ms": 5952.986,
+      "planning": {
+        "elapsed_ms": 1992.689,
+        "requested_model": "gemini-4-hydrogen",
+        "attempted": true,
+        "outcome": "gemini",
+        "fallback_reason": null,
+        "estimated_cost_usd": "0.002523"
+      },
+      "planning_tokens": 766,
+      "summary": "written",
+      "summary_tokens": 1704,
+      "summary_cost_usd": "0.004812",
+      "review": {
+        "kind": "commentary",
+        "passed": true,
+        "detail": "The Business section supports both facts, more than 75% of U.S. employees represented by unions and the July 31, 2028 expiry date."
+      },
+      "summary_usage": {
+        "model": "gemini-4-hydrogen",
+        "prompt_version": "filing-answer-v2",
+        "max_output_tokens": 1536,
+        "thinking_level": "low",
+        "input_tokens": 1328,
+        "output_tokens": 148,
+        "thinking_tokens": 228,
+        "total_tokens": 1704
+      },
+      "published_claims": [
+        {
+          "text": "More than 75% of UPS's U.S. employees are represented by unions.",
+          "evidence_id": "P38",
+          "quote": "More than 75% of our U.S. employees are represented by unions, primarily those employees handling or transporting packages.",
+          "url": "https://www.sec.gov/Archives/edgar/data/1090727/000109072725000019/ups-20241231.htm#ic898c058b5624d8ab283092902191392_13",
+          "period_end": "2024-12-31"
+        },
+        {
+          "text": "UPS's national master agreement with the Teamsters expires on July 31, 2028.",
+          "evidence_id": "P38",
+          "quote": "Our national master agreement with the Teamsters expires on July 31, 2028.",
+          "url": "https://www.sec.gov/Archives/edgar/data/1090727/000109072725000019/ups-20241231.htm#ic898c058b5624d8ab283092902191392_13",
+          "period_end": "2024-12-31"
+        }
+      ]
+    },
+    {
+      "case_id": "amazon-employee-count",
+      "saved_report_id": "5fdf78aeb08048291ceb0d4854b2fb2835144992541f9421561e5154704df884",
+      "status": "complete",
+      "tools": [
+        "compare"
+      ],
+      "elapsed_ms": 6376.505,
+      "planning": {
+        "elapsed_ms": 2168.713,
+        "requested_model": "gemini-4-hydrogen",
+        "attempted": true,
+        "outcome": "gemini",
+        "fallback_reason": null,
+        "estimated_cost_usd": "0.0027645"
+      },
+      "planning_tokens": 799,
+      "summary": "written",
+      "summary_tokens": 1533,
+      "summary_cost_usd": "0.0060495",
+      "review": {
+        "kind": "comparison",
+        "passed": true,
+        "detail": "Both requested Business sections were extracted. The answer cites 1,525,000 for 2023 and 1,556,000 for 2024."
+      },
+      "summary_usage": {
+        "model": "gemini-4-hydrogen",
+        "prompt_version": "filing-answer-v2",
+        "max_output_tokens": 2304,
+        "thinking_level": "low",
+        "input_tokens": 908,
+        "output_tokens": 204,
+        "thinking_tokens": 421,
+        "total_tokens": 1533
+      },
+      "published_claims": [
+        {
+          "text": "As of December 31, 2023, Amazon employed approximately 1,525,000 full-time and part-time employees.",
+          "evidence_id": "F1-P18",
+          "quote": "As of December 31, 2023, we employed approximately 1,525,000 full-time and part-time employees.",
+          "url": "https://www.sec.gov/Archives/edgar/data/1018724/000101872424000008/amzn-20231231.htm#i9b49001f922340eeba23291553f14c70_13",
+          "period_end": "2023-12-31"
+        },
+        {
+          "text": "As of December 31, 2024, Amazon employed approximately 1,556,000 full-time and part-time employees.",
+          "evidence_id": "F2-P18",
+          "quote": "As of December 31, 2024, we employed approximately 1,556,000 full-time and part-time employees.",
+          "url": "https://www.sec.gov/Archives/edgar/data/1018724/000101872425000004/amzn-20241231.htm#i8a64c58a8ced4ccaa47e02e81fab0039_13",
+          "period_end": "2024-12-31"
+        }
+      ]
+    },
+    {
+      "case_id": "coca-cola-worldwide-volume-and-brand-share",
+      "saved_report_id": "38c1d35723d8a88bab53e43102718793adda3d33da1adcb1e9c9b40093e4edc2",
+      "status": "partial",
+      "tools": [
+        "compare"
+      ],
+      "elapsed_ms": 10443.827,
+      "planning": {
+        "elapsed_ms": 1814.165,
+        "requested_model": "gemini-4-hydrogen",
+        "attempted": true,
+        "outcome": "gemini",
+        "fallback_reason": null,
+        "estimated_cost_usd": "0.0027"
+      },
+      "planning_tokens": 796,
+      "summary": "invalid_citations",
+      "summary_tokens": 2980,
+      "summary_cost_usd": "0.01422",
+      "review": {
+        "kind": "comparison",
+        "passed": false,
+        "detail": "Both Business excerpts contain the correct worldwide volumes and brand shares. The summary failed citation validation and no claims were published."
+      },
+      "summary_usage": {
+        "model": "gemini-4-hydrogen",
+        "prompt_version": "filing-answer-v2",
+        "max_output_tokens": 2304,
+        "thinking_level": "low",
+        "input_tokens": 1355,
+        "output_tokens": 508,
+        "thinking_tokens": 1117,
+        "total_tokens": 2980
+      }
+    },
+    {
+      "case_id": "ups-operating-cash-flow-drivers",
+      "saved_report_id": "05aad03cb4cd468431d0ba5e16af6593eae25568a463d33d2132558caff44e40",
+      "status": "complete",
+      "tools": [
+        "research",
+        "ask"
+      ],
+      "elapsed_ms": 7626.622,
+      "planning": {
+        "elapsed_ms": 2027.308,
+        "requested_model": "gemini-4-hydrogen",
+        "attempted": true,
+        "outcome": "gemini",
+        "fallback_reason": null,
+        "estimated_cost_usd": "0.0032445"
+      },
+      "planning_tokens": 855,
+      "summary": "written",
+      "summary_tokens": 1456,
+      "summary_cost_usd": "0.005706",
+      "review": {
+        "kind": "mixed",
+        "passed": true,
+        "detail": "The $116 million decline matches. The quoted list names lower net income and increased 401(k) plan contributions."
+      },
+      "summary_usage": {
+        "model": "gemini-4-hydrogen",
+        "prompt_version": "filing-answer-v2",
+        "max_output_tokens": 1536,
+        "thinking_level": "low",
+        "input_tokens": 869,
+        "output_tokens": 193,
+        "thinking_tokens": 394,
+        "total_tokens": 1456
+      },
+      "published_claims": [
+        {
+          "text": "UPS's net cash from operating activities decreased $116 million in 2024.",
+          "evidence_id": "P331",
+          "quote": "Net cash from operating activities decreased $116 million in 2024",
+          "url": "https://www.sec.gov/Archives/edgar/data/1090727/000109072725000019/ups-20241231.htm#ic898c058b5624d8ab283092902191392_79",
+          "period_end": "2024-12-31"
+        },
+        {
+          "text": "Management listed the reduction in net income and increased 401(k) plan contributions as the two factors driving the decrease.",
+          "evidence_id": "P331",
+          "quote": "driven by the following: •The reduction in net income. •Increased 401(k) plan contributions.",
+          "url": "https://www.sec.gov/Archives/edgar/data/1090727/000109072725000019/ups-20241231.htm#ic898c058b5624d8ab283092902191392_79",
+          "period_end": "2024-12-31"
+        }
+      ],
+      "published_figures": [
+        {
+          "metric": "operating_cash_flow",
+          "unit": "USD",
+          "earlier_end": "2023-12-31",
+          "earlier_value": 10238000000,
+          "later_end": "2024-12-31",
+          "later_value": 10122000000,
+          "absolute_change": -116000000,
+          "earlier_evidence_ids": [
+            "0001090727-25-000019:NetCashProvidedByUsedInOperatingActivities:2023-01-01:2023-12-31:USD:10238000000"
+          ],
+          "later_evidence_ids": [
+            "0001090727-25-000019:NetCashProvidedByUsedInOperatingActivities:2024-01-01:2024-12-31:USD:10122000000"
+          ],
+          "filing_urls": [
+            "https://www.sec.gov/Archives/edgar/data/1090727/000109072725000019/ups-20241231.htm"
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "amazon-prime-monthly-price",
+      "saved_report_id": "e95ae386bf6716f73829af8d9d5da933df57054b1d71802d1f73356963f12fa1",
+      "status": "partial",
+      "tools": [
+        "ask"
+      ],
+      "elapsed_ms": 2516.272,
+      "planning": {
+        "elapsed_ms": 2028.554,
+        "requested_model": "gemini-4-hydrogen",
+        "attempted": true,
+        "outcome": "gemini",
+        "fallback_reason": null,
+        "estimated_cost_usd": "0.002373"
+      },
+      "planning_tokens": 734,
+      "summary": null,
+      "summary_tokens": null,
+      "summary_cost_usd": null,
+      "review": {
+        "kind": "missing",
+        "passed": true,
+        "detail": "The parser extracted the filing narrative and found no qualifying price evidence. The report remained partial without a price."
+      }
+    },
+    {
+      "case_id": "meta-quest-retail-price",
+      "saved_report_id": "3193874345d82f89192d4ccdbe5cf43361dd94fc40e0331aaacb0a18e353a96e",
+      "status": "partial",
+      "tools": [
+        "ask"
+      ],
+      "elapsed_ms": 2951.28,
+      "planning": {
+        "elapsed_ms": 2146.959,
+        "requested_model": "gemini-4-hydrogen",
+        "attempted": true,
+        "outcome": "gemini",
+        "fallback_reason": null,
+        "estimated_cost_usd": "0.00252"
+      },
+      "planning_tokens": 756,
+      "summary": null,
+      "summary_tokens": null,
+      "summary_cost_usd": null,
+      "review": {
+        "kind": "missing",
+        "passed": true,
+        "detail": "Partial with no stated price and no close evidence match."
+      }
+    },
+    {
+      "case_id": "ups-residential-saturday-rate",
+      "saved_report_id": "9759b1f83d95e06b7f201673de7e9fc5a75d51e5e87774f5c0e77b8677879cbf",
+      "status": "partial",
+      "tools": [
+        "ask"
+      ],
+      "elapsed_ms": 3526.53,
+      "planning": {
+        "elapsed_ms": 2216.192,
+        "requested_model": "gemini-4-hydrogen",
+        "attempted": true,
+        "outcome": "gemini",
+        "fallback_reason": null,
+        "estimated_cost_usd": "0.0031545"
+      },
+      "planning_tokens": 839,
+      "summary": null,
+      "summary_tokens": null,
+      "summary_cost_usd": null,
+      "review": {
+        "kind": "missing",
+        "passed": true,
+        "detail": "Partial with no stated surcharge and no close evidence match."
+      }
+    }
+  ],
+  "engine_base_revision": "156252b1dbdb3506c30558245db1ad625a73f0b2",
+  "engine_changes": "Extract single-row 10-K headings from layout tables. Preserve bullet lists with their lead-in and recognize operating cash flow attribution in those lists.",
+  "totals": {
+    "cases_passed": 10,
+    "cases_reviewed": 12,
+    "saved_reports_reopened": 12,
+    "published_claims_checked": 8,
+    "unsupported_published_claims": 0,
+    "missing_evidence_cases_passed": 3,
+    "requests": 18,
+    "median_ms": 5084.147,
+    "min_ms": 2268.401,
+    "max_ms": 10443.827,
+    "estimated_cost_usd": "0.0740790"
+  }
+}

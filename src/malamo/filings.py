@@ -3,6 +3,7 @@ import re
 from collections import Counter
 from collections.abc import Iterator
 from decimal import Decimal
+from itertools import islice
 from urllib.parse import quote, unquote
 
 from bs4 import BeautifulSoup, Tag
@@ -24,7 +25,9 @@ _ITEM_HEADING = re.compile(
     r"^item\s+(\d{1,2}[a-c]?)(?:\s*[.:\-\u2013\u2014]\s*|\s+)(\S.*)$",
     re.I,
 )
+_ITEM_CELL = re.compile(r"item\s+\d{1,2}[a-c]?\s*[.:\-\u2013\u2014]?", re.I)
 _BLOCK_NAMES = ("div", "p", "li", "h1", "h2", "h3", "h4", "h5", "h6")
+_BULLET = re.compile(r"^(?:[•●▪◦‣‧]|[-–]\s)\s*")
 _HIDDEN_STYLE = re.compile(r"(?:display\s*:\s*none|visibility\s*:\s*hidden)\b", re.I)
 _MAX_FILING_BYTES = 24 * 1024 * 1024
 _MAX_ITEM_HEADING_LENGTH = 220
@@ -234,6 +237,55 @@ def _toc_anchors(soup: BeautifulSoup) -> dict[FilingSection, str]:
     return anchors
 
 
+def _retain_table_headings(soup: BeautifulSoup) -> None:
+    # Some filings use a two-cell layout table for one body heading.
+    for table in soup.find_all("table"):
+        if table.parent is None:
+            continue
+        rows = list(islice((row for row in table.find_all("tr") if _text(row)), 2))
+        if len(rows) == 1:
+            row = rows[0]
+            cells = row.find_all(["td", "th"], recursive=False)
+            if len(cells) == 2 and not row.find("a", href=True):
+                item, title = map(_text, cells)
+                text = f"{item} {title}"
+                if (
+                    _ITEM_CELL.fullmatch(item)
+                    and len(text) <= _MAX_ITEM_HEADING_LENGTH
+                    and _ITEM_HEADING.fullmatch(text)
+                ):
+                    heading = soup.new_tag("div")
+                    heading.string = text
+                    if anchor := row.get("id") or table.get("id"):
+                        heading["id"] = anchor
+                    table.replace_with(heading)
+                    continue
+        table.decompose()
+
+
+def _narrative_blocks(soup: BeautifulSoup) -> Iterator[tuple[Tag, str]]:
+    lead = None
+    lines: list[str] = []
+    for block in soup.find_all(_BLOCK_NAMES):
+        if block.find(_BLOCK_NAMES):
+            continue
+        text = _text(block)
+        if not text:
+            continue
+        if lead is not None:
+            if block.name == "li" or _BULLET.match(text):
+                lines.append(text)
+                continue
+            yield lead, " ".join(lines)
+            lead = None
+        if text.endswith(":"):
+            lead, lines = block, [text]
+        else:
+            yield block, text
+    if lead is not None:
+        yield lead, " ".join(lines)
+
+
 def _chunks(text: str) -> Iterator[str]:
     while len(text) > _PASSAGE_LENGTH:
         window = text[:_PASSAGE_LENGTH]
@@ -254,22 +306,18 @@ def extract_passages(document: RawDocument) -> list[FilingPassage]:
     soup = BeautifulSoup(document.content, "html.parser")
     anchors = _toc_anchors(soup)
     for tag in soup.select(
-        "head, script, style, template, noscript, nav, table, ix\\:header, ix\\:hidden, "
+        "head, script, style, template, noscript, nav, ix\\:header, ix\\:hidden, "
         "[hidden], [aria-hidden=true]"
     ) + soup.find_all(style=_HIDDEN_STYLE):
         if tag.parent is not None:
             tag.decompose()
+    _retain_table_headings(soup)
 
     output = []
     seen = set()
     section: FilingSection | None = None
     section_url = document.source.url
-    for block in soup.find_all(_BLOCK_NAMES):
-        if block.find(_BLOCK_NAMES):
-            continue
-        text = _text(block)
-        if not text:
-            continue
+    for block, text in _narrative_blocks(soup):
         heading = (
             _ITEM_HEADING.fullmatch(text)
             if len(text) <= _MAX_ITEM_HEADING_LENGTH
