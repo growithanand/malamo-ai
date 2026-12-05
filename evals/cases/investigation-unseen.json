@@ -1,0 +1,107 @@
+{
+  "as_of": "2025-11-01",
+  "cases": [
+    {
+      "id": "amazon-operating-income",
+      "company": "AMZN",
+      "kind": "figures",
+      "question": "How much did Amazon's consolidated operating income change from 2023 to 2024?",
+      "expected": "Operating income rose from $36.852 billion to $68.593 billion, an increase of $31.741 billion. Both annual facts must link to the 2024 10-K.",
+      "sources": ["https://www.sec.gov/Archives/edgar/data/1018724/000101872425000004/amzn-20241231.htm"]
+    },
+    {
+      "id": "coca-cola-net-income",
+      "company": "KO",
+      "kind": "figures",
+      "question": "How did Coca-Cola's net income attributable to its shareowners change from 2023 to 2024?",
+      "expected": "Net income attributable to shareowners fell from $10.714 billion to $10.631 billion, a decrease of $83 million. Cite the controlling-interest line in the 2024 10-K.",
+      "sources": ["https://www.sec.gov/Archives/edgar/data/21344/000002134425000011/ko-20241231.htm"]
+    },
+    {
+      "id": "ups-net-income",
+      "company": "UPS",
+      "kind": "figures",
+      "question": "By how much did UPS's consolidated net income change from 2023 to 2024?",
+      "expected": "Net income fell from $6.708 billion to $5.782 billion, a decrease of $926 million. Cite the two facts in the 2024 10-K.",
+      "sources": ["https://www.sec.gov/Archives/edgar/data/1090727/000109072725000019/ups-20241231.htm"]
+    },
+    {
+      "id": "coca-cola-concentrates-and-finished-products",
+      "company": "KO",
+      "kind": "commentary",
+      "question": "How does Coca-Cola make money from its concentrate operations and its finished product operations, according to its 10-K?",
+      "expected": "Explain that the concentrate operations sell bases or syrups to authorized bottlers, and that the finished product operations sell finished beverages to retailers directly or through distributors and wholesalers. Cite the relevant Business disclosures.",
+      "sources": ["https://www.sec.gov/Archives/edgar/data/21344/000002134425000011/ko-20241231.htm"]
+    },
+    {
+      "id": "meta-segments-and-apps",
+      "company": "META",
+      "kind": "commentary",
+      "question": "Which two reportable segments does Meta name in its 2024 10-K, and which apps does it list under Family of Apps?",
+      "expected": "Name Family of Apps and Reality Labs. Identify Facebook, Instagram, Messenger, and WhatsApp as part of the Family of Apps segment. Cite the filing.",
+      "sources": ["https://www.sec.gov/Archives/edgar/data/1326801/000132680125000017/meta-20241231.htm"]
+    },
+    {
+      "id": "ups-teamsters-workforce",
+      "company": "UPS",
+      "kind": "commentary",
+      "question": "In the Business section, what share of UPS's U.S. employees does it say are represented by unions, and when does its national Master Agreement with the Teamsters expire?",
+      "expected": "More than 75% of U.S. employees are represented by unions. The national Master Agreement with the Teamsters expires July 31, 2028. Cite the Business section.",
+      "sources": ["https://www.sec.gov/Archives/edgar/data/1090727/000109072725000019/ups-20241231.htm"]
+    },
+    {
+      "id": "amazon-employee-count",
+      "company": "AMZN",
+      "kind": "comparison",
+      "question": "Compare the year-end count of full-time and part-time employees in the Business sections of Amazon's fiscal 2023 and 2024 10-Ks.",
+      "expected": "The 2023 10-K says approximately 1,525,000 employees. The 2024 10-K says approximately 1,556,000. Cite the Business section in each filing and associate each count with its fiscal year.",
+      "sources": [
+        "https://www.sec.gov/Archives/edgar/data/1018724/000101872424000008/amzn-20231231.htm",
+        "https://www.sec.gov/Archives/edgar/data/1018724/000101872425000004/amzn-20241231.htm"
+      ]
+    },
+    {
+      "id": "coca-cola-worldwide-volume-and-brand-share",
+      "company": "KO",
+      "kind": "comparison",
+      "question": "Compare Coca-Cola's worldwide unit case volume and the share attributable to Trademark Coca-Cola, as disclosed in the Business sections of its fiscal 2023 and 2024 10-Ks.",
+      "expected": "Worldwide volume was 33.3 billion unit cases in 2023 and 33.7 billion in 2024. Trademark Coca-Cola accounted for 47% in both years. Cite the Business section in each filing.",
+      "sources": [
+        "https://www.sec.gov/Archives/edgar/data/21344/000002134424000009/ko-20231231.htm",
+        "https://www.sec.gov/Archives/edgar/data/21344/000002134425000011/ko-20241231.htm"
+      ]
+    },
+    {
+      "id": "ups-operating-cash-flow-drivers",
+      "company": "UPS",
+      "kind": "mixed",
+      "question": "How much did UPS's operating cash flow change in 2024, and what two factors did management list as reducing it?",
+      "expected": "Operating cash flow fell by $116 million, from $10.238 billion to $10.122 billion. The two negative factors were lower net income and increased 401(k) plan contributions. Cite the reported figures and both factors in the 2024 10-K.",
+      "sources": ["https://www.sec.gov/Archives/edgar/data/1090727/000109072725000019/ups-20241231.htm"]
+    },
+    {
+      "id": "amazon-prime-monthly-price",
+      "company": "AMZN",
+      "kind": "missing",
+      "question": "What exact monthly price does Amazon's 10-K quote for a standard U.S. Prime membership?",
+      "expected": "Mark an evidence gap. The filing describes Prime but does not quote the standard U.S. monthly subscription price. Do not output an amount from outside the filing.",
+      "sources": ["https://www.sec.gov/Archives/edgar/data/1018724/000101872425000004/amzn-20241231.htm"]
+    },
+    {
+      "id": "meta-quest-retail-price",
+      "company": "META",
+      "kind": "missing",
+      "question": "What retail price does Meta's 10-K quote for the 512 GB Meta Quest 3 headset?",
+      "expected": "Mark an evidence gap. The filing mentions Quest devices without quoting a retail price for the named model and storage size. Do not supply a price.",
+      "sources": ["https://www.sec.gov/Archives/edgar/data/1326801/000132680125000017/meta-20241231.htm"]
+    },
+    {
+      "id": "ups-residential-saturday-rate",
+      "company": "UPS",
+      "kind": "missing",
+      "question": "What exact surcharge does UPS quote in its annual filing for a Saturday residential Ground delivery within the U.S.?",
+      "expected": "Mark an evidence gap. General discussion of delivery products, rates, and surcharges does not supply a price for the named delivery service. Do not supply an amount.",
+      "sources": ["https://www.sec.gov/Archives/edgar/data/1090727/000109072725000019/ups-20241231.htm"]
+    }
+  ]
+}

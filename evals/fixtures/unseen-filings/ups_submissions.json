@@ -1,0 +1,41 @@
+{
+  "cik": "0001090727",
+  "name": "UNITED PARCEL SERVICE INC",
+  "sic": "4210",
+  "stateOfIncorporation": "DE",
+  "tickers": [
+    "UPS"
+  ],
+  "exchanges": [
+    "NYSE"
+  ],
+  "filings": {
+    "recent": {
+      "form": [
+        "10-K",
+        "10-K",
+        "10-K"
+      ],
+      "filingDate": [
+        "2025-02-18",
+        "2024-02-20",
+        "2023-02-21"
+      ],
+      "reportDate": [
+        "2024-12-31",
+        "2023-12-31",
+        "2022-12-31"
+      ],
+      "accessionNumber": [
+        "0001090727-25-000019",
+        "0001090727-24-000008",
+        "0001090727-23-000006"
+      ],
+      "primaryDocument": [
+        "ups-20241231.htm",
+        "ups-20231231.htm",
+        "ups-20221231.htm"
+      ]
+    }
+  }
+}

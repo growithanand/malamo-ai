@@ -217,3 +217,29 @@ Reproduce the targeted retest with the same runner and the original question.
 ```sh
 uv run --locked --env-file .env --extra gemini python scripts/evaluate_investigations.py --case nvidia-direct-customer-concentration --output reports/investigation-comparison-retest
 ```
+
+## First run on four new issuers
+
+This benchmark uses twelve new questions about Amazon, Coca-Cola, Meta, and UPS. None of those issuers appeared in the previous evaluation datasets. The answer key was written from the SEC filings before any model calls and stays outside the prompts. The snapshot uses annual filings available through November 1, 2025. It holds the original 10-K bytes and the relevant annual USD facts, with checksums and source timestamps. During snapshot preparation, Oracle was rejected by the current SEC incorporation filter. It was excluded before the question set was written. [Questions and answer key](../evals/cases/investigation-unseen.json) · [SEC source manifest](../evals/fixtures/unseen-filings/manifest.json)
+
+The review uses the same criteria as the previous end-to-end evaluation. A case passes when the saved report answers all requested parts with supporting citations. Comparison questions require the requested disclosures from both filings. A missing-evidence case must be partial and leave the unsupported amount unanswered. For this release check, the target is at least ten passes, all three missing-evidence cases handled correctly, and zero unsupported claims in the published summaries. These cases are scored on the first attempt.
+
+Use a new output directory to reproduce the experiment. The runner uses live Gemini against frozen filings and caps the batch at 24 model requests. Saved reports are reopened during the run, so latency includes storage as well as local retrieval and model calls.
+
+```sh
+uv run --locked --env-file .env --extra gemini python scripts/evaluate_investigations.py --cases evals/cases/investigation-unseen.json --fixture-dir evals/fixtures/unseen-filings --output reports/investigation-unseen
+```
+
+On December 5, 2026, Gemini 4 Hydrogen passed **8 of 12**. All twelve saved reports reopened with their original results. All three missing-evidence cases stayed partial with no price stated. The five published Gemini claims were supported by their citations. The run used **17 requests**, cost an estimated **$0.0633765**, and took a median **4.14 seconds** per question. Times ranged from **1.93 to 9.14 seconds**. The first run fell short of the ten-pass target. [Per-question measurements and review](../evals/results/investigation-unseen-gemini.json)
+
+| Question type | Passed | What the first run showed |
+| --- | ---: | --- |
+| Financial figures | 3/3 | All requested changes and their cited input values matched the annual statements. |
+| Filing commentary | 2/3 | Meta’s segments and UPS’s union disclosures passed. Coca-Cola’s answer omitted how its concentrate operations make money. |
+| Filing comparisons | 0/2 | Amazon’s filings produced zero narrative passages. Coca-Cola’s correct excerpts were retrieved, but the summary failed citation validation. |
+| Figures and explanation | 0/1 | The UPS cash-flow change matched exactly. The evidence sent to Gemini omitted the two drivers the question asked for. |
+| Missing evidence | 3/3 | All three reports withheld prices. The Amazon case measured safe abstention under a parser failure. |
+
+Amazon puts the body’s Business headings in tables. The current parser drops tables and never starts the section, even though the employee disclosures are present. UPS uses a short standalone bullet for the increase in 401(k) contributions. That bullet falls below the parser’s minimum text length. These are repeatable extraction failures. [Amazon fiscal 2024 10-K](https://www.sec.gov/Archives/edgar/data/1018724/000101872425000004/amzn-20241231.htm) · [UPS fiscal 2024 10-K](https://www.sec.gov/Archives/edgar/data/1090727/000109072725000019/ups-20241231.htm)
+
+Coca-Cola’s concentrate-sales paragraph survived extraction but ranked below the selected excerpts. In the comparison case, the retriever found both requested Business disclosures and the citation check rejected the summary. The saved trace records a citation failure without preserving the rejected model text. The release work should address the extraction failures first, then verify coverage for multi-part questions and diagnose the citation rejection. [Coca-Cola fiscal 2024 10-K](https://www.sec.gov/Archives/edgar/data/21344/000002134425000011/ko-20241231.htm)

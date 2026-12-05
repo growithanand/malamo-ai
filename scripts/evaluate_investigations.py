@@ -21,6 +21,8 @@ from malamo.report_history import (
 from malamo.sec import FixtureSecSource, SecError
 
 ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_CASES = ROOT / "evals/cases/investigation-release.json"
+DEFAULT_FIXTURES = ROOT / "evals/fixtures/full-filings"
 
 
 class ReleaseCase(BaseModel):
@@ -38,17 +40,22 @@ class ReleaseDataset(BaseModel):
 
 
 def run_evaluation(
-    output: Path, *, model: str, api_key: str, case_id: str | None = None
+    output: Path,
+    *,
+    model: str,
+    api_key: str,
+    case_id: str | None = None,
+    cases_path: Path = DEFAULT_CASES,
+    fixture_dir: Path = DEFAULT_FIXTURES,
 ) -> None:
-    content = (ROOT / "evals/cases/investigation-release.json").read_bytes()
+    content = cases_path.read_bytes()
     dataset = ReleaseDataset.model_validate_json(content)
     if len({case.id for case in dataset.cases}) != len(dataset.cases):
         raise ValueError("Evaluation case IDs must be unique.")
     cases = [case for case in dataset.cases if case_id is None or case.id == case_id]
     if not cases:
         raise ValueError(f"Unknown evaluation case {case_id}.")
-    snapshot = ROOT / "evals/fixtures/full-filings"
-    source = FixtureSecSource(snapshot)
+    source = FixtureSecSource(fixture_dir)
     if dataset.as_of > source.manifest.as_of:
         raise ValueError("The evaluation cutoff exceeds the SEC snapshot cutoff.")
     output.mkdir(parents=True, exist_ok=False)
@@ -106,7 +113,7 @@ def run_evaluation(
         "as_of": dataset.as_of.isoformat(),
         "dataset_sha256": hashlib.sha256(content).hexdigest(),
         "fixture_manifest_sha256": hashlib.sha256(
-            (snapshot / "manifest.json").read_bytes()
+            (source.directory / "manifest.json").read_bytes()
         ).hexdigest(),
         "cases": results,
     }
@@ -126,13 +133,22 @@ def main() -> None:
         help="New directory for reports and run measurements.",
     )
     parser.add_argument("--case", help="Run only the selected case ID.")
+    parser.add_argument("--cases", type=Path, default=DEFAULT_CASES)
+    parser.add_argument("--fixture-dir", type=Path, default=DEFAULT_FIXTURES)
     args = parser.parse_args()
     api_key = os.environ.get("GEMINI_API_KEY", "").strip()
     if not api_key:
         parser.error("Set GEMINI_API_KEY for the live Gemini evaluation.")
     model = os.environ.get("GEMINI_MODEL", "").strip() or DEFAULT_MODEL
     try:
-        run_evaluation(args.output, model=model, api_key=api_key, case_id=args.case)
+        run_evaluation(
+            args.output,
+            model=model,
+            api_key=api_key,
+            case_id=args.case,
+            cases_path=args.cases,
+            fixture_dir=args.fixture_dir,
+        )
     except (OSError, ValueError, ReportHistoryError, SecError) as exc:
         parser.exit(1, f"Could not run investigation evaluation. {exc}\n")
 

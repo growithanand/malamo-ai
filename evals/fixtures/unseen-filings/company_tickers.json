@@ -1,0 +1,22 @@
+{
+  "4": {
+    "cik_str": 1018724,
+    "ticker": "AMZN",
+    "title": "AMAZON COM INC"
+  },
+  "7": {
+    "cik_str": 1326801,
+    "ticker": "META",
+    "title": "Meta Platforms, Inc."
+  },
+  "25": {
+    "cik_str": 21344,
+    "ticker": "KO",
+    "title": "COCA COLA CO"
+  },
+  "167": {
+    "cik_str": 1090727,
+    "ticker": "UPS",
+    "title": "UNITED PARCEL SERVICE INC"
+  }
+}
