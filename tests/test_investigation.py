@@ -14,9 +14,11 @@ from malamo.gemini import DEFAULT_MODEL
 from malamo.investigation import PLAN_MAX_OUTPUT_TOKENS, investigate
 from malamo.report import render_investigation
 from malamo.sec import FixtureSecSource, submissions_url
+from malamo.synthesis import COMPARISON_OUTPUT_TOKENS
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "tests" / "fixtures" / "sec"
+FULL_FILINGS = ROOT / "evals" / "fixtures" / "full-filings"
 CASES = json.loads((ROOT / "evals/cases/investigations.json").read_bytes())
 AS_OF = date.fromisoformat(CASES["as_of"])
 MIXED = CASES["cases"][-1]
@@ -234,7 +236,9 @@ def test_investigate_cli_outputs_the_plan_offline(monkeypatch, capsys):
     assert "did not identify what drove every requested change" in markdown
 
 
-def _model_response(steps):
+def _model_response(steps=None, **output):
+    if steps is not None:
+        output["steps"] = steps
     return httpx.Response(
         200,
         json={
@@ -245,7 +249,7 @@ def _model_response(steps):
             "steps": [
                 {
                     "type": "model_output",
-                    "content": [{"type": "text", "text": json.dumps({"steps": steps})}],
+                    "content": [{"type": "text", "text": json.dumps(output)}],
                 }
             ],
             "usage": {
@@ -256,6 +260,131 @@ def _model_response(steps):
             },
         },
     )
+
+
+def test_comparison_keeps_both_requested_risk_sections_through_a_rewrite():
+    pytest.importorskip("google.genai")
+    question = (
+        "Compare customer concentration in NVIDIA's fiscal 2024 and fiscal 2025 10-K Risk Factors. "
+        "What shares of total revenue did it report for its large customers?"
+    )
+    earlier = "Sales to one customer, Customer A, represented 13% of total revenue for fiscal year 2024"
+    later = "represented 12%, 11% and 11% of total revenue"
+    calls = []
+
+    def reply(request):
+        body = json.loads(request.content)
+        prompt = json.loads(body["input"])
+        calls.append(prompt)
+        if "excerpts" not in prompt:
+            return _model_response(
+                [
+                    {
+                        "tool": "compare",
+                        "focus": "What was the customer concentration as a share of total revenue?",
+                    }
+                ]
+            )
+        excerpts = prompt["excerpts"]
+        assert (
+            body["generation_config"]["max_output_tokens"] == COMPARISON_OUTPUT_TOKENS
+        )
+        assert {item["section"] for item in excerpts} == {"risk_factors"}
+        assert {item["period_end"] for item in excerpts} == {"2024-01-28", "2025-01-26"}
+        assert any(later in item["text"] for item in excerpts)
+        supported = next(item for item in excerpts if earlier in item["text"])
+        return _model_response(
+            claims=[
+                {
+                    "text": "One customer accounted for 13% of total revenue in fiscal year 2024.",
+                    "evidence_id": supported["id"],
+                    "quote": earlier,
+                }
+            ],
+            unanswered=[],
+        )
+
+    source = FixtureSecSource(FULL_FILINGS)
+    report = investigate(
+        "NVDA",
+        question,
+        source,
+        source.manifest.as_of,
+        "offline",
+        model=DEFAULT_MODEL,
+        api_key="test-key",
+        transport=httpx.MockTransport(reply),
+        allow_gemini_with_fixtures=True,
+        synthesize=True,
+    )
+    assert len(calls) == 2 and report.planner == "gemini"
+    assert [step.tool for step in report.results] == ["compare"]
+    assert report.status == "partial"
+    assert report.synthesis.outcome == "written_with_gaps"
+    assert report.synthesis.claims[0].period_end == date(2024, 1, 28)
+    assert "every filing" in report.notes[-1]
+
+
+def test_financing_summary_cannot_omit_a_disclosed_funding_source():
+    pytest.importorskip("google.genai")
+    question = (
+        "What sources did Home Depot use to fund the acquisition of SRS Distribution?"
+    )
+    quote = "we raised commercial paper borrowings of over $15.0 billion to fund the transaction"
+
+    def reply(request):
+        prompt = json.loads(json.loads(request.content)["input"])
+        if "excerpts" not in prompt:
+            return _model_response([{"tool": "ask", "focus": question}])
+        excerpts = prompt["excerpts"]
+        assert any("together with cash on hand" in item["text"] for item in excerpts)
+        supported = next(item for item in excerpts if quote in item["text"])
+        return _model_response(
+            claims=[
+                {
+                    "text": "Home Depot used commercial paper borrowings to fund the acquisition.",
+                    "evidence_id": supported["id"],
+                    "quote": quote,
+                }
+            ],
+            unanswered=[],
+        )
+
+    source = FixtureSecSource(FULL_FILINGS)
+    report = investigate(
+        "HD",
+        question,
+        source,
+        source.manifest.as_of,
+        "offline",
+        model=DEFAULT_MODEL,
+        api_key="test-key",
+        transport=httpx.MockTransport(reply),
+        allow_gemini_with_fixtures=True,
+        synthesize=True,
+    )
+    assert report.status == "partial" and report.planner == "gemini"
+    assert report.synthesis.outcome == "written_with_gaps"
+    assert "cash on hand" in report.notes[-1]
+    assert report.synthesis.claims[0].quote == quote
+
+
+def test_comparison_does_not_substitute_the_latest_filing_for_a_requested_fiscal_year():
+    source = FixtureSecSource(FULL_FILINGS)
+    report = investigate(
+        "HD",
+        "Compare store counts in the Business sections of Home Depot's fiscal 2022 and fiscal 2024 10-Ks.",
+        source,
+        source.manifest.as_of,
+        "offline",
+    )
+    [step] = report.results
+    assert step.tool == "compare"
+    assert report.status == "partial"
+    assert [review.filing.period_end for review in step.result.filings] == [
+        date(2025, 2, 2)
+    ]
+    assert "2022" in step.result.notes[0]
 
 
 def test_live_planner_uses_one_request_and_preserves_a_valid_plan():

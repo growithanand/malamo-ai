@@ -182,6 +182,7 @@ def test_gemini_investigation_saves_the_plan_and_cited_summary(
             assert prompt["question"] == question
             excerpt = next(item for item in prompt["excerpts"] if quote in item["text"])
             payload = {
+                "unanswered": [],
                 "claims": [
                     {
                         "text": "Apple sells smartphones, personal computers, tablets, wearables and accessories.",
@@ -190,7 +191,7 @@ def test_gemini_investigation_saves_the_plan_and_cited_summary(
                         else "made-up-id",
                         "quote": quote,
                     }
-                ]
+                ],
             }
         else:
             assert set(prompt) == {"company", "question"}
@@ -247,7 +248,8 @@ def test_gemini_investigation_saves_the_plan_and_cited_summary(
     result = events[-1]
     assert result["saved"] is True
     report = result["report"]
-    assert report["status"] == "complete" and report["planner"] == "gemini"
+    assert report["status"] == ("complete" if valid_citation else "partial")
+    assert report["planner"] == "gemini"
     [step] = report["results"]
     assert (
         step["focus"]

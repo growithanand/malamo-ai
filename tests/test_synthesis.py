@@ -29,7 +29,7 @@ def answer():
     )
 
 
-def _model_response(claims):
+def _model_response(claims, unanswered=()):
     return httpx.Response(
         200,
         json={
@@ -41,7 +41,12 @@ def _model_response(claims):
                 {
                     "type": "model_output",
                     "content": [
-                        {"type": "text", "text": json.dumps({"claims": claims})}
+                        {
+                            "type": "text",
+                            "text": json.dumps(
+                                {"claims": claims, "unanswered": list(unanswered)}
+                            ),
+                        }
                     ],
                 }
             ],
@@ -91,6 +96,26 @@ def test_structured_sdk_request_returns_verified_claim(answer):
     assert answer.synthesis == "gemini"
     assert answer.claims[0].evidence_id == "P4"
     assert answer.usage.total_tokens == 214
+
+
+def test_summary_preserves_supported_claim_and_marks_open_part_partial(answer):
+    pytest.importorskip("google.genai")
+    claims = [
+        {
+            "text": "Operating cash flow grew by $17.6 billion.",
+            "evidence_id": "P4",
+            "quote": "Operating cash flow increased by $17.6 billion.",
+        }
+    ]
+    gap = "The excerpts do not identify the cause of the cash flow increase."
+    transport = httpx.MockTransport(lambda _: _model_response(claims, [gap]))
+    outcome = add_gemini_synthesis(
+        answer, "test-key", DEFAULT_MODEL, transport=transport
+    )
+    assert outcome == "written_with_gaps"
+    assert answer.status == "partial"
+    assert answer.claims[0].evidence_id == "P4"
+    assert answer.notes == [f"Unanswered: {gap}"]
 
 
 @pytest.mark.parametrize(

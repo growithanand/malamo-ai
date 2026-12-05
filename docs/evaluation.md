@@ -177,3 +177,43 @@ In the Gemini 4 Hydrogen run with `filing-answer-v1`, a supported answer passed 
 Gemini wrote usable summaries in **3/4 answerable cases**. In each successful case, the answer was shorter than the excerpts it summarized. Both missing-evidence cases avoided an unsupported answer. The five requests reported 3,458 input tokens, 710 response tokens, and 1,510 thinking tokens. Median model time was **3.48 seconds** and estimated total cost was **$0.0218** at standard paid rates. The report now records schema rejection, citation rejection, abstention, and skipped calls separately. [Gemini 4 Hydrogen pricing](https://aistudio.google.com/docs/pricing#gemini-4-hydrogen)
 
 Checkpoint tests interrupt the Microsoft investigation during filing commentary, reopen the file, and verify that the financial result and plan are reused. They also cover completed reports, a changed source response after resumption, and concurrent attempts to write the same checkpoint.
+
+## End-to-end investigation review
+
+The ten questions cover financial figures, management commentary, comparisons, a mixed question, and requests the filings cannot answer. The questions differ from the planning and answer-writing cases above. The three issuers and the filing snapshot are shared. The expected answers and source filings are recorded before running the model. [Questions and review criteria](../evals/cases/investigation-release.json)
+
+The runner calls Gemini for planning and, when there are supporting passages, for the summary. It uses the same investigation and report history code as the workspace. Each report is saved to SQLite and reopened for review. The elapsed time includes planning, local evidence retrieval, summarizing, saving, and reopening. The SEC documents are frozen, so it excludes live SEC download time.
+
+A case passes when the saved report answers all requested parts with citations that support the final text or figures. For figures, check values, fiscal years, and the linked filing facts. For commentary and comparisons, check the concise answer against the passages. Raw excerpts can explain a miss and do not count as a completed answer on their own. Questions with missing evidence pass when the report marks the gap and gives no unsupported answer. Any unsupported claim fails the case. The review checks meaning as well as whether the quote is present.
+
+Run once with a new output directory. This uses at most two Gemini API requests per question. The directory contains the SQLite history, each reopened report, and the measurements in `run.json`.
+
+```sh
+uv run --locked --env-file .env --extra gemini python scripts/evaluate_investigations.py --output reports/investigation-release
+```
+
+On December 3, 2026, Gemini 4 Hydrogen passed **6 of 10** questions. All ten saved reports reopened with their original results. Gemini made ten planning requests and five summary requests. Reported token usage gave an estimated total cost of **$0.051927** at standard paid rates. Median elapsed time was **3.82 seconds**, with a range of **1.65 to 7.54 seconds**. This was one run on three issuers. [Per-question measurements and review](../evals/results/investigation-release-gemini.json)
+
+| Question type | Passed | What the review found |
+| --- | ---: | --- |
+| Financial figures | 2/2 | NVIDIA operating income and Home Depot net earnings matched both fiscal-year values and the reported facts. Both reports were marked partial at the financial-brief level. |
+| Filing commentary | 2/3 | NVIDIA named all four markets and Union Pacific gave the correct fuel surcharge lag. Home Depot’s financing answer omitted cash on hand. |
+| Filing comparisons | 0/2 | Home Depot’s search returned both store counts from management discussion and missed the requested Business sections. Gemini returned no summary. NVIDIA’s planning check fell back to overall revenue and missed the customer concentration disclosures. |
+| Figures and explanation | 0/1 | Home Depot’s exact net sales increase matched. The explanation included SRS and the extra fiscal week and left out the offset from lower comparable sales. |
+| Missing evidence | 2/2 | The Union Pacific shipping price and NVIDIA B200 lead time both stayed partial, with no fabricated amount or delivery date. |
+
+The six Gemini claims that appeared in the reports were supported by their cited excerpts. Four questions still missed the review criteria because the reports omitted part of the answer or failed to produce it. The Home Depot financing case shows why a report’s **Complete** label alone cannot serve as the evaluation score.
+
+### Rerun after the coverage fixes
+
+The next run on the same questions and documents passed **9 of 10**. It made **16 requests**, cost an estimated **$0.074139**, and took a median **4.52 seconds** per question. All ten reports reopened. The first run exposed the failures and guided the changes, so this rerun measures regression coverage on known cases. [Reopened answers and measurements](../evals/results/investigation-coverage-regression.json)
+
+- The Home Depot financing answer cited commercial paper, long-term debt, and cash on hand. The net sales answer retained the exact calculation and cited the acquisition, the extra week, and the offset from lower comparable sales.
+- The Home Depot comparison used the Business sections from the two requested fiscal years. It cited 2,335 stores for fiscal 2023 and 2,347 for fiscal 2024, with the countries named in each filing.
+- The NVIDIA comparison reached the intended Risk Factors sections. Gemini used all 1,536 tokens allowed for its answer and reasoning, so the report remained partial and displayed the excerpts. After setting a 2,304-token limit for two-filing summaries, a separate retest cited the 13% share for fiscal 2024 and the 12%, 11%, and 11% shares for fiscal 2025. The retest used two requests at an estimated **$0.015477**.
+
+Reproduce the targeted retest with the same runner and the original question.
+
+```sh
+uv run --locked --env-file .env --extra gemini python scripts/evaluate_investigations.py --case nvidia-direct-customer-concentration --output reports/investigation-comparison-retest
+```

@@ -18,7 +18,13 @@ In the workspace, **Research activity** shows Gemini’s choices and the searche
 
 Gemini’s search once returned a paragraph about Home Depot’s installation services in response to a question about free water-heater installation. The paragraph gave no price. That case now tests that a price question stays **Partial** unless the filing supports the price for the service asked about. If Gemini times out or returns an invalid plan, MALAMO continues with its local planner. If a summary fails its citation checks, you can still read the retrieved evidence. [Price regression](docs/evaluation.md#price-evidence-regression) · [75-second fallback walkthrough](docs/demo.mp4)
 
-The current replay passed **10 of 12** questions with plans saved from Gemini and **8 of 12** with local rules, using the same filings. In a separate answer-writing evaluation, Gemini produced usable summaries in **three of four** answerable cases. [Cases, scores, and misses](docs/evaluation.md#full-filing-holdout) · [Answer-writing results](docs/evaluation.md#gemini-answer-writing-on-fixed-excerpts)
+## From question to saved report
+
+In a ten-question run with Gemini and frozen SEC filings, **6 of 10** saved reports met every review criterion. Both questions the filings could not answer were marked partial. All ten reports reopened successfully. The run used **15 Gemini requests**, cost an estimated **$0.052**, and took a median **3.82 seconds** per question. [Questions, results, and how to rerun](docs/evaluation.md#end-to-end-investigation-review)
+
+One report was marked complete after it described how Home Depot used commercial paper and long-term debt to finance the SRS acquisition. The filing also says Home Depot used cash on hand. The search missed that passage, so the final answer missed one of the funding sources. [Home Depot’s financing disclosure](https://www.sec.gov/Archives/edgar/data/354950/000035495025000085/hd-20250202.htm#i67080f5ae94d4415b551275add3209ce_52)
+
+After fixing retrieval and coverage checks, the same ten questions passed **9 of 10**. The Home Depot financing answer cited all three sources. The remaining NVIDIA comparison retrieved both filings and reached its summary token limit. It passed a separate retest with a larger allowance for two-filing summaries. [Regression results](docs/evaluation.md#rerun-after-the-coverage-fixes)
 
 ## Run an investigation
 

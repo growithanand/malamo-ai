@@ -90,7 +90,7 @@ class FilingPassage(BaseModel):
 class CitedClaim(BaseModel):
     text: str = Field(min_length=8, max_length=300)
     evidence_id: str
-    quote: str = Field(min_length=12, max_length=260)
+    quote: str = Field(min_length=12, max_length=400)
 
 
 class ModelUsage(BaseModel):
@@ -210,12 +210,14 @@ type SynthesisOutcome = Literal[
     "invalid_format",
     "invalid_citations",
     "abstained",
+    "written_with_gaps",
     "written",
 ]
 
 
 class InvestigationClaim(CitedClaim):
     url: str
+    period_end: date | None = None
 
 
 class InvestigationSynthesis(BaseModel):

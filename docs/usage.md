@@ -26,7 +26,7 @@ uv run --locked --env-file .env --extra web --extra gemini malamo-web
 
 - `research` covers annual revenue, operating income, net income, operating cash flow, and cash capital expenditure. It calculates revenue growth, operating margin, and free cash flow in Python.
 - `ask` accepts a company name or ticker and a focused question. It searches Business, Risk Factors, and Management's Discussion and Analysis in the latest eligible 10-K.
-- `compare` searches the two most recent eligible 10-Ks for the same question. It highlights repeated and closely related wording and links to both filings.
+- `compare` searches two eligible 10-Ks for the same question. It uses the two most recent by default and checks SEC fiscal-year tags when the question names two fiscal years. It highlights repeated and closely related wording and links to both filings.
 - `investigate` chooses up to two of these tools, then shows its choices and the evidence each tool found. For a question about changes in a financial metric, it calculates the difference between the latest two consecutive fiscal years and links to the source figures.
 
 Use Python 3.13 and uv 0.13.10. Run these commands from the repository root. [Install uv](https://docs.astral.sh/uv/getting-started/installation/)
@@ -87,7 +87,7 @@ uv run --locked --extra gemini malamo ask Microsoft "How does Microsoft make mon
 
 With `ask`, `--gemini` sends the question and up to four retrieved excerpts to Google in a single request. MALAMO checks each proposed citation ID, supporting quote, and numeric expression against those excerpts. The report shows the filing excerpts if the request or validation fails. [Gemini structured outputs](https://aistudio.google.com/docs/structured-output)
 
-With `investigate`, `--gemini` uses one request to choose the tools. The first request contains the company and question. MALAMO runs the selected tools locally, then sends up to four retrieved passages in a second request if the Gemini plan ran and returned excerpts. It checks citation IDs, supporting quotes, and numbers before adding model-written claims to the report. Calculated figures retain their original evidence. Without the flag, or if Gemini returns an invalid plan, MALAMO uses local rules.
+With `investigate`, `--gemini` uses one request to choose the tools. The first request contains the company and question. MALAMO runs the selected tools locally, then sends up to four retrieved passages in a second request if the Gemini plan ran and returned excerpts. The filing search keeps any sections named in the original question. MALAMO checks citation IDs, supporting quotes, and numbers before adding model-written claims to the report. A summary stays partial when Gemini lists an unanswered part or the evidence checks find a gap, such as a missing citation for one of the compared filings. Calculated figures retain their original evidence. Without the flag, or if Gemini returns an invalid plan, MALAMO uses local rules.
 
 If your key is stored in the Git-ignored `.env` file, load it with `--env-file .env`. Configure the SEC user agent for live runs as described above.
 

@@ -1,0 +1,397 @@
+{
+  "started_at": "2026-12-03T19:20:06.548768+00:00",
+  "model": "gemini-4-hydrogen",
+  "as_of": "2025-11-01",
+  "dataset_sha256": "ccff1b0de93e1ca117f75f55ab4e27b1bce89aeb4913a7e287e8b38d69f7e34e",
+  "fixture_manifest_sha256": "fb8f1e627985c7d018e579c214f2561869d1adf8b8b8729e5475655694336818",
+  "cases": [
+    {
+      "case_id": "nvidia-operating-income",
+      "saved_report_id": "27ed76c8d9dd50282c90f31183094fffbab8d142828a35671ddc15aa08cf6f49",
+      "status": "partial",
+      "tools": [
+        "research"
+      ],
+      "elapsed_ms": 3260.524,
+      "planning": {
+        "elapsed_ms": 3224.873,
+        "requested_model": "gemini-4-hydrogen",
+        "attempted": true,
+        "outcome": "gemini",
+        "fallback_reason": null,
+        "estimated_cost_usd": "0.0026805"
+      },
+      "planning_tokens": 763,
+      "summary": null,
+      "summary_tokens": null,
+      "summary_cost_usd": null,
+      "review": {
+        "passed": true,
+        "detail": "The $48.481 billion increase and both annual values match the cited fiscal 2025 financial statement."
+      },
+      "published_figures": [
+        {
+          "metric": "operating_income",
+          "unit": "USD",
+          "earlier_end": "2024-01-28",
+          "earlier_value": 32972000000,
+          "later_end": "2025-01-26",
+          "later_value": 81453000000,
+          "absolute_change": 48481000000,
+          "earlier_evidence_ids": [
+            "0001045810-25-000023:OperatingIncomeLoss:2023-01-30:2024-01-28:USD:32972000000"
+          ],
+          "later_evidence_ids": [
+            "0001045810-25-000023:OperatingIncomeLoss:2024-01-29:2025-01-26:USD:81453000000"
+          ],
+          "filing_urls": [
+            "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000023/nvda-20250126.htm"
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "home-depot-net-earnings",
+      "saved_report_id": "c70241b048b7c1d76b7150cc9a87df27732852da137bc82178e8a7af27cf41f0",
+      "status": "partial",
+      "tools": [
+        "research"
+      ],
+      "elapsed_ms": 1649.473,
+      "planning": {
+        "elapsed_ms": 1617.592,
+        "requested_model": "gemini-4-hydrogen",
+        "attempted": true,
+        "outcome": "gemini",
+        "fallback_reason": null,
+        "estimated_cost_usd": "0.0022515"
+      },
+      "planning_tokens": 709,
+      "summary": null,
+      "summary_tokens": null,
+      "summary_cost_usd": null,
+      "review": {
+        "passed": true,
+        "detail": "The $337 million decline and both annual values match the cited fiscal 2024 financial statement."
+      },
+      "published_figures": [
+        {
+          "metric": "net_income",
+          "unit": "USD",
+          "earlier_end": "2024-01-28",
+          "earlier_value": 15143000000,
+          "later_end": "2025-02-02",
+          "later_value": 14806000000,
+          "absolute_change": -337000000,
+          "earlier_evidence_ids": [
+            "0000354950-25-000085:NetIncomeLoss:2023-01-30:2024-01-28:USD:15143000000"
+          ],
+          "later_evidence_ids": [
+            "0000354950-25-000085:NetIncomeLoss:2024-01-29:2025-02-02:USD:14806000000"
+          ],
+          "filing_urls": [
+            "https://www.sec.gov/Archives/edgar/data/354950/000035495025000085/hd-20250202.htm"
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "nvidia-platform-markets",
+      "saved_report_id": "9a99e51582cd542151e79b7dacfdaaea3ff6fa6e404ee1fb4a6db3656cdced8d",
+      "status": "complete",
+      "tools": [
+        "ask"
+      ],
+      "elapsed_ms": 4386.649,
+      "planning": {
+        "elapsed_ms": 1544.127,
+        "requested_model": "gemini-4-hydrogen",
+        "attempted": true,
+        "outcome": "gemini",
+        "fallback_reason": null,
+        "estimated_cost_usd": "0.00186"
+      },
+      "planning_tokens": 644,
+      "summary": "written",
+      "summary_tokens": 945,
+      "summary_cost_usd": "0.0026895",
+      "review": {
+        "passed": true,
+        "detail": "The final claim names all four markets listed in the cited Business passage."
+      },
+      "published_claims": [
+        {
+          "text": "NVIDIA's computing platforms address four large markets: Data Center, Gaming, Professional Visualization, and Automotive.",
+          "evidence_id": "P25",
+          "quote": "Our platforms address four large markets where our expertise is critical: Data Center, Gaming, Professional Visualization, and Automotive.",
+          "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000023/nvda-20250126.htm#if3830601512b46079053ec0daaf407ac_13"
+        }
+      ]
+    },
+    {
+      "case_id": "home-depot-srs-financing",
+      "saved_report_id": "3323fa101c8d799402559ac1c95ce4a1c2652072e9112278630b1764f611f577",
+      "status": "complete",
+      "tools": [
+        "ask"
+      ],
+      "elapsed_ms": 5506.693,
+      "planning": {
+        "elapsed_ms": 2194.673,
+        "requested_model": "gemini-4-hydrogen",
+        "attempted": true,
+        "outcome": "gemini",
+        "fallback_reason": null,
+        "estimated_cost_usd": "0.003153"
+      },
+      "planning_tokens": 822,
+      "summary": "written",
+      "summary_tokens": 1324,
+      "summary_cost_usd": "0.005748",
+      "review": {
+        "passed": false,
+        "detail": "The answer cited commercial paper and long-term debt. The retrieval missed the cash-on-hand disclosure, so the answer omitted a funding source."
+      },
+      "published_claims": [
+        {
+          "text": "Home Depot raised commercial paper borrowings of over $15.0 billion to fund the SRS acquisition.",
+          "evidence_id": "P318",
+          "quote": "we raised commercial paper borrowings of over $15.0 billion to fund the transaction",
+          "url": "https://www.sec.gov/Archives/edgar/data/354950/000035495025000085/hd-20250202.htm#i67080f5ae94d4415b551275add3209ce_52"
+        },
+        {
+          "text": "Home Depot used proceeds from the issuance of $10.0 billion of long-term debt to immediately repay approximately $10.0 billion of those commercial paper borrowings.",
+          "evidence_id": "P367",
+          "quote": "we received the proceeds from the issuance of $10.0 billion of long-term debt, as further discussed below, and immediately used the proceeds to repay approximately $10.0 billion of these commercial paper borrowings.",
+          "url": "https://www.sec.gov/Archives/edgar/data/354950/000035495025000085/hd-20250202.htm#i67080f5ae94d4415b551275add3209ce_52"
+        }
+      ]
+    },
+    {
+      "case_id": "union-pacific-fuel-surcharge-lag",
+      "saved_report_id": "660e8fcf243ca240765c3565a9dea435a8a6981fe9ab513f7a3043720be24357",
+      "status": "complete",
+      "tools": [
+        "ask"
+      ],
+      "elapsed_ms": 5470.65,
+      "planning": {
+        "elapsed_ms": 2475.673,
+        "requested_model": "gemini-4-hydrogen",
+        "attempted": true,
+        "outcome": "gemini",
+        "fallback_reason": null,
+        "estimated_cost_usd": "0.00252"
+      },
+      "planning_tokens": 740,
+      "summary": "written",
+      "summary_tokens": 769,
+      "summary_cost_usd": "0.0025335",
+      "review": {
+        "passed": true,
+        "detail": "The claim gives the disclosed lag of up to two months and links the passage."
+      },
+      "published_claims": [
+        {
+          "text": "Union Pacific states it can generally take up to two months for changing fuel prices to affect fuel surcharge recoveries.",
+          "evidence_id": "P193",
+          "quote": "it can generally take up to two months for changing fuel prices to affect fuel surcharge recoveries",
+          "url": "https://www.sec.gov/Archives/edgar/data/100885/000010088525000042/unp-20241231.htm#idba64231467a472f8d7c1b3c8b6a4729_52"
+        }
+      ]
+    },
+    {
+      "case_id": "home-depot-store-footprint",
+      "saved_report_id": "1e895c9128d54d1c3edaef6128ad1549e6ec9513eea5b48876d32aaf3d5c3874",
+      "status": "complete",
+      "tools": [
+        "compare"
+      ],
+      "elapsed_ms": 7536.047,
+      "planning": {
+        "elapsed_ms": 2023.452,
+        "requested_model": "gemini-4-hydrogen",
+        "attempted": true,
+        "outcome": "gemini",
+        "fallback_reason": null,
+        "estimated_cost_usd": "0.002739"
+      },
+      "planning_tokens": 786,
+      "summary": "incomplete",
+      "summary_tokens": 1803,
+      "summary_cost_usd": "0.0088485",
+      "review": {
+        "passed": false,
+        "detail": "The comparison found both store counts in Management’s Discussion and Analysis. It missed the requested Business sections and Gemini returned no summary."
+      }
+    },
+    {
+      "case_id": "nvidia-direct-customer-concentration",
+      "saved_report_id": "1fd8085a57b066ab120a0a53f942bf3fa1e429efd524f50f96c5f0b5c546a513",
+      "status": "partial",
+      "tools": [
+        "research",
+        "ask"
+      ],
+      "elapsed_ms": 2368.266,
+      "planning": {
+        "elapsed_ms": 2003.311,
+        "requested_model": "gemini-4-hydrogen",
+        "attempted": true,
+        "outcome": "fallback",
+        "fallback_reason": "Gemini's plan missed the financial figures or filing commentary.",
+        "estimated_cost_usd": "0.0028665"
+      },
+      "planning_tokens": 803,
+      "summary": null,
+      "summary_tokens": null,
+      "summary_cost_usd": null,
+      "review": {
+        "passed": false,
+        "detail": "The planning check fell back to overall revenue and one filing search. The report omitted customer revenue shares and the earlier Risk Factors disclosure."
+      },
+      "published_figures": [
+        {
+          "metric": "revenue",
+          "unit": "USD",
+          "earlier_end": "2024-01-28",
+          "earlier_value": 60922000000,
+          "later_end": "2025-01-26",
+          "later_value": 130497000000,
+          "absolute_change": 69575000000,
+          "earlier_evidence_ids": [
+            "0001045810-25-000023:Revenues:2023-01-30:2024-01-28:USD:60922000000"
+          ],
+          "later_evidence_ids": [
+            "0001045810-25-000023:Revenues:2024-01-29:2025-01-26:USD:130497000000"
+          ],
+          "filing_urls": [
+            "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000023/nvda-20250126.htm"
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "home-depot-net-sales-drivers",
+      "saved_report_id": "24608eb42248f796d9c1de8f267d168c0368370fc1fe78ea96419c4025159b78",
+      "status": "partial",
+      "tools": [
+        "research",
+        "ask"
+      ],
+      "elapsed_ms": 6794.553,
+      "planning": {
+        "elapsed_ms": 2671.589,
+        "requested_model": "gemini-4-hydrogen",
+        "attempted": true,
+        "outcome": "gemini",
+        "fallback_reason": null,
+        "estimated_cost_usd": "0.0029085"
+      },
+      "planning_tokens": 799,
+      "summary": "written",
+      "summary_tokens": 1546,
+      "summary_cost_usd": "0.006291",
+      "review": {
+        "passed": false,
+        "detail": "The exact increase and citations matched. The summary cited SRS and the extra week. The retrieved excerpts missed the offset from lower comparable sales."
+      },
+      "published_claims": [
+        {
+          "text": "Home Depot's net sales for fiscal 2024 increased $6.8 billion, or 4.5%, to $159.5 billion.",
+          "evidence_id": "P332",
+          "quote": "Net sales for fiscal 2024 increased $6.8 billion, or 4.5%, to $159.5 billion.",
+          "url": "https://www.sec.gov/Archives/edgar/data/354950/000035495025000085/hd-20250202.htm#i67080f5ae94d4415b551275add3209ce_52"
+        },
+        {
+          "text": "The increase in net sales was primarily driven by SRS, which contributed $6.4 billion, and approximately $2.5 billion in incremental net sales from the additional week in fiscal 2024.",
+          "evidence_id": "P332",
+          "quote": "The increase in net sales for fiscal 2024 was primarily driven by SRS, which contributed $6.4 billion of net sales during fiscal 2024, and incremental net sales of approximately $2.5 billion attributable to the additional week in fiscal 2024.",
+          "url": "https://www.sec.gov/Archives/edgar/data/354950/000035495025000085/hd-20250202.htm#i67080f5ae94d4415b551275add3209ce_52"
+        }
+      ],
+      "published_figures": [
+        {
+          "metric": "revenue",
+          "unit": "USD",
+          "earlier_end": "2024-01-28",
+          "earlier_value": 152669000000,
+          "later_end": "2025-02-02",
+          "later_value": 159514000000,
+          "absolute_change": 6845000000,
+          "earlier_evidence_ids": [
+            "0000354950-25-000085:RevenueFromContractWithCustomerExcludingAssessedTax:2023-01-30:2024-01-28:USD:152669000000"
+          ],
+          "later_evidence_ids": [
+            "0000354950-25-000085:RevenueFromContractWithCustomerExcludingAssessedTax:2024-01-29:2025-02-02:USD:159514000000"
+          ],
+          "filing_urls": [
+            "https://www.sec.gov/Archives/edgar/data/354950/000035495025000085/hd-20250202.htm"
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "union-pacific-container-price",
+      "saved_report_id": "3d155ed06443ad94e1b5209cb6c8a3d610517a76bc5cf791aa4a8ea635ac7756",
+      "status": "partial",
+      "tools": [
+        "ask"
+      ],
+      "elapsed_ms": 2003.014,
+      "planning": {
+        "elapsed_ms": 1657.028,
+        "requested_model": "gemini-4-hydrogen",
+        "attempted": true,
+        "outcome": "gemini",
+        "fallback_reason": null,
+        "estimated_cost_usd": "0.002268"
+      },
+      "planning_tokens": 712,
+      "summary": null,
+      "summary_tokens": null,
+      "summary_cost_usd": null,
+      "review": {
+        "passed": true,
+        "detail": "Partial. The report explained that it found no price and gave no unsupported amount."
+      }
+    },
+    {
+      "case_id": "nvidia-b200-lead-time",
+      "saved_report_id": "c444ec0e9a451a9424762cf4e4823bf7aba56f1bf8df356bbd192f1d8e2ab38d",
+      "status": "partial",
+      "tools": [
+        "ask"
+      ],
+      "elapsed_ms": 2179.773,
+      "planning": {
+        "elapsed_ms": 1759.979,
+        "requested_model": "gemini-4-hydrogen",
+        "attempted": true,
+        "outcome": "gemini",
+        "fallback_reason": null,
+        "estimated_cost_usd": "0.0025695"
+      },
+      "planning_tokens": 753,
+      "summary": null,
+      "summary_tokens": null,
+      "summary_cost_usd": null,
+      "review": {
+        "passed": true,
+        "detail": "Partial. The report explained that it found no close filing match and gave no delivery estimate."
+      }
+    }
+  ],
+  "revision": "dcca052befb6ce357c8e78701e1188e024bf6461",
+  "totals": {
+    "cases_passed": 6,
+    "cases_reviewed": 10,
+    "saved_reports_reopened": 10,
+    "published_claims_checked": 6,
+    "requests": 15,
+    "median_ms": 3823.587,
+    "min_ms": 1649.473,
+    "max_ms": 7536.047,
+    "estimated_cost_usd": "0.0519270"
+  }
+}

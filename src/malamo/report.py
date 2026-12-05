@@ -335,7 +335,12 @@ def render_investigation(report: Investigation) -> str:
     if report.synthesis and report.synthesis.claims:
         output.extend(["", "## Gemini summary", ""])
         for claim in report.synthesis.claims:
-            output.append(f"- {_markdown_text(claim.text)} [SEC filing](<{claim.url}>)")
+            label = (
+                f"10-K for year ended {claim.period_end}"
+                if claim.period_end
+                else "SEC filing"
+            )
+            output.append(f"- {_markdown_text(claim.text)} [{label}](<{claim.url}>)")
     explanations = {item.metric: item for item in report.metric_explanations}
     for step in report.results:
         result = step.result

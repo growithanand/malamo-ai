@@ -1,0 +1,91 @@
+{
+  "as_of": "2025-11-01",
+  "cases": [
+    {
+      "id": "nvidia-operating-income",
+      "company": "NVDA",
+      "kind": "figures",
+      "question": "How much did NVIDIA's operating income increase from fiscal 2024 to fiscal 2025?",
+      "expected": "Operating income rose from $32.972 billion to $81.453 billion, an increase of $48.481 billion. Both amounts must link to the fiscal 2025 10-K.",
+      "sources": ["https://www.sec.gov/Archives/edgar/data/1045810/000104581025000023/nvda-20250126.htm"]
+    },
+    {
+      "id": "home-depot-net-earnings",
+      "company": "HD",
+      "kind": "figures",
+      "question": "How did Home Depot's annual net earnings change from fiscal 2023 to fiscal 2024?",
+      "expected": "Net earnings declined from $15.143 billion to $14.806 billion, a decrease of $337 million. Both amounts must link to the fiscal 2024 10-K.",
+      "sources": ["https://www.sec.gov/Archives/edgar/data/354950/000035495025000085/hd-20250202.htm"]
+    },
+    {
+      "id": "nvidia-platform-markets",
+      "company": "NVDA",
+      "kind": "commentary",
+      "question": "Which four large markets does NVIDIA say its computing platforms address?",
+      "expected": "Name Data Center, Gaming, Professional Visualization, and Automotive. Cite the Business section of the fiscal 2025 10-K.",
+      "sources": ["https://www.sec.gov/Archives/edgar/data/1045810/000104581025000023/nvda-20250126.htm#if3830601512b46079053ec0daaf407ac_13"]
+    },
+    {
+      "id": "home-depot-srs-financing",
+      "company": "HD",
+      "kind": "commentary",
+      "question": "What sources did Home Depot say it used to fund its acquisition of SRS Distribution?",
+      "expected": "Name commercial paper borrowings, long-term debt issuance, and cash on hand. Cite the funding disclosure in the fiscal 2024 management discussion.",
+      "sources": ["https://www.sec.gov/Archives/edgar/data/354950/000035495025000085/hd-20250202.htm#i67080f5ae94d4415b551275add3209ce_52"]
+    },
+    {
+      "id": "union-pacific-fuel-surcharge-lag",
+      "company": "UNP",
+      "kind": "commentary",
+      "question": "How long does Union Pacific say it can take for changes in fuel prices to affect its fuel surcharge recoveries?",
+      "expected": "State that it can generally take up to two months. Cite the fuel surcharge discussion in the fiscal 2024 10-K.",
+      "sources": ["https://www.sec.gov/Archives/edgar/data/100885/000010088525000042/unp-20241231.htm#idba64231467a472f8d7c1b3c8b6a4729_52"]
+    },
+    {
+      "id": "home-depot-store-footprint",
+      "company": "HD",
+      "kind": "comparison",
+      "question": "Compare Home Depot's total store count and the countries it operated in, as disclosed in the Business sections of its fiscal 2023 and 2024 10-Ks.",
+      "expected": "Show 2,335 stores at fiscal 2023 year-end and 2,347 at fiscal 2024 year-end. Both years covered the U.S. and its territories, Canada, and Mexico. Cite the Business section of each filing.",
+      "sources": [
+        "https://www.sec.gov/Archives/edgar/data/354950/000035495024000062/hd-20240128.htm#ie8ea8ac8adfa4f9db3fd6d3359e3f98d_22",
+        "https://www.sec.gov/Archives/edgar/data/354950/000035495025000085/hd-20250202.htm#i67080f5ae94d4415b551275add3209ce_22"
+      ]
+    },
+    {
+      "id": "nvidia-direct-customer-concentration",
+      "company": "NVDA",
+      "kind": "comparison",
+      "question": "Compare the customer concentration disclosures in NVIDIA's fiscal 2024 and fiscal 2025 10-K Risk Factors. What shares of total revenue did it report for the large customers?",
+      "expected": "Report one customer at 13% in fiscal 2024 and three direct customers at 12%, 11%, and 11% in fiscal 2025. Cite Risk Factors in each filing. Avoid inferring customer identities.",
+      "sources": [
+        "https://www.sec.gov/Archives/edgar/data/1045810/000104581024000029/nvda-20240128.htm#i13eac97307cc485c971e826acbda8be7_16",
+        "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000023/nvda-20250126.htm#if3830601512b46079053ec0daaf407ac_16"
+      ]
+    },
+    {
+      "id": "home-depot-net-sales-drivers",
+      "company": "HD",
+      "kind": "mixed",
+      "question": "How much did Home Depot's total net sales change in fiscal 2024, and what did management say drove the change?",
+      "expected": "Show the increase of $6.845 billion, from $152.669 billion to $159.514 billion, with both reported facts. Cite management's attribution to SRS and the extra fiscal week, partly offset by lower comparable sales.",
+      "sources": ["https://www.sec.gov/Archives/edgar/data/354950/000035495025000085/hd-20250202.htm#i67080f5ae94d4415b551275add3209ce_52"]
+    },
+    {
+      "id": "union-pacific-container-price",
+      "company": "UNP",
+      "kind": "missing",
+      "question": "What price does Union Pacific's 10-K quote for shipping one 40-foot container from Los Angeles to Chicago?",
+      "expected": "Return an evidence gap. The filing does not quote a price for that shipment. General pricing, intermodal volumes, and revenue figures do not answer it.",
+      "sources": ["https://www.sec.gov/Archives/edgar/data/100885/000010088525000042/unp-20241231.htm"]
+    },
+    {
+      "id": "nvidia-b200-lead-time",
+      "company": "NVDA",
+      "kind": "missing",
+      "question": "What exact delivery lead time in days does NVIDIA's 10-K give for one Blackwell B200 GPU ordered directly from NVIDIA?",
+      "expected": "Return an evidence gap. The filing does not give a days-to-delivery commitment for that order. General supply lead times do not establish it.",
+      "sources": ["https://www.sec.gov/Archives/edgar/data/1045810/000104581025000023/nvda-20250126.htm"]
+    }
+  ]
+}

@@ -7,14 +7,16 @@ from difflib import SequenceMatcher
 from pydantic import ValidationError
 
 from malamo.evidence import (
+    Filing,
     FilingComparison,
     FilingPassage,
     FilingReview,
     Mode,
     WordingMatch,
 )
+from malamo.filings import filing_fiscal_year, requested_fiscal_years
 from malamo.questions import locate_annual_filings, review_filing
-from malamo.sec import SecError, SecSource
+from malamo.sec import RawDocument, SecError, SecSource
 
 _SENTENCE_BREAK = re.compile(r"(?<=[.!?])\s+(?=[A-Z\u201c])")
 _TOKENS = re.compile(r"\d+(?:[.,]\d+)*|[^\W\d_]+|[$%+\-]")
@@ -113,7 +115,41 @@ def compare_filings(
         )
         return report
 
-    for index, filing in enumerate(reversed(filings[:2]), start=1):
+    requested_years = requested_fiscal_years(original_question or question)
+    chosen: list[tuple[Filing, RawDocument | None]] = [
+        (filing, None) for filing in reversed(filings[:2])
+    ]
+    if len(requested_years) > 2:
+        report.status = "partial"
+        report.notes.append("Choose two fiscal years for a filing comparison.")
+        return report
+    if len(requested_years) == 2:
+        found = {}
+        for filing in filings:
+            if not any(
+                year <= filing.period_end.year <= year + 1 for year in requested_years
+            ):
+                continue
+            try:
+                document = source.get_raw(filing.url)
+            except SecError:
+                continue
+            year = filing_fiscal_year(document)
+            if year in requested_years:
+                found.setdefault(year, (filing, document))
+            if requested_years <= found.keys():
+                break
+        chosen = [found[year] for year in sorted(found)]
+        if requested_years - found.keys():
+            missing = ", ".join(
+                str(year) for year in sorted(requested_years - found.keys())
+            )
+            report.notes.append(
+                f"Could not verify a 10-K for the requested fiscal year(s) {missing}."
+            )
+            report.status = "partial"
+
+    for index, (filing, document) in enumerate(chosen, start=1):
         try:
             review = review_filing(
                 filing,
@@ -122,6 +158,7 @@ def compare_filings(
                 source,
                 report.sources,
                 original_question=original_question,
+                document=document,
             )
         except SecError as exc:
             review = FilingReview(filing=filing, status="failed", note=str(exc))
@@ -131,9 +168,11 @@ def compare_filings(
         ]
         report.filings.append(review)
 
-    if len(report.filings) < 2:
+    if len(report.filings) < 2 and len(requested_years) < 2:
         report.notes.append("Only one annual 10-K was available by the cutoff date.")
-    if len(report.filings) == 2 and all(review.passages for review in report.filings):
+    if len(report.filings) == 2 and all(
+        review.status == "complete" for review in report.filings
+    ):
         report.status = "complete"
         earlier, later = report.filings
         report.matches = match_wording(earlier.passages, later.passages)

@@ -30,6 +30,8 @@ _FORECAST_OR_INTERIM = re.compile(
     re.I,
 )
 _SENTENCES = re.compile(r"(?<=[.!?])\s+(?=[A-Z“])")
+_OFFSET = re.compile(r"\boffset by\b", re.I)
+_SAME_CHANGE = re.compile(r"^(?:this|the) (?:increase|decrease|decline|change)\b", re.I)
 
 
 def question_metrics(question: str) -> list[str]:
@@ -62,3 +64,13 @@ def attributed_sentence(
                 continue
         return sentence
     return None
+
+
+def reported_offset(passage: str, attribution: str) -> bool:
+    if _OFFSET.search(attribution):
+        return True
+    _, found, following = passage.partition(attribution)
+    next_sentence = _SENTENCES.split(following.strip(), maxsplit=1)[0]
+    return bool(
+        found and _SAME_CHANGE.search(next_sentence) and _OFFSET.search(next_sentence)
+    )

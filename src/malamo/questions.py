@@ -17,9 +17,11 @@ from malamo.filings import (
     extract_passages,
     pricing_passages,
     rank_passages,
+    requested_sections,
 )
 from malamo.sec import (
     TICKERS_URL,
+    RawDocument,
     SecError,
     SecSource,
     find_company,
@@ -63,12 +65,15 @@ def review_filing(
     sources: list[SourceRecord],
     *,
     original_question: str | None = None,
+    document: RawDocument | None = None,
 ) -> FilingReview:
-    document = source.get_raw(filing.url)
+    if document is None:
+        document = source.get_raw(filing.url)
     sources.append(document.source)
     passages = extract_passages(document)
     evidence_question = original_question or question
     price_requested = asks_for_price(evidence_question)
+    sections = requested_sections(evidence_question)
     candidates = (
         pricing_passages(passages, evidence_question, issuer)
         if price_requested
@@ -85,20 +90,39 @@ def review_filing(
         if passage.section == "management_discussion"
         and any(attributed_sentence(passage.text, metric) for metric in metrics)
     }
-    selected = rank_passages(candidates, question, issuer, preferred=preferred)
+    if sections:
+        candidates = [passage for passage in candidates if passage.section in sections]
+    selected = rank_passages(
+        candidates,
+        question,
+        issuer,
+        preferred=preferred,
+        sections=sections,
+        original_question=evidence_question,
+    )
+    if not selected and evidence_question != question and sections:
+        selected = rank_passages(
+            candidates,
+            evidence_question,
+            issuer,
+            preferred=preferred,
+            sections=sections,
+        )
     if price_requested and not selected:
         selected = candidates[:MAX_PASSAGES]
     if not passages:
         note = "The parser found no narrative passages in Items 1, 1A, or 7."
     elif price_requested and not selected:
         note = "The analyzed filing sections did not establish the requested price or whether the service is free."
+    elif sections - {passage.section for passage in selected}:
+        note = "The filing search did not find evidence in every requested section."
     elif not selected:
         note = "The analyzed filing sections did not provide a close match for this question."
     else:
         note = None
     return FilingReview(
         filing=filing,
-        status="complete" if selected else "partial",
+        status="partial" if note else "complete",
         passages=selected,
         note=note,
     )

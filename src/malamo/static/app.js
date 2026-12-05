@@ -768,7 +768,8 @@ function renderFindings(payload, openTrace) {
     const claims = element("ul", "report-content");
     for (const claim of report.synthesis.claims) {
       const row = element("li", "", claim.text);
-      appendLinks(row, [[claim.url, "Read supporting passage"]]);
+      const label = claim.period_end ? `10-K for year ended ${dateText(claim.period_end)}` : "Read supporting passage";
+      appendLinks(row, [[claim.url, label]]);
       claims.append(row);
     }
     section.append(element("h3", "section-title", "Gemini summary"), claims);
@@ -942,7 +943,8 @@ function renderRunDetails(report) {
   if (report.synthesis) {
     const synthesis = report.synthesis;
     rows.push(
-      ["Summary request", synthesis.outcome === "written" ? "1 · Accepted" : "1 · Showing filing evidence"],
+      ["Summary request", synthesis.outcome === "written" ? "1 · Accepted"
+        : synthesis.outcome === "written_with_gaps" ? "1 · Partial summary" : "1 · Showing filing evidence"],
       ["Summary time", `${synthesis.elapsed_ms.toLocaleString("en-US")} ms`],
       ["Reported summary tokens", synthesis.usage?.total_tokens?.toLocaleString("en-US")],
       ["Estimated summary cost", cost(synthesis.estimated_cost_usd)],
