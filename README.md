@@ -1,37 +1,45 @@
 # MALAMO AI
 
-Ask a question about a U.S. company. Gemini chooses what to look up in its SEC filings, then drafts a summary when the search returns supporting passages. MALAMO keeps the questions it searched, the excerpts it found, and the figures it calculated so you can follow the answer back to the filing.
+MALAMO is a research assistant for U.S. public companies. Gemini plans the search and writes a cited answer from retrieved SEC filings. Python calculates the financial figures, and the workspace saves the plan, evidence, and answer together so you can reopen the report and check how it was produced.
 
-## How Union Pacific defines free cash flow
+## Why did UPS’s operating cash flow fall?
 
-> How does Union Pacific define free cash flow in its latest annual filing?
+> How much did UPS's operating cash flow change in 2024, and what two factors did management list as reducing it?
 
-In the first evaluation, the local planner saw “free cash flow” and pulled financial figures. Gemini recognized the request for the company’s definition and chose a filing search. [Evaluation notes](docs/evaluation.md#gemini-planning-on-the-same-filings)
+Gemini split the question into two tool calls. The financial tool calculated a **$116 million decline**, from $10.238 billion in 2023 to $10.122 billion in 2024. The filing search found management’s two explanations, lower net income and increased 401(k) plan contributions. Gemini used that passage in its summary. [Open the saved report](examples/ups-operating-cash-flow.md) · [UPS’s 2024 10-K](https://www.sec.gov/Archives/edgar/data/1090727/000109072725000019/ups-20241231.htm#ic898c058b5624d8ab283092902191392_79)
 
-A live rerun used filings available through November 1, 2025. Gemini chose the search, MALAMO found the management discussion, and Gemini summarized the passage. Union Pacific defines free cash flow as cash from operations after subtracting cash used in investing activities and dividends paid. The answer links directly to the passage. [Union Pacific’s fiscal 2024 10-K](https://www.sec.gov/Archives/edgar/data/100885/000010088525000042/unp-20241231.htm#idba64231467a472f8d7c1b3c8b6a4729_52)
+The first benchmark run got the dollar change right but missed the explanation. The parser discarded a short bullet that said UPS increased its 401(k) contributions. It also missed Amazon’s Business sections because their headings were inside layout tables. Preserving those headings and keeping bullets with the sentences that introduce them recovered the evidence in both cases. [Extraction failures and fixes](docs/evaluation.md#first-run-on-four-new-issuers)
 
-In the workspace, **Research activity** shows Gemini’s choices and the searches in order. **Findings** shows the cited summary alongside the original excerpts. If the question calls for financial calculations, **Trace figures** links to the reported facts that Python used. The investigation is saved locally, with its plan, evidence, and answer available to reopen or export.
+## What the evaluation found
+
+| Gemini 4 Hydrogen on 12 filing questions | Passed | Correctly left unanswered | Median time | Estimated total cost |
+| --- | ---: | ---: | ---: | ---: |
+| First run across four previously untested issuers | 8/12 | 3/3 | 4.14 s | $0.063 |
+| Rerun after extraction fixes, using the same questions and filings | 10/12 | 3/3 | 5.08 s | $0.074 |
+
+Each saved report was checked against an answer key written before the first run. A pass required a complete, supported answer or a correct partial report when evidence was missing. The rerun verified the fixes on known cases. Two summaries still failed citation checks, so those reports showed the retrieved evidence and stayed partial. [Review criteria and measurements](docs/evaluation.md#first-run-on-four-new-issuers) · [Per-question rerun results](evals/results/investigation-unseen-parser-regression.json)
+
+## Open the demo without an API key
+
+From the repository root, install the locked dependencies and launch the offline workspace.
+
+```sh
+uv sync --locked --extra gemini --extra web --extra mcp
+uv run --locked --offline --no-sync python scripts/portfolio_demo.py --serve
+```
+
+Choose **Saved reports** and open the UPS investigation from the recorded Gemini run. **Run details** shows the model calls and timings. **Trace figures** links the cash-flow change to the reported amounts and the source 10-K. [Open the local workspace](http://127.0.0.1:8512) · [Demo and live rerun instructions](docs/demo.md)
 
 ![MALAMO showing a Microsoft cash-flow investigation, the tools it ran, and a cited SEC excerpt](docs/images/workspace.jpg)
 
-## When the filing comes up short
+The demo also includes a simulated Gemini timeout that switches to local planning, a question the filing leaves unanswered, and a read-only MCP check that compares its response with the local filing search. [75-second fallback walkthrough](docs/demo.mp4) · [MCP setup](docs/usage.md#mcp-client-setup)
 
-Gemini’s search once returned a paragraph about Home Depot’s installation services in response to a question about free water-heater installation. The paragraph gave no price. That case now tests that a price question stays **Partial** unless the filing supports the price for the service asked about. If Gemini times out or returns an invalid plan, MALAMO continues with its local planner. If a summary fails its citation checks, you can still read the retrieved evidence. [Price regression](docs/evaluation.md#price-evidence-regression) · [75-second fallback walkthrough](docs/demo.mp4)
+## Run a live investigation
 
-## From question to saved report
-
-In a ten-question run with Gemini and frozen SEC filings, **6 of 10** saved reports met every review criterion. Both questions the filings could not answer were marked partial. All ten reports reopened successfully. The run used **15 Gemini requests**, cost an estimated **$0.052**, and took a median **3.82 seconds** per question. [Questions, results, and how to rerun](docs/evaluation.md#end-to-end-investigation-review)
-
-One report was marked complete after it described how Home Depot used commercial paper and long-term debt to finance the SRS acquisition. The filing also says Home Depot used cash on hand. The search missed that passage, so the final answer missed one of the funding sources. [Home Depot’s financing disclosure](https://www.sec.gov/Archives/edgar/data/354950/000035495025000085/hd-20250202.htm#i67080f5ae94d4415b551275add3209ce_52)
-
-After fixing retrieval and coverage checks, the same ten questions passed **9 of 10**. The Home Depot financing answer cited all three sources. The remaining NVIDIA comparison retrieved both filings and reached its summary token limit. It passed a separate retest with a larger allowance for two-filing summaries. [Regression results](docs/evaluation.md#rerun-after-the-coverage-fixes)
-
-## Run an investigation
-
-With your Gemini API key and SEC contact set in `.env`, launch the workspace and enter a company and question. **Live SEC** and **Use Gemini** are selected when both are configured. An investigation uses one request to plan the search and up to one more to summarize the excerpts. [Setup and CLI commands](docs/usage.md) · [Open the local workspace](http://127.0.0.1:8512)
+With your Gemini API key and SEC contact set in `.env`, launch the workspace and enter a company and question. **Live SEC** and **Use Gemini** are selected when both are configured. An investigation uses one request to plan the search and up to one more to summarize the excerpts.
 
 ```sh
 uv run --locked --env-file .env --extra web --extra gemini malamo-web
 ```
 
-The offline demo uses bundled filings and saved reports. The MCP client can run the same filing search directly. [Run the offline demo](docs/demo.md) · [MCP setup](docs/usage.md#mcp-client-setup) · [Roadmap](ROADMAP.md)
+[CLI commands and setup](docs/usage.md) · [Roadmap](ROADMAP.md)

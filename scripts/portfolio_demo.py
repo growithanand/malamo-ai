@@ -5,7 +5,7 @@ from pathlib import Path
 
 import httpx
 
-from malamo.evidence import FilingAnswer
+from malamo.evidence import FilingAnswer, Investigation
 from malamo.gemini import DEFAULT_MODEL
 from malamo.investigation import investigate
 from malamo.questions import answer_question
@@ -13,6 +13,7 @@ from malamo.report_history import ReportHistoryError, save_report
 from malamo.sec import FixtureSecSource, SecError
 
 ROOT = Path(__file__).resolve().parents[1]
+UPS_REPORT = ROOT / "examples" / "ups-operating-cash-flow.json"
 QUESTION = "How did Home Depot's operating cash flow change, and what did management say drove the change?"
 PRICE_QUESTION = "How much free installation labor does Home Depot include with the purchase of an electric water heater?"
 
@@ -39,7 +40,7 @@ async def check_mcp(fixture_dir: Path, source: FixtureSecSource) -> FilingAnswer
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Prepare two offline reports for the MALAMO demo."
+        description="Prepare the saved reports for the offline MALAMO demo."
     )
     parser.add_argument(
         "--fixture-dir", type=Path, default=ROOT / "evals" / "fixtures" / "full-filings"
@@ -101,8 +102,10 @@ def main() -> None:
             raise ValueError(
                 "The MCP answer did not include Union Pacific's free cash flow definition."
             )
+        ups = Investigation.model_validate_json(UPS_REPORT.read_bytes())
         save_report(args.report_database, price)
         save_report(args.report_database, investigation)
+        save_report(args.report_database, ups)
     except (
         OSError,
         ModuleNotFoundError,
@@ -117,7 +120,9 @@ def main() -> None:
     print(
         f"Union Pacific: MCP returned the same {len(mcp_answer.passages)} cited excerpts as the local filing tool."
     )
-    print(f"Saved the Home Depot reports to {args.report_database}.")
+    print(
+        f"Saved the UPS Gemini report and Home Depot reports to {args.report_database}."
+    )
     if args.serve:
         try:
             from malamo.web import main as start_workspace

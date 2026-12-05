@@ -1,17 +1,27 @@
 # MALAMO offline demo
 
-The demo uses complete SEC filings for Home Depot and Union Pacific. The Gemini SDK request runs against a local test transport that raises a timeout. Once dependencies are installed, the demo runs without internet access or credentials.
+The demo opens a UPS report from a recorded Gemini benchmark run. It also uses bundled Home Depot and Union Pacific filings to show timeout recovery and an MCP query. Once dependencies are installed, the demo runs without internet access or credentials.
 
 ## Run it
 
-Run these commands from the repository root. The first installs the locked dependencies. The second runs the checks, saves the two reports, and starts the browser workspace.
+Run these commands from the repository root. The first installs the locked dependencies. The second runs the checks, prepares the saved reports, and starts the browser workspace.
 
 ```sh
 uv sync --locked --extra gemini --extra web --extra mcp
 uv run --locked --offline --no-sync python scripts/portfolio_demo.py --serve
 ```
 
-Open the workspace and choose **Saved reports** to see the simulated timeout and the partial answer. If you have run the demo more than once, open the latest report for each question. **Try Home Depot example** runs a fresh investigation using local rules. Omit `--serve` to run the checks without starting the workspace. [Local workspace](http://127.0.0.1:8512)
+Open the workspace and choose **Saved reports**. Open the **UPS** investigation to see the recorded answer. The **Research activity** panel shows the two tools Gemini chose. In **Findings**, follow the citation for management’s two explanations. Open **Trace figures** to check how the $116 million change was calculated, or **Run details** to see the model and tool timings. [Local workspace](http://127.0.0.1:8512) · [Markdown export](../examples/ups-operating-cash-flow.md) · [Report JSON](../examples/ups-operating-cash-flow.json)
+
+The Home Depot reports show a simulated Gemini timeout and a partial answer to a pricing question. If you have run the demo more than once, open the latest Home Depot reports. **Try Home Depot example** runs a fresh investigation using local rules. Omit `--serve` to run the checks without starting the workspace.
+
+## Rerun the UPS question with Gemini
+
+The saved report used Gemini 4 Hydrogen and an SEC snapshot with filings available by November 1, 2025. To run the same question and snapshot again, load your `GEMINI_API_KEY` from `.env` and use a new output directory. The run makes up to two paid Gemini requests and may produce different wording or tool choices. The output contains each stage’s measurements and the report reopened from SQLite. [Recorded run and review](evaluation.md#rerun-after-the-extraction-fixes)
+
+```sh
+uv run --locked --env-file .env --extra gemini python scripts/evaluate_investigations.py --case ups-operating-cash-flow-drivers --cases evals/cases/investigation-unseen.json --fixture-dir evals/fixtures/unseen-filings --output reports/ups-benchmark
+```
 
 ## 75-second walkthrough
 
@@ -28,6 +38,7 @@ Open the workspace and choose **Saved reports** to see the simulated timeout and
 
 ## What the script checks
 
+- The recorded UPS report loads through the same model and history store that the browser uses.
 - The Home Depot investigation completes with citations after a simulated Gemini timeout. The trace records one model attempt and the switch to local planning.
 - The installation question returns a partial answer with zero supporting excerpts.
 - An MCP client starts the server and asks how Union Pacific defines free cash flow. Its structured response matches the result from the local filing workflow, including all four cited passages.
@@ -45,4 +56,4 @@ The 12-question scores come from replay on the same frozen filings. An earlier l
 
 ## Résumé wording
 
-Built an SEC filing research tool with cited financial calculations, Gemini timeout recovery, and a read-only MCP interface. Evaluated local and Gemini planning on 12 questions using complete filings.
+Built a Gemini-powered SEC filing research assistant with traceable citations and a read-only MCP interface. Diagnosed two filing extraction failures and improved the end-to-end benchmark from 8/12 to 10/12 on the same questions.
