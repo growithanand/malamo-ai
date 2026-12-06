@@ -385,6 +385,7 @@ class _Fact(BaseModel):
     accn: str
     filed: date
     form: str
+    fy: int | None = None
 
 
 class _Concept(BaseModel):

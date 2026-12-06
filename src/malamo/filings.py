@@ -119,6 +119,13 @@ _PRICE_QUESTION = re.compile(
     r"|\b(?:is|are|does|do|can|will)\b[^?]{0,180}\b(?:free|complimentary|no charge)\b",
     re.I,
 )
+_MARKET_QUOTE = re.compile(
+    r"\b(?:current|live|latest|today['’]s|real[- ]time)\s+(?:stock|share)\s+(?:price|quote)\b"
+    r"|\b(?:stock|share)\s+(?:price|quote)\b[^?]{0,70}\b(?:today|right now|currently)\b"
+    r"|\b(?:what(?:['’]s| is)|how much is)\b[^?]{0,70}\btrading at\b"
+    r"|\bwhat(?:['’]s| is)\b[^?]{0,70}\b(?:stock|share)\s+(?:price|quote)\s*\??$",
+    re.I,
+)
 _FREE_CASH_FLOW = re.compile(r"\bfree[ -]+cash[ -]+flows?\b", re.I)
 _PRICE_AMOUNT = re.compile(
     r"\b(?:costs?|price[ds]?|fees?|charge[ds]?|is|are|starts? at|starting at)"
@@ -363,6 +370,10 @@ def _terms(text: str) -> set[str]:
 
 def asks_for_price(question: str) -> bool:
     return bool(_PRICE_QUESTION.search(_FREE_CASH_FLOW.sub("", question)))
+
+
+def asks_for_market_quote(question: str) -> bool:
+    return bool(_MARKET_QUOTE.search(question))
 
 
 def _priced_subject(clause: str, subject: set[str]) -> bool:

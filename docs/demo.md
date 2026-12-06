@@ -1,6 +1,6 @@
 # MALAMO offline demo
 
-The demo opens a UPS report from a recorded Gemini benchmark run. It also uses bundled Home Depot and Union Pacific filings to show timeout recovery and an MCP query. Once dependencies are installed, the demo runs without internet access or credentials.
+The demo opens a UPS report from a recorded Gemini benchmark run and includes the filings for follow-up questions. It also uses bundled Home Depot and Union Pacific filings to show timeout recovery and an MCP query. Once dependencies are installed, the demo runs without internet access or credentials.
 
 ## Run it
 
@@ -13,7 +13,7 @@ uv run --locked --offline --no-sync python scripts/portfolio_demo.py --serve
 
 Open the workspace and choose **Saved reports**. Open the **UPS** investigation to see the recorded answer. The **Research activity** panel shows the two tools Gemini chose. In **Findings**, follow the citation for management’s two explanations. Open **Trace figures** to check how the $116 million change was calculated, or **Run details** to see the model and tool timings. [Local workspace](http://127.0.0.1:8512) · [Markdown export](../examples/ups-operating-cash-flow.md) · [Report JSON](../examples/ups-operating-cash-flow.json)
 
-The Home Depot reports show a simulated Gemini timeout and a partial answer to a pricing question. If you have run the demo more than once, open the latest Home Depot reports. **Try Home Depot example** runs a fresh investigation using local rules. Omit `--serve` to run the checks without starting the workspace.
+Choose **Ask follow-up** from the UPS report and try “What does UPS say about its domestic package business?” The search uses the bundled filings and preserves the report’s cutoff. The Home Depot reports show a simulated Gemini timeout and a partial answer to a pricing question. **Try Home Depot example** runs a fresh investigation using local rules. Omit `--serve` to run the checks without starting the workspace.
 
 ## Rerun the UPS question with Gemini
 
@@ -38,7 +38,7 @@ uv run --locked --env-file .env --extra gemini python scripts/evaluate_investiga
 
 ## What the script checks
 
-- The recorded UPS report loads through the same model and history store that the browser uses.
+- The recorded UPS report saves to the history store that the browser uses. A follow-up about its domestic package business finds cited passages in the bundled 10-K.
 - The Home Depot investigation completes with citations after a simulated Gemini timeout. The trace records one model attempt and the switch to local planning.
 - The installation question returns a partial answer with zero supporting excerpts.
 - An MCP client starts the server and asks how Union Pacific defines free cash flow. Its structured response matches the result from the local filing workflow, including all four cited passages.

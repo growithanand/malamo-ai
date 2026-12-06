@@ -63,6 +63,83 @@ def test_ups_cash_flow_keeps_short_bullets_with_their_attribution():
     )
 
 
+@pytest.mark.parametrize(
+    ("fixture_dir", "ticker", "question", "periods", "change"),
+    [
+        (
+            UNSEEN_FILINGS,
+            "UPS",
+            "How did operating cash flow change from 2022 to 2023?",
+            (date(2022, 12, 31), date(2023, 12, 31)),
+            -3_866_000_000,
+        ),
+        (
+            FULL_FILINGS,
+            "HD",
+            "How did net earnings change from fiscal 2022 to fiscal 2023?",
+            (date(2023, 1, 29), date(2024, 1, 28)),
+            -1_962_000_000,
+        ),
+        (
+            FULL_FILINGS,
+            "NVDA",
+            "How much did revenue increase from fiscal 2023 to fiscal 2024?",
+            (date(2023, 1, 29), date(2024, 1, 28)),
+            33_948_000_000,
+        ),
+    ],
+)
+def test_financial_change_uses_the_requested_fiscal_periods(
+    fixture_dir, ticker, question, periods, change
+):
+    source = FixtureSecSource(fixture_dir)
+    report = investigate(ticker, question, source, source.manifest.as_of, "offline")
+
+    [metric] = report.metric_changes
+    assert (metric.earlier_end, metric.later_end) == periods
+    assert metric.absolute_change == change
+    financial = report.results[0].result
+    for period, ids in zip(
+        periods, (metric.earlier_evidence_ids, metric.later_evidence_ids), strict=True
+    ):
+        assert ids and {financial.evidence[key].period_end for key in ids} == {period}
+
+
+def test_financial_investigation_leaves_unavailable_periods_unanswered():
+    source = FixtureSecSource(UNSEEN_FILINGS)
+    report = investigate(
+        "UPS",
+        "How did operating cash flow change from 2013 to 2014, and why?",
+        source,
+        source.manifest.as_of,
+        "offline",
+    )
+
+    assert report.status == "partial"
+    assert report.metric_changes == []
+    financial = report.results[0].result
+    assert financial.fiscal_years == []
+    assert "2013, 2014" in financial.notes[0]
+    assert all(not step.result.passages for step in report.results[1:])
+
+
+def test_historical_change_searches_for_management_explanation_in_that_year():
+    source = FixtureSecSource(UNSEEN_FILINGS)
+    report = investigate(
+        "UPS",
+        "How did operating cash flow change in 2023, and what did management say drove the change?",
+        source,
+        source.manifest.as_of,
+        "offline",
+    )
+
+    assert report.status == "complete"
+    [metric] = report.metric_changes
+    assert metric.later_end == date(2023, 12, 31)
+    assert report.results[1].result.filing.period_end == metric.later_end
+    assert len(report.metric_explanations) == 1
+
+
 def test_fixed_plan_runs_in_order_without_planning(monkeypatch):
     question = MIXED["question"]
     plan = ResearchPlan(

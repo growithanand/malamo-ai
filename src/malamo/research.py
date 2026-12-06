@@ -154,7 +154,13 @@ def _separate_sales_and_revenue(
 
 
 def research(
-    ticker: str, source: SecSource, as_of: date, mode: Mode, *, cik: int | None = None
+    ticker: str,
+    source: SecSource,
+    as_of: date,
+    mode: Mode,
+    *,
+    cik: int | None = None,
+    fiscal_years: set[int] | None = None,
 ) -> FinancialReport:
     report = FinancialReport(ticker=ticker, as_of=as_of, mode=mode)
     statements: dict[str, StatementFacts] = {}
@@ -185,6 +191,10 @@ def research(
         report.issuer, filings = read_submissions(
             fetch(submissions_url(cik)), ticker, cik, as_of
         )
+        if fiscal_years and len(fiscal_years) != 2:
+            report.status = "partial"
+            report.notes.append("Choose two fiscal years for a financial comparison.")
+            return report
         annual_ends = sorted(
             {filing.period_end for filing in filings.values() if filing.form == "10-K"}
         )
@@ -192,14 +202,18 @@ def research(
             raise SecError(
                 "No annual 10-K in SEC Submissions was filed by the cutoff date."
             )
-        selected_ends = annual_ends[-YEARS_IN_REPORT:]
+        candidate_ends = (
+            [end for end in annual_ends if fiscal_years & {end.year, end.year - 1}]
+            if fiscal_years
+            else annual_ends[-YEARS_IN_REPORT:]
+        )
         facts = fetch(company_facts_url(cik))
         records = annual_observations(
             facts,
             cik,
             filings,
             set().union(*REPORTED_CONCEPTS.values()),
-            set(selected_ends),
+            set(candidate_ends),
         )
     except SecError as exc:
         report.notes.append(str(exc))
@@ -209,6 +223,32 @@ def research(
             "An SEC document was missing required fields or had invalid values."
         )
         return report
+
+    selected_ends = candidate_ends
+    if fiscal_years:
+        # Company Facts repeats the filing's fiscal year on comparative facts.
+        # Only the original annual filing identifies its own reporting period.
+        labels: dict[date, set[int]] = defaultdict(set)
+        for _, fact, filing in records:
+            if (
+                fact.fy is not None
+                and filing.form == "10-K"
+                and fact.end == filing.period_end
+            ):
+                labels[fact.end].add(fact.fy)
+        selected_ends = [
+            end
+            for end in candidate_ends
+            if len(labels[end]) == 1 and labels[end] <= fiscal_years
+        ]
+        matched_years = set().union(*(labels[end] for end in selected_ends))
+        if matched_years != fiscal_years or len(selected_ends) != len(fiscal_years):
+            years = ", ".join(str(year) for year in sorted(fiscal_years))
+            report.status = "partial"
+            report.notes.append(
+                f"Could not verify the requested fiscal periods ({years}) from annual SEC facts."
+            )
+            return report
 
     observations = defaultdict(list)
     for concept, fact, filing in records:
@@ -226,11 +266,8 @@ def research(
             )
         )
 
-    previous_end = (
-        annual_ends[-YEARS_IN_REPORT - 1]
-        if len(annual_ends) > YEARS_IN_REPORT
-        else None
-    )
+    previous_index = annual_ends.index(selected_ends[0]) - 1
+    previous_end = annual_ends[previous_index] if previous_index >= 0 else None
     for end in selected_ends:
         candidates = observations[end]
         start = _period_start(end, previous_end, candidates)
@@ -260,7 +297,8 @@ def research(
         report.fiscal_years.append(FiscalYear(start=start, end=end, metrics=metrics))
         previous_end = end
 
-    report.status = _status(report.fiscal_years)
+    expected_years = len(fiscal_years) if fiscal_years else YEARS_IN_REPORT
+    report.status = _status(report.fiscal_years, expected_years)
     lengths = [
         (year.end - year.start).days + 1 for year in report.fiscal_years if year.start
     ]
@@ -268,7 +306,7 @@ def research(
         report.notes.append(
             "Fiscal years differ in length by at least a week. Growth uses the reported totals."
         )
-    if len(selected_ends) < YEARS_IN_REPORT:
+    if len(selected_ends) < expected_years:
         report.notes.append(
             f"Only {len(selected_ends)} fiscal year(s) were available by the cutoff."
         )
@@ -279,7 +317,7 @@ def research(
     return report
 
 
-def _status(years: list[FiscalYear]) -> Status:
+def _status(years: list[FiscalYear], expected_years: int) -> Status:
     if all(
         year.metrics[key].value is None
         for year in years
@@ -287,7 +325,7 @@ def _status(years: list[FiscalYear]) -> Status:
         if key in year.metrics
     ):
         return "failed"
-    if len(years) < YEARS_IN_REPORT or any(
+    if len(years) < expected_years or any(
         metric.value is None
         for index, year in enumerate(years)
         for name, metric in year.metrics.items()

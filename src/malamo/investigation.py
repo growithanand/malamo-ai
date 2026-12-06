@@ -36,13 +36,15 @@ from malamo.explanations import (
     reported_offset,
 )
 from malamo.filings import (
+    asks_for_market_quote,
     asks_for_price,
     disclosed_funding_sources,
     funding_sources,
+    requested_fiscal_years,
     requested_sections,
 )
 from malamo.gemini import GeminiRequestError, estimate_gemini_cost, request_json
-from malamo.questions import answer_question, locate_annual_filings
+from malamo.questions import MARKET_QUOTE_NOTE, answer_question, locate_annual_filings
 from malamo.research import research
 from malamo.sec import Document, RawDocument, SecError, SecSource
 from malamo.synthesis import add_gemini_synthesis
@@ -83,6 +85,16 @@ _FILING_REFERENCE = re.compile(
     r"\b(?:10-ks?|annual filings?|annual reports?|filings)\b", re.I
 )
 _FISCAL_YEAR = re.compile(r"\b20\d{2}\b")
+_YEAR_PAIR = re.compile(
+    r"\b((?:19|20)\d{2})\s*(?:to|and|vs\.?|versus|[-–])\s*"
+    r"(?:(?:fiscal(?: years?)?|fy)\s*)?((?:19|20)\d{2})\b",
+    re.I,
+)
+_YEAR_OF_CHANGE = re.compile(r"\b(?:in|during|for)\s+((?:19|20)\d{2})\b", re.I)
+_FINANCIAL_CHANGE = re.compile(
+    r"\b(?:increas\w*|decreas\w*|declin\w*|growth|grew|ris\w*|rose|fall\w*|fell|improv\w*|drop\w*)\b",
+    re.I,
+)
 _SEGMENT_SCOPE = re.compile(
     r"\b(?:americas|north america|latin america|europe|china|japan|"
     r"asia[ -]pacific|regional|geographic(?:al)?|segments?)\b",
@@ -164,6 +176,23 @@ def _record_fallback(report: Investigation, reason: str) -> None:
         report.planning_trace.fallback_reason = reason
 
 
+def _financial_years(question: str) -> set[int] | None:
+    if not question_metrics(question):
+        return None
+    years = requested_fiscal_years(question)
+    for pair in _YEAR_PAIR.findall(question):
+        years.update(map(int, pair))
+    if len(years) >= 2:
+        return years
+    if not (_COMPARISON.search(question) or _FINANCIAL_CHANGE.search(question)):
+        return None
+    if not years and (match := _YEAR_OF_CHANGE.search(question)):
+        years.add(int(match[1]))
+    if len(years) == 1:
+        years.add(min(years) - 1)
+    return years or None
+
+
 def _plan(
     report: Investigation,
     model: str | None,
@@ -204,6 +233,15 @@ def _plan(
                 _record_fallback(
                     report,
                     "Gemini's plan did not preserve the requested filing comparison.",
+                )
+            elif (
+                fallback.steps[0].tool == "research"
+                and _financial_years(report.question)
+                and plan.steps[0].tool != "research"
+            ):
+                _record_fallback(
+                    report,
+                    "Gemini's plan did not check the requested periods before searching the filing.",
                 )
             elif len(fallback.steps) == 2 and (
                 len(tools) < 2 or "research" not in tools
@@ -406,10 +444,13 @@ def _finish_report(report: Investigation) -> None:
         report.notes.append(
             "The retrieved excerpts did not identify what drove every requested change."
         )
+    missing_quote = asks_for_market_quote(report.question)
     missing_price = asks_for_price(report.question) and all(
         step.tool == "research" for step in results
     )
-    if missing_price:
+    if missing_quote:
+        report.notes.append(MARKET_QUOTE_NOTE)
+    elif missing_price:
         report.notes.append(
             "The financial brief did not establish the requested price."
         )
@@ -425,6 +466,7 @@ def _finish_report(report: Investigation) -> None:
         and not missing_comparisons
         and not missing_explanation
         and not missing_price
+        and not missing_quote
     ):
         report.status = "complete"
     elif any(step.result.status != "failed" for step in results):
@@ -444,17 +486,47 @@ def _advance(progress: InvestigationProgress, source: SecSource) -> None:
     issuer, as_of, mode = report.issuer, report.as_of, report.mode
     started = perf_counter()
     if step.tool == "research":
-        result = research(issuer.ticker, source, as_of, mode, cik=issuer.cik)
-    elif step.tool == "ask":
-        result = answer_question(
+        result = research(
             issuer.ticker,
-            step.focus,
             source,
             as_of,
             mode,
             cik=issuer.cik,
-            original_question=report.question,
+            fiscal_years=_financial_years(report.question),
         )
+    elif step.tool == "ask":
+        financial = next(
+            (
+                item.result
+                for item in report.results
+                if isinstance(item.result, FinancialReport)
+            ),
+            None,
+        )
+        dated_change = financial is not None and _financial_years(report.question)
+        if dated_change and not financial.fiscal_years:
+            result = FilingAnswer(
+                company_query=issuer.ticker,
+                issuer=issuer,
+                question=step.focus,
+                as_of=as_of,
+                mode=mode,
+                status="partial",
+                notes=[
+                    "The requested fiscal periods could not be verified for the filing search."
+                ],
+            )
+        else:
+            result = answer_question(
+                issuer.ticker,
+                step.focus,
+                source,
+                as_of,
+                mode,
+                cik=issuer.cik,
+                original_question=report.question,
+                period_end=financial.fiscal_years[-1].end if dated_change else None,
+            )
     else:
         result = compare_filings(
             issuer.ticker,
@@ -547,9 +619,17 @@ def _write_summary(
     transport: httpx.BaseTransport | None,
     on_synthesis: Callable[[], None] | None,
 ) -> None:
+    if asks_for_market_quote(report.question):
+        return
+    dated_change = _financial_years(report.question) and any(
+        step.tool == "research" for step in report.results
+    )
+    relevant_periods = {change.later_end for change in report.metric_changes}
     by_filing: dict[str, list[FilingPassage]] = {}
     filings: dict[str, Filing] = {}
     for filing, passage in _filing_passages(report.results):
+        if dated_change and filing.period_end not in relevant_periods:
+            continue
         by_filing.setdefault(filing.accession, []).append(passage)
         filings[passage.id] = filing
     passages = [

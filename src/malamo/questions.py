@@ -13,6 +13,7 @@ from malamo.evidence import (
 from malamo.explanations import CAUSE_QUESTION, attributed_sentence, question_metrics
 from malamo.filings import (
     MAX_PASSAGES,
+    asks_for_market_quote,
     asks_for_price,
     extract_passages,
     pricing_passages,
@@ -28,6 +29,8 @@ from malamo.sec import (
     read_submissions,
     submissions_url,
 )
+
+MARKET_QUOTE_NOTE = "A current stock price requires a market data source. This search uses annual SEC filings."
 
 
 def locate_annual_filings(
@@ -67,11 +70,13 @@ def review_filing(
     original_question: str | None = None,
     document: RawDocument | None = None,
 ) -> FilingReview:
+    evidence_question = original_question or question
+    if asks_for_market_quote(evidence_question):
+        return FilingReview(filing=filing, status="partial", note=MARKET_QUOTE_NOTE)
     if document is None:
         document = source.get_raw(filing.url)
     sources.append(document.source)
     passages = extract_passages(document)
-    evidence_question = original_question or question
     price_requested = asks_for_price(evidence_question)
     sections = requested_sections(evidence_question)
     candidates = (
@@ -137,6 +142,7 @@ def answer_question(
     *,
     cik: int | None = None,
     original_question: str | None = None,
+    period_end: date | None = None,
 ) -> FilingAnswer:
     answer = FilingAnswer(
         company_query=company, question=question, as_of=as_of, mode=mode
@@ -153,7 +159,19 @@ def answer_question(
             raise SecError(
                 "No annual 10-K in SEC Submissions was filed by the cutoff date."
             )
-        answer.filing = filings[0]
+        answer.filing = (
+            next(
+                (filing for filing in filings if filing.period_end == period_end), None
+            )
+            if period_end is not None
+            else filings[0]
+        )
+        if answer.filing is None:
+            answer.status = "partial"
+            answer.notes.append(
+                f"No annual 10-K was available for the fiscal period ending {period_end}."
+            )
+            return answer
         review = review_filing(
             answer.filing,
             question,

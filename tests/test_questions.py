@@ -154,6 +154,37 @@ def test_financial_brief_alone_does_not_establish_a_service_price():
     assert "The financial brief did not establish the requested price." in report.notes
 
 
+@pytest.mark.parametrize(
+    "question",
+    [
+        "What is the exact current stock price of UPS?",
+        "What's the UPS share price?",
+        "What's UPS trading at today?",
+    ],
+)
+def test_market_quote_requests_stay_partial_in_filing_search_and_investigation(
+    question,
+):
+    source = FixtureSecSource(ROOT / "evals/fixtures/unseen-filings")
+    cutoff = source.manifest.as_of
+    answer = answer_question("UPS", question, source, cutoff, "offline")
+    rewritten = investigate(
+        "UPS",
+        question,
+        source,
+        cutoff,
+        "offline",
+        plan_override=ResearchPlan(
+            steps=[PlanStep(tool="ask", focus="What risks does UPS report?")]
+        ),
+    )
+
+    assert answer.status == rewritten.status == "partial"
+    assert answer.passages == rewritten.results[0].result.passages == []
+    assert "market data source" in answer.notes[0]
+    assert "market data source" in rewritten.notes[0]
+
+
 def test_offline_ask_preserves_missing_filing_error():
     answer = answer_question(
         "Apple",
