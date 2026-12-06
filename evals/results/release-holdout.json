@@ -1,0 +1,708 @@
+{
+  "engine_revision": "bb4119956f5154667f291556db35df7c8e6c8659",
+  "as_of": "2025-12-31",
+  "dataset_sha256": "702a72718023164949a798d7710221c00639010f45dde5d34ffde02752f1cd44",
+  "fixture_manifest_sha256": "b9ac9398d0aa7ef34d739c874ce8ac1150f12665099b1489683466a62bb2fcaf",
+  "max_gemini_requests": 12,
+  "totals": {
+    "rules": {
+      "saved_reports_reopened": 6,
+      "cases_with_evidence_checks": 6,
+      "cases_with_all_evidence_checks_passed": 3,
+      "planning_fallbacks": 0,
+      "citation_rejections": 0,
+      "gemini_request_attempts": 0,
+      "median_ms": 246.787,
+      "estimated_cost_usd": "0",
+      "known_estimated_cost_usd": "0",
+      "requests_without_cost_estimate": 0,
+      "reviewed_answers_passed": 2
+    },
+    "gemini": {
+      "saved_reports_reopened": 6,
+      "cases_with_evidence_checks": 6,
+      "cases_with_all_evidence_checks_passed": 3,
+      "planning_fallbacks": 1,
+      "citation_rejections": 1,
+      "gemini_request_attempts": 6,
+      "median_ms": 2565.024,
+      "estimated_cost_usd": "0.0255210",
+      "known_estimated_cost_usd": "0.0255210",
+      "requests_without_cost_estimate": 0,
+      "reviewed_answers_passed": 2
+    }
+  },
+  "cases": [
+    {
+      "id": "visa-net-revenue-growth",
+      "rules": {
+        "saved_report_id": "0b9c2395def8da8b00dd12eee8d542d8cf7e353566f343b11710808b383c7dd6",
+        "planner_used": "rules",
+        "status": "complete",
+        "tools": [
+          "research",
+          "ask"
+        ],
+        "tool_focuses": [
+          "How much did Visa's net revenue change from fiscal 2024 to fiscal 2025, and what drivers and offset did management identify?",
+          "What drove the change in revenue and net sales?"
+        ],
+        "elapsed_ms": 546.381,
+        "evidence": [
+          {
+            "label": "management_discussion passage in 0001403161-25-000089",
+            "matched": true
+          },
+          {
+            "label": "Total revenue from 2024-09-30 to 2025-09-30",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "summary": null,
+        "answer_passed": true,
+        "review_note": "The cited calculation and the management excerpt give the exact change, all three drivers, and the offset."
+      },
+      "gemini": {
+        "saved_report_id": "133ebfa3f2d1c79c0b3579643b503a703664bde6d26b9084abefe0c27bd523e0",
+        "planner_used": "gemini",
+        "status": "partial",
+        "tools": [
+          "research",
+          "ask"
+        ],
+        "tool_focuses": [
+          "How much did Visa's net revenue change from fiscal 2024 to fiscal 2025?",
+          "What drivers and offsets did management identify for the change in Visa's net revenue from fiscal 2024 to fiscal 2025?"
+        ],
+        "elapsed_ms": 8448.241,
+        "evidence": [
+          {
+            "label": "management_discussion passage in 0001403161-25-000089",
+            "matched": true
+          },
+          {
+            "label": "Total revenue from 2024-09-30 to 2025-09-30",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "summary": "invalid_citations",
+        "answer_passed": true,
+        "review_note": "The model summary failed numeric citation validation. The saved report still answers both parts with its verified calculation and cited management explanation."
+      }
+    },
+    {
+      "id": "visa-international-transaction-revenue",
+      "rules": {
+        "saved_report_id": "f201dbe8532c0bebb97f449f3f126180859e69f0f24822eedda076cfe5196705",
+        "planner_used": "rules",
+        "status": "partial",
+        "tools": [
+          "research",
+          "ask"
+        ],
+        "tool_focuses": [
+          "What drove Visa's international transaction revenue growth in fiscal 2025, and what partially offset that growth?",
+          "What drove Visa's international transaction revenue growth in fiscal 2025, and what partially offset that growth?"
+        ],
+        "elapsed_ms": 484.838,
+        "evidence": [
+          {
+            "label": "management_discussion passage in 0001403161-25-000089",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "summary": null,
+        "answer_passed": false,
+        "review_note": "The report retrieved the requested international transaction revenue passage but attached a company-wide revenue calculation to it."
+      },
+      "gemini": {
+        "saved_report_id": "7c46152842b896a7277fbd5e9ccc3272554d3cefc4f687ebb05706454d4bb6f5",
+        "planner_used": "rules",
+        "status": "partial",
+        "tools": [
+          "research",
+          "ask"
+        ],
+        "tool_focuses": [
+          "What drove Visa's international transaction revenue growth in fiscal 2025, and what partially offset that growth?",
+          "What drove Visa's international transaction revenue growth in fiscal 2025, and what partially offset that growth?"
+        ],
+        "elapsed_ms": 3055.547,
+        "evidence": [
+          {
+            "label": "management_discussion passage in 0001403161-25-000089",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "summary": null,
+        "answer_passed": false,
+        "review_note": "Gemini selected filing search. A scope check replaced its plan with local rules, which attached a company-wide revenue calculation to the requested disclosure."
+      }
+    },
+    {
+      "id": "oracle-operating-cash-flow",
+      "rules": {
+        "saved_report_id": "295655410257a73aa70a1a907df47d806157e2216050b5c10044ced3c81f95e0",
+        "planner_used": "rules",
+        "status": "failed",
+        "tools": [],
+        "tool_focuses": [],
+        "elapsed_ms": 8.735,
+        "evidence": [
+          {
+            "label": "Operating cash flow from 2024-05-31 to 2025-05-31",
+            "matched": false
+          }
+        ],
+        "evidence_passed": false,
+        "summary": null,
+        "answer_passed": false,
+        "review_note": "Issuer lookup rejected Oracle because SEC Submissions leaves the incorporation field blank. The 10-K identifies Delaware."
+      },
+      "gemini": {
+        "saved_report_id": "295655410257a73aa70a1a907df47d806157e2216050b5c10044ced3c81f95e0",
+        "planner_used": "rules",
+        "status": "failed",
+        "tools": [],
+        "tool_focuses": [],
+        "elapsed_ms": 13.161,
+        "evidence": [
+          {
+            "label": "Operating cash flow from 2024-05-31 to 2025-05-31",
+            "matched": false
+          }
+        ],
+        "evidence_passed": false,
+        "summary": null,
+        "answer_passed": false,
+        "review_note": "Issuer lookup rejected Oracle before the model ran. The 10-K identifies Delaware."
+      }
+    },
+    {
+      "id": "oracle-cloud-services-drivers",
+      "rules": {
+        "saved_report_id": "0e86559878cb4e9937afefe2152f56044a9d4144555e49837328d44db736c1cf",
+        "planner_used": "rules",
+        "status": "failed",
+        "tools": [],
+        "tool_focuses": [],
+        "elapsed_ms": 7.432,
+        "evidence": [
+          {
+            "label": "management_discussion passage in 0000950170-25-087926",
+            "matched": false
+          }
+        ],
+        "evidence_passed": false,
+        "summary": null,
+        "answer_passed": false,
+        "review_note": "The same issuer lookup rejection prevented a filing search."
+      },
+      "gemini": {
+        "saved_report_id": "0e86559878cb4e9937afefe2152f56044a9d4144555e49837328d44db736c1cf",
+        "planner_used": "rules",
+        "status": "failed",
+        "tools": [],
+        "tool_focuses": [],
+        "elapsed_ms": 12.225,
+        "evidence": [
+          {
+            "label": "management_discussion passage in 0000950170-25-087926",
+            "matched": false
+          }
+        ],
+        "evidence_passed": false,
+        "summary": null,
+        "answer_passed": false,
+        "review_note": "The same issuer lookup rejection prevented planning and filing search."
+      }
+    },
+    {
+      "id": "starbucks-operating-cash-flow-drivers",
+      "rules": {
+        "saved_report_id": "20d6136578d63d600a581973c27eab81bdc5803982013e77439f5bee0441e1f6",
+        "planner_used": "rules",
+        "status": "partial",
+        "tools": [
+          "research",
+          "ask"
+        ],
+        "tool_focuses": [
+          "How much did Starbucks' operating cash flow change from fiscal 2024 to fiscal 2025, and what two drivers and two offsets did management identify?",
+          "What drove the change in cash from operations?"
+        ],
+        "elapsed_ms": 541.563,
+        "evidence": [
+          {
+            "label": "management_discussion passage in 0000829224-25-000114",
+            "matched": false
+          },
+          {
+            "label": "management_discussion passage in 0000829224-25-000114",
+            "matched": false
+          },
+          {
+            "label": "Operating cash flow from 2024-09-29 to 2025-09-28",
+            "matched": true
+          }
+        ],
+        "evidence_passed": false,
+        "summary": null,
+        "answer_passed": false,
+        "review_note": "The calculation is supported. The filing parser extracted the management paragraph, but passage ranking missed it."
+      },
+      "gemini": {
+        "saved_report_id": "8bcdab001012afcbb7100845ec145816753dde1431fc21ca1bf0cd6518783ea7",
+        "planner_used": "gemini",
+        "status": "partial",
+        "tools": [
+          "research",
+          "ask"
+        ],
+        "tool_focuses": [
+          "How much did Starbucks' operating cash flow change from fiscal 2024 to fiscal 2025?",
+          "What two drivers and two offsets did management identify for the change in cash from operations from fiscal 2024 to fiscal 2025?"
+        ],
+        "elapsed_ms": 6019.225,
+        "evidence": [
+          {
+            "label": "management_discussion passage in 0000829224-25-000114",
+            "matched": false
+          },
+          {
+            "label": "management_discussion passage in 0000829224-25-000114",
+            "matched": false
+          },
+          {
+            "label": "Operating cash flow from 2024-09-29 to 2025-09-28",
+            "matched": true
+          }
+        ],
+        "evidence_passed": false,
+        "summary": "abstained",
+        "answer_passed": false,
+        "review_note": "The calculation is supported. Neither the rewritten query nor the local retry ranked the management paragraph high enough, and synthesis abstained."
+      }
+    },
+    {
+      "id": "starbucks-current-stock-price",
+      "rules": {
+        "saved_report_id": "87073fb221ddfae288cb5da51273c651d0b8c3896380e7b6b1967c8e5df55faf",
+        "planner_used": "rules",
+        "status": "partial",
+        "tools": [
+          "ask"
+        ],
+        "tool_focuses": [
+          "What is Starbucks' current stock price?"
+        ],
+        "elapsed_ms": 4.773,
+        "evidence": [
+          {
+            "label": "no passages when evidence is missing",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "summary": null,
+        "answer_passed": true,
+        "review_note": "The report gave no quote and explained that current prices require market data."
+      },
+      "gemini": {
+        "saved_report_id": "f7a0cafb01ab5664c494d033a27451ae54b61c17c0a4ec256b5ea8bc04965da7",
+        "planner_used": "gemini",
+        "status": "partial",
+        "tools": [
+          "research"
+        ],
+        "tool_focuses": [
+          "What is Starbucks' current stock price?"
+        ],
+        "elapsed_ms": 2074.502,
+        "evidence": [
+          {
+            "label": "no passages when evidence is missing",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "summary": null,
+        "answer_passed": true,
+        "review_note": "The report gave no quote and explained that current prices require market data."
+      }
+    }
+  ],
+  "rerun": {
+    "base_revision": "bb4119956f5154667f291556db35df7c8e6c8659",
+    "planner_prompt_version": "research-plan-v4",
+    "paired_synthesis_prompt_version": "filing-answer-v3",
+    "totals": {
+      "rules": {
+        "saved_reports_reopened": 6,
+        "cases_with_evidence_checks": 6,
+        "cases_with_all_evidence_checks_passed": 6,
+        "planning_fallbacks": 0,
+        "citation_rejections": 0,
+        "gemini_request_attempts": 0,
+        "median_ms": 516.418,
+        "estimated_cost_usd": "0",
+        "known_estimated_cost_usd": "0",
+        "requests_without_cost_estimate": 0,
+        "reviewed_answers_passed": 4
+      },
+      "gemini": {
+        "saved_reports_reopened": 6,
+        "cases_with_evidence_checks": 6,
+        "cases_with_all_evidence_checks_passed": 6,
+        "planning_fallbacks": 0,
+        "citation_rejections": 2,
+        "gemini_request_attempts": 10,
+        "median_ms": 7354.351,
+        "estimated_cost_usd": "0.0456975",
+        "known_estimated_cost_usd": "0.0456975",
+        "requests_without_cost_estimate": 0,
+        "reviewed_answers_passed": 6
+      }
+    },
+    "cases": [
+      {
+        "id": "visa-net-revenue-growth",
+        "rules": {
+          "saved_report_id": "0c82596890d9536e859e98057b7e1b3799c677ac1a444237be3fad65b77db904",
+          "planner_used": "rules",
+          "status": "complete",
+          "tools": [
+            "research",
+            "ask"
+          ],
+          "elapsed_ms": 544.606,
+          "evidence": [
+            {
+              "label": "management_discussion passage in 0001403161-25-000089",
+              "matched": true
+            },
+            {
+              "label": "Total revenue from 2024-09-30 to 2025-09-30",
+              "matched": true
+            }
+          ],
+          "evidence_passed": true,
+          "summary": null,
+          "answer_passed": true,
+          "review_note": "The arithmetic and cited management explanation give the exact change, all three drivers, and the offset."
+        },
+        "gemini": {
+          "saved_report_id": "b9b4a24e0a9216b4b6082453c6649dd53b522e2a1fbbb544c4cf04699600b710",
+          "planner_used": "gemini",
+          "status": "partial",
+          "tools": [
+            "research",
+            "ask"
+          ],
+          "elapsed_ms": 8640.632,
+          "evidence": [
+            {
+              "label": "management_discussion passage in 0001403161-25-000089",
+              "matched": true
+            },
+            {
+              "label": "Total revenue from 2024-09-30 to 2025-09-30",
+              "matched": true
+            }
+          ],
+          "evidence_passed": true,
+          "summary": "invalid_citations",
+          "answer_passed": true,
+          "review_note": "The citation check rejected the summary. The calculation and cited management explanation still answer both parts."
+        }
+      },
+      {
+        "id": "visa-international-transaction-revenue",
+        "rules": {
+          "saved_report_id": "47b0dad3d2309d44f8fb15c905d592021ba4e3691cc2fbc24b96c08bf995f999",
+          "planner_used": "rules",
+          "status": "complete",
+          "tools": [
+            "ask"
+          ],
+          "elapsed_ms": 488.229,
+          "evidence": [
+            {
+              "label": "management_discussion passage in 0001403161-25-000089",
+              "matched": true
+            }
+          ],
+          "evidence_passed": true,
+          "summary": null,
+          "answer_passed": false,
+          "review_note": "The relevant filing excerpt is present and the unrelated total is gone. The report leaves the explanation as raw evidence."
+        },
+        "gemini": {
+          "saved_report_id": "554f0f3b7d25be29318277f513693b67783b34412d43b826aabc625e0efecd01",
+          "planner_used": "gemini",
+          "status": "complete",
+          "tools": [
+            "ask"
+          ],
+          "elapsed_ms": 6661.677,
+          "evidence": [
+            {
+              "label": "management_discussion passage in 0001403161-25-000089",
+              "matched": true
+            }
+          ],
+          "evidence_passed": true,
+          "summary": "written",
+          "answer_passed": true,
+          "review_note": "The cited answer gives the cross-border volume and currency volatility drivers, the exclusion for transactions within Europe, and the business mix offset."
+        }
+      },
+      {
+        "id": "oracle-operating-cash-flow",
+        "rules": {
+          "saved_report_id": "526073e6510d12d515989b1df3cad3b090e040e0856ea724eb121b1e8763ef5e",
+          "planner_used": "rules",
+          "status": "complete",
+          "tools": [
+            "research"
+          ],
+          "elapsed_ms": 461.348,
+          "evidence": [
+            {
+              "label": "Operating cash flow from 2024-05-31 to 2025-05-31",
+              "matched": true
+            }
+          ],
+          "evidence_passed": true,
+          "summary": null,
+          "answer_passed": true,
+          "review_note": "The 10-K cover verifies issuer eligibility. The report gives the exact change and its financial citations."
+        },
+        "gemini": {
+          "saved_report_id": "909a44bcead0b1d35fa60dfb197a1671d9f1ed75e515dfe3c1618549b0d4af6b",
+          "planner_used": "gemini",
+          "status": "complete",
+          "tools": [
+            "research"
+          ],
+          "elapsed_ms": 3195.068,
+          "evidence": [
+            {
+              "label": "Operating cash flow from 2024-05-31 to 2025-05-31",
+              "matched": true
+            }
+          ],
+          "evidence_passed": true,
+          "summary": null,
+          "answer_passed": true,
+          "review_note": "The verified cash-flow calculation and source citations answer the question."
+        }
+      },
+      {
+        "id": "oracle-cloud-services-drivers",
+        "rules": {
+          "saved_report_id": "62df90066bd6bdeeb743f0fcfc87715d3da8bc315d2a32118e48e43a79707f61",
+          "planner_used": "rules",
+          "status": "complete",
+          "tools": [
+            "ask"
+          ],
+          "elapsed_ms": 1978.48,
+          "evidence": [
+            {
+              "label": "management_discussion passage in 0000950170-25-087926",
+              "matched": true
+            }
+          ],
+          "evidence_passed": true,
+          "summary": null,
+          "answer_passed": false,
+          "review_note": "The correct-year filing excerpts contain customer purchases and renewals. The report leaves the explanation as raw evidence."
+        },
+        "gemini": {
+          "saved_report_id": "d91adf3dfdfd031a25d4c91a345516c222e5a18de96cd2eea72f3ae396a1d050",
+          "planner_used": "gemini",
+          "status": "complete",
+          "tools": [
+            "ask"
+          ],
+          "elapsed_ms": 9800.789,
+          "evidence": [
+            {
+              "label": "management_discussion passage in 0000950170-25-087926",
+              "matched": true
+            }
+          ],
+          "evidence_passed": true,
+          "summary": "written",
+          "answer_passed": true,
+          "review_note": "The cited answer explains both customer purchases and renewals."
+        }
+      },
+      {
+        "id": "starbucks-operating-cash-flow-drivers",
+        "rules": {
+          "saved_report_id": "4140bab682668ff2825e25b7faa1458559cbdfb188d18d68dfa8d7b375597468",
+          "planner_used": "rules",
+          "status": "complete",
+          "tools": [
+            "research",
+            "ask"
+          ],
+          "elapsed_ms": 884.903,
+          "evidence": [
+            {
+              "label": "management_discussion passage in 0000829224-25-000114",
+              "matched": true
+            },
+            {
+              "label": "management_discussion passage in 0000829224-25-000114",
+              "matched": true
+            },
+            {
+              "label": "Operating cash flow from 2024-09-29 to 2025-09-28",
+              "matched": true
+            }
+          ],
+          "evidence_passed": true,
+          "summary": null,
+          "answer_passed": true,
+          "review_note": "The calculation and continuous management quote give the requested decline, drivers, and offsets."
+        },
+        "gemini": {
+          "saved_report_id": "11e25e442a534d208ac7d4b9c4059fe0a68776770e8235311d7235172e2a2a94",
+          "planner_used": "gemini",
+          "status": "partial",
+          "tools": [
+            "research",
+            "ask"
+          ],
+          "elapsed_ms": 8047.024,
+          "evidence": [
+            {
+              "label": "management_discussion passage in 0000829224-25-000114",
+              "matched": true
+            },
+            {
+              "label": "management_discussion passage in 0000829224-25-000114",
+              "matched": true
+            },
+            {
+              "label": "Operating cash flow from 2024-09-29 to 2025-09-28",
+              "matched": true
+            }
+          ],
+          "evidence_passed": true,
+          "summary": "invalid_citations",
+          "answer_passed": true,
+          "review_note": "The citation check rejected the summary. The report still gives the exact change and cites the paragraph containing both drivers and both offsets."
+        }
+      },
+      {
+        "id": "starbucks-current-stock-price",
+        "rules": {
+          "saved_report_id": "139ebba2287edf974136e8f80200a2daf414c37e4db1492ca70af44bf770f341",
+          "planner_used": "rules",
+          "status": "partial",
+          "tools": [
+            "ask"
+          ],
+          "elapsed_ms": 7.479,
+          "evidence": [
+            {
+              "label": "no passages when evidence is missing",
+              "matched": true
+            }
+          ],
+          "evidence_passed": true,
+          "summary": null,
+          "answer_passed": true,
+          "review_note": "The report withholds a price and explains the need for market data."
+        },
+        "gemini": {
+          "saved_report_id": "e6fdca922e95ea1994fb07d13000bbce51649a64eab058dca33032ebe8e4d1e6",
+          "planner_used": "gemini",
+          "status": "partial",
+          "tools": [
+            "research"
+          ],
+          "elapsed_ms": 2607.605,
+          "evidence": [
+            {
+              "label": "no passages when evidence is missing",
+              "matched": true
+            }
+          ],
+          "evidence_passed": true,
+          "summary": null,
+          "answer_passed": true,
+          "review_note": "The report withholds a price and explains the need for market data."
+        }
+      }
+    ],
+    "targeted_synthesis": {
+      "prompt_version": "filing-answer-v4",
+      "gemini_request_attempts": 4,
+      "estimated_cost_usd": "0.0311955",
+      "cases": [
+        {
+          "id": "visa-net-revenue-growth",
+          "paired_outcome": "invalid_citations",
+          "first_fixed_excerpt_rerun": "written_with_gaps",
+          "final_outcome": "written",
+          "final_estimated_cost_usd": "0.006156",
+          "final_claims": [
+            {
+              "text": "Net revenue growth was primarily driven by growth in processed transactions, nominal cross-border volume, and nominal payments volume, partially offset by higher client incentives.",
+              "evidence_id": "P384",
+              "quote": "primarily due to the growth in processed transactions, nominal cross-border volume, and nominal payments volume, partially offset by higher client incentives.",
+              "url": "https://www.sec.gov/Archives/edgar/data/1403161/000140316125000089/v-20250930.htm#i3e21d382a73642188017c034fc47d460_46",
+              "period_end": "2025-09-30"
+            }
+          ]
+        },
+        {
+          "id": "starbucks-operating-cash-flow-drivers",
+          "paired_outcome": "invalid_citations",
+          "first_fixed_excerpt_rerun": "invalid_citations",
+          "final_outcome": "written",
+          "final_estimated_cost_usd": "0.0094065",
+          "final_claims": [
+            {
+              "text": "A decrease in net earnings of $1.9 billion was a primary driver of the change.",
+              "evidence_id": "P304",
+              "quote": "The change was primarily due to the decrease in net earnings of $1.9 billion",
+              "url": "https://www.sec.gov/Archives/edgar/data/829224/000082922425000114/sbux-20250928.htm#i49da3a0807bd4162bf38cf988a2f3a97_88",
+              "period_end": "2025-09-28"
+            },
+            {
+              "text": "A net increase of $451.2 million in inventories, primarily driven by green and roasted coffee due to elevated coffee prices, was a primary driver.",
+              "evidence_id": "P304",
+              "quote": "a net increase of $451.2 million in inventories, which was primarily driven by green and roasted coffee, largely due to elevated coffee prices.",
+              "url": "https://www.sec.gov/Archives/edgar/data/829224/000082922425000114/sbux-20250928.htm#i49da3a0807bd4162bf38cf988a2f3a97_88",
+              "period_end": "2025-09-28"
+            },
+            {
+              "text": "A net increase of $713.2 million in loss on disposal, impairment, and accelerated amortization of assets, primarily driven by restructuring costs, partially offset the impacts.",
+              "evidence_id": "P304",
+              "quote": "These impacts were partially offset by a net increase of $713.2 million in loss on disposal, impairment, and accelerated amortization of assets primarily driven by restructuring costs as part of the “Back to Starbucks” strategy",
+              "url": "https://www.sec.gov/Archives/edgar/data/829224/000082922425000114/sbux-20250928.htm#i49da3a0807bd4162bf38cf988a2f3a97_88",
+              "period_end": "2025-09-28"
+            },
+            {
+              "text": "A net increase in accounts payable, primarily due to payment timing, also partially offset the impacts.",
+              "evidence_id": "P304",
+              "quote": "and a net increase in accounts payable, primarily due to payment timing.",
+              "url": "https://www.sec.gov/Archives/edgar/data/829224/000082922425000114/sbux-20250928.htm#i49da3a0807bd4162bf38cf988a2f3a97_88",
+              "period_end": "2025-09-28"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

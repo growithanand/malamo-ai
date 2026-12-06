@@ -16,8 +16,10 @@ from malamo.filings import (
     asks_for_market_quote,
     asks_for_price,
     extract_passages,
+    filing_fiscal_year,
     pricing_passages,
     rank_passages,
+    requested_fiscal_years,
     requested_sections,
 )
 from malamo.sec import (
@@ -48,7 +50,9 @@ def locate_annual_filings(
         ticker, cik = find_company(index, company)
     submissions = source.get(submissions_url(cik))
     sources.append(submissions.source)
-    issuer, filings = read_submissions(submissions, ticker, cik, as_of)
+    issuer, filings = read_submissions(
+        submissions, ticker, cik, as_of, source=source, sources=sources
+    )
     originals = sorted(
         (filing for filing in filings.values() if filing.form == "10-K"),
         key=lambda filing: (filing.period_end, filing.filed_on, filing.accession),
@@ -58,6 +62,25 @@ def locate_annual_filings(
     for filing in originals:
         periods.setdefault(filing.period_end, filing)
     return issuer, list(periods.values())
+
+
+def filings_by_fiscal_year(
+    filings: list[Filing], years: set[int], source: SecSource
+) -> dict[int, tuple[Filing, RawDocument]]:
+    found = {}
+    for filing in filings:
+        if not any(year <= filing.period_end.year <= year + 1 for year in years):
+            continue
+        try:
+            document = source.get_raw(filing.url)
+        except SecError:
+            continue
+        year = filing_fiscal_year(document)
+        if year is not None and year in years:
+            found.setdefault(year, (filing, document))
+            if years <= found.keys():
+                break
+    return found
 
 
 def review_filing(
@@ -76,7 +99,8 @@ def review_filing(
         return FilingReview(filing=filing, status="partial", note=MARKET_QUOTE_NOTE)
     if document is None:
         document = source.get_raw(filing.url)
-    sources.append(document.source)
+    if document.source not in sources:
+        sources.append(document.source)
     passages = extract_passages(document)
     price_requested = asks_for_price(evidence_question)
     sections = requested_sections(evidence_question)
@@ -168,19 +192,30 @@ def answer_question(
             raise SecError(
                 "No annual 10-K in SEC Submissions was filed by the cutoff date."
             )
-        answer.filing = (
-            next(
+        document = None
+        years = requested_fiscal_years(original_question or question)
+        if period_end is not None:
+            answer.filing = next(
                 (filing for filing in filings if filing.period_end == period_end), None
             )
-            if period_end is not None
-            else filings[0]
-        )
-        if answer.filing is None:
-            answer.status = "partial"
-            answer.notes.append(
-                f"No annual 10-K was available for the fiscal period ending {period_end}."
-            )
-            return answer
+            if answer.filing is None:
+                answer.status = "partial"
+                answer.notes.append(
+                    f"No annual 10-K was available for the fiscal period ending {period_end}."
+                )
+                return answer
+        elif len(years) == 1:
+            [year] = years
+            match = filings_by_fiscal_year(filings, years, source).get(year)
+            if match is None:
+                answer.status = "partial"
+                answer.notes.append(
+                    f"Could not verify an annual 10-K for fiscal {year}."
+                )
+                return answer
+            answer.filing, document = match
+        else:
+            answer.filing = filings[0]
         review = review_filing(
             answer.filing,
             question,
@@ -188,6 +223,7 @@ def answer_question(
             source,
             answer.sources,
             original_question=original_question,
+            document=document,
             fallback_question=fallback_question,
         )
     except SecError as exc:

@@ -181,7 +181,8 @@ def research(
                 )
                 statements[url] = {}
             else:
-                report.sources.append(document.source)
+                if document.source not in report.sources:
+                    report.sources.append(document.source)
                 statements[url] = revenue_statement_facts(document, item.issuer_cik)
         return statements[url]
 
@@ -189,7 +190,12 @@ def research(
         if cik is None:
             cik = find_cik(fetch(TICKERS_URL), ticker)
         report.issuer, filings = read_submissions(
-            fetch(submissions_url(cik)), ticker, cik, as_of
+            fetch(submissions_url(cik)),
+            ticker,
+            cik,
+            as_of,
+            source=source,
+            sources=report.sources,
         )
         if fiscal_years and len(fiscal_years) != 2:
             report.status = "partial"

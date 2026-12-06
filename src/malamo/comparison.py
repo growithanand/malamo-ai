@@ -14,8 +14,12 @@ from malamo.evidence import (
     Mode,
     WordingMatch,
 )
-from malamo.filings import filing_fiscal_year, requested_fiscal_years
-from malamo.questions import locate_annual_filings, review_filing
+from malamo.filings import requested_fiscal_years
+from malamo.questions import (
+    filings_by_fiscal_year,
+    locate_annual_filings,
+    review_filing,
+)
 from malamo.sec import RawDocument, SecError, SecSource
 
 _SENTENCE_BREAK = re.compile(r"(?<=[.!?])\s+(?=[A-Z\u201c])")
@@ -124,21 +128,7 @@ def compare_filings(
         report.notes.append("Choose two fiscal years for a filing comparison.")
         return report
     if len(requested_years) == 2:
-        found = {}
-        for filing in filings:
-            if not any(
-                year <= filing.period_end.year <= year + 1 for year in requested_years
-            ):
-                continue
-            try:
-                document = source.get_raw(filing.url)
-            except SecError:
-                continue
-            year = filing_fiscal_year(document)
-            if year in requested_years:
-                found.setdefault(year, (filing, document))
-            if requested_years <= found.keys():
-                break
+        found = filings_by_fiscal_year(filings, requested_years, source)
         chosen = [found[year] for year in sorted(found)]
         if requested_years - found.keys():
             missing = ", ".join(

@@ -1,0 +1,41 @@
+{
+  "cik": "0000829224",
+  "name": "STARBUCKS CORP",
+  "sic": "5810",
+  "stateOfIncorporation": "WA",
+  "tickers": [
+    "SBUX"
+  ],
+  "exchanges": [
+    "Nasdaq"
+  ],
+  "filings": {
+    "recent": {
+      "form": [
+        "10-K",
+        "10-K",
+        "10-K"
+      ],
+      "filingDate": [
+        "2025-11-14",
+        "2024-11-20",
+        "2023-11-17"
+      ],
+      "reportDate": [
+        "2025-09-28",
+        "2024-09-29",
+        "2023-10-01"
+      ],
+      "accessionNumber": [
+        "0000829224-25-000114",
+        "0000829224-24-000057",
+        "0000829224-23-000058"
+      ],
+      "primaryDocument": [
+        "sbux-20250928.htm",
+        "sbux-20240929.htm",
+        "sbux-20231001.htm"
+      ]
+    }
+  }
+}

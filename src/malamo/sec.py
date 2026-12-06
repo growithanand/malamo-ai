@@ -16,6 +16,7 @@ from urllib.parse import quote
 from zlib import error as ZlibError
 
 import httpx
+from bs4 import BeautifulSoup, SoupStrainer, Tag
 from pydantic import AwareDatetime, BaseModel, Field, StrictInt, model_validator
 
 from malamo.evidence import Filing, Issuer, Mode, SourceRecord
@@ -25,10 +26,23 @@ DATA_ROOT = "https://data.sec.gov"
 ARCHIVES_ROOT = "https://www.sec.gov/Archives/edgar/data"
 ANNUAL_FORMS = {"10-K", "10-K/A"}
 RETRYABLE_STATUS = {429, 500, 502, 503, 504}
+MAX_FILING_BYTES = 24 * 1024 * 1024
 US_JURISDICTIONS = frozenset(
     "AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO "
     "MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY "
     "AS GU MP PR VI".split()
+)
+_US_JURISDICTION_NAMES = frozenset(
+    (
+        "alabama|alaska|arizona|arkansas|california|colorado|connecticut|delaware|"
+        "district of columbia|florida|georgia|hawaii|idaho|illinois|indiana|iowa|"
+        "kansas|kentucky|louisiana|maine|maryland|massachusetts|michigan|minnesota|"
+        "mississippi|missouri|montana|nebraska|nevada|new hampshire|new jersey|"
+        "new mexico|new york|north carolina|north dakota|ohio|oklahoma|oregon|"
+        "pennsylvania|rhode island|south carolina|south dakota|tennessee|texas|"
+        "utah|vermont|virginia|washington|west virginia|wisconsin|wyoming|"
+        "american samoa|guam|northern mariana islands|puerto rico|u.s. virgin islands"
+    ).split("|")
 )
 
 
@@ -315,21 +329,72 @@ class _Submissions(BaseModel):
     cik: int
     name: str = Field(min_length=1)
     sic: int = Field(ge=0, le=9999)
-    state_of_incorporation: str = Field(alias="stateOfIncorporation")
+    state_of_incorporation: str | None = Field(
+        default=None, alias="stateOfIncorporation"
+    )
     tickers: list[str]
     exchanges: list[str]
     filings: _FilingHistory
 
 
+def filing_dei_facts(document: RawDocument, *names: str) -> list[Tag]:
+    if len(document.content) > MAX_FILING_BYTES:
+        return []
+    accepted = {f"dei:{name.casefold()}" for name in names}
+
+    def named_fact(name: str | None) -> bool:
+        return name is not None and name.casefold() in accepted
+
+    soup = BeautifulSoup(
+        document.content,
+        "html.parser",
+        parse_only=SoupStrainer("ix:nonnumeric", attrs={"name": named_fact}),
+    )
+    return soup.find_all("ix:nonnumeric", attrs={"name": named_fact})
+
+
+def _us_filing_jurisdiction(document: RawDocument, cik: int) -> bool:
+    facts = filing_dei_facts(
+        document, "EntityCentralIndexKey", "EntityIncorporationStateCountryCode"
+    )
+    contexts = {
+        tag["contextref"]
+        for tag in facts
+        if tag["name"].casefold() == "dei:entitycentralindexkey"
+        and tag.get("contextref")
+        and tag.get_text(strip=True).lstrip("0") == str(cik)
+    }
+    jurisdictions = {
+        " ".join(tag.get_text().casefold().split())
+        for tag in facts
+        if tag["name"].casefold() == "dei:entityincorporationstatecountrycode"
+        and tag.get("contextref") in contexts
+    }
+    if len(jurisdictions) != 1:
+        return False
+    [jurisdiction] = jurisdictions
+    return (
+        jurisdiction in _US_JURISDICTION_NAMES
+        or jurisdiction.upper() in US_JURISDICTIONS
+    )
+
+
 def read_submissions(
-    document: Document, ticker: str, cik: int, as_of: date
+    document: Document,
+    ticker: str,
+    cik: int,
+    as_of: date,
+    *,
+    source: SecSource,
+    sources: list[SourceRecord],
 ) -> tuple[Issuer, dict[str, Filing]]:
     data = _Submissions.model_validate(document.data)
     if data.cik != cik or ticker not in data.tickers:
         raise SecError(
             f"SEC submissions do not match ticker {ticker} and CIK {cik:010d}."
         )
-    if data.state_of_incorporation not in US_JURISDICTIONS:
+    jurisdiction = (data.state_of_incorporation or "").strip().upper()
+    if jurisdiction and jurisdiction not in US_JURISDICTIONS:
         raise SecError(
             "The initial scope covers issuers incorporated in the United States."
         )
@@ -370,6 +435,20 @@ def read_submissions(
         )
         if filing.period_end <= filing.filed_on <= as_of:
             filings[accession] = filing
+    if not jurisdiction:
+        original = max(
+            (filing for filing in filings.values() if filing.form == "10-K"),
+            key=lambda filing: (filing.period_end, filing.filed_on, filing.accession),
+            default=None,
+        )
+        if original is not None:
+            cover = source.get_raw(original.url)
+            sources.append(cover.source)
+            if _us_filing_jurisdiction(cover, cik):
+                return issuer, filings
+        raise SecError(
+            "Could not verify a U.S. incorporation jurisdiction from SEC filings."
+        )
     return issuer, filings
 
 

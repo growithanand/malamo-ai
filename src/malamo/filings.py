@@ -9,7 +9,7 @@ from urllib.parse import quote, unquote
 from bs4 import BeautifulSoup, Tag
 
 from malamo.evidence import FilingPassage, FilingSection, Issuer
-from malamo.sec import RawDocument, SecError
+from malamo.sec import MAX_FILING_BYTES, RawDocument, SecError, filing_dei_facts
 
 SECTION_LABELS: dict[FilingSection, str] = {
     "business": "Item 1. Business",
@@ -29,7 +29,6 @@ _ITEM_CELL = re.compile(r"item\s+\d{1,2}[a-c]?\s*[.:\-\u2013\u2014]?", re.I)
 _BLOCK_NAMES = ("div", "p", "li", "h1", "h2", "h3", "h4", "h5", "h6")
 _BULLET = re.compile(r"^(?:[•●▪◦‣‧]|[-–]\s)\s*")
 _HIDDEN_STYLE = re.compile(r"(?:display\s*:\s*none|visibility\s*:\s*hidden)\b", re.I)
-_MAX_FILING_BYTES = 24 * 1024 * 1024
 _MAX_ITEM_HEADING_LENGTH = 220
 _PASSAGE_LENGTH = 760
 MAX_PASSAGES = 4
@@ -161,7 +160,7 @@ type StatementFacts = dict[tuple[str, str, str, str, Decimal], str]
 
 def revenue_statement_facts(document: RawDocument, issuer_cik: int) -> StatementFacts:
     """Find labeled, consolidated USD facts for corroborating Company Facts."""
-    if len(document.content) > _MAX_FILING_BYTES:
+    if len(document.content) > MAX_FILING_BYTES:
         return {}
     soup = BeautifulSoup(document.content, "html.parser")
     periods = {}
@@ -308,7 +307,7 @@ def _chunks(text: str) -> Iterator[str]:
 
 def extract_passages(document: RawDocument) -> list[FilingPassage]:
     """Read narrative text from SEC 10-K items 1, 1A, and 7."""
-    if len(document.content) > _MAX_FILING_BYTES:
+    if len(document.content) > MAX_FILING_BYTES:
         raise SecError("The filing exceeds the 24 MiB document limit.")
     soup = BeautifulSoup(document.content, "html.parser")
     anchors = _toc_anchors(soup)
@@ -443,7 +442,17 @@ def requested_fiscal_years(question: str) -> set[int]:
 
 def filing_fiscal_year(document: RawDocument) -> int | None:
     match = _FISCAL_YEAR_TAG.search(document.content)
-    return int(match[1]) if match else None
+    if match:
+        return int(match[1])
+    years = {
+        tag.get_text(strip=True)
+        for tag in filing_dei_facts(document, "DocumentFiscalYearFocus")
+    }
+    if len(years) == 1:
+        [year] = years
+        if re.fullmatch(r"[0-9]{4}", year):
+            return int(year)
+    return None
 
 
 def funding_sources(text: str) -> set[str]:

@@ -21,6 +21,7 @@ FIXTURES = ROOT / "tests" / "fixtures" / "sec"
 FULL_FILINGS = ROOT / "evals" / "fixtures" / "full-filings"
 UNSEEN_FILINGS = ROOT / "evals" / "fixtures" / "unseen-filings"
 INVESTOR_FILINGS = ROOT / "evals" / "fixtures" / "investor-filings"
+RELEASE_FILINGS = ROOT / "evals" / "fixtures" / "release-filings"
 CASES = json.loads((ROOT / "evals/cases/investigations.json").read_bytes())
 AS_OF = date.fromisoformat(CASES["as_of"])
 MIXED = CASES["cases"][-1]
@@ -61,6 +62,80 @@ def test_ups_cash_flow_keeps_short_bullets_with_their_attribution():
     answer = report.results[1].result
     assert explanation.url == next(
         p.url for p in answer.passages if p.id == explanation.passage_id
+    )
+
+
+def test_starbucks_cash_flow_links_the_change_and_offsets_across_sentences():
+    source = FixtureSecSource(RELEASE_FILINGS)
+    report = investigate(
+        "SBUX",
+        "How much did Starbucks' operating cash flow change from fiscal 2024 to fiscal 2025, and what two drivers and two offsets did management identify?",
+        source,
+        source.manifest.as_of,
+        "offline",
+    )
+
+    assert report.status == "complete"
+    [change] = report.metric_changes
+    assert change.absolute_change == -1_348_100_000
+    [explanation] = report.metric_explanations
+    assert "increase of $451.2 million in inventories" in explanation.quote
+    assert "accelerated amortization of assets" in explanation.quote
+    assert "increase in accounts payable" in explanation.quote
+    answer = report.results[1].result
+    [passage] = [p for p in answer.passages if p.id == explanation.passage_id]
+    assert explanation.quote in passage.text
+
+
+@pytest.mark.parametrize("cover_matches_issuer", [True, False])
+def test_oracle_incorporation_falls_back_to_the_matching_filing_cover(
+    monkeypatch, cover_matches_issuer
+):
+    source = FixtureSecSource(RELEASE_FILINGS)
+    original = source.get_raw
+    cover = "orcl-20250531.htm"
+
+    def get_raw(url):
+        document = original(url)
+        if not cover_matches_issuer and url.endswith(cover):
+            return replace(
+                document,
+                content=document.content.replace(b"0001341439", b"0000000001"),
+            )
+        return document
+
+    monkeypatch.setattr(source, "get_raw", get_raw)
+    report = investigate(
+        "ORCL",
+        "How much did Oracle's operating cash flow change from fiscal 2024 to fiscal 2025?",
+        source,
+        source.manifest.as_of,
+        "offline",
+    )
+    assert any(item.url.endswith(cover) for item in report.sources)
+    if cover_matches_issuer:
+        assert report.status == "complete"
+        assert report.metric_changes[0].absolute_change == 2_148_000_000
+    else:
+        assert report.status == "failed" and report.issuer is None
+        assert "Could not verify a U.S. incorporation" in report.notes[0]
+
+
+def test_oracle_filing_search_reads_the_tagged_year_inside_markup():
+    source = FixtureSecSource(RELEASE_FILINGS)
+    report = investigate(
+        "ORCL",
+        "What drove Oracle's fiscal 2025 cloud services revenue growth, according to Management's Discussion and Analysis?",
+        source,
+        source.manifest.as_of,
+        "offline",
+    )
+    assert report.status == "complete"
+    assert report.metric_changes == []
+    [step] = report.results
+    assert step.tool == "ask" and step.result.filing.period_end == date(2025, 5, 31)
+    assert any(
+        "renewed their related cloud contracts" in p.text for p in step.result.passages
     )
 
 
@@ -290,6 +365,7 @@ def test_explanations_must_cover_each_requested_metric(monkeypatch, question, st
         "We expect cash from operations to increase due to higher customer receipts.",
         "First-quarter cash from operations increased due to higher receipts.",
         "Cash from operations increased. Revenue increased due to higher sales.",
+        "Cash provided by operating activities was $8 billion for fiscal 2025, compared to $10 billion for fiscal 2024. The change was due to lower receipts.",
     ],
 )
 def test_mixed_answer_requires_attribution_for_the_reported_change(
@@ -364,6 +440,96 @@ def _model_response(steps=None, **output):
     )
 
 
+@pytest.mark.parametrize("tool", ["ask", "research"])
+def test_scoped_revenue_preserves_filing_search_without_company_totals(tool):
+    pytest.importorskip("google.genai")
+    question = (
+        "What drove Visa's international transaction revenue growth in fiscal 2025, "
+        "and what partially offset that growth?"
+    )
+
+    def reply(request):
+        return _model_response([{"tool": tool, "focus": question}])
+
+    source = FixtureSecSource(RELEASE_FILINGS)
+    report = investigate(
+        "V",
+        question,
+        source,
+        source.manifest.as_of,
+        "offline",
+        model=DEFAULT_MODEL,
+        api_key="test-key",
+        transport=httpx.MockTransport(reply),
+        allow_gemini_with_fixtures=True,
+    )
+
+    assert report.status == "complete"
+    assert report.metric_changes == []
+    assert report.planner == ("gemini" if tool == "ask" else "rules")
+    [step] = report.results
+    assert step.tool == "ask"
+    assert step.result.filing.period_end == date(2025, 9, 30)
+    assert any(
+        "partially offset by business mix" in p.text for p in step.result.passages
+    )
+
+
+def test_summary_accepts_the_same_offset_from_a_second_passage_in_the_filing():
+    pytest.importorskip("google.genai")
+    question = (
+        "How much did Visa's net revenue change from fiscal 2024 to fiscal 2025, "
+        "and what drivers and offset did management identify?"
+    )
+    quote = (
+        "Net revenue increased in fiscal 2025 over the prior year primarily due to the growth in "
+        "processed transactions, nominal cross-border volume, and nominal payments volume, "
+        "partially offset by higher client incentives."
+    )
+
+    def reply(request):
+        prompt = json.loads(json.loads(request.content)["input"])
+        if "excerpts" not in prompt:
+            return _model_response(
+                [
+                    {"tool": "research", "focus": question},
+                    {"tool": "ask", "focus": "What drove the change in net revenue?"},
+                ]
+            )
+        support = next(
+            excerpt for excerpt in prompt["excerpts"] if quote in excerpt["text"]
+        )
+        return _model_response(
+            claims=[
+                {
+                    "text": "Net revenue growth came from processed transactions, cross-border volume, and payments volume, partly offset by higher client incentives.",
+                    "evidence_id": support["id"],
+                    "quote": quote,
+                }
+            ],
+            unanswered=[],
+        )
+
+    source = FixtureSecSource(RELEASE_FILINGS)
+    report = investigate(
+        "V",
+        question,
+        source,
+        source.manifest.as_of,
+        "offline",
+        model=DEFAULT_MODEL,
+        api_key="test-key",
+        transport=httpx.MockTransport(reply),
+        allow_gemini_with_fixtures=True,
+        synthesize=True,
+    )
+
+    assert report.status == "complete" and report.synthesis.outcome == "written"
+    [explanation] = report.metric_explanations
+    [claim] = report.synthesis.claims
+    assert claim.evidence_id != explanation.passage_id
+
+
 def test_gemini_filing_search_retries_an_empty_rewrite_before_synthesis():
     pytest.importorskip("google.genai")
     question = (
@@ -391,6 +557,10 @@ def test_gemini_filing_search_retries_an_empty_rewrite_before_synthesis():
                 ]
             )
         assert prompt["question"] == question.split(", and ", maxsplit=1)[1]
+        assert (
+            prompt["calculated_change_question"]
+            == question.split(", and ", maxsplit=1)[0]
+        )
         assert prompt["calculations_provided_separately"] is False
         assert {excerpt["period_end"] for excerpt in prompt["excerpts"]} == {
             "2025-06-30"

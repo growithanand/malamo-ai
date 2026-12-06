@@ -304,3 +304,30 @@ Run the regression against the frozen filing and the saved Gemini rewrite with a
 ```sh
 uv run --locked --offline --extra gemini pytest tests/test_investigation.py::test_gemini_filing_search_retries_an_empty_rewrite_before_synthesis
 ```
+
+## Release holdout on three new issuers
+
+The December 6, 2026 run uses six questions about Visa, Oracle, and Starbucks. The answer key was written from the filings before either workflow ran. Both workflows used the same six 10-Ks and SEC Company Facts, with a filing cutoff of December 31, 2025. All 12 reports reopened from SQLite. [Question set](../evals/cases/release-holdout.json) · [Frozen source manifest](../evals/fixtures/release-filings/manifest.json) · [Per-case review](../evals/results/release-holdout.json)
+
+| Workflow | All evidence checks passed | Reviewed answers passed | Median time | Gemini requests | Estimated cost |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Local rules and filing excerpts | 3/6 | 2/6 | 0.25 s | 0 | $0 |
+| Gemini 4 Hydrogen investigation | 3/6 | 2/6 | 2.57 s | 6 | $0.026 |
+
+- Both workflows answered Visa’s net revenue question and correctly left Starbucks’ current share price unanswered. The Gemini run rejected a numerical citation on the Visa question. Its saved report still gave the requested figure and explanation from the financial tool and the filing. [Visa 2025 Form 10-K](https://www.sec.gov/Archives/edgar/data/1403161/000140316125000089/v-20250930.htm)
+- Oracle’s SEC Submissions record has a blank incorporation field. The issuer check rejected both Oracle questions before planning. Oracle’s 2025 10-K identifies Delaware as its jurisdiction of incorporation. [SEC Submissions](https://data.sec.gov/submissions/CIK0001341439.json) · [Oracle 2025 Form 10-K](https://www.sec.gov/Archives/edgar/data/1341439/000095017025087926/orcl-20250531.htm)
+- Both workflows retrieved the relevant Visa international transaction revenue passage and presented an unrelated company-wide revenue calculation alongside it. Both calculated Starbucks’ cash-flow change correctly, but their search rankings missed the management paragraph even though the parser extracted it. [Visa 2025 Form 10-K](https://www.sec.gov/Archives/edgar/data/1403161/000140316125000089/v-20250930.htm) · [Starbucks 2025 Form 10-K](https://www.sec.gov/Archives/edgar/data/829224/000082922425000114/sbux-20250928.htm)
+
+Use a new output directory to rerun both workflows against the frozen inputs.
+
+```sh
+uv run --locked --env-file .env --extra gemini python scripts/evaluate_investigations.py --planner both --max-gemini-requests 12 --cases evals/cases/release-holdout.json --fixture-dir evals/fixtures/release-filings --output reports/release-holdout
+```
+
+### Rerun after the workflow fixes
+
+The paired rerun used the original six questions and the same frozen files. Both workflows passed **6/6 evidence checks**, up from **3/6**. Reviewed answers rose from **2/6 to 4/6** for local rules and from **2/6 to 6/6** for the Gemini workflow. The review counts the correct decision to leave the current stock price unanswered. The two local commentary reports supplied the relevant excerpts and left the explanation to the reader. [First run and rerun](../evals/results/release-holdout.json)
+
+Oracle passed issuer lookup after the app checked the latest eligible 10-K cover page for an incorporation field tied to Oracle’s SEC identifier. The filing search also read Oracle’s fiscal-year tag through the nested markup. Visa’s international transaction revenue question used the filing search and omitted the company-wide calculation. Starbucks’ cash-flow explanation kept the adjacent sentences together, including both drivers and both offsets.
+
+The paired run still rejected the Visa and Starbucks model summaries. Their reports passed review using the verified calculations and the cited management explanations. On a targeted rerun with the same excerpts and saved plans, Gemini wrote both summaries with verified citations. The final prompt gives the model the calculated question as context and asks it to write only the remaining explanation. The citation check accepts the same offset from a second excerpt in the same filing. The paired run and four targeted synthesis requests cost an estimated **$0.077**. These measurements cover known regression cases. [Targeted synthesis results](../evals/results/release-holdout.json)

@@ -9,7 +9,7 @@ from malamo.evidence import CitedClaim, Filing, FilingAnswer, SynthesisOutcome
 from malamo.gemini import DEFAULT_MODEL as DEFAULT_MODEL
 from malamo.gemini import GeminiRequestError, request_json
 
-PROMPT_VERSION = "filing-answer-v3"
+PROMPT_VERSION = "filing-answer-v4"
 MAX_OUTPUT_TOKENS = 1536
 COMPARISON_OUTPUT_TOKENS = 2304
 _INSTRUCTIONS = (
@@ -18,14 +18,19 @@ _INSTRUCTIONS = (
     "Give at most four short factual claims in plain text. Each claim's text must stand "
     "on its own with no source introduction or citation label. The app supplies that label "
     "with the filing period. Do not start a claim with phrases such as 'In its fiscal 2024 10-K'. "
-    "Use evidence_id for the source and quote for a continuous verbatim span from it. "
+    "Use evidence_id for the source and quote for a short, continuous verbatim span from it. "
+    "Preserve its punctuation and split claims when they require separate spans. "
     "Copy figures and dates exactly from that quote. Include dates only when they are part "
     "of the fact stated in the quote, such as a contract expiry. For a comparison, write "
     "separate claims for the two filings and cite each, even if the wording is identical. "
     "For a change explained by several factors, include the contributors and offsets stated in the evidence. "
     "Use the passage that addresses the full requested subject. Review every part of the user's question. "
-    "List any requested details that the claims do not answer in unanswered. Exclude calculations only when "
-    "calculations_provided_separately is true. Use an empty unanswered list only if the claims cover the rest of the question. "
+    "If calculated_change_question is present, it describes a calculation already shown in the report. "
+    "Use it to identify the metric and period. Answer only question. Describe the requested drivers and offsets "
+    "without restating the overall change, its percentage, or its dates unless question asks for them. "
+    "List any requested details that the claims do not answer in unanswered. Treat calculated_change_question "
+    "as answered. For other calculations, omit them from unanswered only when calculations_provided_separately "
+    "is true. Use an empty unanswered list only if the claims cover the rest of the question. "
     "Omit claims that go beyond the evidence. Return an empty claims list if the excerpts do not answer the question. "
     "Do not give trading recommendations."
 )
@@ -71,6 +76,7 @@ def add_gemini_synthesis(
     transport: httpx.BaseTransport | None = None,
     filings: Mapping[str, Filing] | None = None,
     calculations_provided: bool = False,
+    calculated_change_question: str | None = None,
 ) -> SynthesisOutcome:
     """Make at most one Gemini request and preserve the extracted evidence on failure."""
     if not answer.passages:
@@ -101,6 +107,8 @@ def add_gemini_synthesis(
         payload["calculations_provided_separately"] = True
     elif filings:
         payload["calculations_provided_separately"] = False
+    if calculated_change_question is not None:
+        payload["calculated_change_question"] = calculated_change_question
     output_tokens = (
         COMPARISON_OUTPUT_TOKENS
         if filings and len({filing.accession for filing in filings.values()}) > 1

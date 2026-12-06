@@ -1,0 +1,17 @@
+{
+  "0": {
+    "cik_str": 1403161,
+    "ticker": "V",
+    "title": "VISA INC."
+  },
+  "1": {
+    "cik_str": 1341439,
+    "ticker": "ORCL",
+    "title": "ORACLE CORP"
+  },
+  "2": {
+    "cik_str": 829224,
+    "ticker": "SBUX",
+    "title": "STARBUCKS CORP"
+  }
+}

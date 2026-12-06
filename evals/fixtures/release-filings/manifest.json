@@ -1,0 +1,77 @@
+{
+  "as_of": "2025-12-31",
+  "documents": {
+    "https://www.sec.gov/files/company_tickers.json": {
+      "file": "company_tickers.json",
+      "retrieved_at": "2026-12-06T18:10:18.673444Z",
+      "sha256": "82fd9ed1d8651a3c7790993f0a36b589ecf98f686d003989461866c59d96a7c0",
+      "original_sha256": "28df77f049ca1dc84b6d2d90cc7e3de9475d5429965ba9804f1c860bbd2cc1cc"
+    },
+    "https://data.sec.gov/submissions/CIK0001403161.json": {
+      "file": "v_submissions.json",
+      "retrieved_at": "2026-12-06T18:10:18.985474Z",
+      "sha256": "e9fc479a4f6b1da889ff7598cd44b765291a865faa1f451496dea2d21a266436",
+      "original_sha256": "0c74ab3eacca723e5ddcd411eee43d64b80e760c9874ce41d14e3c89a4bec91b"
+    },
+    "https://data.sec.gov/api/xbrl/companyfacts/CIK0001403161.json": {
+      "file": "v_facts.json",
+      "retrieved_at": "2026-12-06T18:10:19.207429Z",
+      "sha256": "facb4e3bab18562d2eab8b516a4e8bf7f76282677f19381e3bb52d7978821d53",
+      "original_sha256": "ac85fe9b07ad93c9794908d5537c5ebe2f3551af882c3b84fba87bd1b0d76023"
+    },
+    "https://www.sec.gov/Archives/edgar/data/1403161/000140316125000089/v-20250930.htm": {
+      "file": "v-2025-09-30.htm",
+      "retrieved_at": "2026-12-06T18:10:19.488932Z",
+      "sha256": "35ca1177a66b1778891846a2d8f21964ee87d2e152d69c6ba3ee725edb52547a"
+    },
+    "https://www.sec.gov/Archives/edgar/data/1403161/000140316124000058/v-20240930.htm": {
+      "file": "v-2024-09-30.htm",
+      "retrieved_at": "2026-12-06T18:10:19.693394Z",
+      "sha256": "fa6009acbf9bda10c189411532e5e7cd2e295cb22f0259ff2f1441395cb9513a"
+    },
+    "https://data.sec.gov/submissions/CIK0001341439.json": {
+      "file": "orcl_submissions.json",
+      "retrieved_at": "2026-12-06T18:10:19.920972Z",
+      "sha256": "0f84a4da5e775ddef57ff16caa4c91c1559f8ab3971be32380adaa93e8571a7a",
+      "original_sha256": "5f2cdc44ce03c0bca19017f3c666a638a8ae5a00e412207165eed04d01df7bce"
+    },
+    "https://data.sec.gov/api/xbrl/companyfacts/CIK0001341439.json": {
+      "file": "orcl_facts.json",
+      "retrieved_at": "2026-12-06T18:10:20.202963Z",
+      "sha256": "5d17026c107a4d367dc3b525d169a56ebb71f318d2312e175de10874bd11ceae",
+      "original_sha256": "fe93b258bc0ba8f3076ddebb5d8bb91c46deaa1f7b06d2ff2e3eaed85fee8a63"
+    },
+    "https://www.sec.gov/Archives/edgar/data/1341439/000095017025087926/orcl-20250531.htm": {
+      "file": "orcl-2025-05-31.htm",
+      "retrieved_at": "2026-12-06T18:10:20.960039Z",
+      "sha256": "4cc99e1942128ac8449c701d371ac3a42bad128b923e8356f3598eff8afb2b7d"
+    },
+    "https://www.sec.gov/Archives/edgar/data/1341439/000095017024075605/orcl-20240531.htm": {
+      "file": "orcl-2024-05-31.htm",
+      "retrieved_at": "2026-12-06T18:10:21.730361Z",
+      "sha256": "88af5ee85fdb09e98fc05a33b1f5253e5662b20fa4801c4ea7bbc6feba304643"
+    },
+    "https://data.sec.gov/submissions/CIK0000829224.json": {
+      "file": "sbux_submissions.json",
+      "retrieved_at": "2026-12-06T18:10:22.097942Z",
+      "sha256": "d78683233b8972e4c5e4ee6588e83a492a77c4112aaee6774ed1477481ca2eb2",
+      "original_sha256": "ae42ad89f00c88758aa086b84bad71661aab6d4766a4fc8a82d18d2dbe102522"
+    },
+    "https://data.sec.gov/api/xbrl/companyfacts/CIK0000829224.json": {
+      "file": "sbux_facts.json",
+      "retrieved_at": "2026-12-06T18:10:22.289239Z",
+      "sha256": "491882e54e7104664c9f3f723648e073b09b97b0e3fa85d86624a3aad25b5e87",
+      "original_sha256": "0deec882c9ad1727f308f0279acd19cbfa52669bb724fdcd1ce75d970d67015e"
+    },
+    "https://www.sec.gov/Archives/edgar/data/829224/000082922425000114/sbux-20250928.htm": {
+      "file": "sbux-2025-09-28.htm",
+      "retrieved_at": "2026-12-06T18:10:22.498944Z",
+      "sha256": "6cd29ae3e0984ad5309e8c421a1a59ee6ce38bc01ac8478e15f4b3fb32b321f3"
+    },
+    "https://www.sec.gov/Archives/edgar/data/829224/000082922424000057/sbux-20240929.htm": {
+      "file": "sbux-2024-09-29.htm",
+      "retrieved_at": "2026-12-06T18:10:23.185366Z",
+      "sha256": "d69bd469097b70f8419e940b852d614c4a33bb915acc38caf106dc4cc50bdb04"
+    }
+  }
+}
