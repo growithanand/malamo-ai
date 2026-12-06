@@ -69,6 +69,7 @@ def review_filing(
     *,
     original_question: str | None = None,
     document: RawDocument | None = None,
+    fallback_question: str | None = None,
 ) -> FilingReview:
     evidence_question = original_question or question
     if asks_for_market_quote(evidence_question):
@@ -105,14 +106,21 @@ def review_filing(
         sections=sections,
         original_question=evidence_question,
     )
-    if not selected and evidence_question != question and sections:
+    retry_note = None
+    retry_question = evidence_question if sections else fallback_question
+    if not selected and retry_question and retry_question != question:
         selected = rank_passages(
             candidates,
-            evidence_question,
+            retry_question,
             issuer,
             preferred=preferred,
             sections=sections,
+            original_question=evidence_question,
         )
+        if not sections:
+            retry_note = (
+                f"Retried the filing search using the local query “{retry_question}”."
+            )
     if price_requested and not selected:
         selected = candidates[:MAX_PASSAGES]
     if not passages:
@@ -129,7 +137,7 @@ def review_filing(
         filing=filing,
         status="partial" if note else "complete",
         passages=selected,
-        note=note,
+        note=" ".join(part for part in (retry_note, note) if part) or None,
     )
 
 
@@ -143,6 +151,7 @@ def answer_question(
     cik: int | None = None,
     original_question: str | None = None,
     period_end: date | None = None,
+    fallback_question: str | None = None,
 ) -> FilingAnswer:
     answer = FilingAnswer(
         company_query=company, question=question, as_of=as_of, mode=mode
@@ -179,6 +188,7 @@ def answer_question(
             source,
             answer.sources,
             original_question=original_question,
+            fallback_question=fallback_question,
         )
     except SecError as exc:
         answer.notes.append(str(exc))

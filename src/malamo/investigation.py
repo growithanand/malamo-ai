@@ -101,6 +101,11 @@ _SEGMENT_SCOPE = re.compile(
     re.I,
 )
 _FOLLOW_UP = re.compile(r",?\s+and\s+(?=(?:what|why|how|where)\b)", re.I)
+_DATED_AMOUNT_REQUEST = re.compile(
+    r"how much did .+\b(?:change|increase|decrease|rise|fall|grow|decline) "
+    r"from (?:fiscal )?(?:19|20)\d{2} to (?:fiscal )?(?:19|20)\d{2}",
+    re.I,
+)
 _MANAGEMENT_TERMS = {
     "revenue": "revenue and net sales",
     "net_sales": "net sales",
@@ -426,8 +431,8 @@ def _finish_report(report: Investigation) -> None:
             "Some requested metrics could not be compared across consecutive fiscal years."
         )
     missing_explanation = False
-    if CAUSE_QUESTION.search(report.question):
-        if financial is not None and metrics:
+    if metrics and CAUSE_QUESTION.search(report.question):
+        if financial is not None:
             report.metric_explanations = _metric_explanations(
                 report, use_net_sales_for_revenue=use_net_sales_for_revenue
             )
@@ -438,7 +443,7 @@ def _finish_report(report: Investigation) -> None:
                 any(
                     attributed_sentence(passage.text, metric) for _, passage in passages
                 )
-                for metric in metrics or [None]
+                for metric in metrics
             )
     if missing_explanation:
         report.notes.append(
@@ -517,6 +522,16 @@ def _advance(progress: InvestigationProgress, source: SecSource) -> None:
                 ],
             )
         else:
+            fallback_question = None
+            if financial is not None and financial.fiscal_years:
+                fallback_question = next(
+                    (
+                        local_step.focus
+                        for local_step in rule_plan(report.question).steps
+                        if local_step.tool == "ask"
+                    ),
+                    None,
+                )
             result = answer_question(
                 issuer.ticker,
                 step.focus,
@@ -526,6 +541,7 @@ def _advance(progress: InvestigationProgress, source: SecSource) -> None:
                 cik=issuer.cik,
                 original_question=report.question,
                 period_end=financial.fiscal_years[-1].end if dated_change else None,
+                fallback_question=fallback_question,
             )
     else:
         result = compare_filings(
@@ -640,10 +656,17 @@ def _write_summary(
     ][:4]
     if not passages:
         return
+    question = report.question
+    parts = _FOLLOW_UP.split(question.strip(), maxsplit=1)
+    if len(parts) == 2 and _DATED_AMOUNT_REQUEST.fullmatch(parts[0]):
+        requested = set(question_metrics(parts[0]))
+        calculated = {change.metric for change in report.metric_changes}
+        if requested and requested <= calculated:
+            question = parts[1]
     answer = FilingAnswer(
         company_query=report.company_query,
         issuer=report.issuer,
-        question=report.question,
+        question=question,
         as_of=report.as_of,
         mode=report.mode,
         passages=passages,
@@ -657,7 +680,8 @@ def _write_summary(
         model,
         transport=transport,
         filings=filings,
-        calculations_provided=bool(report.metric_changes),
+        calculations_provided=question == report.question
+        and bool(report.metric_changes),
     )
     sources = {passage.id: passage.url for passage in passages}
     claims = [

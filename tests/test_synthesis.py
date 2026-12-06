@@ -5,7 +5,12 @@ import httpx
 import pytest
 
 from malamo.evidence import FilingAnswer, FilingPassage
-from malamo.synthesis import DEFAULT_MODEL, MAX_OUTPUT_TOKENS, add_gemini_synthesis
+from malamo.synthesis import (
+    DEFAULT_MODEL,
+    MAX_OUTPUT_TOKENS,
+    PROMPT_VERSION,
+    add_gemini_synthesis,
+)
 
 PASSAGE = "Operating cash flow increased by $17.6 billion. Demand increased for industrial pumps."
 
@@ -71,6 +76,7 @@ def test_structured_sdk_request_returns_verified_claim(answer):
         request_body = json.loads(request.content)
         assert request_body["model"] == DEFAULT_MODEL
         assert request_body["store"] is False
+        assert "The app supplies that label" in request_body["system_instruction"]
         assert (
             request_body["generation_config"]["max_output_tokens"] == MAX_OUTPUT_TOKENS
         )
@@ -95,6 +101,7 @@ def test_structured_sdk_request_returns_verified_claim(answer):
     assert len(calls) == 1
     assert answer.synthesis == "gemini"
     assert answer.claims[0].evidence_id == "P4"
+    assert answer.usage.prompt_version == PROMPT_VERSION
     assert answer.usage.total_tokens == 214
 
 
@@ -119,18 +126,37 @@ def test_summary_preserves_supported_claim_and_marks_open_part_partial(answer):
 
 
 @pytest.mark.parametrize(
-    ("claim_text", "evidence_id", "quote"),
+    ("claim_text", "evidence_id", "quote", "reason"),
     [
-        ("Operating cash flow went up.", "P5", "Operating cash flow increased"),
-        ("Operating cash flow went up.", "P4", "The filing supports this answer."),
+        (
+            "Operating cash flow went up.",
+            "P5",
+            "Operating cash flow increased",
+            "unknown excerpt",
+        ),
+        (
+            "Operating cash flow went up.",
+            "P4",
+            "The filing supports this answer.",
+            "did not match",
+        ),
         (
             "Operating cash flow rose by $17.6 million.",
             "P4",
             "Operating cash flow increased by $17.6 billion.",
+            "number or date was absent",
+        ),
+        (
+            "In its fiscal 2023 10-K, operating cash flow grew by $17.6 billion.",
+            "P4",
+            "Operating cash flow increased by $17.6 billion.",
+            "number or date was absent",
         ),
     ],
 )
-def test_unsupported_claim_uses_excerpts(answer, claim_text, evidence_id, quote):
+def test_unsupported_claim_uses_excerpts(
+    answer, claim_text, evidence_id, quote, reason
+):
     pytest.importorskip("google.genai")
     transport = httpx.MockTransport(
         lambda _: _model_response(
@@ -147,6 +173,8 @@ def test_unsupported_claim_uses_excerpts(answer, claim_text, evidence_id, quote)
     assert answer.claims == []
     assert answer.passages[0].text == PASSAGE
     assert "verifiable citations" in answer.notes[0]
+    assert reason in answer.notes[0]
+    assert claim_text not in answer.notes[0]
 
 
 def test_quota_error_does_not_retry_or_expose_provider_error(answer):

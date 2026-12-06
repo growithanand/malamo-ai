@@ -280,3 +280,27 @@ On December 6, 2026, both workflows reopened all 24 reports. The table scores 23
 | Gemini 4 Hydrogen investigation | 22/23 | 19/23 | 3/3 | 4.76 s | 38 | $0.138 |
 
 All 15 published Gemini claims followed from their cited excerpts in manual review. Three summaries failed citation validation even though the required passages were retrieved. On the P&G earnings question, the local query found management’s explanation and the Gemini query missed it. On Waste Management’s cash-flow question, the report still gave the exact change and all three drivers through the deterministic answer after Gemini returned an invalid format. The results show a gain in completed answers from synthesis. They leave room to improve search wording and citation handling. [Per-question outcomes](../evals/results/investor-release-comparison.json)
+
+### Citation retest
+
+On December 6, 2026, the previous prompt reproduced all three citation failures on the saved excerpts. Gemini copied each quote correctly and added filing labels such as “fiscal 2023 10-K” to its claims. The numeric check rejected the extra numbers because they were absent from the quotes. The revised prompt asks for standalone claims and lets the app label the cited periods from the filing records. The same quote and numeric checks still apply. The report now records whether a rejection involved an unknown excerpt, a mismatched quote, or an unsupported number or date.
+
+With the same six input payloads, the previous prompt passed **3/6** and the revised prompt passed **6/6**, including the three controls. A separate end-to-end rerun passed **5/5**. Deere’s business segments and both filing comparisons produced complete, cited answers. Sherwin-Williams’s comparison continued to pass, and Netflix’s current stock price stayed partial. The expenditure for both fixed-excerpt samples and the end-to-end rerun was an estimated **$0.100** across **21 Gemini requests**. These runs measure known cases. [Inputs, diagnostics, and reviewed results](../evals/results/investor-citation-retest.json)
+
+Run the Netflix comparison again with the same filings and a new output directory.
+
+```sh
+uv run --locked --env-file .env --extra gemini python scripts/evaluate_investigations.py --case netflix-paid-memberships --max-gemini-requests 2 --cases evals/cases/investor-release.json --fixture-dir evals/fixtures/investor-filings --output reports/netflix-citation-retest
+```
+
+### Filing search retry
+
+Replaying the 24 saved Gemini plans on the same SEC snapshot improved evidence coverage from **22/23 to 23/23** on the originally scored cases. The only retry was the P&G earnings question. The rewritten query returned zero excerpts, so the filing search tried the local query on the same 2025 10-K. The second search found management’s explanation and the retry added zero Gemini requests.
+
+The first live synthesis cited the explanation but also marked the already-calculated earnings change as unanswered. When the report has verified the requested dated change, synthesis now receives the remaining question about management’s explanation. The second live request produced a complete report with the **$1.095 billion** increase in attributable net earnings and a separate cited explanation of the rise in overall net earnings. The two synthesis requests cost an estimated **$0.017** in total. The replay measures retrieval on known cases.
+
+Run the regression against the frozen filing and the saved Gemini rewrite with a mocked model response.
+
+```sh
+uv run --locked --offline --extra gemini pytest tests/test_investigation.py::test_gemini_filing_search_retries_an_empty_rewrite_before_synthesis
+```

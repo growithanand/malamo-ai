@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "tests" / "fixtures" / "sec"
 FULL_FILINGS = ROOT / "evals" / "fixtures" / "full-filings"
 UNSEEN_FILINGS = ROOT / "evals" / "fixtures" / "unseen-filings"
+INVESTOR_FILINGS = ROOT / "evals" / "fixtures" / "investor-filings"
 CASES = json.loads((ROOT / "evals/cases/investigations.json").read_bytes())
 AS_OF = date.fromisoformat(CASES["as_of"])
 MIXED = CASES["cases"][-1]
@@ -363,6 +364,78 @@ def _model_response(steps=None, **output):
     )
 
 
+def test_gemini_filing_search_retries_an_empty_rewrite_before_synthesis():
+    pytest.importorskip("google.genai")
+    question = (
+        "How much did net earnings attributable to Procter & Gamble change from fiscal "
+        "2024 to fiscal 2025, and what operating improvement and offset did management "
+        "mention when explaining the rise in overall net earnings?"
+    )
+    rewrite = (
+        "What operating improvement and offset did management mention when explaining "
+        "the rise in overall net earnings in fiscal 2025?"
+    )
+    quote = (
+        "increase in operating income, partially offset by higher restructuring charges"
+    )
+    calls = []
+
+    def reply(request):
+        prompt = json.loads(json.loads(request.content)["input"])
+        calls.append(prompt)
+        if "excerpts" not in prompt:
+            return _model_response(
+                [
+                    {"tool": "research", "focus": question},
+                    {"tool": "ask", "focus": rewrite},
+                ]
+            )
+        assert prompt["question"] == question.split(", and ", maxsplit=1)[1]
+        assert prompt["calculations_provided_separately"] is False
+        assert {excerpt["period_end"] for excerpt in prompt["excerpts"]} == {
+            "2025-06-30"
+        }
+        support = next(
+            excerpt for excerpt in prompt["excerpts"] if quote in excerpt["text"]
+        )
+        return _model_response(
+            claims=[
+                {
+                    "text": "Overall net earnings rose because operating income increased, partly offset by higher restructuring charges.",
+                    "evidence_id": support["id"],
+                    "quote": quote,
+                }
+            ],
+            unanswered=[],
+        )
+
+    source = FixtureSecSource(INVESTOR_FILINGS)
+    report = investigate(
+        "PG",
+        question,
+        source,
+        source.manifest.as_of,
+        "offline",
+        model=DEFAULT_MODEL,
+        api_key="test-key",
+        transport=httpx.MockTransport(reply),
+        allow_gemini_with_fixtures=True,
+        synthesize=True,
+    )
+
+    assert len(calls) == 2
+    assert report.planner == "gemini" and report.status == "complete"
+    [change] = report.metric_changes
+    assert change.absolute_change == 1_095_000_000
+    assert report.results[1].focus == rewrite
+    assert "What did management report about net income?" in render_investigation(
+        report
+    )
+    assert report.synthesis.outcome == "written"
+    [claim] = report.synthesis.claims
+    assert claim.period_end == date(2025, 6, 30) and claim.quote == quote
+
+
 def test_comparison_keeps_both_requested_risk_sections_through_a_rewrite():
     pytest.importorskip("google.genai")
     question = (
@@ -424,6 +497,57 @@ def test_comparison_keeps_both_requested_risk_sections_through_a_rewrite():
     assert report.synthesis.outcome == "written_with_gaps"
     assert report.synthesis.claims[0].period_end == date(2024, 1, 28)
     assert "every filing" in report.notes[-1]
+
+
+def test_business_causes_comparison_displays_each_cited_period_without_a_financial_gap():
+    pytest.importorskip("google.genai")
+    question = (
+        "Compare what Texas Instruments says causes surplus inventory "
+        "in the Business sections of its fiscal 2023 and fiscal 2024 10-Ks."
+    )
+    quote = "surplus inventory caused by weakening demand and/or excess manufacturing capacity"
+
+    def reply(request):
+        prompt = json.loads(json.loads(request.content)["input"])
+        if "excerpts" not in prompt:
+            return _model_response([{"tool": "compare", "focus": question}])
+        supporting = [item for item in prompt["excerpts"] if quote in item["text"]]
+        assert {item["period_end"] for item in supporting} == {
+            "2023-12-31",
+            "2024-12-31",
+        }
+        return _model_response(
+            claims=[
+                {
+                    "text": "Weakening demand or excess manufacturing capacity can cause surplus inventory.",
+                    "evidence_id": item["id"],
+                    "quote": quote,
+                }
+                for item in supporting
+            ],
+            unanswered=[],
+        )
+
+    source = FixtureSecSource(ROOT / "evals/fixtures/investor-filings")
+    report = investigate(
+        "TXN",
+        question,
+        source,
+        source.manifest.as_of,
+        "offline",
+        model=DEFAULT_MODEL,
+        api_key="test-key",
+        transport=httpx.MockTransport(reply),
+        allow_gemini_with_fixtures=True,
+        synthesize=True,
+    )
+    assert report.status == "complete"
+    assert report.synthesis.outcome == "written"
+    assert {claim.period_end for claim in report.synthesis.claims} == {
+        date(2023, 12, 31),
+        date(2024, 12, 31),
+    }
+    assert not any("requested change" in note for note in report.notes)
 
 
 def test_financing_summary_cannot_omit_a_disclosed_funding_source():

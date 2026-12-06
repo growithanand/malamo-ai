@@ -1,0 +1,791 @@
+{
+  "engine_base_revision": "4e71da438deb5baa942d8d0741ca4929e63504b1",
+  "snapshot_as_of": "2025-11-01",
+  "investor_dataset_sha256": "f740652ba6523b1f3f8c2e5170303cd3e593c5bc3f74406d0a100b945f24758a",
+  "fixture_manifest_sha256": "dfd71e30183c011434e63df03908e3d270191b3da8c2c7f0cf6783e06fa7aef5",
+  "fixed_evidence": {
+    "model": "gemini-4-hydrogen",
+    "method": "Repeat the summaries on the same six saved sets of excerpts. The payload is identical for each pair. The previous prompt was sampled once to reproduce the failures. The revised prompt was sampled once on the same inputs.",
+    "previous_prompt": {
+      "version": "filing-answer-v2",
+      "passed": 3,
+      "requests": 6,
+      "estimated_cost_usd": "0.0307275"
+    },
+    "revised_prompt": {
+      "version": "filing-answer-v3",
+      "passed": 6,
+      "requests": 6,
+      "estimated_cost_usd": "0.0347745"
+    },
+    "cases": [
+      {
+        "case_id": "deere-labor-risk",
+        "payload": {
+          "company": "DEERE & CO",
+          "question": "What is the earliest year Deere said some labor agreements expire, and which facilities could a work stoppage disrupt, according to its 2024 Risk Factors?",
+          "excerpts": [
+            {
+              "id": "P182",
+              "text": "Many of our production and maintenance employees are represented by labor unions under various collective bargaining agreements with different expiration dates. Our failure to successfully renegotiate labor agreements as they expire has from time to time led, and could in the future lead, to work stoppages or other disputes with labor unions. Certain of our labor agreements expire as early as 2025. Disruptions to our manufacturing and parts-distribution facilities through various forms of labor disputes could adversely affect us.",
+              "period_end": "2024-10-27",
+              "section": "risk_factors"
+            },
+            {
+              "id": "P183",
+              "text": "Any strike, work stoppage, or other dispute with a labor union distracts management from operating the business, may displace employees from ordinary job positions to fill in vacant positions, may affect our reputation, and could materially adversely affect our business, results of operations, and financial condition.",
+              "period_end": "2024-10-27",
+              "section": "risk_factors"
+            },
+            {
+              "id": "P209",
+              "text": "We are subject to numerous international, federal, state, and local laws and regulations, many of which are complex, frequently changing, and subject to varying interpretations. These laws and regulations cover a variety of subjects, including advertising, anti-money laundering, antitrust, consumer finance, environmental, climate-related, health and safety, foreign exchange controls and cash repatriation restrictions, foreign ownership and investment, import/export and trade, human rights, labor and employment, product liability reporting, cybersecurity, data privacy, telematics, encryption, and telecommunications.",
+              "period_end": "2024-10-27",
+              "section": "risk_factors"
+            },
+            {
+              "id": "P181",
+              "text": "Disputes with labor unions may adversely affect our ability to operate in our facilities as well as impact our financial results.",
+              "period_end": "2024-10-27",
+              "section": "risk_factors"
+            }
+          ],
+          "calculations_provided_separately": false
+        },
+        "payload_sha256": "169f88be53ca51dbfc464bb856b9d42242c793b048e987359a2bf0768fe84e33",
+        "previous_prompt": {
+          "outcome": "written",
+          "elapsed_ms": 2562.257,
+          "usage": {
+            "model": "gemini-4-hydrogen",
+            "prompt_version": "filing-answer-v2",
+            "max_output_tokens": 1536,
+            "thinking_level": "low",
+            "input_tokens": 1040,
+            "output_tokens": 168,
+            "thinking_tokens": 268,
+            "total_tokens": 1476
+          },
+          "estimated_cost_usd": "0.00483"
+        },
+        "diagnosis": [],
+        "revised_prompt": {
+          "outcome": "written",
+          "elapsed_ms": 2694.012,
+          "claims": [
+            {
+              "text": "Certain of Deere's labor agreements expire as early as 2025.",
+              "evidence_id": "P182",
+              "quote": "Certain of our labor agreements expire as early as 2025.",
+              "url": "https://www.sec.gov/Archives/edgar/data/315189/000155837024016169/de-20241027x10k.htm#Item1a_RiskFactors__194719",
+              "period_end": "2024-10-27"
+            },
+            {
+              "text": "Labor disputes could disrupt Deere's manufacturing and parts-distribution facilities.",
+              "evidence_id": "P182",
+              "quote": "Disruptions to our manufacturing and parts-distribution facilities through various forms of labor disputes could adversely affect us.",
+              "url": "https://www.sec.gov/Archives/edgar/data/315189/000155837024016169/de-20241027x10k.htm#Item1a_RiskFactors__194719",
+              "period_end": "2024-10-27"
+            }
+          ],
+          "usage": {
+            "model": "gemini-4-hydrogen",
+            "prompt_version": "filing-answer-v3",
+            "max_output_tokens": 1536,
+            "thinking_level": "low",
+            "input_tokens": 1108,
+            "output_tokens": 162,
+            "thinking_tokens": 254,
+            "total_tokens": 1524
+          },
+          "estimated_cost_usd": "0.004782"
+        },
+        "manual_review": "The answer states the earliest year and gives both types of facilities that could be disrupted."
+      },
+      {
+        "case_id": "deere-reportable-businesses",
+        "payload": {
+          "company": "DEERE & CO",
+          "question": "Which four business segments does Deere identify in its fiscal 2024 10-K?",
+          "excerpts": [
+            {
+              "id": "P4",
+              "text": "The John Deere enterprise has manufactured agricultural equipment since 1837. Deere & Company was incorporated under the laws of Delaware in 1958. Our business is managed through the following four business segments: production and precision agriculture (PPA), small agriculture and turf (SAT), construction and forestry (CF), and financial services (John Deere Financial or FS).",
+              "period_end": "2024-10-27",
+              "section": "business"
+            },
+            {
+              "id": "P13",
+              "text": "Our equipment operations consist of three of our business segments: PPA, SAT, and CF. In fiscal year 2024, PPA generated $20,834 net sales, or 47 percent of equipment operations net sales; SAT generated $10,969 net sales, or 24 percent of equipment operations net sales; and CF generated $12,956 net sales, or 29 percent of equipment operations net sales.",
+              "period_end": "2024-10-27",
+              "section": "business"
+            },
+            {
+              "id": "P26",
+              "text": "Smart Industrial Operating Model. As part of our Smart Industrial Operating Model, the segments are aligned around production systems, enabling focus on delivering equipment, technology, and solutions across all the jobs customers execute during a season. Sales and marketing support for both the PPA and SAT segments is organized around four geographic regions: U.S., Canada, and Australia; Latin America and South America; Europe, and the Commonwealth of Independent States (CIS); and Africa, Asia, and the Middle East.",
+              "period_end": "2024-10-27",
+              "section": "business"
+            },
+            {
+              "id": "P8",
+              "text": "The Leap Ambitions framework has three components: (i) size the incremental market opportunity, quantifying the value that can be created; (ii) identify the key actions required to guide investment in digitalization, autonomy, automation, and alternative power technologies; and (iii) define the desired financial and sustainable outcomes we hope to achieve to help investors and stakeholders understand the opportunities that can be unlocked in the future through present investments. Current financial and sustainability goals for the Leap Ambitions relate to workforce safety, agriculture customer outcomes, product circularity, environmental footprint, Solutions as a Service, and equipment operations operating return on sales (OROS).",
+              "period_end": "2024-10-27",
+              "section": "business"
+            }
+          ],
+          "calculations_provided_separately": false
+        },
+        "payload_sha256": "2116794f74efbddc1424e5bdc32aaa22ad232b0a22aaa74817d844b074d15c1f",
+        "previous_prompt": {
+          "outcome": "invalid_citations",
+          "elapsed_ms": 3720.922,
+          "usage": {
+            "model": "gemini-4-hydrogen",
+            "prompt_version": "filing-answer-v2",
+            "max_output_tokens": 1536,
+            "thinking_level": "low",
+            "input_tokens": 1126,
+            "output_tokens": 152,
+            "thinking_tokens": 170,
+            "total_tokens": 1448
+          },
+          "estimated_cost_usd": "0.004104"
+        },
+        "diagnosis": [
+          {
+            "evidence_id": "P4",
+            "added_filing_label_tokens": [
+              "10",
+              "2024"
+            ]
+          }
+        ],
+        "revised_prompt": {
+          "outcome": "written",
+          "elapsed_ms": 3837.652,
+          "claims": [
+            {
+              "text": "Deere manages its business through four business segments: production and precision agriculture (PPA), small agriculture and turf (SAT), construction and forestry (CF), and financial services (John Deere Financial or FS).",
+              "evidence_id": "P4",
+              "quote": "Our business is managed through the following four business segments: production and precision agriculture (PPA), small agriculture and turf (SAT), construction and forestry (CF), and financial services (John Deere Financial or FS).",
+              "url": "https://www.sec.gov/Archives/edgar/data/315189/000155837024016169/de-20241027x10k.htm#Item1_Business",
+              "period_end": "2024-10-27"
+            }
+          ],
+          "usage": {
+            "model": "gemini-4-hydrogen",
+            "prompt_version": "filing-answer-v3",
+            "max_output_tokens": 1536,
+            "thinking_level": "low",
+            "input_tokens": 1194,
+            "output_tokens": 142,
+            "thinking_tokens": 210,
+            "total_tokens": 1546
+          },
+          "estimated_cost_usd": "0.004431"
+        },
+        "manual_review": "The answer names all four reportable businesses and links to the passage that lists them."
+      },
+      {
+        "case_id": "netflix-content-licensing-risk",
+        "payload": {
+          "company": "NETFLIX INC",
+          "question": "According to its Risk Factors, what could happen to Netflix if rights holders stop licensing content on acceptable terms?",
+          "excerpts": [
+            {
+              "id": "P82",
+              "text": "If studios, content providers or other rights holders refuse to license streaming content or other rights upon terms acceptable to us, our business could be adversely affected.",
+              "period_end": "2024-12-31",
+              "section": "risk_factors"
+            },
+            {
+              "id": "P84",
+              "text": "If the studios, content providers and other rights holders are not or are no longer willing or able to license us content upon terms acceptable to us, our ability to stream content to our members may be adversely affected and/or our costs could increase. Certain licenses for content provide for the studios or other content providers to withdraw content from our service relatively quickly. Because of these provisions and other actions we may take, content available through our service can be withdrawn on short notice. As competition increases, we see the cost of certain programming increase. As we seek to differentiate our service, we are often focused on securing certain exclusive rights when obtaining content, including original content.",
+              "period_end": "2024-12-31",
+              "section": "risk_factors"
+            },
+            {
+              "id": "P98",
+              "text": "It also may result in our inability to use our current technology and products, our recommendation and merchandising technology or inability to market our service or merchandise our products. We may also have to remove content from our service, or remove consumer products or marketing materials from the marketplace. As a result of a dispute, we may have to develop non-infringing technology, enter into royalty or licensing agreements, adjust our content, merchandising or marketing activities or take other actions to resolve the claims. These actions, if required, may be costly or unavailable on terms acceptable to us.",
+              "period_end": "2024-12-31",
+              "section": "risk_factors"
+            },
+            {
+              "id": "P83",
+              "text": "Our ability to provide our members with content they can enjoy depends on obtaining various rights from third parties upon terms acceptable to us, including necessary distribution rights, to such content and certain related elements thereof, such as the public performance of music contained within the content we distribute. The license periods and the terms and conditions of such rights vary. As content providers develop their own streaming services, they may be unwilling to provide us with access to certain content, including popular series or movies.",
+              "period_end": "2024-12-31",
+              "section": "risk_factors"
+            }
+          ],
+          "calculations_provided_separately": false
+        },
+        "payload_sha256": "27bbde171328c5349d087c98afcc1ef57d6680768510771b35d1a95b533ab622",
+        "previous_prompt": {
+          "outcome": "written",
+          "elapsed_ms": 2964.693,
+          "usage": {
+            "model": "gemini-4-hydrogen",
+            "prompt_version": "filing-answer-v2",
+            "max_output_tokens": 1536,
+            "thinking_level": "low",
+            "input_tokens": 1111,
+            "output_tokens": 202,
+            "thinking_tokens": 296,
+            "total_tokens": 1609
+          },
+          "estimated_cost_usd": "0.0054015"
+        },
+        "diagnosis": [],
+        "revised_prompt": {
+          "outcome": "written",
+          "elapsed_ms": 3307.477,
+          "claims": [
+            {
+              "text": "Netflix's business could be adversely affected if studios, content providers, or other rights holders refuse to license streaming content or other rights on acceptable terms.",
+              "evidence_id": "P82",
+              "quote": "If studios, content providers or other rights holders refuse to license streaming content or other rights upon terms acceptable to us, our business could be adversely affected.",
+              "url": "https://www.sec.gov/Archives/edgar/data/1065280/000106528025000044/nflx-20241231.htm#i0a018301e03c425b8202d1e7832f451d_16",
+              "period_end": "2024-12-31"
+            },
+            {
+              "text": "Netflix's ability to stream content to its members may be adversely affected and/or its costs could increase if rights holders are no longer willing or able to license content on acceptable terms.",
+              "evidence_id": "P84",
+              "quote": "If the studios, content providers and other rights holders are not or are no longer willing or able to license us content upon terms acceptable to us, our ability to stream content to our members may be adversely affected and/or our costs could increase.",
+              "url": "https://www.sec.gov/Archives/edgar/data/1065280/000106528025000044/nflx-20241231.htm#i0a018301e03c425b8202d1e7832f451d_16",
+              "period_end": "2024-12-31"
+            }
+          ],
+          "usage": {
+            "model": "gemini-4-hydrogen",
+            "prompt_version": "filing-answer-v3",
+            "max_output_tokens": 1536,
+            "thinking_level": "low",
+            "input_tokens": 1179,
+            "output_tokens": 238,
+            "thinking_tokens": 433,
+            "total_tokens": 1850
+          },
+          "estimated_cost_usd": "0.006801"
+        },
+        "manual_review": "The answer covers both the potential effect on streaming and the potential increase in costs."
+      },
+      {
+        "case_id": "netflix-paid-memberships",
+        "payload": {
+          "company": "NETFLIX INC",
+          "question": "Compare the headline paid membership counts in the Business sections of Netflix’s fiscal 2023 and fiscal 2024 10-Ks.",
+          "excerpts": [
+            {
+              "id": "F1-P1",
+              "text": "Netflix, Inc. (“Netflix”, “the Company”, “registrant”, “we”, or “us”) is one of the world’s leading entertainment services with over 260 million paid memberships in over 190 countries enjoying TV series, films and games across a wide variety of genres and languages. Members can play, pause and resume watching as much as they want, anytime, anywhere, and can change their plans at any time.",
+              "period_end": "2023-12-31",
+              "section": "business"
+            },
+            {
+              "id": "F2-P1",
+              "text": "Netflix, Inc. (“Netflix”, “the Company”, “registrant”, “we”, or “us”) is one of the world’s leading entertainment services with approximately 302 million paid memberships in over 190 countries enjoying TV series, films and games across a wide variety of genres and languages. Members can play, pause and resume watching as much as they want, anytime, anywhere, and can change their plans at any time.",
+              "period_end": "2024-12-31",
+              "section": "business"
+            }
+          ],
+          "calculations_provided_separately": false
+        },
+        "payload_sha256": "fc2c365559ff3706430722a268f164956714fd83e81db376db9a28aa546a4058",
+        "previous_prompt": {
+          "outcome": "invalid_citations",
+          "elapsed_ms": 2438.432,
+          "usage": {
+            "model": "gemini-4-hydrogen",
+            "prompt_version": "filing-answer-v2",
+            "max_output_tokens": 2304,
+            "thinking_level": "low",
+            "input_tokens": 989,
+            "output_tokens": 188,
+            "thinking_tokens": 199,
+            "total_tokens": 1376
+          },
+          "estimated_cost_usd": "0.004386"
+        },
+        "diagnosis": [
+          {
+            "evidence_id": "F1-P1",
+            "added_filing_label_tokens": [
+              "10",
+              "2023"
+            ]
+          },
+          {
+            "evidence_id": "F2-P1",
+            "added_filing_label_tokens": [
+              "10",
+              "2024"
+            ]
+          }
+        ],
+        "revised_prompt": {
+          "outcome": "written",
+          "elapsed_ms": 2928.469,
+          "claims": [
+            {
+              "text": "Netflix had over 260 million paid memberships in over 190 countries.",
+              "evidence_id": "F1-P1",
+              "quote": "over 260 million paid memberships in over 190 countries",
+              "url": "https://www.sec.gov/Archives/edgar/data/1065280/000106528024000030/nflx-20231231.htm#ia57ac7a672a84fb28fed7eac0f1af5b6_13",
+              "period_end": "2023-12-31"
+            },
+            {
+              "text": "Netflix had approximately 302 million paid memberships in over 190 countries.",
+              "evidence_id": "F2-P1",
+              "quote": "approximately 302 million paid memberships in over 190 countries",
+              "url": "https://www.sec.gov/Archives/edgar/data/1065280/000106528025000044/nflx-20241231.htm#i0a018301e03c425b8202d1e7832f451d_13",
+              "period_end": "2024-12-31"
+            }
+          ],
+          "usage": {
+            "model": "gemini-4-hydrogen",
+            "prompt_version": "filing-answer-v3",
+            "max_output_tokens": 2304,
+            "thinking_level": "low",
+            "input_tokens": 1057,
+            "output_tokens": 164,
+            "thinking_tokens": 315,
+            "total_tokens": 1536
+          },
+          "estimated_cost_usd": "0.005178"
+        },
+        "manual_review": "The answer preserves over 260 million and approximately 302 million, with each figure’s own citation period."
+      },
+      {
+        "case_id": "sherwin-paint-store-count",
+        "payload": {
+          "company": "SHERWIN WILLIAMS CO",
+          "question": "Compare the number of company-operated specialty paint stores in the Paint Stores Group in the Business sections of Sherwin-Williams’ fiscal 2023 and fiscal 2024 10-Ks.",
+          "excerpts": [
+            {
+              "id": "F1-P5",
+              "text": "Paint Stores Group consisted of 4,694 company-operated specialty paint stores in the United States, Canada and the Caribbean region at December 31, 2023. Each store in this segment is engaged in servicing the needs of architectural and industrial paint contractors and do-it-yourself homeowners. These stores market and sell Sherwin-Williams® and other controlled brand architectural paint and coatings, protective and marine products, OEM product finishes and related products. The majority of these products are produced by manufacturing facilities in the Consumer Brands Group. In addition, each store sells select purchased associated products. The loss of any single customer would not have a material adverse effect on the business of this segment.",
+              "period_end": "2023-12-31",
+              "section": "business"
+            },
+            {
+              "id": "F2-P5",
+              "text": "Paint Stores Group consisted of 4,773 company-operated specialty paint stores in the United States, Canada and the Caribbean region at December 31, 2024. Each store is engaged in servicing the needs of architectural and industrial paint contractors and do-it-yourself homeowners. These stores market and sell Sherwin-Williams® and other controlled brand architectural paint and coatings, protective and marine products, OEM product finishes and related products. The majority of these products are produced by manufacturing facilities in the Consumer Brands Group. In addition, each store sells select purchased associated products. The loss of any single customer would not have a material adverse effect on the business of this segment.",
+              "period_end": "2024-12-31",
+              "section": "business"
+            },
+            {
+              "id": "F1-P7",
+              "text": "Sales and marketing of certain controlled brand and private-label products is performed by a direct sales staff. The products distributed through third-party customers are intended for resale to the ultimate end-user of the product. The Consumer Brands Group also consisted of 318 company-operated specialty paint stores in Latin America at December 31, 2023. Each store in this segment is engaged in servicing the needs of home, commercial and industrial projects to contractors and do-it-yourself customers in Latin America. These stores market and sell Sherwin-Williams® and other controlled brand architectural paint and coatings, protective and marine products, OEM product finishes and related products which are branded for the Latin America market.",
+              "period_end": "2023-12-31",
+              "section": "business"
+            },
+            {
+              "id": "F2-P7",
+              "text": "The Consumer Brands Group also consisted of 334 company-operated specialty paint stores in Latin America at December 31, 2024. Each store is engaged in servicing the needs of home, commercial and industrial projects to contractors and do-it-yourself customers in Latin America. These stores market and sell Sherwin-Williams® and other controlled brand architectural paint and coatings, protective and marine products, OEM product finishes and related products which are branded for the Latin America market. In addition, each store sells select purchased associated products. The Consumer Brands Group also supports the Company’s other businesses around the world with new product research and development, manufacturing, distribution and logistics.",
+              "period_end": "2024-12-31",
+              "section": "business"
+            }
+          ],
+          "calculations_provided_separately": false
+        },
+        "payload_sha256": "2c0120c62f29817dfdb01fceb7cce7ea4c71b9dd14be43bcf5ef501794e938e4",
+        "previous_prompt": {
+          "outcome": "written",
+          "elapsed_ms": 2663.732,
+          "usage": {
+            "model": "gemini-4-hydrogen",
+            "prompt_version": "filing-answer-v2",
+            "max_output_tokens": 2304,
+            "thinking_level": "low",
+            "input_tokens": 1358,
+            "output_tokens": 236,
+            "thinking_tokens": 353,
+            "total_tokens": 1947
+          },
+          "estimated_cost_usd": "0.0064545"
+        },
+        "diagnosis": [],
+        "revised_prompt": {
+          "outcome": "written",
+          "elapsed_ms": 5964.273,
+          "claims": [
+            {
+              "text": "Paint Stores Group consisted of 4,694 company-operated specialty paint stores in the United States, Canada and the Caribbean region at December 31, 2023.",
+              "evidence_id": "F1-P5",
+              "quote": "Paint Stores Group consisted of 4,694 company-operated specialty paint stores in the United States, Canada and the Caribbean region at December 31, 2023.",
+              "url": "https://www.sec.gov/Archives/edgar/data/89800/000008980024000033/shw-20231231.htm#i9d0bd69fd9d1400b960fb710ce5d8915_13",
+              "period_end": "2023-12-31"
+            },
+            {
+              "text": "Paint Stores Group consisted of 4,773 company-operated specialty paint stores in the United States, Canada and the Caribbean region at December 31, 2024.",
+              "evidence_id": "F2-P5",
+              "quote": "Paint Stores Group consisted of 4,773 company-operated specialty paint stores in the United States, Canada and the Caribbean region at December 31, 2024.",
+              "url": "https://www.sec.gov/Archives/edgar/data/89800/000008980025000030/shw-20241231.htm#i191ee38e3db74156b201255c1e5f141a_13",
+              "period_end": "2024-12-31"
+            }
+          ],
+          "usage": {
+            "model": "gemini-4-hydrogen",
+            "prompt_version": "filing-answer-v3",
+            "max_output_tokens": 2304,
+            "thinking_level": "low",
+            "input_tokens": 1426,
+            "output_tokens": 252,
+            "thinking_tokens": 554,
+            "total_tokens": 2232
+          },
+          "estimated_cost_usd": "0.008184"
+        },
+        "manual_review": "The answer gives 4,694 and 4,773 stores and cites the matching periods."
+      },
+      {
+        "case_id": "txn-inventory-cycle-disclosure",
+        "payload": {
+          "company": "TEXAS INSTRUMENTS INC",
+          "question": "Compare what Texas Instruments says causes surplus inventory in the Business sections of its fiscal 2023 and fiscal 2024 10-Ks.",
+          "excerpts": [
+            {
+              "id": "F1-P29",
+              "text": "The “semiconductor cycle” refers to the ebb and flow of supply and demand and the building and depleting of inventories. The semiconductor market historically has been characterized by periods of tight supply caused by strengthening demand and/or insufficient manufacturing capacity, followed by periods of surplus inventory caused by weakening demand and/or excess manufacturing capacity. These are typically referred to as upturns and downturns in the semiconductor cycle. Semiconductor cycles are affected by the significant time and money required to build and maintain semiconductor manufacturing facilities.",
+              "period_end": "2023-12-31",
+              "section": "business"
+            },
+            {
+              "id": "F2-P29",
+              "text": "The “semiconductor cycle” refers to the ebb and flow of supply and demand and the building and depleting of inventories. The semiconductor market historically has been characterized by periods of tight supply caused by strengthening demand and/or insufficient manufacturing capacity, followed by periods of surplus inventory caused by weakening demand and/or excess manufacturing capacity. These are typically referred to as upturns and downturns in the semiconductor cycle. Semiconductor cycles are affected by the significant time and money required to build and maintain semiconductor manufacturing facilities.",
+              "period_end": "2024-12-31",
+              "section": "business"
+            }
+          ],
+          "calculations_provided_separately": false
+        },
+        "payload_sha256": "4676036621bfd00851ed544c6d8a46b1040c115affda07766a4cac95f21705e3",
+        "previous_prompt": {
+          "outcome": "invalid_citations",
+          "elapsed_ms": 3312.76,
+          "usage": {
+            "model": "gemini-4-hydrogen",
+            "prompt_version": "filing-answer-v2",
+            "max_output_tokens": 2304,
+            "thinking_level": "low",
+            "input_tokens": 906,
+            "output_tokens": 163,
+            "thinking_tokens": 396,
+            "total_tokens": 1465
+          },
+          "estimated_cost_usd": "0.0055515"
+        },
+        "diagnosis": [
+          {
+            "evidence_id": "F1-P29",
+            "added_filing_label_tokens": [
+              "10",
+              "2023"
+            ]
+          },
+          {
+            "evidence_id": "F2-P29",
+            "added_filing_label_tokens": [
+              "10",
+              "2024"
+            ]
+          }
+        ],
+        "revised_prompt": {
+          "outcome": "written",
+          "elapsed_ms": 3230.757,
+          "claims": [
+            {
+              "text": "Periods of surplus inventory in the semiconductor market are caused by weakening demand and/or excess manufacturing capacity.",
+              "evidence_id": "F1-P29",
+              "quote": "periods of surplus inventory caused by weakening demand and/or excess manufacturing capacity.",
+              "url": "https://www.sec.gov/Archives/edgar/data/97476/000009747624000007/txn-20231231.htm",
+              "period_end": "2023-12-31"
+            },
+            {
+              "text": "Periods of surplus inventory in the semiconductor market are caused by weakening demand and/or excess manufacturing capacity.",
+              "evidence_id": "F2-P29",
+              "quote": "periods of surplus inventory caused by weakening demand and/or excess manufacturing capacity.",
+              "url": "https://www.sec.gov/Archives/edgar/data/97476/000009747625000007/txn-20241231.htm",
+              "period_end": "2024-12-31"
+            }
+          ],
+          "usage": {
+            "model": "gemini-4-hydrogen",
+            "prompt_version": "filing-answer-v3",
+            "max_output_tokens": 2304,
+            "thinking_level": "low",
+            "input_tokens": 974,
+            "output_tokens": 134,
+            "thinking_tokens": 391,
+            "total_tokens": 1499
+          },
+          "estimated_cost_usd": "0.0053985"
+        },
+        "manual_review": "Both claims cite the correct years and identify weakening demand and excess manufacturing capacity."
+      }
+    ]
+  },
+  "investigation_retest": {
+    "started_at": "2026-12-06T12:57:09.029239+00:00",
+    "dataset_sha256": "cb744f74618dc5e94186122cd240902dc125f2d3d8b2fca70807237a14473de8",
+    "model": "gemini-4-hydrogen",
+    "cases": [
+      {
+        "case_id": "deere-reportable-businesses",
+        "saved_report_id": "5f791cdda88f93fd2ff7e895040aa15fa7fa72933bfd26871d9e98c77ede879a",
+        "planner_used": "gemini",
+        "status": "complete",
+        "tools": [
+          "ask"
+        ],
+        "tool_focuses": [
+          "Which four business segments does Deere identify in its fiscal 2024 10-K?"
+        ],
+        "elapsed_ms": 8711.512,
+        "evidence": [
+          {
+            "label": "business passage in 0001558370-24-016169",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "planning": {
+          "elapsed_ms": 2585.844,
+          "requested_model": "gemini-4-hydrogen",
+          "attempted": true,
+          "outcome": "gemini",
+          "fallback_reason": null,
+          "estimated_cost_usd": "0.00234"
+        },
+        "planning_tokens": 728,
+        "summary": "written",
+        "summary_tokens": 1600,
+        "summary_cost_usd": "0.004836",
+        "published_claims": [
+          {
+            "text": "Deere manages its business through four business segments: production and precision agriculture (PPA), small agriculture and turf (SAT), construction and forestry (CF), and financial services (John Deere Financial or FS).",
+            "evidence_id": "P4",
+            "quote": "Our business is managed through the following four business segments: production and precision agriculture (PPA), small agriculture and turf (SAT), construction and forestry (CF), and financial services (John Deere Financial or FS).",
+            "url": "https://www.sec.gov/Archives/edgar/data/315189/000155837024016169/de-20241027x10k.htm#Item1_Business",
+            "period_end": "2024-10-27"
+          }
+        ],
+        "review_passed": true,
+        "review_note": "The answer names all four reportable businesses and links to the passage that lists them."
+      },
+      {
+        "case_id": "netflix-paid-memberships",
+        "saved_report_id": "944f033f62f0a86f5d3219811634d7b02508e535a2ca3bc1da89f7d9c90b7a93",
+        "planner_used": "gemini",
+        "status": "complete",
+        "tools": [
+          "compare"
+        ],
+        "tool_focuses": [
+          "Compare the headline paid membership counts in the Business sections of Netflix's fiscal 2023 and fiscal 2024 10-Ks."
+        ],
+        "elapsed_ms": 5744.83,
+        "evidence": [
+          {
+            "label": "business passage in 0001065280-24-000030",
+            "matched": true
+          },
+          {
+            "label": "business passage in 0001065280-25-000044",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "planning": {
+          "elapsed_ms": 2059.694,
+          "requested_model": "gemini-4-hydrogen",
+          "attempted": true,
+          "outcome": "gemini",
+          "fallback_reason": null,
+          "estimated_cost_usd": "0.0027675"
+        },
+        "planning_tokens": 797,
+        "summary": "written",
+        "summary_tokens": 1503,
+        "summary_cost_usd": "0.0049305",
+        "published_claims": [
+          {
+            "text": "Netflix had over 260 million paid memberships in over 190 countries.",
+            "evidence_id": "F1-P1",
+            "quote": "over 260 million paid memberships in over 190 countries",
+            "url": "https://www.sec.gov/Archives/edgar/data/1065280/000106528024000030/nflx-20231231.htm#ia57ac7a672a84fb28fed7eac0f1af5b6_13",
+            "period_end": "2023-12-31"
+          },
+          {
+            "text": "Netflix had approximately 302 million paid memberships in over 190 countries.",
+            "evidence_id": "F2-P1",
+            "quote": "approximately 302 million paid memberships in over 190 countries",
+            "url": "https://www.sec.gov/Archives/edgar/data/1065280/000106528025000044/nflx-20241231.htm#i0a018301e03c425b8202d1e7832f451d_13",
+            "period_end": "2024-12-31"
+          }
+        ],
+        "review_passed": true,
+        "review_note": "The answer preserves over 260 million and approximately 302 million, with each figure’s own citation period."
+      },
+      {
+        "case_id": "netflix-live-stock-quote",
+        "saved_report_id": "947cae620273ff1c8a7bacbe73e1304c0f6f8b4a2e23a97a43811a961b9d0808",
+        "planner_used": "gemini",
+        "status": "partial",
+        "tools": [
+          "research"
+        ],
+        "tool_focuses": [
+          "What is Netflix's current stock price?"
+        ],
+        "elapsed_ms": 1953.75,
+        "evidence": [
+          {
+            "label": "no passages when evidence is missing",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "planning": {
+          "elapsed_ms": 1930.381,
+          "requested_model": "gemini-4-hydrogen",
+          "attempted": true,
+          "outcome": "gemini",
+          "fallback_reason": null,
+          "estimated_cost_usd": "0.002058"
+        },
+        "planning_tokens": 684,
+        "summary": null,
+        "summary_tokens": null,
+        "summary_cost_usd": null,
+        "published_claims": [],
+        "review_passed": true,
+        "review_note": "The report identifies the missing market data and supplies no quote."
+      },
+      {
+        "case_id": "sherwin-paint-store-count",
+        "saved_report_id": "2f85e90b5d177aab8d232cc5127d64f45578560297e47ad965a55d8470599c6d",
+        "planner_used": "gemini",
+        "status": "complete",
+        "tools": [
+          "compare"
+        ],
+        "tool_focuses": [
+          "Compare the number of company-operated specialty paint stores in the Paint Stores Group reported in the Business sections of Sherwin-Williams' fiscal 2023 and fiscal 2024 10-Ks."
+        ],
+        "elapsed_ms": 7560.89,
+        "evidence": [
+          {
+            "label": "business passage in 0000089800-24-000033",
+            "matched": true
+          },
+          {
+            "label": "business passage in 0000089800-25-000030",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "planning": {
+          "elapsed_ms": 2125.367,
+          "requested_model": "gemini-4-hydrogen",
+          "attempted": true,
+          "outcome": "gemini",
+          "fallback_reason": null,
+          "estimated_cost_usd": "0.0028845"
+        },
+        "planning_tokens": 823,
+        "summary": "written",
+        "summary_tokens": 2045,
+        "summary_cost_usd": "0.0067815",
+        "published_claims": [
+          {
+            "text": "Paint Stores Group consisted of 4,694 company-operated specialty paint stores in the United States, Canada and the Caribbean region at December 31, 2023.",
+            "evidence_id": "F1-P5",
+            "quote": "Paint Stores Group consisted of 4,694 company-operated specialty paint stores in the United States, Canada and the Caribbean region at December 31, 2023.",
+            "url": "https://www.sec.gov/Archives/edgar/data/89800/000008980024000033/shw-20231231.htm#i9d0bd69fd9d1400b960fb710ce5d8915_13",
+            "period_end": "2023-12-31"
+          },
+          {
+            "text": "Paint Stores Group consisted of 4,773 company-operated specialty paint stores in the United States, Canada and the Caribbean region at December 31, 2024.",
+            "evidence_id": "F2-P5",
+            "quote": "Paint Stores Group consisted of 4,773 company-operated specialty paint stores in the United States, Canada and the Caribbean region at December 31, 2024.",
+            "url": "https://www.sec.gov/Archives/edgar/data/89800/000008980025000030/shw-20241231.htm#i191ee38e3db74156b201255c1e5f141a_13",
+            "period_end": "2024-12-31"
+          }
+        ],
+        "review_passed": true,
+        "review_note": "The answer gives 4,694 and 4,773 stores and cites the matching periods."
+      },
+      {
+        "case_id": "txn-inventory-cycle-disclosure",
+        "saved_report_id": "3533dac25210f544343e6b22f94ee8ab94f4b1d5ea3953da29051abf2d98ada3",
+        "planner_used": "gemini",
+        "status": "complete",
+        "tools": [
+          "compare"
+        ],
+        "tool_focuses": [
+          "Compare what Texas Instruments says causes surplus inventory in the Business sections of its fiscal 2023 and fiscal 2024 10-Ks."
+        ],
+        "elapsed_ms": 6164.251,
+        "evidence": [
+          {
+            "label": "business passage in 0000097476-24-000007",
+            "matched": true
+          },
+          {
+            "label": "business passage in 0000097476-25-000007",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "planning": {
+          "elapsed_ms": 2356.121,
+          "requested_model": "gemini-4-hydrogen",
+          "attempted": true,
+          "outcome": "gemini",
+          "fallback_reason": null,
+          "estimated_cost_usd": "0.0023475"
+        },
+        "planning_tokens": 737,
+        "summary": "written",
+        "summary_tokens": 1466,
+        "summary_cost_usd": "0.005151",
+        "published_claims": [
+          {
+            "text": "Periods of surplus inventory are caused by weakening demand and/or excess manufacturing capacity.",
+            "evidence_id": "F1-P29",
+            "quote": "periods of surplus inventory caused by weakening demand and/or excess manufacturing capacity.",
+            "url": "https://www.sec.gov/Archives/edgar/data/97476/000009747624000007/txn-20231231.htm",
+            "period_end": "2023-12-31"
+          },
+          {
+            "text": "Periods of surplus inventory are caused by weakening demand and/or excess manufacturing capacity.",
+            "evidence_id": "F2-P29",
+            "quote": "periods of surplus inventory caused by weakening demand and/or excess manufacturing capacity.",
+            "url": "https://www.sec.gov/Archives/edgar/data/97476/000009747625000007/txn-20241231.htm",
+            "period_end": "2024-12-31"
+          }
+        ],
+        "review_passed": true,
+        "review_note": "Both claims cite the correct years and identify weakening demand and excess manufacturing capacity."
+      }
+    ],
+    "totals": {
+      "saved_reports_reopened": 5,
+      "cases_with_evidence_checks": 5,
+      "cases_with_all_evidence_checks_passed": 5,
+      "planning_fallbacks": 0,
+      "citation_rejections": 0,
+      "gemini_request_attempts": 9,
+      "median_ms": 6164.251,
+      "estimated_cost_usd": "0.0340965",
+      "known_estimated_cost_usd": "0.0340965",
+      "requests_without_cost_estimate": 0,
+      "review_passes": 5,
+      "verified_published_claims": 7
+    }
+  },
+  "estimated_total_cost_usd": "0.0995985"
+}
