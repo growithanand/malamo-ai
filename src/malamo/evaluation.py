@@ -293,6 +293,38 @@ def _matches_passage(
     )
 
 
+def check_evidence(
+    report: Investigation,
+    *,
+    expected_passages: list[ExpectedPassage],
+    expected_changes: list[ExpectedMetricChange],
+    expect_no_passages: bool,
+) -> list[EvidenceCheck]:
+    passages = list(_filed_passages(report))
+    checks = [
+        EvidenceCheck(
+            label=f"{expected.section} passage in {expected.accession}",
+            matched=_matches_passage(passages, expected),
+        )
+        for expected in expected_passages
+    ]
+    checks.extend(
+        EvidenceCheck(
+            label=f"{METRIC_LABELS.get(expected.metric, expected.metric)} from "
+            f"{expected.earlier_end} to {expected.later_end}",
+            matched=_matches_metric(report, expected),
+        )
+        for expected in expected_changes
+    )
+    if expect_no_passages:
+        checks.append(
+            EvidenceCheck(
+                label="no passages when evidence is missing", matched=not passages
+            )
+        )
+    return checks
+
+
 def _score(
     case: EvaluationCase, report: Investigation, planner: PlannerName, elapsed_ms: float
 ) -> CaseScore:
@@ -306,28 +338,12 @@ def _score(
         case.note_contains is None
         or any(case.note_contains.casefold() in note.casefold() for note in notes)
     )
-    passages = list(_filed_passages(report))
-    checks = [
-        EvidenceCheck(
-            label=f"{expected.section} passage in {expected.accession}",
-            matched=_matches_passage(passages, expected),
-        )
-        for expected in case.passages
-    ]
-    checks.extend(
-        EvidenceCheck(
-            label=f"{METRIC_LABELS.get(expected.metric, expected.metric)} from "
-            f"{expected.earlier_end} to {expected.later_end}",
-            matched=_matches_metric(report, expected),
-        )
-        for expected in case.metric_changes
+    checks = check_evidence(
+        report,
+        expected_passages=case.passages,
+        expected_changes=case.metric_changes,
+        expect_no_passages=case.expect_no_passages,
     )
-    if case.expect_no_passages:
-        checks.append(
-            EvidenceCheck(
-                label="no passages when evidence is missing", matched=not passages
-            )
-        )
     planner_used = planner if planner in {"fixed", "gemini_replay"} else report.planner
     outcome_passed = coverage_matches and all(check.matched for check in checks)
     return CaseScore(

@@ -1,0 +1,36 @@
+{
+  "cik": "0001065280",
+  "name": "NETFLIX INC",
+  "sic": "7841",
+  "stateOfIncorporation": "DE",
+  "tickers": [
+    "NFLX"
+  ],
+  "exchanges": [
+    "Nasdaq"
+  ],
+  "filings": {
+    "recent": {
+      "form": [
+        "10-K",
+        "10-K"
+      ],
+      "filingDate": [
+        "2025-01-27",
+        "2024-01-26"
+      ],
+      "reportDate": [
+        "2024-12-31",
+        "2023-12-31"
+      ],
+      "accessionNumber": [
+        "0001065280-25-000044",
+        "0001065280-24-000030"
+      ],
+      "primaryDocument": [
+        "nflx-20241231.htm",
+        "nflx-20231231.htm"
+      ]
+    }
+  }
+}

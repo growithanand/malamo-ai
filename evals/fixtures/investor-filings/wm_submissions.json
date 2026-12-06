@@ -1,0 +1,41 @@
+{
+  "cik": "0000823768",
+  "name": "WASTE MANAGEMENT INC",
+  "sic": "4953",
+  "stateOfIncorporation": "DE",
+  "tickers": [
+    "WM"
+  ],
+  "exchanges": [
+    "NYSE"
+  ],
+  "filings": {
+    "recent": {
+      "form": [
+        "10-K",
+        "10-K",
+        "10-K"
+      ],
+      "filingDate": [
+        "2025-02-19",
+        "2024-02-13",
+        "2023-02-07"
+      ],
+      "reportDate": [
+        "2024-12-31",
+        "2023-12-31",
+        "2022-12-31"
+      ],
+      "accessionNumber": [
+        "0001558370-25-001132",
+        "0001558370-24-001049",
+        "0001558370-23-000964"
+      ],
+      "primaryDocument": [
+        "wm-20241231x10k.htm",
+        "wm-20231231x10k.htm",
+        "wm-20221231x10k.htm"
+      ]
+    }
+  }
+}

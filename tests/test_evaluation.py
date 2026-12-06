@@ -1,6 +1,8 @@
 import hashlib
 import json
 import socket
+import subprocess
+import sys
 from datetime import date
 from pathlib import Path
 from statistics import median
@@ -12,6 +14,7 @@ from malamo.cli import main
 from malamo.evaluation import EvaluationError, evaluate
 from malamo.gemini import DEFAULT_MODEL
 from malamo.investigation import investigate
+from malamo.report_history import load_report
 
 ROOT = Path(__file__).resolve().parents[1]
 CASES = ROOT / "evals" / "cases" / "investigations.json"
@@ -20,6 +23,9 @@ FIXTURES = ROOT / "tests" / "fixtures" / "sec"
 FULL_CASES = CASES.with_name("full-filing-holdout.json")
 FULL_FIXTURES = ROOT / "evals" / "fixtures" / "full-filings"
 SAVED_GEMINI = ROOT / "evals" / "results" / "full-filing-gemini.json"
+RELEASE_RUNNER = ROOT / "scripts" / "evaluate_investigations.py"
+INVESTOR_CASES = CASES.with_name("investor-release.json")
+INVESTOR_FIXTURES = ROOT / "evals" / "fixtures" / "investor-filings"
 
 
 def test_evaluation_cli_checks_tool_coverage_and_cited_evidence_offline(
@@ -47,6 +53,70 @@ def test_evaluation_cli_checks_tool_coverage_and_cited_evidence_offline(
     )
     assert main(args) == 0
     assert "| rules | 5/5 | 5/5 | 5/5 | 7/7 |" in capsys.readouterr().out
+
+
+def test_release_runner_grades_and_reopens_a_historical_answer_offline(
+    tmp_path, monkeypatch
+):
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    output = tmp_path / "release"
+    completed = subprocess.run(
+        [
+            sys.executable,
+            str(RELEASE_RUNNER),
+            "--planner",
+            "rules",
+            "--case",
+            "deere-historical-cash-flow",
+            "--cases",
+            str(INVESTOR_CASES),
+            "--fixture-dir",
+            str(INVESTOR_FIXTURES),
+            "--output",
+            str(output),
+        ],
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=True,
+    )
+    assert "rules: deere-historical-cash-flow saved" in completed.stdout
+    result = json.loads((output / "run.json").read_bytes())
+    [case] = result["cases"]
+    assert case["evidence_passed"] is True
+    report = load_report(output / "history.sqlite", case["saved_report_id"])
+    assert report.metric_changes[0].absolute_change == 3_890_000_000
+    assert result["totals"]["gemini_request_attempts"] == 0
+    assert result["totals"]["estimated_cost_usd"] == "0"
+
+
+def test_paired_release_rejects_an_underfunded_request_budget_before_running(
+    tmp_path, monkeypatch
+):
+    monkeypatch.setenv("GEMINI_API_KEY", "unused-test-key")
+    output = tmp_path / "release"
+    completed = subprocess.run(
+        [
+            sys.executable,
+            str(RELEASE_RUNNER),
+            "--planner",
+            "both",
+            "--max-gemini-requests",
+            "47",
+            "--cases",
+            str(INVESTOR_CASES),
+            "--fixture-dir",
+            str(INVESTOR_FIXTURES),
+            "--output",
+            str(output),
+        ],
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert completed.returncode == 1
+    assert "up to 48 Gemini requests" in completed.stderr
+    assert not output.exists()
 
 
 def test_saved_gemini_plan_replays_against_the_filing_without_network(

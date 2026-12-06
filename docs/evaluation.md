@@ -251,3 +251,32 @@ On December 5, 2026, Gemini 4 Hydrogen passed **10 of 12** on the same questions
 - The parser recovered Amazon’s Business sections and cited both employee counts, 1,525,000 for fiscal 2023 and 1,556,000 for fiscal 2024.
 - The UPS answer calculated the $116 million decline in operating cash flow and cited both explanations from management, lower net income and higher 401(k) contributions.
 - Gemini’s search wording changed for Coca-Cola’s revenue question, and the answer covered both concentrate and finished-product operations. The Coca-Cola brand comparison and Meta segment question retrieved the relevant excerpts, but their summaries failed citation validation and the saved reports stayed partial.
+
+## Investor-question release benchmark
+
+The paired run uses 24 questions across Deere, Netflix, Procter & Gamble, Sherwin-Williams, Texas Instruments, and Waste Management. These issuers did not appear in the earlier benchmarks. The snapshot pins twelve annual filings and the corresponding SEC submissions and financial facts available by November 1, 2025. The answer key records expected periods, values, citation accessions, and distinctive phrases from the filings. The runner sends the question to the investigation and keeps the answer key for scoring. [Questions and answer key](../evals/cases/investor-release.json) · [SEC source manifest](../evals/fixtures/investor-filings/manifest.json)
+
+Run the local baseline with the bundled filings and a new output directory.
+
+```sh
+uv run --locked --offline python scripts/evaluate_investigations.py --planner rules --cases evals/cases/investor-release.json --fixture-dir evals/fixtures/investor-filings --output reports/investor-rules
+```
+
+To compare both workflows, load a Gemini key and use a new directory. The request budget is checked before either workflow starts. Forty-eight requests cover the worst case of two Gemini calls for every question.
+
+```sh
+uv run --locked --env-file .env --extra gemini python scripts/evaluate_investigations.py --planner both --max-gemini-requests 48 --cases evals/cases/investor-release.json --fixture-dir evals/fixtures/investor-filings --output reports/investor-comparison
+```
+
+The paired run writes `comparison.json` and one directory per workflow. Each directory contains `run.json`, the SQLite history, and each reopened report. The automated checks evaluate retrieved passages, numeric evidence, and whether missing-evidence cases returned no passages. The human review checks answer completeness and whether each published claim follows from its citation. The report counts exact figures and cited explanations from either workflow when they answer the question. Narrative questions with only raw excerpts can pass the retrieval check and remain incomplete at the answer stage. Estimates use the returned token usage. A request without an estimate is counted separately and leaves the total estimate unavailable.
+
+### First paired run
+
+On December 6, 2026, both workflows reopened all 24 reports. The table scores 23 cases. The original key expected P&G’s segment names in the Business section, which directs readers to MD&A and Note 2. The case stays in the dataset with a corrected key for future runs. The review preserves the original expectation and excludes this case from both headline scores. Run time and cost include all 24 questions. [First-run results and per-case review](../evals/results/investor-release-comparison.json) · [P&G fiscal 2025 10-K](https://www.sec.gov/Archives/edgar/data/80424/000008042425000076/pg-20250630.htm)
+
+| Workflow | All evidence checks passed | Cases passed | Correctly left unanswered | Median time | Model requests | Estimated cost |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Local rules and filing excerpts | 23/23 | 11/23 | 3/3 | 0.43 s | 0 | $0 |
+| Gemini 4 Hydrogen investigation | 22/23 | 19/23 | 3/3 | 4.76 s | 38 | $0.138 |
+
+All 15 published Gemini claims followed from their cited excerpts in manual review. Three summaries failed citation validation even though the required passages were retrieved. On the P&G earnings question, the local query found management’s explanation and the Gemini query missed it. On Waste Management’s cash-flow question, the report still gave the exact change and all three drivers through the deterministic answer after Gemini returned an invalid format. The results show a gain in completed answers from synthesis. They leave room to improve search wording and citation handling. [Per-question outcomes](../evals/results/investor-release-comparison.json)

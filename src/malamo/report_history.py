@@ -65,7 +65,7 @@ def _open_history(
         raise ReportHistoryError("Cannot access the local report history.") from exc
 
 
-def save_report(path: Path, report: Report) -> None:
+def save_report(path: Path, report: Report) -> str:
     kind = _REPORT_KINDS[type(report)]
     payload = report.model_dump_json()
     report_id = hashlib.sha256(f"{kind}\n{payload}".encode()).hexdigest()
@@ -93,6 +93,7 @@ def save_report(path: Path, report: Report) -> None:
                 payload,
             ),
         )
+    return report_id
 
 
 def list_reports(path: Path) -> list[SavedReport]:

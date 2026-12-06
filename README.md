@@ -19,6 +19,8 @@ The first benchmark run got the dollar change right but missed the explanation. 
 
 Each saved report was checked against an answer key written before the first run. A pass required a complete, supported answer or a correct partial report when evidence was missing. The rerun verified the fixes on known cases. Two summaries still failed citation checks, so those reports showed the retrieved evidence and stayed partial. [Review criteria and measurements](docs/evaluation.md#first-run-on-four-new-issuers) · [Per-question rerun results](evals/results/investigation-unseen-parser-regression.json)
 
+On a later benchmark across six new issuers, the Gemini workflow delivered **19/23** complete, supported answers or appropriate evidence gaps. The local workflow delivered **11/23** and retrieved the expected evidence in all 23 scored cases. Both workflows used the same frozen filings. [Paired investor benchmark](docs/evaluation.md#investor-question-release-benchmark)
+
 ## Open the demo without an API key
 
 From the repository root, install the locked dependencies and launch the offline workspace.

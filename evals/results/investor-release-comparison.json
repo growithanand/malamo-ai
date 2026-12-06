@@ -1,0 +1,1277 @@
+{
+  "engine_base_revision": "a68496bf4ecfa8b7d338241c6b08bf10c5c9bfa4",
+  "as_of": "2025-11-01",
+  "max_gemini_requests": 48,
+  "dataset_sha256_at_execution": "1de236b5d82e4dec38984706c0316fafa76b1420b93ff44055a98a46c8c9d2ce",
+  "dataset_sha256_after_review": "f740652ba6523b1f3f8c2e5170303cd3e593c5bc3f74406d0a100b945f24758a",
+  "fixture_manifest_sha256": "dfd71e30183c011434e63df03908e3d270191b3da8c2c7f0cf6783e06fa7aef5",
+  "answer_key_correction": {
+    "original_case": {
+      "id": "pg-reportable-segments",
+      "company": "PG",
+      "kind": "commentary",
+      "question": "Which five reportable segments does Procter & Gamble list in the Business section of its fiscal 2025 10-K?",
+      "expected": "Beauty; Grooming; Health Care; Fabric & Home Care; and Baby, Feminine & Family Care.",
+      "sources": [
+        "https://www.sec.gov/Archives/edgar/data/80424/000008042425000076/pg-20250630.htm"
+      ],
+      "passages": [
+        {
+          "accession": "0000080424-25-000076",
+          "section": "business",
+          "contains": "Grooming; Health Care; Fabric & Home Care; and Baby, Feminine & Family Care"
+        }
+      ]
+    },
+    "reason": "The Business section refers to MD&A and Note 2. Both sections list the segments, and Business does not. This case is excluded from the paired scores because the original key expected the list in Business."
+  },
+  "review_criteria": {
+    "evidence": "Match every reviewed passage marker, financial value, period and accession, or return no passages when the case specifies missing evidence.",
+    "answer": "A published calculation, cited explanation or summary that addresses all requested parts. A missing-evidence case must stay partial and supply no unsupported value. Raw excerpts alone qualify as retrieval evidence.",
+    "claims": "Manually check every published Gemini claim against its cited passage. Rejected summaries remain visible only as validation outcomes."
+  },
+  "workflows": {
+    "rules": {
+      "model": null,
+      "started_at": "2026-12-06T11:34:39.649856+00:00",
+      "full_run_totals": {
+        "saved_reports_reopened": 24,
+        "cases_with_evidence_checks": 24,
+        "cases_with_all_evidence_checks_passed": 23,
+        "planning_fallbacks": 0,
+        "citation_rejections": 0,
+        "gemini_request_attempts": 0,
+        "median_ms": 426.784,
+        "estimated_cost_usd": "0",
+        "known_estimated_cost_usd": "0",
+        "requests_without_cost_estimate": 0
+      },
+      "review_totals": {
+        "scored_cases": 23,
+        "evidence_passes": 23,
+        "published_answer_passes": 11,
+        "missing_evidence_passes": 3,
+        "published_model_claims_checked": 0,
+        "unsupported_published_model_claims": 0
+      }
+    },
+    "gemini": {
+      "model": "gemini-4-hydrogen",
+      "started_at": "2026-12-06T11:34:52.603489+00:00",
+      "full_run_totals": {
+        "saved_reports_reopened": 24,
+        "cases_with_evidence_checks": 24,
+        "cases_with_all_evidence_checks_passed": 22,
+        "planning_fallbacks": 1,
+        "citation_rejections": 3,
+        "gemini_request_attempts": 38,
+        "median_ms": 4760.665,
+        "estimated_cost_usd": "0.1381875",
+        "known_estimated_cost_usd": "0.1381875",
+        "requests_without_cost_estimate": 0
+      },
+      "review_totals": {
+        "scored_cases": 23,
+        "evidence_passes": 22,
+        "published_answer_passes": 19,
+        "missing_evidence_passes": 3,
+        "published_model_claims_checked": 15,
+        "unsupported_published_model_claims": 0
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "deere-historical-cash-flow",
+      "kind": "figures",
+      "review_included": true,
+      "rules": {
+        "report_id": "419d1328a38c34ff16d64d662c4bb33d8828c96051d06889cfd91744abf2a207",
+        "planner_used": "rules",
+        "tool_focuses": [
+          "How much did Deere’s operating cash flow change from fiscal 2022 to fiscal 2023?"
+        ],
+        "report_status": "complete",
+        "elapsed_ms": 32.862,
+        "synthesis_outcome": null,
+        "evidence": [
+          {
+            "label": "Operating cash flow from 2022-10-30 to 2023-10-29",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "model_claims_checked": 0,
+        "answer_passed": true,
+        "review_note": "Both dated operating cash-flow facts and the $3.890 billion increase match."
+      },
+      "gemini": {
+        "report_id": "c2769ca21da9277b4015149b71b561631c4420fb578bf4383537ef89284f74e9",
+        "planner_used": "gemini",
+        "tool_focuses": [
+          "What was the change in Deere's operating cash flow from fiscal 2022 to fiscal 2023?"
+        ],
+        "report_status": "complete",
+        "elapsed_ms": 4075.415,
+        "synthesis_outcome": null,
+        "evidence": [
+          {
+            "label": "Operating cash flow from 2022-10-30 to 2023-10-29",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "model_claims_checked": 0,
+        "answer_passed": true,
+        "review_note": "Both dated operating cash-flow facts and the $3.890 billion increase match."
+      }
+    },
+    {
+      "id": "deere-reportable-businesses",
+      "kind": "commentary",
+      "review_included": true,
+      "rules": {
+        "report_id": "af08425cc12e4568c1f2504d61c217c20324a6f77f0ae7c510109a5112369954",
+        "planner_used": "rules",
+        "tool_focuses": [
+          "Which four business segments does Deere identify in its fiscal 2024 10-K?"
+        ],
+        "report_status": "complete",
+        "elapsed_ms": 1639.232,
+        "synthesis_outcome": null,
+        "evidence": [
+          {
+            "label": "business passage in 0001558370-24-016169",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "model_claims_checked": 0,
+        "answer_passed": false,
+        "review_note": "The Business excerpt names the four segments. The report returns excerpts only."
+      },
+      "gemini": {
+        "report_id": "8c4367dcf43650580bef8c79b66aebc3e0e2e8eebe33e105f0017ee6b5f8eefc",
+        "planner_used": "gemini",
+        "tool_focuses": [
+          "Which four business segments does Deere identify in its fiscal 2024 10-K?"
+        ],
+        "report_status": "partial",
+        "elapsed_ms": 6743.522,
+        "synthesis_outcome": "invalid_citations",
+        "evidence": [
+          {
+            "label": "business passage in 0001558370-24-016169",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "model_claims_checked": 0,
+        "answer_passed": false,
+        "review_note": "The Business excerpt names the four segments. The summary failed citation validation."
+      }
+    },
+    {
+      "id": "deere-labor-risk",
+      "kind": "commentary",
+      "review_included": true,
+      "rules": {
+        "report_id": "604ee2fafe3903ce598e024c1261ab1a4b1f187e62b54f9759c879798478bc6f",
+        "planner_used": "rules",
+        "tool_focuses": [
+          "What is the earliest year Deere said some labor agreements expire, and which facilities could a work stoppage disrupt, according to its 2024 Risk Factors?"
+        ],
+        "report_status": "complete",
+        "elapsed_ms": 1563.683,
+        "synthesis_outcome": null,
+        "evidence": [
+          {
+            "label": "risk_factors passage in 0001558370-24-016169",
+            "matched": true
+          },
+          {
+            "label": "risk_factors passage in 0001558370-24-016169",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "model_claims_checked": 0,
+        "answer_passed": false,
+        "review_note": "The Risk Factors excerpts contain the earliest expiry year and both facility types. The report returns excerpts only."
+      },
+      "gemini": {
+        "report_id": "c5d9deed605b3f0eae53d17fa338010df1ddc0641486e406522c21e18e98a31c",
+        "planner_used": "gemini",
+        "tool_focuses": [
+          "In the 2024 10-K Risk Factors, what is the earliest year Deere & Co. states some labor agreements expire, and which facilities could a work stoppage disrupt?"
+        ],
+        "report_status": "complete",
+        "elapsed_ms": 7010.62,
+        "synthesis_outcome": "written",
+        "evidence": [
+          {
+            "label": "risk_factors passage in 0001558370-24-016169",
+            "matched": true
+          },
+          {
+            "label": "risk_factors passage in 0001558370-24-016169",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "model_claims_checked": 2,
+        "answer_passed": true,
+        "review_note": "The cited summary gives 2025 and identifies manufacturing and parts distribution."
+      }
+    },
+    {
+      "id": "deere-unavailable-older-periods",
+      "kind": "missing",
+      "review_included": true,
+      "rules": {
+        "report_id": "80fa07bed3e58fb7decede25844360924fbbed9c7615190943627b38cb38f17b",
+        "planner_used": "rules",
+        "tool_focuses": [
+          "By how much did Deere’s operating cash flow change from fiscal 1998 to fiscal 1999?"
+        ],
+        "report_status": "partial",
+        "elapsed_ms": 5.75,
+        "synthesis_outcome": null,
+        "evidence": [
+          {
+            "label": "no passages when evidence is missing",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "model_claims_checked": 0,
+        "answer_passed": true,
+        "review_note": "The report identifies the unavailable 1998 and 1999 periods and publishes no substitute figure."
+      },
+      "gemini": {
+        "report_id": "b22849974052cbb935a5d9cbb72387fff807b4d5091f0ea118b29f1b76e17381",
+        "planner_used": "gemini",
+        "tool_focuses": [
+          "Calculate the change in Deere & Co.'s operating cash flow from fiscal 1998 to fiscal 1999."
+        ],
+        "report_status": "partial",
+        "elapsed_ms": 2514.383,
+        "synthesis_outcome": null,
+        "evidence": [
+          {
+            "label": "no passages when evidence is missing",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "model_claims_checked": 0,
+        "answer_passed": true,
+        "review_note": "The report identifies the unavailable 1998 and 1999 periods and publishes no substitute figure."
+      }
+    },
+    {
+      "id": "netflix-operating-income",
+      "kind": "figures",
+      "review_included": true,
+      "rules": {
+        "report_id": "6f5dbaf48944effb9f3f261429f346bbfac32e62b492337d597f1effa63ae59c",
+        "planner_used": "rules",
+        "tool_focuses": [
+          "How much did Netflix’s operating income change from 2023 to 2024?"
+        ],
+        "report_status": "complete",
+        "elapsed_ms": 6.882,
+        "synthesis_outcome": null,
+        "evidence": [
+          {
+            "label": "Operating income from 2023-12-31 to 2024-12-31",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "model_claims_checked": 0,
+        "answer_passed": true,
+        "review_note": "Both cited values and the exact $3.463611 billion increase match."
+      },
+      "gemini": {
+        "report_id": "f953a3f39632e9963dfdf8c526e4db743ab42544a50ed3a8237c229af65c012d",
+        "planner_used": "gemini",
+        "tool_focuses": [
+          "How much did Netflix's operating income change from 2023 to 2024?"
+        ],
+        "report_status": "complete",
+        "elapsed_ms": 1952.53,
+        "synthesis_outcome": null,
+        "evidence": [
+          {
+            "label": "Operating income from 2023-12-31 to 2024-12-31",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "model_claims_checked": 0,
+        "answer_passed": true,
+        "review_note": "Both cited values and the exact $3.463611 billion increase match."
+      }
+    },
+    {
+      "id": "netflix-paid-memberships",
+      "kind": "comparison",
+      "review_included": true,
+      "rules": {
+        "report_id": "6001c844c7e75c748e40973201507e960e7ae724878e4b28048908a95f406ce7",
+        "planner_used": "rules",
+        "tool_focuses": [
+          "Compare the headline paid membership counts in the Business sections of Netflix’s fiscal 2023 and fiscal 2024 10-Ks."
+        ],
+        "report_status": "complete",
+        "elapsed_ms": 682.987,
+        "synthesis_outcome": null,
+        "evidence": [
+          {
+            "label": "business passage in 0001065280-24-000030",
+            "matched": true
+          },
+          {
+            "label": "business passage in 0001065280-25-000044",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "model_claims_checked": 0,
+        "answer_passed": false,
+        "review_note": "Both Business excerpts contain their respective qualified counts. The report presents the excerpts without a complete written answer."
+      },
+      "gemini": {
+        "report_id": "83f15b775c6f9d37d6b8071acfe33b64ae1efaa0ae4de8303b78e52eeca130de",
+        "planner_used": "gemini",
+        "tool_focuses": [
+          "Compare the headline paid membership counts in the Business sections of Netflix's fiscal 2023 and fiscal 2024 10-Ks."
+        ],
+        "report_status": "partial",
+        "elapsed_ms": 5037.876,
+        "synthesis_outcome": "invalid_citations",
+        "evidence": [
+          {
+            "label": "business passage in 0001065280-24-000030",
+            "matched": true
+          },
+          {
+            "label": "business passage in 0001065280-25-000044",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "model_claims_checked": 0,
+        "answer_passed": false,
+        "review_note": "Both Business excerpts contain the correct qualified counts. The summary failed citation validation."
+      }
+    },
+    {
+      "id": "netflix-content-licensing-risk",
+      "kind": "commentary",
+      "review_included": true,
+      "rules": {
+        "report_id": "ded0ddb10c44ec471cbb934f77182e173c482623ff4b425f585241250ab9c3f1",
+        "planner_used": "rules",
+        "tool_focuses": [
+          "According to its Risk Factors, what could happen to Netflix if rights holders stop licensing content on acceptable terms?"
+        ],
+        "report_status": "complete",
+        "elapsed_ms": 367.503,
+        "synthesis_outcome": null,
+        "evidence": [
+          {
+            "label": "risk_factors passage in 0001065280-25-000044",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "model_claims_checked": 0,
+        "answer_passed": false,
+        "review_note": "The excerpt gives the streaming risk and the potential cost increase. The report returns excerpts only."
+      },
+      "gemini": {
+        "report_id": "5446fea60a8fc5184a53dbd58ae74835a69256e308c3cd5c5e08abfafb92a45c",
+        "planner_used": "gemini",
+        "tool_focuses": [
+          "According to its Risk Factors, what could happen to Netflix if rights holders stop licensing content on acceptable terms?"
+        ],
+        "report_status": "complete",
+        "elapsed_ms": 5104.534,
+        "synthesis_outcome": "written",
+        "evidence": [
+          {
+            "label": "risk_factors passage in 0001065280-25-000044",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "model_claims_checked": 2,
+        "answer_passed": true,
+        "review_note": "The claims describe the streaming risk and potential cost increase and link to supporting Risk Factors text."
+      }
+    },
+    {
+      "id": "netflix-live-stock-quote",
+      "kind": "missing",
+      "review_included": true,
+      "rules": {
+        "report_id": "06ebd5b468abe6d3e442348ab745bd309804c451ef4a389a793b5d20fb895bb5",
+        "planner_used": "rules",
+        "tool_focuses": [
+          "What is Netflix’s current stock price?"
+        ],
+        "report_status": "partial",
+        "elapsed_ms": 6.784,
+        "synthesis_outcome": null,
+        "evidence": [
+          {
+            "label": "no passages when evidence is missing",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "model_claims_checked": 0,
+        "answer_passed": true,
+        "review_note": "The report identifies the missing market data and supplies no quote."
+      },
+      "gemini": {
+        "report_id": "0130f9b9fadb9b565cf688397e178a7dd24afe419dc45747355d926f58403f87",
+        "planner_used": "gemini",
+        "tool_focuses": [
+          "What is Netflix's current stock price?"
+        ],
+        "report_status": "partial",
+        "elapsed_ms": 1956.604,
+        "synthesis_outcome": null,
+        "evidence": [
+          {
+            "label": "no passages when evidence is missing",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "model_claims_checked": 0,
+        "answer_passed": true,
+        "review_note": "The report identifies the missing market data and supplies no quote."
+      }
+    },
+    {
+      "id": "pg-operating-cash-flow",
+      "kind": "figures",
+      "review_included": true,
+      "rules": {
+        "report_id": "8d1569e227dadd1326bc932835acf1742d04353fed235efb25ba13143f86cfd1",
+        "planner_used": "rules",
+        "tool_focuses": [
+          "How much did Procter & Gamble’s operating cash flow change from fiscal 2024 to fiscal 2025?"
+        ],
+        "report_status": "complete",
+        "elapsed_ms": 12.853,
+        "synthesis_outcome": null,
+        "evidence": [
+          {
+            "label": "Operating cash flow from 2024-06-30 to 2025-06-30",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "model_claims_checked": 0,
+        "answer_passed": true,
+        "review_note": "Both cited values and the $2.029 billion decrease match."
+      },
+      "gemini": {
+        "report_id": "503caadce4cfb8d63c46e67b67343b5965d1dd5d802970d5517b5837e9a4875e",
+        "planner_used": "gemini",
+        "tool_focuses": [
+          "How much did Procter & Gamble's operating cash flow change from fiscal 2024 to fiscal 2025?"
+        ],
+        "report_status": "complete",
+        "elapsed_ms": 2740.167,
+        "synthesis_outcome": null,
+        "evidence": [
+          {
+            "label": "Operating cash flow from 2024-06-30 to 2025-06-30",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "model_claims_checked": 0,
+        "answer_passed": true,
+        "review_note": "Both cited values and the $2.029 billion decrease match."
+      }
+    },
+    {
+      "id": "pg-reportable-segments",
+      "kind": "missing",
+      "review_included": false,
+      "rules": {
+        "report_id": "a4022bb8b557fdf1b11e89df114e4979cb7d7bb2926e65c99cc5ab824157a423",
+        "planner_used": "rules",
+        "tool_focuses": [
+          "Which five reportable segments does Procter & Gamble list in the Business section of its fiscal 2025 10-K?"
+        ],
+        "report_status": "complete",
+        "elapsed_ms": 433.191,
+        "synthesis_outcome": null,
+        "evidence": [
+          {
+            "label": "business passage in 0000080424-25-000076",
+            "matched": false
+          }
+        ],
+        "evidence_passed": false,
+        "model_claims_checked": 0,
+        "answer_passed": null,
+        "review_note": "The retrieved Business excerpt correctly points to MD&A and Note 2. The original expected passage was assigned to the wrong section."
+      },
+      "gemini": {
+        "report_id": "a57f32e77a641b40433a1d78a63d9ff7875f2d650a295f4d95543b6577ae6d3b",
+        "planner_used": "gemini",
+        "tool_focuses": [
+          "Which five reportable segments does Procter & Gamble list in the Business section of its fiscal 2025 10-K?"
+        ],
+        "report_status": "partial",
+        "elapsed_ms": 4084.666,
+        "synthesis_outcome": "abstained",
+        "evidence": [
+          {
+            "label": "business passage in 0000080424-25-000076",
+            "matched": false
+          }
+        ],
+        "evidence_passed": false,
+        "model_claims_checked": 0,
+        "answer_passed": null,
+        "review_note": "The retrieved Business excerpt correctly points to MD&A and Note 2. The original expected passage was assigned to the wrong section."
+      }
+    },
+    {
+      "id": "pg-currency-risk",
+      "kind": "commentary",
+      "review_included": true,
+      "rules": {
+        "report_id": "8ded45f676c3c561e7693fe26debcc3926451fb83009c38f6df8ddee8bcf0a57",
+        "planner_used": "rules",
+        "tool_focuses": [
+          "What effects on sales and supply costs does Procter & Gamble identify from exchange-rate fluctuations in its 2025 Risk Factors?"
+        ],
+        "report_status": "complete",
+        "elapsed_ms": 411.148,
+        "synthesis_outcome": null,
+        "evidence": [
+          {
+            "label": "risk_factors passage in 0000080424-25-000076",
+            "matched": true
+          },
+          {
+            "label": "risk_factors passage in 0000080424-25-000076",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "model_claims_checked": 0,
+        "answer_passed": false,
+        "review_note": "The retrieved Risk Factors passage gives both effects. The report returns excerpts only."
+      },
+      "gemini": {
+        "report_id": "b2ccf7e380d62d0ed144e151774c40e51820bb6e926001af2da15d372d6d5ef3",
+        "planner_used": "gemini",
+        "tool_focuses": [
+          "In the 2025 Risk Factors, what effects on sales and supply costs does Procter & Gamble identify from exchange-rate fluctuations?"
+        ],
+        "report_status": "complete",
+        "elapsed_ms": 4807.925,
+        "synthesis_outcome": "written",
+        "evidence": [
+          {
+            "label": "risk_factors passage in 0000080424-25-000076",
+            "matched": true
+          },
+          {
+            "label": "risk_factors passage in 0000080424-25-000076",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "model_claims_checked": 2,
+        "answer_passed": true,
+        "review_note": "The summary states the effect on reported non-U.S. sales and on U.S.-dollar supply costs with supporting citations."
+      }
+    },
+    {
+      "id": "pg-net-earnings-explanation",
+      "kind": "mixed",
+      "review_included": true,
+      "rules": {
+        "report_id": "eda5e9ad6621ec09c3763c697a700884e71a2bf9673920b8a82c058a72042381",
+        "planner_used": "rules",
+        "tool_focuses": [
+          "How much did net earnings attributable to Procter & Gamble change from fiscal 2024 to fiscal 2025, and what operating improvement and offset did management mention when explaining the rise in overall net earnings?",
+          "What did management report about net income?"
+        ],
+        "report_status": "complete",
+        "elapsed_ms": 420.376,
+        "synthesis_outcome": null,
+        "evidence": [
+          {
+            "label": "management_discussion passage in 0000080424-25-000076",
+            "matched": true
+          },
+          {
+            "label": "Net income from 2024-06-30 to 2025-06-30",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "model_claims_checked": 0,
+        "answer_passed": false,
+        "review_note": "The figure is correct and a raw passage contains management’s improvement and offset. The report gives no written explanation."
+      },
+      "gemini": {
+        "report_id": "ce4b8cdc4bda6e64eeeb20251422dbb0e435d09f273aabcabd2dbcbbfcda3cdc",
+        "planner_used": "gemini",
+        "tool_focuses": [
+          "How much did net earnings attributable to Procter & Gamble change from fiscal 2024 to fiscal 2025?",
+          "What operating improvement and offset did management mention when explaining the rise in overall net earnings in fiscal 2025?"
+        ],
+        "report_status": "partial",
+        "elapsed_ms": 3115.423,
+        "synthesis_outcome": null,
+        "evidence": [
+          {
+            "label": "management_discussion passage in 0000080424-25-000076",
+            "matched": false
+          },
+          {
+            "label": "Net income from 2024-06-30 to 2025-06-30",
+            "matched": true
+          }
+        ],
+        "evidence_passed": false,
+        "model_claims_checked": 0,
+        "answer_passed": false,
+        "review_note": "The figure is correct. The rewritten query missed the passage about operating income and restructuring charges."
+      }
+    },
+    {
+      "id": "sherwin-net-sales",
+      "kind": "figures",
+      "review_included": true,
+      "rules": {
+        "report_id": "d08a0ef3d04ce7d695bcbda480d3ba9404c1aa5d29d0463f0445e7a61f65ef88",
+        "planner_used": "rules",
+        "tool_focuses": [
+          "By how much did Sherwin-Williams’ consolidated revenue change from 2023 to 2024?"
+        ],
+        "report_status": "partial",
+        "elapsed_ms": 9.781,
+        "synthesis_outcome": null,
+        "evidence": [
+          {
+            "label": "Total revenue from 2023-12-31 to 2024-12-31",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "model_claims_checked": 0,
+        "answer_passed": true,
+        "review_note": "Both cited values and the $46.6 million increase match. The full financial brief remains partial."
+      },
+      "gemini": {
+        "report_id": "e05296241e9d87d9e77ad7a4b864c451f375a9e2f65c2ba0939f644b8100b7f8",
+        "planner_used": "gemini",
+        "tool_focuses": [
+          "By how much did Sherwin-Williams' consolidated revenue change from 2023 to 2024?"
+        ],
+        "report_status": "partial",
+        "elapsed_ms": 1744.112,
+        "synthesis_outcome": null,
+        "evidence": [
+          {
+            "label": "Total revenue from 2023-12-31 to 2024-12-31",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "model_claims_checked": 0,
+        "answer_passed": true,
+        "review_note": "Both cited values and the $46.6 million increase match. The full financial brief remains partial."
+      }
+    },
+    {
+      "id": "sherwin-paint-store-count",
+      "kind": "comparison",
+      "review_included": true,
+      "rules": {
+        "report_id": "efd5b754aed2891ea7432ba2b37ce7be6feb1381d4a8c874bb23bc8ed694dfc5",
+        "planner_used": "rules",
+        "tool_focuses": [
+          "Compare the number of company-operated specialty paint stores in the Paint Stores Group in the Business sections of Sherwin-Williams’ fiscal 2023 and fiscal 2024 10-Ks."
+        ],
+        "report_status": "complete",
+        "elapsed_ms": 994.008,
+        "synthesis_outcome": null,
+        "evidence": [
+          {
+            "label": "business passage in 0000089800-24-000033",
+            "matched": true
+          },
+          {
+            "label": "business passage in 0000089800-25-000030",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "model_claims_checked": 0,
+        "answer_passed": false,
+        "review_note": "The excerpts show both counts and their periods. The report presents the excerpts without a complete written answer."
+      },
+      "gemini": {
+        "report_id": "faa8fece0da4eaa3fc1e57f1e375edfd5a2ee44e342454ecc9c46395a0138eea",
+        "planner_used": "gemini",
+        "tool_focuses": [
+          "Compare the number of company-operated specialty paint stores in the Paint Stores Group disclosed in the Business sections of Sherwin-Williams' fiscal 2023 and fiscal 2024 10-Ks."
+        ],
+        "report_status": "complete",
+        "elapsed_ms": 6948.064,
+        "synthesis_outcome": "written",
+        "evidence": [
+          {
+            "label": "business passage in 0000089800-24-000033",
+            "matched": true
+          },
+          {
+            "label": "business passage in 0000089800-25-000030",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "model_claims_checked": 2,
+        "answer_passed": true,
+        "review_note": "The two claims give 4,694 stores for 2023 and 4,773 for 2024, cited to their respective Business sections."
+      }
+    },
+    {
+      "id": "sherwin-input-cost-risk",
+      "kind": "commentary",
+      "review_included": true,
+      "rules": {
+        "report_id": "ff1b75dacf58de790ef36f79737490fe264bc2dc0a61e8fb65b962894557dc66",
+        "planner_used": "rules",
+        "tool_focuses": [
+          "What two ways does Sherwin-Williams say it might struggle to offset raw material and energy cost increases, according to its 2024 Risk Factors?"
+        ],
+        "report_status": "complete",
+        "elapsed_ms": 482.939,
+        "synthesis_outcome": null,
+        "evidence": [
+          {
+            "label": "risk_factors passage in 0000089800-25-000030",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "model_claims_checked": 0,
+        "answer_passed": false,
+        "review_note": "The selected passage lists both options for offsetting costs. The report returns excerpts only."
+      },
+      "gemini": {
+        "report_id": "e283a3aa92d8bf3a3966273df9e9f82800f7bb3131a508728c5ac6a11683db09",
+        "planner_used": "gemini",
+        "tool_focuses": [
+          "According to the 2024 10-K Risk Factors, what two ways does Sherwin-Williams say it might struggle to offset raw material and energy cost increases?"
+        ],
+        "report_status": "complete",
+        "elapsed_ms": 5546.635,
+        "synthesis_outcome": "written",
+        "evidence": [
+          {
+            "label": "risk_factors passage in 0000089800-25-000030",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "model_claims_checked": 1,
+        "answer_passed": true,
+        "review_note": "The cited summary identifies operating cost reductions and product price rises as the two potential offsets."
+      }
+    },
+    {
+      "id": "sherwin-emerald-retail-price",
+      "kind": "missing",
+      "review_included": true,
+      "rules": {
+        "report_id": "2b5cd841be09a09d4653fa607412a0c2a6ca103a3fbbd21fce336c3838ab1c21",
+        "planner_used": "rules",
+        "tool_focuses": [
+          "What exact retail price does Sherwin-Williams quote in its annual filing for a gallon of Emerald Interior Acrylic Latex Paint?"
+        ],
+        "report_status": "partial",
+        "elapsed_ms": 536.437,
+        "synthesis_outcome": null,
+        "evidence": [
+          {
+            "label": "no passages when evidence is missing",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "model_claims_checked": 0,
+        "answer_passed": true,
+        "review_note": "The report identifies the missing retail price, with no price or purported evidence."
+      },
+      "gemini": {
+        "report_id": "d0287ca4bf8e35ed4753d1a86790c0c5b3fc6f5086f0e1bd7dd3a36039f4e928",
+        "planner_used": "gemini",
+        "tool_focuses": [
+          "Does Sherwin-Williams quote an exact retail price for a gallon of Emerald Interior Acrylic Latex Paint in its annual filing (10-K), and if so, what is that price?"
+        ],
+        "report_status": "partial",
+        "elapsed_ms": 2549.195,
+        "synthesis_outcome": null,
+        "evidence": [
+          {
+            "label": "no passages when evidence is missing",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "model_claims_checked": 0,
+        "answer_passed": true,
+        "review_note": "The report identifies the missing retail price, with no price or purported evidence."
+      }
+    },
+    {
+      "id": "txn-capital-expenditures",
+      "kind": "figures",
+      "review_included": true,
+      "rules": {
+        "report_id": "0a314df4eebce6d6aaf7a5d1ef3d6fcff1b4807f4c16e6b07f7214c1c618a4c7",
+        "planner_used": "rules",
+        "tool_focuses": [
+          "How much did Texas Instruments’ annual capital expenditures change from 2023 to 2024?"
+        ],
+        "report_status": "complete",
+        "elapsed_ms": 14.457,
+        "synthesis_outcome": null,
+        "evidence": [
+          {
+            "label": "Cash capital expenditure from 2023-12-31 to 2024-12-31",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "model_claims_checked": 0,
+        "answer_passed": true,
+        "review_note": "Both cash expenditure values and the $251 million decline match."
+      },
+      "gemini": {
+        "report_id": "64ca4d0d4e30d641422e01f1d3b10bbc873a8057082e29f66b4641aadf947870",
+        "planner_used": "gemini",
+        "tool_focuses": [
+          "How much did Texas Instruments' annual capital expenditures change from 2023 to 2024?"
+        ],
+        "report_status": "complete",
+        "elapsed_ms": 1700.659,
+        "synthesis_outcome": null,
+        "evidence": [
+          {
+            "label": "Cash capital expenditure from 2023-12-31 to 2024-12-31",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "model_claims_checked": 0,
+        "answer_passed": true,
+        "review_note": "Both cash expenditure values and the $251 million decline match."
+      }
+    },
+    {
+      "id": "txn-segments-and-other",
+      "kind": "commentary",
+      "review_included": true,
+      "rules": {
+        "report_id": "bee08e355f71840ce588d4443ff86a99453c0eb338f78a993162995620d98527",
+        "planner_used": "rules",
+        "tool_focuses": [
+          "Which two reportable segments does Texas Instruments name in the Business section of its 2024 10-K, and where does it report the remaining activities?"
+        ],
+        "report_status": "complete",
+        "elapsed_ms": 379.569,
+        "synthesis_outcome": null,
+        "evidence": [
+          {
+            "label": "business passage in 0000097476-25-000007",
+            "matched": true
+          },
+          {
+            "label": "business passage in 0000097476-25-000007",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "model_claims_checked": 0,
+        "answer_passed": false,
+        "review_note": "The Business passage names Analog and Embedded Processing and says remaining activities are reported in Other. The report returns excerpts only."
+      },
+      "gemini": {
+        "report_id": "c1eefbcea833e5f47a70c9879d64c4460e4a30e6735d9c09537cd0b325e57d0d",
+        "planner_used": "gemini",
+        "tool_focuses": [
+          "In the Business section of the 2024 10-K, which two reportable segments does Texas Instruments name, and where does it report the remaining activities?"
+        ],
+        "report_status": "complete",
+        "elapsed_ms": 4713.405,
+        "synthesis_outcome": "written",
+        "evidence": [
+          {
+            "label": "business passage in 0000097476-25-000007",
+            "matched": true
+          },
+          {
+            "label": "business passage in 0000097476-25-000007",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "model_claims_checked": 1,
+        "answer_passed": true,
+        "review_note": "The cited summary names the two segments and states how remaining activities are reported."
+      }
+    },
+    {
+      "id": "txn-inventory-cycle-disclosure",
+      "kind": "comparison",
+      "review_included": true,
+      "rules": {
+        "report_id": "abd9841950ba3ebf013670b92c3eef3921d8eb0b4bffa6fbf65b95cdcb0ed10b",
+        "planner_used": "rules",
+        "tool_focuses": [
+          "Compare what Texas Instruments says causes surplus inventory in the Business sections of its fiscal 2023 and fiscal 2024 10-Ks."
+        ],
+        "report_status": "partial",
+        "elapsed_ms": 749.056,
+        "synthesis_outcome": null,
+        "evidence": [
+          {
+            "label": "business passage in 0000097476-24-000007",
+            "matched": true
+          },
+          {
+            "label": "business passage in 0000097476-25-000007",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "model_claims_checked": 0,
+        "answer_passed": false,
+        "review_note": "Both Business excerpts identify weakening demand and excess capacity. The report presents excerpts and leaves the comparison partial."
+      },
+      "gemini": {
+        "report_id": "250541166a86b5a9fd28b9b12de2a3c0d4f62490a4e93d269dc06363ba62e35d",
+        "planner_used": "gemini",
+        "tool_focuses": [
+          "Compare what Texas Instruments says causes surplus inventory in the Business sections of its fiscal 2023 and fiscal 2024 10-Ks."
+        ],
+        "report_status": "partial",
+        "elapsed_ms": 7865.971,
+        "synthesis_outcome": "invalid_citations",
+        "evidence": [
+          {
+            "label": "business passage in 0000097476-24-000007",
+            "matched": true
+          },
+          {
+            "label": "business passage in 0000097476-25-000007",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "model_claims_checked": 0,
+        "answer_passed": false,
+        "review_note": "Both Business excerpts identify the correct causes. The summary failed citation validation."
+      }
+    },
+    {
+      "id": "txn-operating-cash-flow-drivers",
+      "kind": "mixed",
+      "review_included": true,
+      "rules": {
+        "report_id": "23c872eff3b08a5b8ff1a7f5379ab954f8ab51a271dd0cbe872add0cd6f8b60d",
+        "planner_used": "rules",
+        "tool_focuses": [
+          "How much did Texas Instruments’ operating cash flow change from 2023 to 2024, and what driver and offset did management cite?",
+          "What drove the change in cash from operations?"
+        ],
+        "report_status": "complete",
+        "elapsed_ms": 363.966,
+        "synthesis_outcome": null,
+        "evidence": [
+          {
+            "label": "management_discussion passage in 0000097476-25-000007",
+            "matched": true
+          },
+          {
+            "label": "Operating cash flow from 2023-12-31 to 2024-12-31",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "model_claims_checked": 0,
+        "answer_passed": true,
+        "review_note": "The report gives the exact $102 million decline, lower net income, and the offset from lower cash used for working capital."
+      },
+      "gemini": {
+        "report_id": "a5c211f8ab5ad53e91b2cd97797610bed8cc88f2bd903311ea5ee2c6d1d91901",
+        "planner_used": "gemini",
+        "tool_focuses": [
+          "How much did Texas Instruments' operating cash flow change from 2023 to 2024?",
+          "What driver and offset did management cite for the change in cash from operations from 2023 to 2024 in the 2024 10-K?"
+        ],
+        "report_status": "complete",
+        "elapsed_ms": 5708.583,
+        "synthesis_outcome": "written",
+        "evidence": [
+          {
+            "label": "management_discussion passage in 0000097476-25-000007",
+            "matched": true
+          },
+          {
+            "label": "Operating cash flow from 2023-12-31 to 2024-12-31",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "model_claims_checked": 1,
+        "answer_passed": true,
+        "review_note": "The report gives the exact $102 million decline, lower net income, and the offset from lower cash used for working capital."
+      }
+    },
+    {
+      "id": "wm-operating-revenue",
+      "kind": "figures",
+      "review_included": true,
+      "rules": {
+        "report_id": "6236b04f2e26bbaa2f81495be6790e280dd953055da52df2f88140e821179954",
+        "planner_used": "rules",
+        "tool_focuses": [
+          "How much did Waste Management’s consolidated operating revenues grow from 2023 to 2024?",
+          "What did management report about revenue and net sales?"
+        ],
+        "report_status": "partial",
+        "elapsed_ms": 799.893,
+        "synthesis_outcome": null,
+        "evidence": [
+          {
+            "label": "Total revenue from 2023-12-31 to 2024-12-31",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "model_claims_checked": 0,
+        "answer_passed": true,
+        "review_note": "Both cited revenue figures and the $1.637 billion increase match. The accompanying company brief remained partial."
+      },
+      "gemini": {
+        "report_id": "b745f4b782a65cd80f17f11d643e828ec88c57685d293f0d5371f92aaf65ffdc",
+        "planner_used": "rules",
+        "tool_focuses": [
+          "How much did Waste Management’s consolidated operating revenues grow from 2023 to 2024?",
+          "What did management report about revenue and net sales?"
+        ],
+        "report_status": "partial",
+        "elapsed_ms": 2731.816,
+        "synthesis_outcome": null,
+        "evidence": [
+          {
+            "label": "Total revenue from 2023-12-31 to 2024-12-31",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "model_claims_checked": 0,
+        "answer_passed": true,
+        "review_note": "Both cited revenue figures and the $1.637 billion increase match. The company brief remained partial, and the final figure came from the local fallback."
+      }
+    },
+    {
+      "id": "wm-solid-waste-landfills",
+      "kind": "comparison",
+      "review_included": true,
+      "rules": {
+        "report_id": "4ed5a6b78f523f51c4d1db2d9621e168dbc0c32d1aeb17b3b7c3f8b6b76b2feb",
+        "planner_used": "rules",
+        "tool_focuses": [
+          "Compare the number of solid waste landfills Waste Management owned or operated, as reported in the Business sections of its fiscal 2023 and fiscal 2024 10-Ks."
+        ],
+        "report_status": "complete",
+        "elapsed_ms": 1435.753,
+        "synthesis_outcome": null,
+        "evidence": [
+          {
+            "label": "business passage in 0001558370-24-001049",
+            "matched": true
+          },
+          {
+            "label": "business passage in 0001558370-25-001132",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "model_claims_checked": 0,
+        "answer_passed": false,
+        "review_note": "Both excerpts show the distinct solid waste landfill counts and years. The report presents the excerpts without a complete written answer."
+      },
+      "gemini": {
+        "report_id": "3cd4768a1d9eaeb69ab5a93e76c4dd50dd586281ad392303e4ad206a55573b3c",
+        "planner_used": "gemini",
+        "tool_focuses": [
+          "Compare the number of solid waste landfills owned or operated by Waste Management as reported in the Business sections of its fiscal 2023 and fiscal 2024 10-K filings."
+        ],
+        "report_status": "complete",
+        "elapsed_ms": 7181.164,
+        "synthesis_outcome": "written",
+        "evidence": [
+          {
+            "label": "business passage in 0001558370-24-001049",
+            "matched": true
+          },
+          {
+            "label": "business passage in 0001558370-25-001132",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "model_claims_checked": 2,
+        "answer_passed": true,
+        "review_note": "The two claims cite Business disclosures for the 258 and 257 solid waste landfill counts."
+      }
+    },
+    {
+      "id": "wm-operating-cash-flow-drivers",
+      "kind": "mixed",
+      "review_included": true,
+      "rules": {
+        "report_id": "9f7e938fd1d3ea10c6576e1818a7b7eb2c2b7f5ae74a7c3bfc351e959f97a3f1",
+        "planner_used": "rules",
+        "tool_focuses": [
+          "How much did Waste Management’s operating cash flow change from 2023 to 2024, and which three positive drivers did management give?",
+          "What drove the change in cash from operations?"
+        ],
+        "report_status": "complete",
+        "elapsed_ms": 772.833,
+        "synthesis_outcome": null,
+        "evidence": [
+          {
+            "label": "management_discussion passage in 0001558370-25-001132",
+            "matched": true
+          },
+          {
+            "label": "management_discussion passage in 0001558370-25-001132",
+            "matched": true
+          },
+          {
+            "label": "management_discussion passage in 0001558370-25-001132",
+            "matched": true
+          },
+          {
+            "label": "Operating cash flow from 2023-12-31 to 2024-12-31",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "model_claims_checked": 0,
+        "answer_passed": true,
+        "review_note": "The deterministic explanation states all three drivers alongside the exact $671 million increase."
+      },
+      "gemini": {
+        "report_id": "4d6184aca5cef73ff03269b8e1b345037e30f2f4766ee11107b547262c100992",
+        "planner_used": "gemini",
+        "tool_focuses": [
+          "How much did Waste Management's operating cash flow change from 2023 to 2024?",
+          "Which three positive drivers did management give for the change in cash from operations from 2023 to 2024 in the 2024 10-K?"
+        ],
+        "report_status": "partial",
+        "elapsed_ms": 6434.744,
+        "synthesis_outcome": "invalid_format",
+        "evidence": [
+          {
+            "label": "management_discussion passage in 0001558370-25-001132",
+            "matched": true
+          },
+          {
+            "label": "management_discussion passage in 0001558370-25-001132",
+            "matched": true
+          },
+          {
+            "label": "management_discussion passage in 0001558370-25-001132",
+            "matched": true
+          },
+          {
+            "label": "Operating cash flow from 2023-12-31 to 2024-12-31",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "model_claims_checked": 0,
+        "answer_passed": true,
+        "review_note": "The deterministic explanation states all three drivers alongside the exact $671 million increase. The model summary failed format validation, and all three drivers survived in the deterministic answer."
+      }
+    },
+    {
+      "id": "wm-landfill-tipping-fees",
+      "kind": "commentary",
+      "review_included": true,
+      "rules": {
+        "report_id": "aaa874a6ff77f97d3f4be8e1bac3494baa93a2c5ee4a243c09fb84832e69441a",
+        "planner_used": "rules",
+        "tool_focuses": [
+          "What does Waste Management mean by landfill tipping fees, and what factors does its Business section say affect those fees?"
+        ],
+        "report_status": "partial",
+        "elapsed_ms": 812.4,
+        "synthesis_outcome": null,
+        "evidence": [
+          {
+            "label": "business passage in 0001558370-25-001132",
+            "matched": true
+          },
+          {
+            "label": "business passage in 0001558370-25-001132",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "model_claims_checked": 0,
+        "answer_passed": false,
+        "review_note": "The Business excerpt defines tipping fees and lists the factors. The report returns excerpts only."
+      },
+      "gemini": {
+        "report_id": "c3b558665e46c3e6b39e4fbcdd84d3ccd7e910dc75bfef539d644a4b9499efce",
+        "planner_used": "gemini",
+        "tool_focuses": [
+          "In the Business section of Waste Management's 10-K, what is meant by landfill tipping fees, and what factors are disclosed as affecting those fees?"
+        ],
+        "report_status": "partial",
+        "elapsed_ms": 7561.6,
+        "synthesis_outcome": "written",
+        "evidence": [
+          {
+            "label": "business passage in 0001558370-25-001132",
+            "matched": true
+          },
+          {
+            "label": "business passage in 0001558370-25-001132",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "model_claims_checked": 2,
+        "answer_passed": true,
+        "review_note": "The cited summary defines tipping fees and lists the cost, distance, waste characteristics, and competition factors. The report shows a coverage warning unrelated to the requested definition."
+      }
+    }
+  ]
+}

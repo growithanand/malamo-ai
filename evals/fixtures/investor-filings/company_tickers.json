@@ -1,0 +1,32 @@
+{
+  "26": {
+    "cik_str": 80424,
+    "ticker": "PG",
+    "title": "PROCTER & GAMBLE Co"
+  },
+  "45": {
+    "cik_str": 97476,
+    "ticker": "TXN",
+    "title": "TEXAS INSTRUMENTS INC"
+  },
+  "56": {
+    "cik_str": 1065280,
+    "ticker": "NFLX",
+    "title": "NETFLIX INC"
+  },
+  "81": {
+    "cik_str": 315189,
+    "ticker": "DE",
+    "title": "DEERE & CO"
+  },
+  "179": {
+    "cik_str": 823768,
+    "ticker": "WM",
+    "title": "WASTE MANAGEMENT INC"
+  },
+  "201": {
+    "cik_str": 89800,
+    "ticker": "SHW",
+    "title": "SHERWIN WILLIAMS CO"
+  }
+}

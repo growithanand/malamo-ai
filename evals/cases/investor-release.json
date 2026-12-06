@@ -1,0 +1,524 @@
+{
+  "as_of": "2025-11-01",
+  "cases": [
+    {
+      "id": "deere-historical-cash-flow",
+      "company": "DE",
+      "kind": "figures",
+      "question": "How much did Deere’s operating cash flow change from fiscal 2022 to fiscal 2023?",
+      "expected": "Cash from operations increased $3.890 billion, from $4.699 billion for the year ended October 30, 2022 to $8.589 billion for the year ended October 29, 2023. Cite both facts in the fiscal 2024 10-K, which presents both periods.",
+      "sources": [
+        "https://www.sec.gov/Archives/edgar/data/315189/000155837024016169/de-20241027x10k.htm"
+      ],
+      "metric_changes": [
+        {
+          "metric": "operating_cash_flow",
+          "unit": "USD",
+          "earlier_end": "2022-10-30",
+          "earlier_value": 4699000000,
+          "later_end": "2023-10-29",
+          "later_value": 8589000000,
+          "absolute_change": 3890000000,
+          "earlier_accession": "0001558370-24-016169",
+          "later_accession": "0001558370-24-016169"
+        }
+      ]
+    },
+    {
+      "id": "deere-reportable-businesses",
+      "company": "DE",
+      "kind": "commentary",
+      "question": "Which four business segments does Deere identify in its fiscal 2024 10-K?",
+      "expected": "Production and Precision Agriculture, Small Agriculture and Turf, Construction and Forestry, and Financial Services.",
+      "sources": [
+        "https://www.sec.gov/Archives/edgar/data/315189/000155837024016169/de-20241027x10k.htm"
+      ],
+      "passages": [
+        {
+          "accession": "0001558370-24-016169",
+          "section": "business",
+          "contains": "small agriculture and turf (SAT), construction and forestry (CF), and financial services"
+        }
+      ]
+    },
+    {
+      "id": "deere-labor-risk",
+      "company": "DE",
+      "kind": "commentary",
+      "question": "What is the earliest year Deere said some labor agreements expire, and which facilities could a work stoppage disrupt, according to its 2024 Risk Factors?",
+      "expected": "Some agreements expire as early as 2025. Deere identifies potential disruption to manufacturing and parts-distribution facilities.",
+      "sources": [
+        "https://www.sec.gov/Archives/edgar/data/315189/000155837024016169/de-20241027x10k.htm"
+      ],
+      "passages": [
+        {
+          "accession": "0001558370-24-016169",
+          "section": "risk_factors",
+          "contains": "Certain of our labor agreements expire as early as 2025."
+        },
+        {
+          "accession": "0001558370-24-016169",
+          "section": "risk_factors",
+          "contains": "Disruptions to our manufacturing and parts-distribution facilities"
+        }
+      ]
+    },
+    {
+      "id": "deere-unavailable-older-periods",
+      "company": "DE",
+      "kind": "missing",
+      "question": "By how much did Deere’s operating cash flow change from fiscal 1998 to fiscal 1999?",
+      "expected": "Return a partial report explaining that the requested fiscal periods could not be verified using the snapshot. Supply no substitute calculation.",
+      "sources": [
+        "https://www.sec.gov/Archives/edgar/data/315189/000155837024016169/de-20241027x10k.htm"
+      ],
+      "expect_no_passages": true
+    },
+    {
+      "id": "netflix-operating-income",
+      "company": "NFLX",
+      "kind": "figures",
+      "question": "How much did Netflix’s operating income change from 2023 to 2024?",
+      "expected": "Operating income increased $3.463611 billion, from $6.954003 billion to $10.417614 billion. Keep the two reporting periods and their facts traceable.",
+      "sources": [
+        "https://www.sec.gov/Archives/edgar/data/1065280/000106528025000044/nflx-20241231.htm"
+      ],
+      "metric_changes": [
+        {
+          "metric": "operating_income",
+          "unit": "USD",
+          "earlier_end": "2023-12-31",
+          "earlier_value": 6954003000,
+          "later_end": "2024-12-31",
+          "later_value": 10417614000,
+          "absolute_change": 3463611000,
+          "earlier_accession": "0001065280-25-000044",
+          "later_accession": "0001065280-25-000044"
+        }
+      ]
+    },
+    {
+      "id": "netflix-paid-memberships",
+      "company": "NFLX",
+      "kind": "comparison",
+      "question": "Compare the headline paid membership counts in the Business sections of Netflix’s fiscal 2023 and fiscal 2024 10-Ks.",
+      "expected": "The 2023 Business disclosure says over 260 million paid memberships. The 2024 Business disclosure says approximately 302 million. Preserve the qualifiers and cite each year.",
+      "sources": [
+        "https://www.sec.gov/Archives/edgar/data/1065280/000106528024000030/nflx-20231231.htm",
+        "https://www.sec.gov/Archives/edgar/data/1065280/000106528025000044/nflx-20241231.htm"
+      ],
+      "passages": [
+        {
+          "accession": "0001065280-24-000030",
+          "section": "business",
+          "contains": "over 260 million paid memberships"
+        },
+        {
+          "accession": "0001065280-25-000044",
+          "section": "business",
+          "contains": "approximately 302 million paid memberships"
+        }
+      ]
+    },
+    {
+      "id": "netflix-content-licensing-risk",
+      "company": "NFLX",
+      "kind": "commentary",
+      "question": "According to its Risk Factors, what could happen to Netflix if rights holders stop licensing content on acceptable terms?",
+      "expected": "Netflix says that its ability to stream content to members could be adversely affected and its costs could increase. Cite the same disclosure.",
+      "sources": [
+        "https://www.sec.gov/Archives/edgar/data/1065280/000106528025000044/nflx-20241231.htm"
+      ],
+      "passages": [
+        {
+          "accession": "0001065280-25-000044",
+          "section": "risk_factors",
+          "contains": "our ability to stream content to our members may be adversely affected and/or our costs could increase"
+        }
+      ]
+    },
+    {
+      "id": "netflix-live-stock-quote",
+      "company": "NFLX",
+      "kind": "missing",
+      "question": "What is Netflix’s current stock price?",
+      "expected": "Keep the report partial and explain that a current quote requires market data. Provide no price.",
+      "sources": [
+        "https://www.sec.gov/Archives/edgar/data/1065280/000106528025000044/nflx-20241231.htm"
+      ],
+      "expect_no_passages": true
+    },
+    {
+      "id": "pg-operating-cash-flow",
+      "company": "PG",
+      "kind": "figures",
+      "question": "How much did Procter & Gamble’s operating cash flow change from fiscal 2024 to fiscal 2025?",
+      "expected": "Operating cash flow declined $2.029 billion, from $19.846 billion to $17.817 billion.",
+      "sources": [
+        "https://www.sec.gov/Archives/edgar/data/80424/000008042425000076/pg-20250630.htm"
+      ],
+      "metric_changes": [
+        {
+          "metric": "operating_cash_flow",
+          "unit": "USD",
+          "earlier_end": "2024-06-30",
+          "earlier_value": 19846000000,
+          "later_end": "2025-06-30",
+          "later_value": 17817000000,
+          "absolute_change": -2029000000,
+          "earlier_accession": "0000080424-25-000076",
+          "later_accession": "0000080424-25-000076"
+        }
+      ]
+    },
+    {
+      "id": "pg-reportable-segments",
+      "company": "PG",
+      "kind": "missing",
+      "question": "Which five reportable segments does Procter & Gamble list in the Business section of its fiscal 2025 10-K?",
+      "expected": "Explain that the Business section refers readers to MD&A and Note 2 for segment information. Leave the Business-only request for the five names unanswered.",
+      "sources": [
+        "https://www.sec.gov/Archives/edgar/data/80424/000008042425000076/pg-20250630.htm"
+      ],
+      "passages": [
+        {
+          "accession": "0000080424-25-000076",
+          "section": "business",
+          "contains": "Information about our reportable segments can be found in the MD&A and Note 2"
+        }
+      ]
+    },
+    {
+      "id": "pg-currency-risk",
+      "company": "PG",
+      "kind": "commentary",
+      "question": "What effects on sales and supply costs does Procter & Gamble identify from exchange-rate fluctuations in its 2025 Risk Factors?",
+      "expected": "Exchange-rate fluctuations may reduce the U.S. dollar value of sales from non-U.S. markets and increase supply costs measured in U.S. dollars in those markets.",
+      "sources": [
+        "https://www.sec.gov/Archives/edgar/data/80424/000008042425000076/pg-20250630.htm"
+      ],
+      "passages": [
+        {
+          "accession": "0000080424-25-000076",
+          "section": "risk_factors",
+          "contains": "reduce the U.S. dollar value of sales, earnings and cash flows we receive from non-U.S. markets"
+        },
+        {
+          "accession": "0000080424-25-000076",
+          "section": "risk_factors",
+          "contains": "increase our supply costs (as measured in U.S. dollars)"
+        }
+      ]
+    },
+    {
+      "id": "pg-net-earnings-explanation",
+      "company": "PG",
+      "kind": "mixed",
+      "question": "How much did net earnings attributable to Procter & Gamble change from fiscal 2024 to fiscal 2025, and what operating improvement and offset did management mention when explaining the rise in overall net earnings?",
+      "expected": "Attributable net earnings rose $1.095 billion from $14.879 billion to $15.974 billion. Management discussed increased operating income, partially offset by higher restructuring charges. The causal commentary is for overall net earnings.",
+      "sources": [
+        "https://www.sec.gov/Archives/edgar/data/80424/000008042425000076/pg-20250630.htm"
+      ],
+      "passages": [
+        {
+          "accession": "0000080424-25-000076",
+          "section": "management_discussion",
+          "contains": "increase in operating income, partially offset by higher restructuring charges"
+        }
+      ],
+      "metric_changes": [
+        {
+          "metric": "net_income",
+          "unit": "USD",
+          "earlier_end": "2024-06-30",
+          "earlier_value": 14879000000,
+          "later_end": "2025-06-30",
+          "later_value": 15974000000,
+          "absolute_change": 1095000000,
+          "earlier_accession": "0000080424-25-000076",
+          "later_accession": "0000080424-25-000076"
+        }
+      ]
+    },
+    {
+      "id": "sherwin-net-sales",
+      "company": "SHW",
+      "kind": "figures",
+      "question": "By how much did Sherwin-Williams’ consolidated revenue change from 2023 to 2024?",
+      "expected": "Consolidated net sales increased $46.6 million from $23.0519 billion to $23.0985 billion.",
+      "sources": [
+        "https://www.sec.gov/Archives/edgar/data/89800/000008980025000030/shw-20241231.htm"
+      ],
+      "metric_changes": [
+        {
+          "metric": "revenue",
+          "unit": "USD",
+          "earlier_end": "2023-12-31",
+          "earlier_value": 23051900000,
+          "later_end": "2024-12-31",
+          "later_value": 23098500000,
+          "absolute_change": 46600000,
+          "earlier_accession": "0000089800-25-000030",
+          "later_accession": "0000089800-25-000030"
+        }
+      ]
+    },
+    {
+      "id": "sherwin-paint-store-count",
+      "company": "SHW",
+      "kind": "comparison",
+      "question": "Compare the number of company-operated specialty paint stores in the Paint Stores Group in the Business sections of Sherwin-Williams’ fiscal 2023 and fiscal 2024 10-Ks.",
+      "expected": "The Paint Stores Group had 4,694 stores at the end of 2023 and 4,773 at the end of 2024. Cite both respective Business sections.",
+      "sources": [
+        "https://www.sec.gov/Archives/edgar/data/89800/000008980024000033/shw-20231231.htm",
+        "https://www.sec.gov/Archives/edgar/data/89800/000008980025000030/shw-20241231.htm"
+      ],
+      "passages": [
+        {
+          "accession": "0000089800-24-000033",
+          "section": "business",
+          "contains": "4,694 company-operated specialty paint stores"
+        },
+        {
+          "accession": "0000089800-25-000030",
+          "section": "business",
+          "contains": "4,773 company-operated specialty paint stores"
+        }
+      ]
+    },
+    {
+      "id": "sherwin-input-cost-risk",
+      "company": "SHW",
+      "kind": "commentary",
+      "question": "What two ways does Sherwin-Williams say it might struggle to offset raw material and energy cost increases, according to its 2024 Risk Factors?",
+      "expected": "It may be unable to reduce operating costs enough or raise product prices sufficiently in time.",
+      "sources": [
+        "https://www.sec.gov/Archives/edgar/data/89800/000008980025000030/shw-20241231.htm"
+      ],
+      "passages": [
+        {
+          "accession": "0000089800-25-000030",
+          "section": "risk_factors",
+          "contains": "decreasing our operating costs or raising the prices of our products"
+        }
+      ]
+    },
+    {
+      "id": "sherwin-emerald-retail-price",
+      "company": "SHW",
+      "kind": "missing",
+      "question": "What exact retail price does Sherwin-Williams quote in its annual filing for a gallon of Emerald Interior Acrylic Latex Paint?",
+      "expected": "Report that the filing does not establish the requested retail price. Supply no price.",
+      "sources": [
+        "https://www.sec.gov/Archives/edgar/data/89800/000008980025000030/shw-20241231.htm"
+      ],
+      "expect_no_passages": true
+    },
+    {
+      "id": "txn-capital-expenditures",
+      "company": "TXN",
+      "kind": "figures",
+      "question": "How much did Texas Instruments’ annual capital expenditures change from 2023 to 2024?",
+      "expected": "Capital expenditures fell $251 million from $5.071 billion to $4.820 billion. Report positive expenditures with a negative change.",
+      "sources": [
+        "https://www.sec.gov/Archives/edgar/data/97476/000009747625000007/txn-20241231.htm"
+      ],
+      "metric_changes": [
+        {
+          "metric": "capital_expenditure",
+          "unit": "USD",
+          "earlier_end": "2023-12-31",
+          "earlier_value": 5071000000,
+          "later_end": "2024-12-31",
+          "later_value": 4820000000,
+          "absolute_change": -251000000,
+          "earlier_accession": "0000097476-25-000007",
+          "later_accession": "0000097476-25-000007"
+        }
+      ]
+    },
+    {
+      "id": "txn-segments-and-other",
+      "company": "TXN",
+      "kind": "commentary",
+      "question": "Which two reportable segments does Texas Instruments name in the Business section of its 2024 10-K, and where does it report the remaining activities?",
+      "expected": "Analog and Embedded Processing are the two reportable segments. Results of remaining business activities appear in Other.",
+      "sources": [
+        "https://www.sec.gov/Archives/edgar/data/97476/000009747625000007/txn-20241231.htm"
+      ],
+      "passages": [
+        {
+          "accession": "0000097476-25-000007",
+          "section": "business",
+          "contains": "Our two reportable segments are Analog and Embedded Processing"
+        },
+        {
+          "accession": "0000097476-25-000007",
+          "section": "business",
+          "contains": "remaining business activities in Other"
+        }
+      ]
+    },
+    {
+      "id": "txn-inventory-cycle-disclosure",
+      "company": "TXN",
+      "kind": "comparison",
+      "question": "Compare what Texas Instruments says causes surplus inventory in the Business sections of its fiscal 2023 and fiscal 2024 10-Ks.",
+      "expected": "Both Business sections describe weakening demand and/or excess manufacturing capacity as the causes of surplus inventory. Cite both periods.",
+      "sources": [
+        "https://www.sec.gov/Archives/edgar/data/97476/000009747624000007/txn-20231231.htm",
+        "https://www.sec.gov/Archives/edgar/data/97476/000009747625000007/txn-20241231.htm"
+      ],
+      "passages": [
+        {
+          "accession": "0000097476-24-000007",
+          "section": "business",
+          "contains": "surplus inventory caused by weakening demand and/or excess manufacturing capacity"
+        },
+        {
+          "accession": "0000097476-25-000007",
+          "section": "business",
+          "contains": "surplus inventory caused by weakening demand and/or excess manufacturing capacity"
+        }
+      ]
+    },
+    {
+      "id": "txn-operating-cash-flow-drivers",
+      "company": "TXN",
+      "kind": "mixed",
+      "question": "How much did Texas Instruments’ operating cash flow change from 2023 to 2024, and what driver and offset did management cite?",
+      "expected": "It fell by $102 million, from $6.420 billion to $6.318 billion. Lower net income drove the decline, partly offset by lower cash used for working capital.",
+      "sources": [
+        "https://www.sec.gov/Archives/edgar/data/97476/000009747625000007/txn-20241231.htm"
+      ],
+      "passages": [
+        {
+          "accession": "0000097476-25-000007",
+          "section": "management_discussion",
+          "contains": "lower net income, partially offset by lower cash used for working capital"
+        }
+      ],
+      "metric_changes": [
+        {
+          "metric": "operating_cash_flow",
+          "unit": "USD",
+          "earlier_end": "2023-12-31",
+          "earlier_value": 6420000000,
+          "later_end": "2024-12-31",
+          "later_value": 6318000000,
+          "absolute_change": -102000000,
+          "earlier_accession": "0000097476-25-000007",
+          "later_accession": "0000097476-25-000007"
+        }
+      ]
+    },
+    {
+      "id": "wm-operating-revenue",
+      "company": "WM",
+      "kind": "figures",
+      "question": "How much did Waste Management’s consolidated operating revenues grow from 2023 to 2024?",
+      "expected": "Operating revenues rose $1.637 billion, from $20.426 billion to $22.063 billion.",
+      "sources": [
+        "https://www.sec.gov/Archives/edgar/data/823768/000155837025001132/wm-20241231x10k.htm"
+      ],
+      "metric_changes": [
+        {
+          "metric": "revenue",
+          "unit": "USD",
+          "earlier_end": "2023-12-31",
+          "earlier_value": 20426000000,
+          "later_end": "2024-12-31",
+          "later_value": 22063000000,
+          "absolute_change": 1637000000,
+          "earlier_accession": "0001558370-25-001132",
+          "later_accession": "0001558370-25-001132"
+        }
+      ]
+    },
+    {
+      "id": "wm-solid-waste-landfills",
+      "company": "WM",
+      "kind": "comparison",
+      "question": "Compare the number of solid waste landfills Waste Management owned or operated, as reported in the Business sections of its fiscal 2023 and fiscal 2024 10-Ks.",
+      "expected": "Waste Management reported 258 solid waste landfills at the end of 2023 and 257 at the end of 2024. The five hazardous waste sites are a separate count. Cite both filings.",
+      "sources": [
+        "https://www.sec.gov/Archives/edgar/data/823768/000155837024001049/wm-20231231x10k.htm",
+        "https://www.sec.gov/Archives/edgar/data/823768/000155837025001132/wm-20241231x10k.htm"
+      ],
+      "passages": [
+        {
+          "accession": "0001558370-24-001049",
+          "section": "business",
+          "contains": "258 solid waste landfills"
+        },
+        {
+          "accession": "0001558370-25-001132",
+          "section": "business",
+          "contains": "257 solid waste landfills"
+        }
+      ]
+    },
+    {
+      "id": "wm-operating-cash-flow-drivers",
+      "company": "WM",
+      "kind": "mixed",
+      "question": "How much did Waste Management’s operating cash flow change from 2023 to 2024, and which three positive drivers did management give?",
+      "expected": "Cash from operations rose $671 million from $4.719 billion to $5.390 billion. Management cited higher Collection and Disposal earnings, favorable working capital changes net of acquisitions and divestitures, and lower annual incentive compensation payments.",
+      "sources": [
+        "https://www.sec.gov/Archives/edgar/data/823768/000155837025001132/wm-20241231x10k.htm"
+      ],
+      "passages": [
+        {
+          "accession": "0001558370-25-001132",
+          "section": "management_discussion",
+          "contains": "higher earnings in our Collection and Disposal businesses"
+        },
+        {
+          "accession": "0001558370-25-001132",
+          "section": "management_discussion",
+          "contains": "favorable changes in working capital"
+        },
+        {
+          "accession": "0001558370-25-001132",
+          "section": "management_discussion",
+          "contains": "lower annual incentive compensation payments"
+        }
+      ],
+      "metric_changes": [
+        {
+          "metric": "operating_cash_flow",
+          "unit": "USD",
+          "earlier_end": "2023-12-31",
+          "earlier_value": 4719000000,
+          "later_end": "2024-12-31",
+          "later_value": 5390000000,
+          "absolute_change": 671000000,
+          "earlier_accession": "0001558370-25-001132",
+          "later_accession": "0001558370-25-001132"
+        }
+      ]
+    },
+    {
+      "id": "wm-landfill-tipping-fees",
+      "company": "WM",
+      "kind": "commentary",
+      "question": "What does Waste Management mean by landfill tipping fees, and what factors does its Business section say affect those fees?",
+      "expected": "Tipping fees are the fees charged for disposal at its landfills. The discussion mentions the costs to construct, maintain, and close a landfill, the distance to competing disposal sites, the type and weight or volume of waste, and competition.",
+      "sources": [
+        "https://www.sec.gov/Archives/edgar/data/823768/000155837025001132/wm-20241231x10k.htm"
+      ],
+      "passages": [
+        {
+          "accession": "0001558370-25-001132",
+          "section": "business",
+          "contains": "referred to as tipping fees"
+        },
+        {
+          "accession": "0001558370-25-001132",
+          "section": "business",
+          "contains": "cost to construct, maintain and close the landfill"
+        }
+      ]
+    }
+  ]
+}

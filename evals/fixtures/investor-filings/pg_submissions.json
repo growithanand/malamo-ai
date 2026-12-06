@@ -1,0 +1,41 @@
+{
+  "cik": "0000080424",
+  "name": "PROCTER & GAMBLE Co",
+  "sic": "2840",
+  "stateOfIncorporation": "OH",
+  "tickers": [
+    "PG"
+  ],
+  "exchanges": [
+    "NYSE"
+  ],
+  "filings": {
+    "recent": {
+      "form": [
+        "10-K",
+        "10-K",
+        "10-K"
+      ],
+      "filingDate": [
+        "2025-08-04",
+        "2024-08-05",
+        "2023-08-04"
+      ],
+      "reportDate": [
+        "2025-06-30",
+        "2024-06-30",
+        "2023-06-30"
+      ],
+      "accessionNumber": [
+        "0000080424-25-000076",
+        "0000080424-24-000083",
+        "0000080424-23-000073"
+      ],
+      "primaryDocument": [
+        "pg-20250630.htm",
+        "pg-20240630.htm",
+        "pg-20230630.htm"
+      ]
+    }
+  }
+}
