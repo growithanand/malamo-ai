@@ -6,5 +6,7 @@ evals/cases/full-filing-holdout.json text eol=lf
 evals/cases/filing-synthesis.json text eol=lf
 evals/cases/investigation-release.json text eol=lf
 evals/cases/investigation-unseen.json text eol=lf
+evals/cases/investor-release.json text eol=lf
 evals/fixtures/full-filings/*.json text eol=lf
 evals/fixtures/unseen-filings/*.json text eol=lf
+evals/fixtures/investor-filings/*.json text eol=lf
