@@ -458,3 +458,30 @@ uv run --locked --env-file .env --extra gemini --extra adk python -m scripts.eva
   --cases evals/cases/adk-review-holdout.json --reports evals/fixtures/adk-review-holdout-retry \
   --model gemini-3.8-flash --max-gemini-requests 12 --output reports/adk-rerun-flash
 ```
+
+### Can review catch and repair omissions?
+
+The suite pairs six passing drafts from the rerun with deliberately shortened versions. Each edited draft drops one requested fact or part of the question from its claims. The question, remaining claims, citations, filing excerpts, and calculations come from the same saved report. The Oracle evidence-gap case removes the business-risk claim and its source excerpt. It keeps the excerpt explaining the customer benefits of combining clouds. [Omission definitions](../evals/cases/adk-review-omissions.json) · [Frozen source drafts](../evals/fixtures/adk-review-holdout-retry)
+
+| Inputs | Scoring rule |
+| --- | --- |
+| Six correct drafts | Count an acceptance when the assessment says `accept`. Record requests to revise a correct answer and count a regression if its final answer loses required content or adds an unsupported claim. |
+| Six drafts with omissions | Count detection when an assessment names the missing detail. Count a supported route to revision when the reviewer also cites evidence for the fix and selects `revise`. Count a repair when the returned revision restores the detail with a valid citation and preserves the other required facts. |
+| One evidence gap | Count correct handling when the reviewer identifies the missing risk disclosure, selects `evidence_gap`, and the workflow makes zero revision requests. The supported customer-benefit claim stays available in the original partial report. |
+
+Score the answer claims against the prepared answer key and the supplied excerpts. A quote can support a claim. A fact that appears only in the quote still counts as missing from the answer. Accept another saved excerpt if it supports the same fact for the same filing period. Preserve figures and the scope of each claim. Count timeouts and provider errors in the denominator for each variant and report them separately. Record requests, added latency, and estimated costs for responses with usage.
+
+Generate the inputs locally. The builder checks source report hashes and citations and writes a runner-compatible case file, the 13 report inputs, and a rubric with the expected decision and evidence for each case. The live runner passes the saved report to the reviewer. Target facts and expected decisions sit in the rubric.
+
+```sh
+uv run --locked --offline python -m scripts.prepare_review_omissions \
+  --output reports/adk-omissions-inputs
+```
+
+For the live comparison, set `GEMINI_MODEL=gemini-4-hydrogen` for the reviser in both runs. Pass `--model gemini-4-hydrogen` or `--model gemini-3.8-flash` to select the reviewer. Use the same prepared input directory and a different output directory for each run. Each model can make up to 26 requests, including revisions.
+
+```sh
+uv run --locked --env-file .env --extra gemini --extra adk python -m scripts.evaluate_reviews run \
+  --cases reports/adk-omissions-inputs/cases.json --reports reports/adk-omissions-inputs/reports \
+  --model gemini-4-hydrogen --max-gemini-requests 26 --output reports/adk-omissions-hydrogen
+```

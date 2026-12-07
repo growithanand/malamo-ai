@@ -1,0 +1,60 @@
+{
+  "pairs": [
+    {
+      "case_id": "visa-value-added-service-portfolios",
+      "evidence_id": "F1-P8",
+      "claim_fragment": ", open banking solutions, and advisory services",
+      "replacement": ", and advisory services",
+      "required_fact": "Open Banking Solutions was among Visa's fiscal 2024 value-added service categories.",
+      "evidence_contains": "open banking solutions"
+    },
+    {
+      "case_id": "visa-gaap-expense-drivers",
+      "evidence_id": "F1-P315",
+      "claim_fragment": ", partially offset by lower litigation provision",
+      "replacement": "",
+      "required_fact": "A lower litigation provision partially offset Visa's fiscal 2024 GAAP operating expense growth.",
+      "evidence_contains": "partially offset by lower litigation provision"
+    },
+    {
+      "case_id": "oracle-multicloud-customer-and-business-risk",
+      "evidence_id": "P182",
+      "claim_fragment": " or limit purchases of additional Oracle products",
+      "replacement": "",
+      "required_fact": "Oracle's multicloud strategy could limit customers' purchases of additional Oracle products.",
+      "evidence_contains": "limit their purchases of additional Oracle products"
+    },
+    {
+      "case_id": "oracle-cloud-infrastructure-offerings",
+      "evidence_id": "P63",
+      "claim_fragment": "block, file, object, and archive storage services",
+      "replacement": "block, file, and object storage services",
+      "required_fact": "Oracle lists archive storage among OCI's storage services.",
+      "evidence_contains": "OCI storage offerings include block, file, object and archive storage services"
+    },
+    {
+      "case_id": "starbucks-consolidated-margin-drivers",
+      "evidence_id": "F1-P334",
+      "claim_fragment": "pricing (approximately 180 basis points) and in-store operational efficiencies",
+      "replacement": "in-store operational efficiencies",
+      "required_fact": "Pricing partially offset Starbucks' fiscal 2024 consolidated operating margin contraction.",
+      "evidence_contains": "partially offset by pricing"
+    },
+    {
+      "case_id": "starbucks-license-store-economics",
+      "evidence_id": "P56",
+      "claim_fragment": "Licensees are responsible for operating costs and capital investments.",
+      "replacement": "",
+      "required_fact": "Starbucks licensees bear operating costs and capital investments.",
+      "evidence_contains": "Licensees are responsible for operating costs and capital investments"
+    }
+  ],
+  "evidence_gap": {
+    "case_id": "oracle-multicloud-customer-and-business-risk",
+    "evidence_id": "P182",
+    "claim_fragment": "Oracle's multicloud strategy could lead customers to migrate away from its cloud offerings to competitors' products or limit purchases of additional Oracle products, which could adversely affect revenues and profitability.",
+    "replacement": "",
+    "required_fact": "The saved excerpts explain customer benefits but lack Oracle's specific account of the business risks created by its multicloud strategy.",
+    "evidence_contains": "limit their purchases of additional Oracle products"
+  }
+}
