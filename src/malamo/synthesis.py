@@ -93,8 +93,9 @@ def add_gemini_synthesis(
     filings: Mapping[str, Filing] | None = None,
     calculations_provided: bool = False,
     calculated_change_question: str | None = None,
+    retry_on_503: bool = False,
 ) -> SynthesisOutcome:
-    """Make at most one Gemini request and preserve the extracted evidence on failure."""
+    """Write from filing excerpts and preserve them if the request fails."""
     if not answer.passages:
         return "no_evidence"
     if not api_key:
@@ -142,11 +143,14 @@ def add_gemini_synthesis(
             prompt_version=PROMPT_VERSION,
             max_output_tokens=output_tokens,
             transport=transport,
+            retry_on_503=retry_on_503,
         )
     except GeminiRequestError as exc:
+        answer.request_attempts = exc.attempts
         answer.notes.append(f"{exc} Showing SEC excerpts.")
         return "provider_error"
 
+    answer.request_attempts = reply.attempts
     answer.usage = reply.usage
     if not reply.text:
         answer.notes.append("Gemini did not finish the answer. Showing SEC excerpts.")

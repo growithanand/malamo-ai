@@ -120,6 +120,7 @@ class FilingAnswer(BaseModel):
     claims: list[CitedClaim] = Field(default_factory=list)
     synthesis: Literal["excerpts", "gemini"] = "excerpts"
     usage: ModelUsage | None = None
+    request_attempts: int | None = None
     sources: list[SourceRecord] = Field(default_factory=list)
     notes: list[str] = Field(default_factory=list)
 
@@ -230,6 +231,7 @@ class InvestigationSynthesis(BaseModel):
     evidence_ids: list[str] | None = None
     usage: ModelUsage | None = None
     estimated_cost_usd: Decimal | None = None
+    request_attempts: int | None = None
 
 
 class Investigation(BaseModel):

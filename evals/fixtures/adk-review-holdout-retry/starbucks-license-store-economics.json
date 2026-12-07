@@ -1,0 +1,146 @@
+{
+  "schema_version": 1,
+  "company_query": "SBUX",
+  "question": "In Starbucks' fiscal 2025 10-K, how does Starbucks make money from licensed stores, which costs do licensees bear, and how do gross and operating margins compare with company-operated stores?",
+  "as_of": "2025-12-31",
+  "mode": "offline",
+  "status": "complete",
+  "issuer": {
+    "ticker": "SBUX",
+    "cik": 829224,
+    "name": "STARBUCKS CORP"
+  },
+  "planner": "gemini",
+  "results": [
+    {
+      "tool": "ask",
+      "focus": "In Starbucks' fiscal 2025 10-K, how does Starbucks generate revenue from licensed stores, which costs do licensees bear, and how do gross and operating margins compare between licensed stores and company-operated stores?",
+      "result": {
+        "schema_version": 1,
+        "company_query": "SBUX",
+        "question": "In Starbucks' fiscal 2025 10-K, how does Starbucks generate revenue from licensed stores, which costs do licensees bear, and how do gross and operating margins compare between licensed stores and company-operated stores?",
+        "as_of": "2025-12-31",
+        "mode": "offline",
+        "status": "complete",
+        "issuer": {
+          "ticker": "SBUX",
+          "cik": 829224,
+          "name": "STARBUCKS CORP"
+        },
+        "filing": {
+          "accession": "0000829224-25-000114",
+          "form": "10-K",
+          "filed_on": "2025-11-14",
+          "period_end": "2025-09-28",
+          "url": "https://www.sec.gov/Archives/edgar/data/829224/000082922425000114/sbux-20250928.htm"
+        },
+        "passages": [
+          {
+            "id": "P56",
+            "section": "business",
+            "url": "https://www.sec.gov/Archives/edgar/data/829224/000082922425000114/sbux-20250928.htm#i49da3a0807bd4162bf38cf988a2f3a97_16",
+            "text": "Revenues from our licensed stores accounted for 12% of total net revenues in fiscal 2025. Licensed stores generally have a lower gross margin and a higher operating margin than company-operated stores. Under the licensed model, Starbucks receives a margin on branded products and supplies sold to the licensed store operator along with a royalty on retail sales. Licensees are responsible for operating costs and capital investments, which more than offset the lower revenues we receive under the licensed store model."
+          }
+        ],
+        "claims": [],
+        "synthesis": "excerpts",
+        "usage": null,
+        "request_attempts": null,
+        "sources": [
+          {
+            "url": "https://data.sec.gov/submissions/CIK0000829224.json",
+            "retrieved_at": "2026-12-06T18:10:22.097942Z",
+            "sha256": "d78683233b8972e4c5e4ee6588e83a492a77c4112aaee6774ed1477481ca2eb2"
+          },
+          {
+            "url": "https://www.sec.gov/Archives/edgar/data/829224/000082922425000114/sbux-20250928.htm",
+            "retrieved_at": "2026-12-06T18:10:22.498944Z",
+            "sha256": "6cd29ae3e0984ad5309e8c421a1a59ee6ce38bc01ac8478e15f4b3fb32b321f3"
+          }
+        ],
+        "notes": []
+      },
+      "elapsed_ms": 1137.646
+    }
+  ],
+  "metric_changes": [],
+  "metric_explanations": [],
+  "planning_usage": {
+    "model": "gemini-4-hydrogen",
+    "prompt_version": "research-plan-v5",
+    "max_output_tokens": 512,
+    "thinking_level": "low",
+    "input_tokens": 608,
+    "output_tokens": 92,
+    "thinking_tokens": 258,
+    "total_tokens": 958
+  },
+  "planning_trace": {
+    "elapsed_ms": 2158.196,
+    "requested_model": "gemini-4-hydrogen",
+    "attempted": true,
+    "outcome": "gemini",
+    "fallback_reason": null,
+    "estimated_cost_usd": "0.003537"
+  },
+  "synthesis": {
+    "outcome": "written",
+    "elapsed_ms": 3682.685,
+    "claims": [
+      {
+        "text": "Under the licensed model, Starbucks earns a margin on branded products and supplies sold to the licensed store operator and receives a royalty on retail sales.",
+        "evidence_id": "P56",
+        "quote": "Under the licensed model, Starbucks receives a margin on branded products and supplies sold to the licensed store operator along with a royalty on retail sales.",
+        "url": "https://www.sec.gov/Archives/edgar/data/829224/000082922425000114/sbux-20250928.htm#i49da3a0807bd4162bf38cf988a2f3a97_16",
+        "period_end": "2025-09-28"
+      },
+      {
+        "text": "Licensees are responsible for operating costs and capital investments.",
+        "evidence_id": "P56",
+        "quote": "Licensees are responsible for operating costs and capital investments",
+        "url": "https://www.sec.gov/Archives/edgar/data/829224/000082922425000114/sbux-20250928.htm#i49da3a0807bd4162bf38cf988a2f3a97_16",
+        "period_end": "2025-09-28"
+      },
+      {
+        "text": "Licensed stores generally have a lower gross margin and a higher operating margin than company-operated stores.",
+        "evidence_id": "P56",
+        "quote": "Licensed stores generally have a lower gross margin and a higher operating margin than company-operated stores.",
+        "url": "https://www.sec.gov/Archives/edgar/data/829224/000082922425000114/sbux-20250928.htm#i49da3a0807bd4162bf38cf988a2f3a97_16",
+        "period_end": "2025-09-28"
+      }
+    ],
+    "evidence_ids": [
+      "P56"
+    ],
+    "usage": {
+      "model": "gemini-4-hydrogen",
+      "prompt_version": "filing-answer-v7",
+      "max_output_tokens": 1536,
+      "thinking_level": "low",
+      "input_tokens": 940,
+      "output_tokens": 238,
+      "thinking_tokens": 600,
+      "total_tokens": 1778
+    },
+    "estimated_cost_usd": "0.007695",
+    "request_attempts": 1
+  },
+  "sources": [
+    {
+      "url": "https://www.sec.gov/files/company_tickers.json",
+      "retrieved_at": "2026-12-06T18:10:18.673444Z",
+      "sha256": "82fd9ed1d8651a3c7790993f0a36b589ecf98f686d003989461866c59d96a7c0"
+    },
+    {
+      "url": "https://data.sec.gov/submissions/CIK0000829224.json",
+      "retrieved_at": "2026-12-06T18:10:22.097942Z",
+      "sha256": "d78683233b8972e4c5e4ee6588e83a492a77c4112aaee6774ed1477481ca2eb2"
+    },
+    {
+      "url": "https://www.sec.gov/Archives/edgar/data/829224/000082922425000114/sbux-20250928.htm",
+      "retrieved_at": "2026-12-06T18:10:22.498944Z",
+      "sha256": "6cd29ae3e0984ad5309e8c421a1a59ee6ce38bc01ac8478e15f4b3fb32b321f3"
+    }
+  ],
+  "notes": []
+}

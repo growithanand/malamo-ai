@@ -118,7 +118,8 @@ _CASH_SOURCE_WORDING = re.compile(
 )
 _PRICE_QUESTION = re.compile(
     r"\bhow much\b[^?]{0,180}\b(?:prices?|pricing|costs?|charges?|fees?|free|pay)\b"
-    r"|\bwhat\s+(?:(?:is|are|was|were)\s+(?:the\s+)?(?:installation\s+)?)?"
+    r"|\bwhat\s+(?:(?:is|are|was|were)\s+)?(?:the\s+)?"
+    r"(?:(?:exact|current|monthly|annual|retail|list|subscription|installation)\s+)*"
     r"(?:prices?|pricing|costs?|charges?|fees?)\b"
     r"|\bwhat\s+(?:does|do|did)\s+[^?]{1,100}\b(?:charge|pay)\s+(?:for|to)\b"
     r"|\b(?:is|are|does|do|can|will)\b[^?]{0,180}\b(?:free|complimentary|no charge)\b",

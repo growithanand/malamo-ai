@@ -212,7 +212,7 @@ function syncForm(resetDate = false) {
   ui.gemini.checked = !ui.gemini.disabled && state.useGemini;
   ui["gemini-note"].textContent = offline || !state.config?.gemini_configured
     ? "Requires Live SEC and a Gemini API key."
-    : ui.workflow.value === "investigate" ? "Up to two API requests per investigation." : "One API request when supporting excerpts are available.";
+    : ui.workflow.value === "investigate" ? "Up to three API requests, including a summary retry if Gemini is unavailable." : "One API request when supporting excerpts are available.";
 
   let label = offline ? "Offline snapshot" : "Live SEC";
   let detail = offline && upperBound ? `Filings through ${dateText(upperBound)}` : "";
@@ -943,11 +943,13 @@ function renderRunDetails(report) {
   if (report.synthesis) {
     const synthesis = report.synthesis;
     rows.push(
-      ["Summary request", synthesis.outcome === "written" ? "1 · Accepted"
-        : synthesis.outcome === "written_with_gaps" ? "1 · Partial summary" : "1 · Showing filing evidence"],
+      ["Summary", synthesis.outcome === "written" ? "Accepted"
+        : synthesis.outcome === "written_with_gaps" ? "Partial summary" : "Showing filing evidence"],
+      ["Summary requests", synthesis.request_attempts],
       ["Summary time", `${synthesis.elapsed_ms.toLocaleString("en-US")} ms`],
       ["Reported summary tokens", synthesis.usage?.total_tokens?.toLocaleString("en-US")],
-      ["Estimated summary cost", cost(synthesis.estimated_cost_usd)],
+      [synthesis.request_attempts > 1 ? "Estimated cost for reported summary tokens" : "Estimated summary cost",
+        cost(synthesis.estimated_cost_usd)],
     );
   }
   for (const [label, value] of rows) {

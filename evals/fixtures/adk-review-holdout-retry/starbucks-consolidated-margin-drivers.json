@@ -1,0 +1,224 @@
+{
+  "schema_version": 1,
+  "company_query": "SBUX",
+  "question": "Compare how Starbucks explained its consolidated operating margin contraction in its fiscal 2024 and fiscal 2025 10-Ks. Give the reported contraction and main drivers for each year, including the offsets management named for fiscal 2024.",
+  "as_of": "2025-12-31",
+  "mode": "offline",
+  "status": "complete",
+  "issuer": {
+    "ticker": "SBUX",
+    "cik": 829224,
+    "name": "STARBUCKS CORP"
+  },
+  "planner": "gemini",
+  "results": [
+    {
+      "tool": "compare",
+      "focus": "Compare how Starbucks explained its consolidated operating margin contraction in its fiscal 2024 and fiscal 2025 10-Ks, including the reported contraction, main drivers for each year, and the offsets management named for fiscal 2024.",
+      "result": {
+        "schema_version": 1,
+        "company_query": "SBUX",
+        "question": "Compare how Starbucks explained its consolidated operating margin contraction in its fiscal 2024 and fiscal 2025 10-Ks, including the reported contraction, main drivers for each year, and the offsets management named for fiscal 2024.",
+        "as_of": "2025-12-31",
+        "mode": "offline",
+        "status": "complete",
+        "issuer": {
+          "ticker": "SBUX",
+          "cik": 829224,
+          "name": "STARBUCKS CORP"
+        },
+        "filings": [
+          {
+            "filing": {
+              "accession": "0000829224-24-000057",
+              "form": "10-K",
+              "filed_on": "2024-11-20",
+              "period_end": "2024-09-29",
+              "url": "https://www.sec.gov/Archives/edgar/data/829224/000082922424000057/sbux-20240929.htm"
+            },
+            "status": "complete",
+            "passages": [
+              {
+                "id": "F1-P334",
+                "section": "management_discussion",
+                "url": "https://www.sec.gov/Archives/edgar/data/829224/000082922424000057/sbux-20240929.htm#ieee4859bea5d45f4aee2fd5e41e39969_46",
+                "text": "•Consolidated operating income decreased to $5.4 billion in fiscal 2024 compared to $5.9 billion in fiscal 2023. Fiscal 2024 operating margin was 15.0% compared to 16.3% in fiscal 2023. Operating margin contraction of 130 basis points was primarily due to investments in store partner wages and benefits (approximately 140 basis points), deleverage (approximately 130 basis points), and increased promotional activity (approximately 100 basis points). These decreases were partially offset by pricing (approximately 180 basis points) and in-store operational efficiencies (approximately 130 basis points)."
+              },
+              {
+                "id": "F1-P355",
+                "section": "management_discussion",
+                "url": "https://www.sec.gov/Archives/edgar/data/829224/000082922424000057/sbux-20240929.htm#ieee4859bea5d45f4aee2fd5e41e39969_46",
+                "text": "North America operating income for fiscal 2024 decreased 3% to $5.4 billion, compared to $5.5 billion in fiscal 2023. Operating margin contracted 90 basis points to 19.8%, primarily due to investments in store partner wages and benefits (approximately 150 basis points), deleverage (approximately 150 basis points), and increased promotional activity (approximately 100 basis points), partially offset by pricing (approximately 220 basis points) and in-store operational efficiencies (approximately 150 basis points)."
+              },
+              {
+                "id": "F1-P357",
+                "section": "management_discussion",
+                "url": "https://www.sec.gov/Archives/edgar/data/829224/000082922424000057/sbux-20240929.htm#ieee4859bea5d45f4aee2fd5e41e39969_46",
+                "text": "International operating income for fiscal 2024 decreased 15% to $1.0 billion, compared to $1.2 billion in fiscal 2023. Operating margin contracted 220 basis points to 14.2%, primarily due to increased promotional activity (approximately 170 basis points) and investments in store partner wages and benefits (approximately 120 basis points), partially offset by in-store operational efficiencies (approximately 100 basis points)."
+              },
+              {
+                "id": "F1-P359",
+                "section": "management_discussion",
+                "url": "https://www.sec.gov/Archives/edgar/data/829224/000082922424000057/sbux-20240929.htm#ieee4859bea5d45f4aee2fd5e41e39969_46",
+                "text": "Channel Development operating income for fiscal 2024 decreased 4% to $926 million, compared to $968 million in fiscal 2023. Operating margin expanded 120 basis points to 52.3%, primarily due to mix shift (approximately 350 basis points), strength in our North American Coffee Partnership joint venture income (approximately 120 basis points), and lapping impairment charges against certain manufacturing assets in the second quarter of fiscal 2023 (approximately 90 basis points). These increases were partially offset by lapping the gain from the sale of our Seattle’s Best Coffee brand in the second quarter of fiscal 2023 (approximately 480 basis points)."
+              }
+            ],
+            "note": null
+          },
+          {
+            "filing": {
+              "accession": "0000829224-25-000114",
+              "form": "10-K",
+              "filed_on": "2025-11-14",
+              "period_end": "2025-09-28",
+              "url": "https://www.sec.gov/Archives/edgar/data/829224/000082922425000114/sbux-20250928.htm"
+            },
+            "status": "complete",
+            "passages": [
+              {
+                "id": "F2-P243",
+                "section": "management_discussion",
+                "url": "https://www.sec.gov/Archives/edgar/data/829224/000082922425000114/sbux-20250928.htm#i49da3a0807bd4162bf38cf988a2f3a97_88",
+                "text": "•Consolidated operating income decreased to $2.9 billion in fiscal 2025 compared to $5.4 billion in fiscal 2024. Fiscal 2025 operating margin was 7.9% compared to 15.0% in fiscal 2024. Operating margin contraction of 710 basis points was primarily due to restructuring costs associated with the closure of coffeehouses and simplification of our support organization (approximately 240 basis points), deleverage (approximately 210 basis points), investments in support of “Back to Starbucks,” which were largely in labor hours (approximately 130 basis points), and inflation (approximately 80 basis points)."
+              },
+              {
+                "id": "F2-P267",
+                "section": "management_discussion",
+                "url": "https://www.sec.gov/Archives/edgar/data/829224/000082922425000114/sbux-20250928.htm#i49da3a0807bd4162bf38cf988a2f3a97_88",
+                "text": "North America operating income for fiscal 2025 decreased 41% to $3.2 billion, compared to $5.4 billion in fiscal 2024. Operating margin contracted 830 basis points to 11.5%, primarily driven by deleverage (approximately 310 basis points) restructuring costs associated with the closure of coffeehouses and simplification of our support organization (approximately 240 basis points) and investments in support of “Back to Starbucks,” which were largely in labor hours (approximately 180 basis points)."
+              },
+              {
+                "id": "F2-P269",
+                "section": "management_discussion",
+                "url": "https://www.sec.gov/Archives/edgar/data/829224/000082922425000114/sbux-20250928.htm#i49da3a0807bd4162bf38cf988a2f3a97_88",
+                "text": "International operating income for fiscal 2025 decreased 9% to $950 million, compared to $1.0 billion in fiscal 2024. Operating margin contracted 210 basis points, to 12.1% , primarily due to increased promotional activity (approximately 170 basis points) and restructuring and impairment costs associated with the closure of coffeehouses and simplification of our support organization (approximately 110 basis points)."
+              },
+              {
+                "id": "F2-P271",
+                "section": "management_discussion",
+                "url": "https://www.sec.gov/Archives/edgar/data/829224/000082922425000114/sbux-20250928.htm#i49da3a0807bd4162bf38cf988a2f3a97_88",
+                "text": "Channel Development operating income for fiscal 2025 decreased 4% to $885 million, compared to $926 million in fiscal 2024. Operating margin contracted 500 basis points to 47.3%, primarily driven by a decline in our North American Coffee Partnership joint venture income (approximately 350 basis points) and higher global product costs (approximately 90 basis points)."
+              }
+            ],
+            "note": null
+          }
+        ],
+        "matches": [
+          {
+            "kind": "similar",
+            "earlier_id": "F1-P359",
+            "earlier_text": "Channel Development operating income for fiscal 2024 decreased 4% to $926 million, compared to $968 million in fiscal 2023.",
+            "later_id": "F2-P271",
+            "later_text": "Channel Development operating income for fiscal 2025 decreased 4% to $885 million, compared to $926 million in fiscal 2024."
+          }
+        ],
+        "sources": [
+          {
+            "url": "https://data.sec.gov/submissions/CIK0000829224.json",
+            "retrieved_at": "2026-12-06T18:10:22.097942Z",
+            "sha256": "d78683233b8972e4c5e4ee6588e83a492a77c4112aaee6774ed1477481ca2eb2"
+          },
+          {
+            "url": "https://www.sec.gov/Archives/edgar/data/829224/000082922424000057/sbux-20240929.htm",
+            "retrieved_at": "2026-12-06T18:10:23.185366Z",
+            "sha256": "d69bd469097b70f8419e940b852d614c4a33bb915acc38caf106dc4cc50bdb04"
+          },
+          {
+            "url": "https://www.sec.gov/Archives/edgar/data/829224/000082922425000114/sbux-20250928.htm",
+            "retrieved_at": "2026-12-06T18:10:22.498944Z",
+            "sha256": "6cd29ae3e0984ad5309e8c421a1a59ee6ce38bc01ac8478e15f4b3fb32b321f3"
+          }
+        ],
+        "notes": [
+          "Some retrieved excerpts have no close match in the other filing. Whether those disclosures changed is unclear from these excerpts."
+        ]
+      },
+      "elapsed_ms": 1168.515
+    }
+  ],
+  "metric_changes": [],
+  "metric_explanations": [],
+  "planning_usage": {
+    "model": "gemini-4-hydrogen",
+    "prompt_version": "research-plan-v5",
+    "max_output_tokens": 512,
+    "thinking_level": "low",
+    "input_tokens": 617,
+    "output_tokens": 81,
+    "thinking_tokens": 302,
+    "total_tokens": 1000
+  },
+  "planning_trace": {
+    "elapsed_ms": 1817.345,
+    "requested_model": "gemini-4-hydrogen",
+    "attempted": true,
+    "outcome": "gemini",
+    "fallback_reason": null,
+    "estimated_cost_usd": "0.003798"
+  },
+  "synthesis": {
+    "outcome": "written",
+    "elapsed_ms": 4882.461,
+    "claims": [
+      {
+        "text": "Consolidated operating margin contracted by 130 basis points, primarily driven by investments in store partner wages and benefits (approximately 140 basis points), deleverage (approximately 130 basis points), and increased promotional activity (approximately 100 basis points), partially offset by pricing (approximately 180 basis points) and in-store operational efficiencies (approximately 130 basis points).",
+        "evidence_id": "F1-P334",
+        "quote": "Operating margin contraction of 130 basis points was primarily due to investments in store partner wages and benefits (approximately 140 basis points), deleverage (approximately 130 basis points), and increased promotional activity (approximately 100 basis points). These decreases were partially offset by pricing (approximately 180 basis points) and in-store operational efficiencies (approximately 130 basis points).",
+        "url": "https://www.sec.gov/Archives/edgar/data/829224/000082922424000057/sbux-20240929.htm#ieee4859bea5d45f4aee2fd5e41e39969_46",
+        "period_end": "2024-09-29"
+      },
+      {
+        "text": "Consolidated operating margin contracted by 710 basis points, primarily driven by restructuring costs associated with closing coffeehouses and simplifying the support organization (approximately 240 basis points), deleverage (approximately 210 basis points), investments in support of \"Back to Starbucks\" largely in labor hours (approximately 130 basis points), and inflation (approximately 80 basis points).",
+        "evidence_id": "F2-P243",
+        "quote": "Operating margin contraction of 710 basis points was primarily due to restructuring costs associated with the closure of coffeehouses and simplification of our support organization (approximately 240 basis points), deleverage (approximately 210 basis points), investments in support of “Back to Starbucks,” which were largely in labor hours (approximately 130 basis points), and inflation (approximately 80 basis points).",
+        "url": "https://www.sec.gov/Archives/edgar/data/829224/000082922425000114/sbux-20250928.htm#i49da3a0807bd4162bf38cf988a2f3a97_88",
+        "period_end": "2025-09-28"
+      }
+    ],
+    "evidence_ids": [
+      "F1-P334",
+      "F2-P243",
+      "F1-P355",
+      "F2-P267",
+      "F1-P357",
+      "F2-P269",
+      "F1-P359",
+      "F2-P271"
+    ],
+    "usage": {
+      "model": "gemini-4-hydrogen",
+      "prompt_version": "filing-answer-v7",
+      "max_output_tokens": 2304,
+      "thinking_level": "low",
+      "input_tokens": 2154,
+      "output_tokens": 430,
+      "thinking_tokens": 752,
+      "total_tokens": 3336
+    },
+    "estimated_cost_usd": "0.012096",
+    "request_attempts": 1
+  },
+  "sources": [
+    {
+      "url": "https://www.sec.gov/files/company_tickers.json",
+      "retrieved_at": "2026-12-06T18:10:18.673444Z",
+      "sha256": "82fd9ed1d8651a3c7790993f0a36b589ecf98f686d003989461866c59d96a7c0"
+    },
+    {
+      "url": "https://data.sec.gov/submissions/CIK0000829224.json",
+      "retrieved_at": "2026-12-06T18:10:22.097942Z",
+      "sha256": "d78683233b8972e4c5e4ee6588e83a492a77c4112aaee6774ed1477481ca2eb2"
+    },
+    {
+      "url": "https://www.sec.gov/Archives/edgar/data/829224/000082922424000057/sbux-20240929.htm",
+      "retrieved_at": "2026-12-06T18:10:23.185366Z",
+      "sha256": "d69bd469097b70f8419e940b852d614c4a33bb915acc38caf106dc4cc50bdb04"
+    },
+    {
+      "url": "https://www.sec.gov/Archives/edgar/data/829224/000082922425000114/sbux-20250928.htm",
+      "retrieved_at": "2026-12-06T18:10:22.498944Z",
+      "sha256": "6cd29ae3e0984ad5309e8c421a1a59ee6ce38bc01ac8478e15f4b3fb32b321f3"
+    }
+  ],
+  "notes": []
+}

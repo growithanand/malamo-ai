@@ -15,3 +15,6 @@ evals/fixtures/investor-filings/*.json text eol=lf
 evals/fixtures/release-filings/*.json text eol=lf
 evals/fixtures/gemini-first-run-filings/*.json text eol=lf
 evals/fixtures/adk-review/*.json text eol=lf
+evals/cases/adk-review-holdout.json text eol=lf
+evals/fixtures/adk-review-holdout/*.json text eol=lf
+evals/fixtures/adk-review-holdout-retry/*.json text eol=lf

@@ -408,3 +408,53 @@ For scoring, supply a JSON object keyed by case ID, with boolean `baseline_passe
 uv run --locked --offline python -m scripts.evaluate_reviews score \
   --run reports/adk-first-run/run.json --judgments judgments.json
 ```
+
+### Holdout on eight new questions
+
+The questions and answer keys were frozen before any Gemini request. They cover new disclosures from Visa, Oracle, and Starbucks 10-Ks already in the SEC snapshot, plus two product prices the filings did not establish. Both sides are scored against the same key. An answerable question needs a cited Gemini draft that covers its requested details. The pricing controls pass when the report leaves the price unanswered and explains the evidence gap. [Questions and answer key](../evals/cases/adk-review-holdout.json) · [Frozen first-pass reports](../evals/fixtures/adk-review-holdout) · [Scores and diagnostic traces](../evals/results/adk-review-holdout.json)
+
+The first pass scored **3/8 with and without review**. It passed both price controls and Oracle’s multicloud question. Evidence checks passed in **6/8** cases. Only the multicloud question produced a Gemini draft eligible for review. Three cases fell back during planning, two synthesis requests received HTTP 503, and two pricing controls had no draft. The reviewer also received HTTP 503 when it tried the Oracle draft. Across drafting and review, 12 requests were attempted. The requests with usage data cost an estimated **$0.0332**. Three failed requests returned no usage estimate.
+
+A targeted repeat with Gemini 4 Hydrogen on the same Oracle draft returned HTTP 503. Gemini 3.8 Flash accepted the draft in a separate check. On a Flash diagnostic for the Starbucks margin comparison, local planning retrieved both requested paragraphs and Gemini attempted synthesis. That synthesis returned HTTP 503. The Visa comparison diagnostic exposed another planning error: the model chose a company-wide brief and a single filing search for two years of management commentary. [Gemini 3.8 Flash model reference](https://aistudio.google.com/docs/models/gemini-3.8-flash)
+
+The fixes give Gemini a synthesis request when a local fallback plan finds excerpts, preserve filing comparisons across explicitly named fiscal years, and recognize qualified product-price requests. Offline regressions cover the recovered Visa comparison, the Starbucks disclosures, and both price gaps. The live results identify where the workflow lost evidence or failed to produce a draft. They leave the reviewer's effect on answer quality unresolved.
+
+Generate a new baseline from the frozen SEC snapshot, or replay review on the exact reports from the first pass.
+
+```sh
+uv run --locked --env-file .env --extra gemini python scripts/evaluate_investigations.py \
+  --planner gemini --cases evals/cases/adk-review-holdout.json \
+  --fixture-dir evals/fixtures/release-filings --output reports/adk-holdout-new-baseline \
+  --max-gemini-requests 16
+
+uv run --locked --env-file .env --extra gemini --extra adk python -m scripts.evaluate_reviews run \
+  --cases evals/cases/adk-review-holdout.json --reports evals/fixtures/adk-review-holdout \
+  --output reports/adk-holdout-replay --max-gemini-requests 2
+```
+
+Add `--retry-503` and set `--max-gemini-requests 24` on a follow-up baseline run to exercise the summary retry across all eight questions. The run records the number of attempts and reports the measured token cost separately when an attempt returns no usage.
+
+### Rerun and reviewer comparison
+
+The rerun used the same question and filing hashes and Gemini 4 Hydrogen for planning and writing. Evidence checks improved from **6/8 to 8/8** and judged answers from **3/8 to 8/8**. All six answerable questions received a cited draft, including the Visa expense comparison after a planning fallback. Both price questions stayed unanswered. Drafting used **14 requests**, cost an estimated **$0.0778**, and took a median **7.81 seconds** per investigation. Each summary succeeded on its first attempt in this run. [Frozen rerun drafts](../evals/fixtures/adk-review-holdout-retry) · [Per-case scores and request traces](../evals/results/adk-review-holdout-retry.json)
+
+Hydrogen ran first and Flash second on the same six saved drafts, with Hydrogen configured for any rewrite in both arms. Both models accepted every draft they successfully reviewed. The remaining calls timed out under MALAMO’s 12-second request limit, and the original answers stayed available.
+
+| Reviewer | Completed reviews | Median time per eligible draft | Estimated cost for responses with usage |
+| --- | ---: | ---: | ---: |
+| Gemini 4 Hydrogen | 5/6 | 3.82 s | $0.0318 |
+| Gemini 3.8 Flash | 3/6 | 12.15 s | $0.0027 |
+
+Both review workflows scored **8/8** with zero rewrites. The rerun measures how review handles already-correct drafts and timeouts. Measuring how often either reviewer catches an omission requires drafts with real defects. Cost estimates apply Google's standard paid text rates to reported input, output, and thinking tokens. One Hydrogen request and three Flash requests returned no usage. [Hydrogen pricing](https://aistudio.google.com/docs/pricing#gemini-4-hydrogen) · [Flash pricing](https://aistudio.google.com/docs/pricing#gemini-3.8-flash)
+
+Replay the paired comparison from the saved rerun drafts with `GEMINI_MODEL=gemini-4-hydrogen` set in the process environment or `.env`.
+
+```sh
+uv run --locked --env-file .env --extra gemini --extra adk python -m scripts.evaluate_reviews run \
+  --cases evals/cases/adk-review-holdout.json --reports evals/fixtures/adk-review-holdout-retry \
+  --model gemini-4-hydrogen --max-gemini-requests 12 --output reports/adk-rerun-hydrogen
+
+uv run --locked --env-file .env --extra gemini --extra adk python -m scripts.evaluate_reviews run \
+  --cases evals/cases/adk-review-holdout.json --reports evals/fixtures/adk-review-holdout-retry \
+  --model gemini-3.8-flash --max-gemini-requests 12 --output reports/adk-rerun-flash
+```

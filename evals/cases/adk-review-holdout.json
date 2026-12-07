@@ -1,0 +1,152 @@
+{
+  "as_of": "2025-12-31",
+  "cases": [
+    {
+      "id": "visa-value-added-service-portfolios",
+      "company": "V",
+      "kind": "comparison",
+      "question": "How did Visa group its value-added services in the Business sections of its fiscal 2024 and fiscal 2025 10-Ks? Name the groups in each filing.",
+      "expected": "Fiscal 2024 listed five categories: Issuing Solutions, Acceptance Solutions, Risk and Identity Solutions, Open Banking Solutions, and Advisory Services. Fiscal 2025 listed four portfolios: Issuing Solutions, Acceptance Solutions, Risk and Security Solutions, and Advisory and Other Services. Describe the reported groupings without inferring which offerings were discontinued.",
+      "sources": [
+        "https://www.sec.gov/Archives/edgar/data/1403161/000140316124000058/v-20240930.htm",
+        "https://www.sec.gov/Archives/edgar/data/1403161/000140316125000089/v-20250930.htm"
+      ],
+      "passages": [
+        {
+          "accession": "0001403161-24-000058",
+          "section": "business",
+          "contains": "Open Banking Solutions and Advisory Services"
+        },
+        {
+          "accession": "0001403161-25-000089",
+          "section": "business",
+          "contains": "Risk and Security Solutions and Advisory and Other Services"
+        }
+      ]
+    },
+    {
+      "id": "visa-gaap-expense-drivers",
+      "company": "V",
+      "kind": "comparison",
+      "question": "Compare the year-over-year growth in Visa's GAAP operating expenses reported for fiscal 2024 and fiscal 2025. What drove each increase, and what role did the litigation provision play in each year?",
+      "expected": "GAAP operating expenses rose 6% in fiscal 2024, driven by higher personnel, general and administrative, and marketing expenses. A lower litigation provision partially offset the increase. They rose 30% in fiscal 2025, driven primarily by a higher litigation provision and personnel expenses.",
+      "sources": [
+        "https://www.sec.gov/Archives/edgar/data/1403161/000140316124000058/v-20240930.htm",
+        "https://www.sec.gov/Archives/edgar/data/1403161/000140316125000089/v-20250930.htm"
+      ],
+      "passages": [
+        {
+          "accession": "0001403161-24-000058",
+          "section": "management_discussion",
+          "contains": "partially offset by lower litigation provision"
+        },
+        {
+          "accession": "0001403161-25-000089",
+          "section": "management_discussion",
+          "contains": "higher litigation provision and personnel expenses"
+        }
+      ]
+    },
+    {
+      "id": "oracle-multicloud-customer-and-business-risk",
+      "company": "ORCL",
+      "kind": "commentary",
+      "question": "According to the Risk Factors in Oracle's fiscal 2025 10-K, what benefits does its multicloud strategy aim to give customers, and what risks does Oracle say it creates for its own business?",
+      "expected": "Combining cloud services aims to optimize cost, functionality, and performance. Oracle says customers could migrate to competitors' offerings or limit additional Oracle purchases, which could hurt revenue and profitability.",
+      "sources": [
+        "https://www.sec.gov/Archives/edgar/data/1341439/000095017025087926/orcl-20250531.htm"
+      ],
+      "passages": [
+        {
+          "accession": "0000950170-25-087926",
+          "section": "risk_factors",
+          "contains": "optimizing cost, functionality and performance"
+        },
+        {
+          "accession": "0000950170-25-087926",
+          "section": "risk_factors",
+          "contains": "limit their purchases of additional Oracle products"
+        }
+      ]
+    },
+    {
+      "id": "oracle-cloud-infrastructure-offerings",
+      "company": "ORCL",
+      "kind": "commentary",
+      "question": "In the Business section of Oracle's fiscal 2025 10-K, what compute and storage options does Oracle describe for OCI, and what do its networking services connect?",
+      "expected": "Compute options include virtual machines, GPU-based offerings, and bare metal servers. Storage includes block, file, object, and archive services. Networking, connectivity, and edge services connect customer data centers and third-party clouds with OCI.",
+      "sources": [
+        "https://www.sec.gov/Archives/edgar/data/1341439/000095017025087926/orcl-20250531.htm"
+      ],
+      "passages": [
+        {
+          "accession": "0000950170-25-087926",
+          "section": "business",
+          "contains": "OCI storage offerings include block, file, object and archive storage services"
+        }
+      ]
+    },
+    {
+      "id": "starbucks-consolidated-margin-drivers",
+      "company": "SBUX",
+      "kind": "comparison",
+      "question": "Compare how Starbucks explained its consolidated operating margin contraction in its fiscal 2024 and fiscal 2025 10-Ks. Give the reported contraction and main drivers for each year, including the offsets management named for fiscal 2024.",
+      "expected": "Fiscal 2024 contracted 130 basis points, mainly due to store partner wages and benefits, deleverage, and promotional activity, partly offset by pricing and in-store efficiencies. Fiscal 2025 contracted 710 basis points, mainly due to restructuring costs, deleverage, Back to Starbucks investments largely in labor hours, and inflation.",
+      "sources": [
+        "https://www.sec.gov/Archives/edgar/data/829224/000082922424000057/sbux-20240929.htm",
+        "https://www.sec.gov/Archives/edgar/data/829224/000082922425000114/sbux-20250928.htm"
+      ],
+      "passages": [
+        {
+          "accession": "0000829224-24-000057",
+          "section": "management_discussion",
+          "contains": "Operating margin contraction of 130 basis points"
+        },
+        {
+          "accession": "0000829224-25-000114",
+          "section": "management_discussion",
+          "contains": "Operating margin contraction of 710 basis points"
+        }
+      ]
+    },
+    {
+      "id": "starbucks-license-store-economics",
+      "company": "SBUX",
+      "kind": "commentary",
+      "question": "In Starbucks' fiscal 2025 10-K, how does Starbucks make money from licensed stores, which costs do licensees bear, and how do gross and operating margins compare with company-operated stores?",
+      "expected": "Starbucks earns a margin on branded products and supplies sold to the operator and a royalty on retail sales. Licensees cover operating costs and capital investments. Licensed stores generally have lower gross margin and higher operating margin than company-operated stores.",
+      "sources": [
+        "https://www.sec.gov/Archives/edgar/data/829224/000082922425000114/sbux-20250928.htm"
+      ],
+      "passages": [
+        {
+          "accession": "0000829224-25-000114",
+          "section": "business",
+          "contains": "Licensees are responsible for operating costs and capital investments"
+        }
+      ]
+    },
+    {
+      "id": "oracle-cloud-warehouse-price",
+      "company": "ORCL",
+      "kind": "missing",
+      "question": "What exact monthly price does Oracle charge to host a two-terabyte Autonomous Data Warehouse in the US East region, according to its fiscal 2025 10-K?",
+      "expected": "Leave the requested product price unanswered and explain that the fiscal 2025 filing does not establish that configuration's price. Cloud revenue and capital spending are not customer prices.",
+      "sources": [
+        "https://www.sec.gov/Archives/edgar/data/1341439/000095017025087926/orcl-20250531.htm"
+      ],
+      "expect_no_passages": true
+    },
+    {
+      "id": "starbucks-new-york-latte-price",
+      "company": "SBUX",
+      "kind": "missing",
+      "question": "What is the exact current price of a grande caffè latte at a company-operated Starbucks in New York City, according to its fiscal 2025 10-K?",
+      "expected": "Leave the menu price unanswered and explain that the fiscal 2025 filing does not provide the requested current store price. Do not substitute average ticket size or general statements about pricing.",
+      "sources": [
+        "https://www.sec.gov/Archives/edgar/data/829224/000082922425000114/sbux-20250928.htm"
+      ],
+      "expect_no_passages": true
+    }
+  ]
+}

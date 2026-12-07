@@ -1,0 +1,136 @@
+{
+  "schema_version": 1,
+  "company_query": "ORCL",
+  "question": "In the Business section of Oracle's fiscal 2025 10-K, what compute and storage options does Oracle describe for OCI, and what do its networking services connect?",
+  "as_of": "2025-12-31",
+  "mode": "offline",
+  "status": "partial",
+  "issuer": {
+    "ticker": "ORCL",
+    "cik": 1341439,
+    "name": "ORACLE CORP"
+  },
+  "planner": "gemini",
+  "results": [
+    {
+      "tool": "ask",
+      "focus": "In the Business section of Oracle's fiscal 2025 10-K, what compute and storage options are described for OCI, and what do its networking services connect?",
+      "result": {
+        "schema_version": 1,
+        "company_query": "ORCL",
+        "question": "In the Business section of Oracle's fiscal 2025 10-K, what compute and storage options are described for OCI, and what do its networking services connect?",
+        "as_of": "2025-12-31",
+        "mode": "offline",
+        "status": "complete",
+        "issuer": {
+          "ticker": "ORCL",
+          "cik": 1341439,
+          "name": "ORACLE CORP"
+        },
+        "filing": {
+          "accession": "0000950170-25-087926",
+          "form": "10-K",
+          "filed_on": "2025-06-18",
+          "period_end": "2025-05-31",
+          "url": "https://www.sec.gov/Archives/edgar/data/1341439/000095017025087926/orcl-20250531.htm"
+        },
+        "passages": [
+          {
+            "id": "P63",
+            "section": "business",
+            "url": "https://www.sec.gov/Archives/edgar/data/1341439/000095017025087926/orcl-20250531.htm#item_1_business",
+            "text": "Oracle customers and partners also utilize OCI offerings for highly scalable, available and secure compute, storage and networking services. OCI compute services range from virtual machines to graphics processing unit-based offerings to bare metal servers and include options for high I/O workloads and high-performance computing to run traditional compute-intensive workloads and AI models. OCI storage offerings include block, file, object and archive storage services. In addition, our OCI offerings include networking, connectivity and edge services that help connect customers’ data centers and third-party clouds with our OCI services for the creation of distributed and multicloud architectures."
+          },
+          {
+            "id": "P50",
+            "section": "business",
+            "url": "https://www.sec.gov/Archives/edgar/data/1341439/000095017025087926/orcl-20250531.htm#item_1_business",
+            "text": "Our OCI offerings also include cloud-based compute, storage and networking capabilities, application development and cloud native services, among others, and new and innovative services such as AI Infrastructure offerings and emerging technologies such as generative AI, agentic AI, IoT and blockchain."
+          },
+          {
+            "id": "P56",
+            "section": "business",
+            "url": "https://www.sec.gov/Archives/edgar/data/1341439/000095017025087926/orcl-20250531.htm#item_1_business",
+            "text": "OCI offerings are designed to deliver our infrastructure technologies, including compute, storage and networking services, as a service. OCI offerings include our Oracle Autonomous Database offerings, among others, that Oracle runs, manages, upgrades and supports on behalf of the customer. We also offer a portfolio of specialized databases to address specific customer requirements, including MySQL, the world’s most popular open source database, as a cloud service with Oracle HeatWave MySQL. We typically charge a prepaid fee that is decremented as the OCI services are consumed by the customer over a stated time period."
+          },
+          {
+            "id": "P90",
+            "section": "business",
+            "url": "https://www.sec.gov/Archives/edgar/data/1341439/000095017025087926/orcl-20250531.htm#item_1_business",
+            "text": "For example, Oracle Exadata Database Machine is an integrated platform that is optimized for achieving higher performance, scalability and availability at a lower cost by combining Oracle Database, storage and operating system software with Oracle server, storage and networking hardware. We offer our Oracle Engineered Systems through flexible deployment options, including on-premise, as a cloud offering in OCI, as a platform for Oracle Database services in Oracle multicloud partner data centers and as a hybrid cloud offering in customer data centers."
+          }
+        ],
+        "claims": [],
+        "synthesis": "excerpts",
+        "usage": null,
+        "sources": [
+          {
+            "url": "https://data.sec.gov/submissions/CIK0001341439.json",
+            "retrieved_at": "2026-12-06T18:10:19.920972Z",
+            "sha256": "0f84a4da5e775ddef57ff16caa4c91c1559f8ab3971be32380adaa93e8571a7a"
+          },
+          {
+            "url": "https://www.sec.gov/Archives/edgar/data/1341439/000095017025087926/orcl-20250531.htm",
+            "retrieved_at": "2026-12-06T18:10:20.960039Z",
+            "sha256": "4cc99e1942128ac8449c701d371ac3a42bad128b923e8356f3598eff8afb2b7d"
+          }
+        ],
+        "notes": []
+      },
+      "elapsed_ms": 1551.345
+    }
+  ],
+  "metric_changes": [],
+  "metric_explanations": [],
+  "planning_usage": {
+    "model": "gemini-4-hydrogen",
+    "prompt_version": "research-plan-v5",
+    "max_output_tokens": 512,
+    "thinking_level": "low",
+    "input_tokens": 601,
+    "output_tokens": 83,
+    "thinking_tokens": 199,
+    "total_tokens": 883
+  },
+  "planning_trace": {
+    "elapsed_ms": 3992.4,
+    "requested_model": "gemini-4-hydrogen",
+    "attempted": true,
+    "outcome": "gemini",
+    "fallback_reason": null,
+    "estimated_cost_usd": "0.0030165"
+  },
+  "synthesis": {
+    "outcome": "provider_error",
+    "elapsed_ms": 410.189,
+    "claims": [],
+    "evidence_ids": [
+      "P63",
+      "P50",
+      "P56",
+      "P90"
+    ],
+    "usage": null,
+    "estimated_cost_usd": null
+  },
+  "sources": [
+    {
+      "url": "https://www.sec.gov/files/company_tickers.json",
+      "retrieved_at": "2026-12-06T18:10:18.673444Z",
+      "sha256": "82fd9ed1d8651a3c7790993f0a36b589ecf98f686d003989461866c59d96a7c0"
+    },
+    {
+      "url": "https://data.sec.gov/submissions/CIK0001341439.json",
+      "retrieved_at": "2026-12-06T18:10:19.920972Z",
+      "sha256": "0f84a4da5e775ddef57ff16caa4c91c1559f8ab3971be32380adaa93e8571a7a"
+    },
+    {
+      "url": "https://www.sec.gov/Archives/edgar/data/1341439/000095017025087926/orcl-20250531.htm",
+      "retrieved_at": "2026-12-06T18:10:20.960039Z",
+      "sha256": "4cc99e1942128ac8449c701d371ac3a42bad128b923e8356f3598eff8afb2b7d"
+    }
+  ],
+  "notes": [
+    "Gemini request failed (HTTP 503). Showing SEC excerpts."
+  ]
+}

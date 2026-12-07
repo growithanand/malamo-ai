@@ -215,12 +215,44 @@ def test_quota_error_does_not_retry_or_expose_provider_error(answer):
         )
 
     add_gemini_synthesis(
-        answer, "test-key", DEFAULT_MODEL, transport=httpx.MockTransport(handler)
+        answer,
+        "test-key",
+        DEFAULT_MODEL,
+        transport=httpx.MockTransport(handler),
+        retry_on_503=True,
     )
 
     assert len(calls) == 1
+    assert answer.request_attempts == 1
     assert answer.synthesis == "excerpts"
     assert answer.notes == ["Gemini request failed (HTTP 429). Showing SEC excerpts."]
+
+
+def test_persistent_unavailability_stops_after_one_retry(answer, monkeypatch):
+    pytest.importorskip("google.genai")
+    calls = []
+    delays = []
+    monkeypatch.setattr("malamo.gemini.sleep", delays.append)
+
+    def handler(request):
+        calls.append(request)
+        return httpx.Response(
+            503, json={"error": {"message": "provider detail", "code": 503}}
+        )
+
+    outcome = add_gemini_synthesis(
+        answer,
+        "test-key",
+        DEFAULT_MODEL,
+        transport=httpx.MockTransport(handler),
+        retry_on_503=True,
+    )
+    assert outcome == "provider_error"
+    assert len(calls) == answer.request_attempts == 2
+    assert delays == [1.0]
+    assert answer.status == "partial"
+    assert answer.passages[0].text == PASSAGE
+    assert answer.notes == ["Gemini request failed (HTTP 503). Showing SEC excerpts."]
 
 
 def test_empty_claims_record_an_abstention(answer):

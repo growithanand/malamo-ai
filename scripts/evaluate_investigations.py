@@ -21,7 +21,7 @@ from malamo.evaluation import (
 )
 from malamo.evidence import Investigation
 from malamo.gemini import DEFAULT_MODEL
-from malamo.investigation import investigate
+from malamo.investigation import MAX_INVESTIGATION_GEMINI_REQUESTS, investigate
 from malamo.report_history import (
     ReportHistoryError,
     load_report,
@@ -65,6 +65,7 @@ def _run_planner(
     source: FixtureSecSource,
     as_of: date,
     fingerprints: dict[str, str],
+    retry_synthesis_on_503: bool,
 ) -> dict[str, object]:
     history = output / "history.sqlite"
     started_at = datetime.now(UTC)
@@ -83,6 +84,7 @@ def _run_planner(
             api_key=api_key if model else "",
             allow_gemini_with_fixtures=bool(model),
             synthesize=bool(model),
+            retry_synthesis_on_503=retry_synthesis_on_503,
         )
         report_id = save_report(history, report)
         restored = load_report(history, report_id)
@@ -115,7 +117,8 @@ def _run_planner(
             )
         if trace and trace.attempted:
             request_costs.append(trace.estimated_cost_usd)
-        if summary:
+        if summary and summary.request_attempts:
+            request_costs.extend([None] * (summary.request_attempts - 1))
             request_costs.append(summary.estimated_cost_usd)
         results.append(
             {
@@ -143,6 +146,7 @@ def _run_planner(
                 if report.planning_usage
                 else None,
                 "summary": summary.outcome if summary else None,
+                "summary_requests": summary.request_attempts if summary else None,
                 "summary_tokens": summary.usage.total_tokens
                 if summary and summary.usage
                 else None,
@@ -187,6 +191,7 @@ def _run_planner(
         "started_at": started_at.isoformat(),
         "planner": planner,
         "model": model,
+        "retry_synthesis_on_503": bool(model and retry_synthesis_on_503),
         "as_of": as_of.isoformat(),
         **fingerprints,
         "totals": totals,
@@ -206,6 +211,7 @@ def run_evaluation(
     case_id: str | None = None,
     cases_path: Path = DEFAULT_CASES,
     fixture_dir: Path = DEFAULT_FIXTURES,
+    retry_synthesis_on_503: bool = False,
 ) -> None:
     content = cases_path.read_bytes()
     dataset = ReleaseDataset.model_validate_json(content)
@@ -217,9 +223,13 @@ def run_evaluation(
     if planner != "rules":
         if not api_key:
             raise ValueError("Set GEMINI_API_KEY for the live Gemini evaluation.")
-        if 2 * len(cases) > max_gemini_requests:
+        per_case_cap = (
+            MAX_INVESTIGATION_GEMINI_REQUESTS if retry_synthesis_on_503 else 2
+        )
+        required = per_case_cap * len(cases)
+        if required > max_gemini_requests:
             raise ValueError(
-                f"The selected cases can require up to {2 * len(cases)} Gemini requests. "
+                f"The selected cases can require up to {required} Gemini requests. "
                 f"The budget allows {max_gemini_requests}."
             )
     source = FixtureSecSource(fixture_dir)
@@ -245,6 +255,7 @@ def run_evaluation(
             source=source,
             as_of=dataset.as_of,
             fingerprints=fingerprints,
+            retry_synthesis_on_503=retry_synthesis_on_503,
         )
     if planner == "both":
         _write_json(
@@ -276,6 +287,11 @@ def main() -> None:
         "--planner", choices=("rules", "gemini", "both"), default="gemini"
     )
     parser.add_argument("--max-gemini-requests", type=int, default=24)
+    parser.add_argument(
+        "--retry-503",
+        action="store_true",
+        help="Allow one summary retry on HTTP 503 per investigation.",
+    )
     args = parser.parse_args()
     api_key = os.environ.get("GEMINI_API_KEY", "").strip()
     model = os.environ.get("GEMINI_MODEL", "").strip() or DEFAULT_MODEL
@@ -289,6 +305,7 @@ def main() -> None:
             case_id=args.case,
             cases_path=args.cases,
             fixture_dir=args.fixture_dir,
+            retry_synthesis_on_503=args.retry_503,
         )
     except (OSError, ValueError, ReportHistoryError, SecError) as exc:
         parser.exit(1, f"Could not run investigation evaluation. {exc}\n")

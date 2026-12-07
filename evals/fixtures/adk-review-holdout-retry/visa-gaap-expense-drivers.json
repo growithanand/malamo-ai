@@ -1,0 +1,182 @@
+{
+  "schema_version": 1,
+  "company_query": "V",
+  "question": "Compare the year-over-year growth in Visa's GAAP operating expenses reported for fiscal 2024 and fiscal 2025. What drove each increase, and what role did the litigation provision play in each year?",
+  "as_of": "2025-12-31",
+  "mode": "offline",
+  "status": "complete",
+  "issuer": {
+    "ticker": "V",
+    "cik": 1403161,
+    "name": "VISA INC."
+  },
+  "planner": "rules",
+  "results": [
+    {
+      "tool": "compare",
+      "focus": "Compare the year-over-year growth in Visa's GAAP operating expenses reported for fiscal 2024 and fiscal 2025. What drove each increase, and what role did the litigation provision play in each year?",
+      "result": {
+        "schema_version": 1,
+        "company_query": "V",
+        "question": "Compare the year-over-year growth in Visa's GAAP operating expenses reported for fiscal 2024 and fiscal 2025. What drove each increase, and what role did the litigation provision play in each year?",
+        "as_of": "2025-12-31",
+        "mode": "offline",
+        "status": "complete",
+        "issuer": {
+          "ticker": "V",
+          "cik": 1403161,
+          "name": "VISA INC."
+        },
+        "filings": [
+          {
+            "filing": {
+              "accession": "0001403161-24-000058",
+              "form": "10-K",
+              "filed_on": "2024-11-13",
+              "period_end": "2024-09-30",
+              "url": "https://www.sec.gov/Archives/edgar/data/1403161/000140316124000058/v-20240930.htm"
+            },
+            "status": "complete",
+            "passages": [
+              {
+                "id": "F1-P315",
+                "section": "management_discussion",
+                "url": "https://www.sec.gov/Archives/edgar/data/1403161/000140316124000058/v-20240930.htm#i3e21d382a73642188017c034fc47d460_46",
+                "text": "GAAP operating expenses increased 6% over the prior year, primarily driven by higher expenses related to personnel, general and administrative and marketing expenses, partially offset by lower litigation provision. See Results of Operations—Operating Expenses below for further discussion. Non-GAAP operating expenses increased 11% over the prior year, primarily driven by higher expenses related to personnel, general and administrative and marketing expenses."
+              }
+            ],
+            "note": null
+          },
+          {
+            "filing": {
+              "accession": "0001403161-25-000089",
+              "form": "10-K",
+              "filed_on": "2025-11-06",
+              "period_end": "2025-09-30",
+              "url": "https://www.sec.gov/Archives/edgar/data/1403161/000140316125000089/v-20250930.htm"
+            },
+            "status": "complete",
+            "passages": [
+              {
+                "id": "F2-P344",
+                "section": "management_discussion",
+                "url": "https://www.sec.gov/Archives/edgar/data/1403161/000140316125000089/v-20250930.htm#i3e21d382a73642188017c034fc47d460_46",
+                "text": "GAAP operating expenses increased 30% over the prior year, primarily driven by higher litigation provision and personnel expenses. See Results of Operations—Operating Expenses below for further discussion. Exchange rate movements did not have a material impact on operating expenses growth."
+              }
+            ],
+            "note": null
+          }
+        ],
+        "matches": [
+          {
+            "kind": "repeated",
+            "earlier_id": "F1-P315",
+            "earlier_text": "See Results of Operations—Operating Expenses below for further discussion.",
+            "later_id": "F2-P344",
+            "later_text": "See Results of Operations—Operating Expenses below for further discussion."
+          }
+        ],
+        "sources": [
+          {
+            "url": "https://data.sec.gov/submissions/CIK0001403161.json",
+            "retrieved_at": "2026-12-06T18:10:18.985474Z",
+            "sha256": "e9fc479a4f6b1da889ff7598cd44b765291a865faa1f451496dea2d21a266436"
+          },
+          {
+            "url": "https://www.sec.gov/Archives/edgar/data/1403161/000140316124000058/v-20240930.htm",
+            "retrieved_at": "2026-12-06T18:10:19.693394Z",
+            "sha256": "fa6009acbf9bda10c189411532e5e7cd2e295cb22f0259ff2f1441395cb9513a"
+          },
+          {
+            "url": "https://www.sec.gov/Archives/edgar/data/1403161/000140316125000089/v-20250930.htm",
+            "retrieved_at": "2026-12-06T18:10:19.488932Z",
+            "sha256": "35ca1177a66b1778891846a2d8f21964ee87d2e152d69c6ba3ee725edb52547a"
+          }
+        ],
+        "notes": []
+      },
+      "elapsed_ms": 1034.141
+    }
+  ],
+  "metric_changes": [],
+  "metric_explanations": [],
+  "planning_usage": {
+    "model": "gemini-4-hydrogen",
+    "prompt_version": "research-plan-v5",
+    "max_output_tokens": 512,
+    "thinking_level": "low",
+    "input_tokens": 610,
+    "output_tokens": 105,
+    "thinking_tokens": 340,
+    "total_tokens": 1055
+  },
+  "planning_trace": {
+    "elapsed_ms": 3237.258,
+    "requested_model": "gemini-4-hydrogen",
+    "attempted": true,
+    "outcome": "fallback",
+    "fallback_reason": "Gemini's plan did not preserve the requested filing comparison.",
+    "estimated_cost_usd": "0.0042525"
+  },
+  "synthesis": {
+    "outcome": "written",
+    "elapsed_ms": 3429.35,
+    "claims": [
+      {
+        "text": "GAAP operating expenses increased 6% over the prior year, primarily driven by higher expenses related to personnel, general and administrative and marketing expenses, partially offset by lower litigation provision.",
+        "evidence_id": "F1-P315",
+        "quote": "GAAP operating expenses increased 6% over the prior year, primarily driven by higher expenses related to personnel, general and administrative and marketing expenses, partially offset by lower litigation provision.",
+        "url": "https://www.sec.gov/Archives/edgar/data/1403161/000140316124000058/v-20240930.htm#i3e21d382a73642188017c034fc47d460_46",
+        "period_end": "2024-09-30"
+      },
+      {
+        "text": "GAAP operating expenses increased 30% over the prior year, primarily driven by higher litigation provision and personnel expenses.",
+        "evidence_id": "F2-P344",
+        "quote": "GAAP operating expenses increased 30% over the prior year, primarily driven by higher litigation provision and personnel expenses.",
+        "url": "https://www.sec.gov/Archives/edgar/data/1403161/000140316125000089/v-20250930.htm#i3e21d382a73642188017c034fc47d460_46",
+        "period_end": "2025-09-30"
+      }
+    ],
+    "evidence_ids": [
+      "F1-P315",
+      "F2-P344"
+    ],
+    "usage": {
+      "model": "gemini-4-hydrogen",
+      "prompt_version": "filing-answer-v7",
+      "max_output_tokens": 2304,
+      "thinking_level": "low",
+      "input_tokens": 1029,
+      "output_tokens": 216,
+      "thinking_tokens": 602,
+      "total_tokens": 1847
+    },
+    "estimated_cost_usd": "0.0076785",
+    "request_attempts": 1
+  },
+  "sources": [
+    {
+      "url": "https://www.sec.gov/files/company_tickers.json",
+      "retrieved_at": "2026-12-06T18:10:18.673444Z",
+      "sha256": "82fd9ed1d8651a3c7790993f0a36b589ecf98f686d003989461866c59d96a7c0"
+    },
+    {
+      "url": "https://data.sec.gov/submissions/CIK0001403161.json",
+      "retrieved_at": "2026-12-06T18:10:18.985474Z",
+      "sha256": "e9fc479a4f6b1da889ff7598cd44b765291a865faa1f451496dea2d21a266436"
+    },
+    {
+      "url": "https://www.sec.gov/Archives/edgar/data/1403161/000140316124000058/v-20240930.htm",
+      "retrieved_at": "2026-12-06T18:10:19.693394Z",
+      "sha256": "fa6009acbf9bda10c189411532e5e7cd2e295cb22f0259ff2f1441395cb9513a"
+    },
+    {
+      "url": "https://www.sec.gov/Archives/edgar/data/1403161/000140316125000089/v-20250930.htm",
+      "retrieved_at": "2026-12-06T18:10:19.488932Z",
+      "sha256": "35ca1177a66b1778891846a2d8f21964ee87d2e152d69c6ba3ee725edb52547a"
+    }
+  ],
+  "notes": [
+    "Gemini's plan did not preserve the requested filing comparison. Using the local research plan."
+  ]
+}

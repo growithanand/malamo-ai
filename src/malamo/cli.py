@@ -25,7 +25,11 @@ from malamo.evidence import (
     Investigation,
 )
 from malamo.gemini import DEFAULT_MODEL
-from malamo.investigation import investigate, resume_investigation
+from malamo.investigation import (
+    MAX_INVESTIGATION_GEMINI_REQUESTS,
+    investigate,
+    resume_investigation,
+)
 from malamo.questions import answer_question
 from malamo.report import (
     render_comparison,
@@ -213,7 +217,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     investigation.add_argument(
         "--gemini",
         action="store_true",
-        help="Use Gemini to plan research and summarize matching filing excerpts (up to two requests).",
+        help=(
+            "Use Gemini to plan research and summarize matching filing excerpts "
+            f"(up to {MAX_INVESTIGATION_GEMINI_REQUESTS} requests, including a retry on HTTP 503)."
+        ),
     )
     investigation.add_argument(
         "--checkpoint",

@@ -29,6 +29,12 @@ FIRST_RUN_CASES = {
         "cases"
     ]
 }
+REVIEW_HOLDOUT_CASES = {
+    case["id"]: case
+    for case in json.loads((ROOT / "evals/cases/adk-review-holdout.json").read_bytes())[
+        "cases"
+    ]
+}
 CASES = json.loads((ROOT / "evals/cases/investigations.json").read_bytes())
 AS_OF = date.fromisoformat(CASES["as_of"])
 MIXED = CASES["cases"][-1]
@@ -1001,3 +1007,81 @@ def test_bad_or_incomplete_gemini_plan_runs_the_local_plan_once(tools, message):
     assert report.planner == "rules"
     assert [step.tool for step in report.results] == ["research", "ask"]
     assert message in report.notes[0]
+
+
+@pytest.mark.parametrize("allow_gemini", [False, True])
+def test_filing_search_can_feed_gemini_after_the_local_plan_is_used(allow_gemini):
+    pytest.importorskip("google.genai")
+    case = REVIEW_HOLDOUT_CASES["visa-gaap-expense-drivers"]
+    question = case["question"]
+    requests = []
+
+    def handler(request):
+        prompt = json.loads(json.loads(request.content)["input"])
+        requests.append(prompt)
+        if "excerpts" not in prompt:
+            return _model_response(
+                [
+                    {"tool": "research", "focus": question},
+                    {"tool": "ask", "focus": question},
+                ]
+            )
+        claims = []
+        for expected in case["passages"]:
+            quote = expected["contains"]
+            excerpt = next(item for item in prompt["excerpts"] if quote in item["text"])
+            claims.append({"text": quote, "quote": quote, "evidence_id": excerpt["id"]})
+        return _model_response(claims=claims, unanswered=[])
+
+    source = FixtureSecSource(RELEASE_FILINGS)
+    report = investigate(
+        case["company"],
+        question,
+        source,
+        source.manifest.as_of,
+        "offline",
+        model=DEFAULT_MODEL,
+        api_key="fixture",
+        transport=httpx.MockTransport(handler),
+        allow_gemini_with_fixtures=allow_gemini,
+        synthesize=True,
+    )
+    assert report.planner == "rules"
+    assert [step.tool for step in report.results] == ["compare"]
+    if allow_gemini:
+        assert report.planning_trace.outcome == "fallback"
+        assert "did not preserve the requested filing comparison" in (
+            report.planning_trace.fallback_reason
+        )
+        assert len(requests) == 2
+        assert report.synthesis.outcome == "written"
+        assert report.synthesis.claims
+    else:
+        assert not requests
+        assert report.synthesis is None
+
+
+@pytest.mark.parametrize(
+    ("case_id", "tool"),
+    [
+        ("starbucks-consolidated-margin-drivers", "compare"),
+        ("starbucks-license-store-economics", "ask"),
+        ("oracle-cloud-warehouse-price", "ask"),
+        ("starbucks-new-york-latte-price", "ask"),
+    ],
+)
+def test_review_holdout_routes_disclosures_and_price_gaps(case_id, tool):
+    case = REVIEW_HOLDOUT_CASES[case_id]
+    source = FixtureSecSource(RELEASE_FILINGS)
+    report = investigate(
+        case["company"], case["question"], source, source.manifest.as_of, "offline"
+    )
+    [step] = report.results
+    assert step.tool == tool
+    if case["kind"] == "missing":
+        assert report.status == "partial"
+        assert not step.result.passages
+        assert any(
+            "did not establish the requested price" in note
+            for note in step.result.notes
+        )

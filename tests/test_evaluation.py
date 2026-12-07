@@ -147,8 +147,9 @@ def test_gemini_first_run_gate_distinguishes_model_answers_from_fallbacks(
         )
 
 
+@pytest.mark.parametrize(("retry_flag", "required"), [([], 48), (["--retry-503"], 72)])
 def test_paired_release_rejects_an_underfunded_request_budget_before_running(
-    tmp_path, monkeypatch
+    tmp_path, monkeypatch, retry_flag, required
 ):
     monkeypatch.setenv("GEMINI_API_KEY", "unused-test-key")
     output = tmp_path / "release"
@@ -159,20 +160,21 @@ def test_paired_release_rejects_an_underfunded_request_budget_before_running(
             "--planner",
             "both",
             "--max-gemini-requests",
-            "47",
+            str(required - 1),
             "--cases",
             str(INVESTOR_CASES),
             "--fixture-dir",
             str(INVESTOR_FIXTURES),
             "--output",
             str(output),
+            *retry_flag,
         ],
         capture_output=True,
         text=True,
         timeout=30,
     )
     assert completed.returncode == 1
-    assert "up to 48 Gemini requests" in completed.stderr
+    assert f"up to {required} Gemini requests" in completed.stderr
     assert not output.exists()
 
 

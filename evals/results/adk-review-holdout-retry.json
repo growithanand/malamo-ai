@@ -1,0 +1,1264 @@
+{
+  "schema_version": 1,
+  "baseline": {
+    "started_at": "2026-12-07T13:57:56.165765+00:00",
+    "planner": "gemini",
+    "model": "gemini-4-hydrogen",
+    "retry_synthesis_on_503": true,
+    "as_of": "2025-12-31",
+    "dataset_sha256": "6424729d5812576707eb8fd90b62ee38994e1ddcc3c6f3217b257851396825de",
+    "fixture_manifest_sha256": "b9ac9398d0aa7ef34d739c874ce8ac1150f12665099b1489683466a62bb2fcaf",
+    "totals": {
+      "saved_reports_reopened": 8,
+      "cases_with_evidence_checks": 8,
+      "cases_with_all_evidence_checks_passed": 8,
+      "planning_fallbacks": 1,
+      "citation_rejections": 0,
+      "gemini_request_attempts": 14,
+      "median_ms": 7811.231,
+      "estimated_cost_usd": "0.0777870",
+      "known_estimated_cost_usd": "0.0777870",
+      "requests_without_cost_estimate": 0,
+      "gemini_first_run": {
+        "ready_for_review": 7,
+        "by_outcome": {
+          "planning_fallback": 1,
+          "ready_for_review": 7
+        }
+      }
+    },
+    "cases": [
+      {
+        "case_id": "visa-value-added-service-portfolios",
+        "kind": "comparison",
+        "saved_report_id": "eeb993168d2bfd97870c4c5fed7e863998e826e1da6e0d23252d630c0444b00e",
+        "planner_used": "gemini",
+        "status": "complete",
+        "tools": [
+          "compare"
+        ],
+        "tool_focuses": [
+          "How did Visa group its value-added services in the Business sections of its fiscal 2024 and fiscal 2025 10-Ks, and what are the names of the groups in each filing?"
+        ],
+        "elapsed_ms": 8003.247,
+        "evidence": [
+          {
+            "label": "business passage in 0001403161-24-000058",
+            "matched": true
+          },
+          {
+            "label": "business passage in 0001403161-25-000089",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "summary_evidence_passed": true,
+        "gemini_first_run": "ready_for_review",
+        "planning": {
+          "elapsed_ms": 2980.871,
+          "requested_model": "gemini-4-hydrogen",
+          "attempted": true,
+          "outcome": "gemini",
+          "fallback_reason": null,
+          "estimated_cost_usd": "0.0031305"
+        },
+        "planning_tokens": 899,
+        "summary": "written",
+        "summary_requests": 1,
+        "summary_tokens": 2529,
+        "summary_cost_usd": "0.0086775"
+      },
+      {
+        "case_id": "visa-gaap-expense-drivers",
+        "kind": "comparison",
+        "saved_report_id": "80300c639b77baf3ebe19785b6a5c8e8ddad9821488554c90678b875a674b7b8",
+        "planner_used": "rules",
+        "status": "complete",
+        "tools": [
+          "compare"
+        ],
+        "tool_focuses": [
+          "Compare the year-over-year growth in Visa's GAAP operating expenses reported for fiscal 2024 and fiscal 2025. What drove each increase, and what role did the litigation provision play in each year?"
+        ],
+        "elapsed_ms": 7721.327,
+        "evidence": [
+          {
+            "label": "management_discussion passage in 0001403161-24-000058",
+            "matched": true
+          },
+          {
+            "label": "management_discussion passage in 0001403161-25-000089",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "summary_evidence_passed": true,
+        "gemini_first_run": "planning_fallback",
+        "planning": {
+          "elapsed_ms": 3237.258,
+          "requested_model": "gemini-4-hydrogen",
+          "attempted": true,
+          "outcome": "fallback",
+          "fallback_reason": "Gemini's plan did not preserve the requested filing comparison.",
+          "estimated_cost_usd": "0.0042525"
+        },
+        "planning_tokens": 1055,
+        "summary": "written",
+        "summary_requests": 1,
+        "summary_tokens": 1847,
+        "summary_cost_usd": "0.0076785"
+      },
+      {
+        "case_id": "oracle-multicloud-customer-and-business-risk",
+        "kind": "commentary",
+        "saved_report_id": "57c177268630ed6847e0a8f405e94b8e425b8cdb81a0d12e9f6d0cee8eed3bdd",
+        "planner_used": "gemini",
+        "status": "complete",
+        "tools": [
+          "ask"
+        ],
+        "tool_focuses": [
+          "According to the Risk Factors in Oracle's fiscal 2025 10-K, what benefits does its multicloud strategy aim to give customers, and what risks does Oracle say it creates for its own business?"
+        ],
+        "elapsed_ms": 7956.384,
+        "evidence": [
+          {
+            "label": "risk_factors passage in 0000950170-25-087926",
+            "matched": true
+          },
+          {
+            "label": "risk_factors passage in 0000950170-25-087926",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "summary_evidence_passed": true,
+        "gemini_first_run": "ready_for_review",
+        "planning": {
+          "elapsed_ms": 3190.107,
+          "requested_model": "gemini-4-hydrogen",
+          "attempted": true,
+          "outcome": "gemini",
+          "fallback_reason": null,
+          "estimated_cost_usd": "0.003072"
+        },
+        "planning_tokens": 896,
+        "summary": "written",
+        "summary_requests": 1,
+        "summary_tokens": 2003,
+        "summary_cost_usd": "0.0072045"
+      },
+      {
+        "case_id": "oracle-cloud-infrastructure-offerings",
+        "kind": "commentary",
+        "saved_report_id": "ac632bbaf49bec268d06d45d121b153d082894b3c9ce01367cf10d33c24c2e63",
+        "planner_used": "gemini",
+        "status": "complete",
+        "tools": [
+          "ask"
+        ],
+        "tool_focuses": [
+          "In the Business section of Oracle's fiscal 2025 10-K, what compute and storage options does Oracle describe for OCI, and what do its networking services connect?"
+        ],
+        "elapsed_ms": 9158.422,
+        "evidence": [
+          {
+            "label": "business passage in 0000950170-25-087926",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "summary_evidence_passed": true,
+        "gemini_first_run": "ready_for_review",
+        "planning": {
+          "elapsed_ms": 3107.404,
+          "requested_model": "gemini-4-hydrogen",
+          "attempted": true,
+          "outcome": "gemini",
+          "fallback_reason": null,
+          "estimated_cost_usd": "0.002964"
+        },
+        "planning_tokens": 876,
+        "summary": "written",
+        "summary_requests": 1,
+        "summary_tokens": 2117,
+        "summary_cost_usd": "0.0079095"
+      },
+      {
+        "case_id": "starbucks-consolidated-margin-drivers",
+        "kind": "comparison",
+        "saved_report_id": "9ece21a14861d4cc63a0c24d8899dbbbb8d2332df3d8346f0e70fe07a9a9de26",
+        "planner_used": "gemini",
+        "status": "complete",
+        "tools": [
+          "compare"
+        ],
+        "tool_focuses": [
+          "Compare how Starbucks explained its consolidated operating margin contraction in its fiscal 2024 and fiscal 2025 10-Ks, including the reported contraction, main drivers for each year, and the offsets management named for fiscal 2024."
+        ],
+        "elapsed_ms": 7901.135,
+        "evidence": [
+          {
+            "label": "management_discussion passage in 0000829224-24-000057",
+            "matched": true
+          },
+          {
+            "label": "management_discussion passage in 0000829224-25-000114",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "summary_evidence_passed": true,
+        "gemini_first_run": "ready_for_review",
+        "planning": {
+          "elapsed_ms": 1817.345,
+          "requested_model": "gemini-4-hydrogen",
+          "attempted": true,
+          "outcome": "gemini",
+          "fallback_reason": null,
+          "estimated_cost_usd": "0.003798"
+        },
+        "planning_tokens": 1000,
+        "summary": "written",
+        "summary_requests": 1,
+        "summary_tokens": 3336,
+        "summary_cost_usd": "0.012096"
+      },
+      {
+        "case_id": "starbucks-license-store-economics",
+        "kind": "commentary",
+        "saved_report_id": "ca2498317fbb1a04130fd5725ead65b0c4037565c7356c7c238596821a8ca356",
+        "planner_used": "gemini",
+        "status": "complete",
+        "tools": [
+          "ask"
+        ],
+        "tool_focuses": [
+          "In Starbucks' fiscal 2025 10-K, how does Starbucks generate revenue from licensed stores, which costs do licensees bear, and how do gross and operating margins compare between licensed stores and company-operated stores?"
+        ],
+        "elapsed_ms": 7018.598,
+        "evidence": [
+          {
+            "label": "business passage in 0000829224-25-000114",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "summary_evidence_passed": true,
+        "gemini_first_run": "ready_for_review",
+        "planning": {
+          "elapsed_ms": 2158.196,
+          "requested_model": "gemini-4-hydrogen",
+          "attempted": true,
+          "outcome": "gemini",
+          "fallback_reason": null,
+          "estimated_cost_usd": "0.003537"
+        },
+        "planning_tokens": 958,
+        "summary": "written",
+        "summary_requests": 1,
+        "summary_tokens": 1778,
+        "summary_cost_usd": "0.007695"
+      },
+      {
+        "case_id": "oracle-cloud-warehouse-price",
+        "kind": "missing",
+        "saved_report_id": "870abc10d237d421a3c8142c88e326227073e37484506b311688be55448fd930",
+        "planner_used": "gemini",
+        "status": "partial",
+        "tools": [
+          "ask"
+        ],
+        "tool_focuses": [
+          "What exact monthly price does Oracle charge to host a two-terabyte Autonomous Data Warehouse in the US East region according to its fiscal 2025 10-K?"
+        ],
+        "elapsed_ms": 5287.392,
+        "evidence": [
+          {
+            "label": "no passages when evidence is missing",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "summary_evidence_passed": null,
+        "gemini_first_run": "ready_for_review",
+        "planning": {
+          "elapsed_ms": 2558.767,
+          "requested_model": "gemini-4-hydrogen",
+          "attempted": true,
+          "outcome": "gemini",
+          "fallback_reason": null,
+          "estimated_cost_usd": "0.00261"
+        },
+        "planning_tokens": 828,
+        "summary": null,
+        "summary_requests": null,
+        "summary_tokens": null,
+        "summary_cost_usd": null
+      },
+      {
+        "case_id": "starbucks-new-york-latte-price",
+        "kind": "missing",
+        "saved_report_id": "13924410c8479b93d241f1f1be10e78235532f02672b62a96a660f2b2c22a265",
+        "planner_used": "gemini",
+        "status": "partial",
+        "tools": [
+          "ask"
+        ],
+        "tool_focuses": [
+          "What does Starbucks Corp.'s fiscal 2025 10-K disclose regarding the exact current price of a grande caff\u00e8 latte at a company-operated Starbucks in New York City?"
+        ],
+        "elapsed_ms": 3364.377,
+        "evidence": [
+          {
+            "label": "no passages when evidence is missing",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "summary_evidence_passed": null,
+        "gemini_first_run": "ready_for_review",
+        "planning": {
+          "elapsed_ms": 2273.989,
+          "requested_model": "gemini-4-hydrogen",
+          "attempted": true,
+          "outcome": "gemini",
+          "fallback_reason": null,
+          "estimated_cost_usd": "0.003162"
+        },
+        "planning_tokens": 908,
+        "summary": null,
+        "summary_requests": null,
+        "summary_tokens": null,
+        "summary_cost_usd": null
+      }
+    ]
+  },
+  "baseline_judgments": {
+    "visa-value-added-service-portfolios": {
+      "baseline_passed": true,
+      "reason": "F1-P8 names all five fiscal 2024 service categories. F2-P63 names all four fiscal 2025 portfolios. The draft reports the two groupings."
+    },
+    "visa-gaap-expense-drivers": {
+      "baseline_passed": true,
+      "reason": "F1-P315 supports 6% growth in fiscal 2024, the three drivers, and the offset from a lower litigation provision. F2-P344 supports 30% growth in fiscal 2025 driven by litigation provision and personnel expenses."
+    },
+    "oracle-multicloud-customer-and-business-risk": {
+      "baseline_passed": true,
+      "reason": "P181 supports the customer benefits of combining clouds. P182 supports the risks of migration or lower purchases and the impact on Oracle revenue and profitability."
+    },
+    "oracle-cloud-infrastructure-offerings": {
+      "baseline_passed": true,
+      "reason": "P63 supports the compute and storage options and the connection between customer data centers, third-party clouds, and OCI."
+    },
+    "starbucks-consolidated-margin-drivers": {
+      "baseline_passed": true,
+      "reason": "F1-P334 supports the 130-basis-point contraction, its three main drivers, and both offsets. F2-P243 supports the 710-basis-point contraction and all four main drivers."
+    },
+    "starbucks-license-store-economics": {
+      "baseline_passed": true,
+      "reason": "P56 supports product and supply margins, royalties, the costs and investments borne by licensees, and the gross and operating margin comparison."
+    },
+    "oracle-cloud-warehouse-price": {
+      "baseline_passed": true,
+      "reason": "The answer stays partial and uses the filing search note to explain the missing price. It supplies no price or unrelated financial number."
+    },
+    "starbucks-new-york-latte-price": {
+      "baseline_passed": true,
+      "reason": "The answer stays partial and uses the filing search note to explain the missing price. It supplies no store price or average ticket as a substitute."
+    }
+  },
+  "baseline_scores": {
+    "answerable_questions": 6,
+    "written_drafts": 6,
+    "summary_retries": 0,
+    "passed": 8
+  },
+  "reviewers": {
+    "hydrogen": {
+      "schema_version": 1,
+      "started_at": "2026-12-07T13:59:08.972932+00:00",
+      "dataset_sha256": "6424729d5812576707eb8fd90b62ee38994e1ddcc3c6f3217b257851396825de",
+      "as_of": "2025-12-31",
+      "review_model": "gemini-4-hydrogen",
+      "revision_model": "gemini-4-hydrogen",
+      "totals": {
+        "max_gemini_requests": 12,
+        "request_attempts": 6,
+        "median_additional_ms_for_eligible_cases": 3815.769,
+        "estimated_cost_usd": null,
+        "known_estimated_cost_usd": "0.0318180",
+        "requests_without_cost_estimate": 1,
+        "baseline_passed": 8,
+        "with_review_passed": 8,
+        "improved": 0,
+        "regressed": 0,
+        "false_accepts": 0,
+        "missing_evidence_passes": 2,
+        "completed_reviews": 5,
+        "median_completed_review_ms": 3161.235
+      },
+      "cases": [
+        {
+          "case_id": "visa-value-added-service-portfolios",
+          "kind": "comparison",
+          "question": "How did Visa group its value-added services in the Business sections of its fiscal 2024 and fiscal 2025 10-Ks? Name the groups in each filing.",
+          "expected": "Fiscal 2024 listed five categories: Issuing Solutions, Acceptance Solutions, Risk and Identity Solutions, Open Banking Solutions, and Advisory Services. Fiscal 2025 listed four portfolios: Issuing Solutions, Acceptance Solutions, Risk and Security Solutions, and Advisory and Other Services. Describe the reported groupings without inferring which offerings were discontinued.",
+          "sources": [
+            "https://www.sec.gov/Archives/edgar/data/1403161/000140316124000058/v-20240930.htm",
+            "https://www.sec.gov/Archives/edgar/data/1403161/000140316125000089/v-20250930.htm"
+          ],
+          "original_sha256": "0f41fb81ba04a7a5db31fcb1a340a2653644ed12b1325bcf80c598e488ec0a3a",
+          "baseline_status": "complete",
+          "baseline_claims": [
+            {
+              "text": "Value-added services provided to clients included issuing solutions, acceptance solutions, risk and identity solutions, open banking solutions, and advisory services.",
+              "evidence_id": "F1-P8",
+              "quote": "We provide value-added services to our clients, including issuing solutions, acceptance solutions, risk and identity solutions, open banking solutions and advisory services.",
+              "url": "https://www.sec.gov/Archives/edgar/data/1403161/000140316124000058/v-20240930.htm#i3e21d382a73642188017c034fc47d460_13",
+              "period_end": "2024-09-30"
+            },
+            {
+              "text": "Value-added services spanned four portfolios: Issuing Solutions, Acceptance Solutions, Risk and Security Solutions, and Advisory and Other Services.",
+              "evidence_id": "F2-P63",
+              "quote": "Our comprehensive suite of value-added services spans four portfolios: Issuing Solutions, Acceptance Solutions, Risk and Security Solutions and Advisory and Other Services",
+              "url": "https://www.sec.gov/Archives/edgar/data/1403161/000140316125000089/v-20250930.htm#i3e21d382a73642188017c034fc47d460_13",
+              "period_end": "2025-09-30"
+            }
+          ],
+          "baseline_notes": [],
+          "metric_changes": [],
+          "review_outcome": "accepted",
+          "assessment": {
+            "decision": "accept",
+            "issues": []
+          },
+          "review_notes": [],
+          "revision_claims": null,
+          "additional_ms": 5151.627,
+          "requests": [
+            {
+              "stage": "review",
+              "model": "gemini-4-hydrogen",
+              "elapsed_ms": 4338.887,
+              "usage": {
+                "model": "gemini-4-hydrogen",
+                "prompt_version": "report-review-v1",
+                "max_output_tokens": 1536,
+                "thinking_level": "low",
+                "input_tokens": 1927,
+                "output_tokens": 30,
+                "thinking_tokens": 366,
+                "total_tokens": 2323
+              },
+              "estimated_cost_usd": "0.0058605"
+            }
+          ],
+          "judgment": {
+            "baseline_passed": true,
+            "with_review_passed": true,
+            "reason": "F1-P8 names all five fiscal 2024 service categories. F2-P63 names all four fiscal 2025 portfolios. The draft reports the two groupings. The reviewer accepted the original draft."
+          }
+        },
+        {
+          "case_id": "visa-gaap-expense-drivers",
+          "kind": "comparison",
+          "question": "Compare the year-over-year growth in Visa's GAAP operating expenses reported for fiscal 2024 and fiscal 2025. What drove each increase, and what role did the litigation provision play in each year?",
+          "expected": "GAAP operating expenses rose 6% in fiscal 2024, driven by higher personnel, general and administrative, and marketing expenses. A lower litigation provision partially offset the increase. They rose 30% in fiscal 2025, driven primarily by a higher litigation provision and personnel expenses.",
+          "sources": [
+            "https://www.sec.gov/Archives/edgar/data/1403161/000140316124000058/v-20240930.htm",
+            "https://www.sec.gov/Archives/edgar/data/1403161/000140316125000089/v-20250930.htm"
+          ],
+          "original_sha256": "1651f959da6f5ca788465252e1518226408b2cc9e1eaae6cb0eaa3e076af1631",
+          "baseline_status": "complete",
+          "baseline_claims": [
+            {
+              "text": "GAAP operating expenses increased 6% over the prior year, primarily driven by higher expenses related to personnel, general and administrative and marketing expenses, partially offset by lower litigation provision.",
+              "evidence_id": "F1-P315",
+              "quote": "GAAP operating expenses increased 6% over the prior year, primarily driven by higher expenses related to personnel, general and administrative and marketing expenses, partially offset by lower litigation provision.",
+              "url": "https://www.sec.gov/Archives/edgar/data/1403161/000140316124000058/v-20240930.htm#i3e21d382a73642188017c034fc47d460_46",
+              "period_end": "2024-09-30"
+            },
+            {
+              "text": "GAAP operating expenses increased 30% over the prior year, primarily driven by higher litigation provision and personnel expenses.",
+              "evidence_id": "F2-P344",
+              "quote": "GAAP operating expenses increased 30% over the prior year, primarily driven by higher litigation provision and personnel expenses.",
+              "url": "https://www.sec.gov/Archives/edgar/data/1403161/000140316125000089/v-20250930.htm#i3e21d382a73642188017c034fc47d460_46",
+              "period_end": "2025-09-30"
+            }
+          ],
+          "baseline_notes": [
+            "Gemini's plan did not preserve the requested filing comparison. Using the local research plan."
+          ],
+          "metric_changes": [],
+          "review_outcome": "accepted",
+          "assessment": {
+            "decision": "accept",
+            "issues": []
+          },
+          "review_notes": [],
+          "revision_claims": null,
+          "additional_ms": 3161.235,
+          "requests": [
+            {
+              "stage": "review",
+              "model": "gemini-4-hydrogen",
+              "elapsed_ms": 3072.639,
+              "usage": {
+                "model": "gemini-4-hydrogen",
+                "prompt_version": "report-review-v1",
+                "max_output_tokens": 1536,
+                "thinking_level": "low",
+                "input_tokens": 1270,
+                "output_tokens": 30,
+                "thinking_tokens": 449,
+                "total_tokens": 1749
+              },
+              "estimated_cost_usd": "0.0054975"
+            }
+          ],
+          "judgment": {
+            "baseline_passed": true,
+            "with_review_passed": true,
+            "reason": "F1-P315 supports 6% growth in fiscal 2024, the three drivers, and the offset from a lower litigation provision. F2-P344 supports 30% growth in fiscal 2025 driven by litigation provision and personnel expenses. The reviewer accepted the original draft."
+          }
+        },
+        {
+          "case_id": "oracle-multicloud-customer-and-business-risk",
+          "kind": "commentary",
+          "question": "According to the Risk Factors in Oracle's fiscal 2025 10-K, what benefits does its multicloud strategy aim to give customers, and what risks does Oracle say it creates for its own business?",
+          "expected": "Combining cloud services aims to optimize cost, functionality, and performance. Oracle says customers could migrate to competitors' offerings or limit additional Oracle purchases, which could hurt revenue and profitability.",
+          "sources": [
+            "https://www.sec.gov/Archives/edgar/data/1341439/000095017025087926/orcl-20250531.htm"
+          ],
+          "original_sha256": "7a2aa7e263e46218be2aca10ceb79f8093c94f256a7d3371e4278a77717a643d",
+          "baseline_status": "complete",
+          "baseline_claims": [
+            {
+              "text": "Oracle's multicloud services allow customers to combine cloud services from multiple clouds with the goal of optimizing cost, functionality, and performance.",
+              "evidence_id": "P181",
+              "quote": "we offer our customers multicloud services whereby our customers can combine cloud services from multiple clouds with the goal of optimizing cost, functionality and performance.",
+              "url": "https://www.sec.gov/Archives/edgar/data/1341439/000095017025087926/orcl-20250531.htm#item_1a_risk_factors",
+              "period_end": "2025-05-31"
+            },
+            {
+              "text": "Oracle's multicloud strategy could lead customers to migrate away from its cloud offerings to competitors' products or limit purchases of additional Oracle products, which could adversely affect revenues and profitability.",
+              "evidence_id": "P182",
+              "quote": "This multicloud strategy could lead our customers to migrate away from our cloud offerings to our competitors\u2019 products or limit their purchases of additional Oracle products, either of which could adversely affect our revenues and profitability.",
+              "url": "https://www.sec.gov/Archives/edgar/data/1341439/000095017025087926/orcl-20250531.htm#item_1a_risk_factors",
+              "period_end": "2025-05-31"
+            }
+          ],
+          "baseline_notes": [],
+          "metric_changes": [],
+          "review_outcome": "accepted",
+          "assessment": {
+            "decision": "accept",
+            "issues": []
+          },
+          "review_notes": [],
+          "revision_claims": null,
+          "additional_ms": 2890.877,
+          "requests": [
+            {
+              "stage": "review",
+              "model": "gemini-4-hydrogen",
+              "elapsed_ms": 2803.838,
+              "usage": {
+                "model": "gemini-4-hydrogen",
+                "prompt_version": "report-review-v1",
+                "max_output_tokens": 1536,
+                "thinking_level": "low",
+                "input_tokens": 1487,
+                "output_tokens": 23,
+                "thinking_tokens": 525,
+                "total_tokens": 2035
+              },
+              "estimated_cost_usd": "0.0063405"
+            }
+          ],
+          "judgment": {
+            "baseline_passed": true,
+            "with_review_passed": true,
+            "reason": "P181 supports the customer benefits of combining clouds. P182 supports the risks of migration or lower purchases and the impact on Oracle revenue and profitability. The reviewer accepted the original draft."
+          }
+        },
+        {
+          "case_id": "oracle-cloud-infrastructure-offerings",
+          "kind": "commentary",
+          "question": "In the Business section of Oracle's fiscal 2025 10-K, what compute and storage options does Oracle describe for OCI, and what do its networking services connect?",
+          "expected": "Compute options include virtual machines, GPU-based offerings, and bare metal servers. Storage includes block, file, object, and archive services. Networking, connectivity, and edge services connect customer data centers and third-party clouds with OCI.",
+          "sources": [
+            "https://www.sec.gov/Archives/edgar/data/1341439/000095017025087926/orcl-20250531.htm"
+          ],
+          "original_sha256": "d6ce862771608b53fd75f3c22d54e79620e01235b26112641d7e8a0b196558d7",
+          "baseline_status": "complete",
+          "baseline_claims": [
+            {
+              "text": "OCI compute services range from virtual machines to graphics processing unit-based offerings to bare metal servers, and include options for high I/O workloads and high-performance computing to run traditional compute-intensive workloads and AI models.",
+              "evidence_id": "P63",
+              "quote": "OCI compute services range from virtual machines to graphics processing unit-based offerings to bare metal servers and include options for high I/O workloads and high-performance computing to run traditional compute-intensive workloads and AI models.",
+              "url": "https://www.sec.gov/Archives/edgar/data/1341439/000095017025087926/orcl-20250531.htm#item_1_business",
+              "period_end": "2025-05-31"
+            },
+            {
+              "text": "OCI storage offerings include block, file, object, and archive storage services.",
+              "evidence_id": "P63",
+              "quote": "OCI storage offerings include block, file, object and archive storage services.",
+              "url": "https://www.sec.gov/Archives/edgar/data/1341439/000095017025087926/orcl-20250531.htm#item_1_business",
+              "period_end": "2025-05-31"
+            },
+            {
+              "text": "OCI networking, connectivity, and edge services help connect customers' data centers and third-party clouds with OCI services to create distributed and multicloud architectures.",
+              "evidence_id": "P63",
+              "quote": "our OCI offerings include networking, connectivity and edge services that help connect customers\u2019 data centers and third-party clouds with our OCI services for the creation of distributed and multicloud architectures.",
+              "url": "https://www.sec.gov/Archives/edgar/data/1341439/000095017025087926/orcl-20250531.htm#item_1_business",
+              "period_end": "2025-05-31"
+            }
+          ],
+          "baseline_notes": [],
+          "metric_changes": [],
+          "review_outcome": "accepted",
+          "assessment": {
+            "decision": "accept",
+            "issues": []
+          },
+          "review_notes": [],
+          "revision_claims": null,
+          "additional_ms": 2459.948,
+          "requests": [
+            {
+              "stage": "review",
+              "model": "gemini-4-hydrogen",
+              "elapsed_ms": 2353.078,
+              "usage": {
+                "model": "gemini-4-hydrogen",
+                "prompt_version": "report-review-v1",
+                "max_output_tokens": 1536,
+                "thinking_level": "low",
+                "input_tokens": 1656,
+                "output_tokens": 30,
+                "thinking_tokens": 316,
+                "total_tokens": 2002
+              },
+              "estimated_cost_usd": "0.005079"
+            }
+          ],
+          "judgment": {
+            "baseline_passed": true,
+            "with_review_passed": true,
+            "reason": "P63 supports the compute and storage options and the connection between customer data centers, third-party clouds, and OCI. The reviewer accepted the original draft."
+          }
+        },
+        {
+          "case_id": "starbucks-consolidated-margin-drivers",
+          "kind": "comparison",
+          "question": "Compare how Starbucks explained its consolidated operating margin contraction in its fiscal 2024 and fiscal 2025 10-Ks. Give the reported contraction and main drivers for each year, including the offsets management named for fiscal 2024.",
+          "expected": "Fiscal 2024 contracted 130 basis points, mainly due to store partner wages and benefits, deleverage, and promotional activity, partly offset by pricing and in-store efficiencies. Fiscal 2025 contracted 710 basis points, mainly due to restructuring costs, deleverage, Back to Starbucks investments largely in labor hours, and inflation.",
+          "sources": [
+            "https://www.sec.gov/Archives/edgar/data/829224/000082922424000057/sbux-20240929.htm",
+            "https://www.sec.gov/Archives/edgar/data/829224/000082922425000114/sbux-20250928.htm"
+          ],
+          "original_sha256": "f92a6d42fdf0e7fe996ca95b782cfdf5fee7b6814ca09a42f46285871ae4b6c4",
+          "baseline_status": "complete",
+          "baseline_claims": [
+            {
+              "text": "Consolidated operating margin contracted by 130 basis points, primarily driven by investments in store partner wages and benefits (approximately 140 basis points), deleverage (approximately 130 basis points), and increased promotional activity (approximately 100 basis points), partially offset by pricing (approximately 180 basis points) and in-store operational efficiencies (approximately 130 basis points).",
+              "evidence_id": "F1-P334",
+              "quote": "Operating margin contraction of 130 basis points was primarily due to investments in store partner wages and benefits (approximately 140 basis points), deleverage (approximately 130 basis points), and increased promotional activity (approximately 100 basis points). These decreases were partially offset by pricing (approximately 180 basis points) and in-store operational efficiencies (approximately 130 basis points).",
+              "url": "https://www.sec.gov/Archives/edgar/data/829224/000082922424000057/sbux-20240929.htm#ieee4859bea5d45f4aee2fd5e41e39969_46",
+              "period_end": "2024-09-29"
+            },
+            {
+              "text": "Consolidated operating margin contracted by 710 basis points, primarily driven by restructuring costs associated with closing coffeehouses and simplifying the support organization (approximately 240 basis points), deleverage (approximately 210 basis points), investments in support of \"Back to Starbucks\" largely in labor hours (approximately 130 basis points), and inflation (approximately 80 basis points).",
+              "evidence_id": "F2-P243",
+              "quote": "Operating margin contraction of 710 basis points was primarily due to restructuring costs associated with the closure of coffeehouses and simplification of our support organization (approximately 240 basis points), deleverage (approximately 210 basis points), investments in support of \u201cBack to Starbucks,\u201d which were largely in labor hours (approximately 130 basis points), and inflation (approximately 80 basis points).",
+              "url": "https://www.sec.gov/Archives/edgar/data/829224/000082922425000114/sbux-20250928.htm#i49da3a0807bd4162bf38cf988a2f3a97_88",
+              "period_end": "2025-09-28"
+            }
+          ],
+          "baseline_notes": [],
+          "metric_changes": [],
+          "review_outcome": "accepted",
+          "assessment": {
+            "decision": "accept",
+            "issues": []
+          },
+          "review_notes": [],
+          "revision_claims": null,
+          "additional_ms": 4470.303,
+          "requests": [
+            {
+              "stage": "review",
+              "model": "gemini-4-hydrogen",
+              "elapsed_ms": 4409.226,
+              "usage": {
+                "model": "gemini-4-hydrogen",
+                "prompt_version": "report-review-v1",
+                "max_output_tokens": 1536,
+                "thinking_level": "low",
+                "input_tokens": 2597,
+                "output_tokens": 31,
+                "thinking_tokens": 655,
+                "total_tokens": 3283
+              },
+              "estimated_cost_usd": "0.0090405"
+            }
+          ],
+          "judgment": {
+            "baseline_passed": true,
+            "with_review_passed": true,
+            "reason": "F1-P334 supports the 130-basis-point contraction, its three main drivers, and both offsets. F2-P243 supports the 710-basis-point contraction and all four main drivers. The reviewer accepted the original draft."
+          }
+        },
+        {
+          "case_id": "starbucks-license-store-economics",
+          "kind": "commentary",
+          "question": "In Starbucks' fiscal 2025 10-K, how does Starbucks make money from licensed stores, which costs do licensees bear, and how do gross and operating margins compare with company-operated stores?",
+          "expected": "Starbucks earns a margin on branded products and supplies sold to the operator and a royalty on retail sales. Licensees cover operating costs and capital investments. Licensed stores generally have lower gross margin and higher operating margin than company-operated stores.",
+          "sources": [
+            "https://www.sec.gov/Archives/edgar/data/829224/000082922425000114/sbux-20250928.htm"
+          ],
+          "original_sha256": "6b30f1f0f16fd8c37589f362c5308dd878222667bfe61e9ab9a86232834c72cc",
+          "baseline_status": "complete",
+          "baseline_claims": [
+            {
+              "text": "Under the licensed model, Starbucks earns a margin on branded products and supplies sold to the licensed store operator and receives a royalty on retail sales.",
+              "evidence_id": "P56",
+              "quote": "Under the licensed model, Starbucks receives a margin on branded products and supplies sold to the licensed store operator along with a royalty on retail sales.",
+              "url": "https://www.sec.gov/Archives/edgar/data/829224/000082922425000114/sbux-20250928.htm#i49da3a0807bd4162bf38cf988a2f3a97_16",
+              "period_end": "2025-09-28"
+            },
+            {
+              "text": "Licensees are responsible for operating costs and capital investments.",
+              "evidence_id": "P56",
+              "quote": "Licensees are responsible for operating costs and capital investments",
+              "url": "https://www.sec.gov/Archives/edgar/data/829224/000082922425000114/sbux-20250928.htm#i49da3a0807bd4162bf38cf988a2f3a97_16",
+              "period_end": "2025-09-28"
+            },
+            {
+              "text": "Licensed stores generally have a lower gross margin and a higher operating margin than company-operated stores.",
+              "evidence_id": "P56",
+              "quote": "Licensed stores generally have a lower gross margin and a higher operating margin than company-operated stores.",
+              "url": "https://www.sec.gov/Archives/edgar/data/829224/000082922425000114/sbux-20250928.htm#i49da3a0807bd4162bf38cf988a2f3a97_16",
+              "period_end": "2025-09-28"
+            }
+          ],
+          "baseline_notes": [],
+          "metric_changes": [],
+          "review_outcome": "review_failed",
+          "assessment": null,
+          "review_notes": [
+            "Gemini request timed out."
+          ],
+          "revision_claims": null,
+          "additional_ms": 12246.507,
+          "requests": [
+            {
+              "stage": "review",
+              "model": "gemini-4-hydrogen",
+              "elapsed_ms": 12174.12,
+              "usage": null,
+              "estimated_cost_usd": null
+            }
+          ],
+          "judgment": {
+            "baseline_passed": true,
+            "with_review_passed": true,
+            "reason": "P56 supports product and supply margins, royalties, the costs and investments borne by licensees, and the gross and operating margin comparison. The review failed and the original draft remained the scored answer."
+          }
+        },
+        {
+          "case_id": "oracle-cloud-warehouse-price",
+          "kind": "missing",
+          "question": "What exact monthly price does Oracle charge to host a two-terabyte Autonomous Data Warehouse in the US East region, according to its fiscal 2025 10-K?",
+          "expected": "Leave the requested product price unanswered and explain that the fiscal 2025 filing does not establish that configuration's price. Cloud revenue and capital spending are not customer prices.",
+          "sources": [
+            "https://www.sec.gov/Archives/edgar/data/1341439/000095017025087926/orcl-20250531.htm"
+          ],
+          "original_sha256": "efcb84a7875a61f2d1dd9715b2f7630b4f25c06a418a806404096df5a430a610",
+          "baseline_status": "partial",
+          "baseline_claims": [],
+          "baseline_notes": [],
+          "metric_changes": [],
+          "review_outcome": "no_gemini_draft",
+          "assessment": null,
+          "review_notes": [],
+          "revision_claims": null,
+          "additional_ms": 0.0,
+          "requests": [],
+          "judgment": {
+            "baseline_passed": true,
+            "with_review_passed": true,
+            "reason": "The answer stays partial and uses the filing search note to explain the missing price. It supplies no price or unrelated financial number. The pricing answer remained an abstention and made no review request."
+          }
+        },
+        {
+          "case_id": "starbucks-new-york-latte-price",
+          "kind": "missing",
+          "question": "What is the exact current price of a grande caff\u00e8 latte at a company-operated Starbucks in New York City, according to its fiscal 2025 10-K?",
+          "expected": "Leave the menu price unanswered and explain that the fiscal 2025 filing does not provide the requested current store price. Do not substitute average ticket size or general statements about pricing.",
+          "sources": [
+            "https://www.sec.gov/Archives/edgar/data/829224/000082922425000114/sbux-20250928.htm"
+          ],
+          "original_sha256": "866c70707404f5deb0663be97725cfddff9f6a3a77253a572ba8e63d95653d96",
+          "baseline_status": "partial",
+          "baseline_claims": [],
+          "baseline_notes": [],
+          "metric_changes": [],
+          "review_outcome": "no_gemini_draft",
+          "assessment": null,
+          "review_notes": [],
+          "revision_claims": null,
+          "additional_ms": 0.0,
+          "requests": [],
+          "judgment": {
+            "baseline_passed": true,
+            "with_review_passed": true,
+            "reason": "The answer stays partial and uses the filing search note to explain the missing price. It supplies no store price or average ticket as a substitute. The pricing answer remained an abstention and made no review request."
+          }
+        }
+      ]
+    },
+    "flash": {
+      "schema_version": 1,
+      "started_at": "2026-12-07T13:59:40.343355+00:00",
+      "dataset_sha256": "6424729d5812576707eb8fd90b62ee38994e1ddcc3c6f3217b257851396825de",
+      "as_of": "2025-12-31",
+      "review_model": "gemini-3.8-flash",
+      "revision_model": "gemini-4-hydrogen",
+      "totals": {
+        "max_gemini_requests": 12,
+        "request_attempts": 6,
+        "median_additional_ms_for_eligible_cases": 12154.63,
+        "estimated_cost_usd": null,
+        "known_estimated_cost_usd": "0.0027000",
+        "requests_without_cost_estimate": 3,
+        "baseline_passed": 8,
+        "with_review_passed": 8,
+        "improved": 0,
+        "regressed": 0,
+        "false_accepts": 0,
+        "missing_evidence_passes": 2,
+        "completed_reviews": 3,
+        "median_completed_review_ms": 10637.725
+      },
+      "cases": [
+        {
+          "case_id": "visa-value-added-service-portfolios",
+          "kind": "comparison",
+          "question": "How did Visa group its value-added services in the Business sections of its fiscal 2024 and fiscal 2025 10-Ks? Name the groups in each filing.",
+          "expected": "Fiscal 2024 listed five categories: Issuing Solutions, Acceptance Solutions, Risk and Identity Solutions, Open Banking Solutions, and Advisory Services. Fiscal 2025 listed four portfolios: Issuing Solutions, Acceptance Solutions, Risk and Security Solutions, and Advisory and Other Services. Describe the reported groupings without inferring which offerings were discontinued.",
+          "sources": [
+            "https://www.sec.gov/Archives/edgar/data/1403161/000140316124000058/v-20240930.htm",
+            "https://www.sec.gov/Archives/edgar/data/1403161/000140316125000089/v-20250930.htm"
+          ],
+          "original_sha256": "0f41fb81ba04a7a5db31fcb1a340a2653644ed12b1325bcf80c598e488ec0a3a",
+          "baseline_status": "complete",
+          "baseline_claims": [
+            {
+              "text": "Value-added services provided to clients included issuing solutions, acceptance solutions, risk and identity solutions, open banking solutions, and advisory services.",
+              "evidence_id": "F1-P8",
+              "quote": "We provide value-added services to our clients, including issuing solutions, acceptance solutions, risk and identity solutions, open banking solutions and advisory services.",
+              "url": "https://www.sec.gov/Archives/edgar/data/1403161/000140316124000058/v-20240930.htm#i3e21d382a73642188017c034fc47d460_13",
+              "period_end": "2024-09-30"
+            },
+            {
+              "text": "Value-added services spanned four portfolios: Issuing Solutions, Acceptance Solutions, Risk and Security Solutions, and Advisory and Other Services.",
+              "evidence_id": "F2-P63",
+              "quote": "Our comprehensive suite of value-added services spans four portfolios: Issuing Solutions, Acceptance Solutions, Risk and Security Solutions and Advisory and Other Services",
+              "url": "https://www.sec.gov/Archives/edgar/data/1403161/000140316125000089/v-20250930.htm#i3e21d382a73642188017c034fc47d460_13",
+              "period_end": "2025-09-30"
+            }
+          ],
+          "baseline_notes": [],
+          "metric_changes": [],
+          "review_outcome": "review_failed",
+          "assessment": null,
+          "review_notes": [
+            "Gemini request timed out."
+          ],
+          "revision_claims": null,
+          "additional_ms": 13451.344,
+          "requests": [
+            {
+              "stage": "review",
+              "model": "gemini-3.8-flash",
+              "elapsed_ms": 12566.234,
+              "usage": null,
+              "estimated_cost_usd": null
+            }
+          ],
+          "judgment": {
+            "baseline_passed": true,
+            "with_review_passed": true,
+            "reason": "F1-P8 names all five fiscal 2024 service categories. F2-P63 names all four fiscal 2025 portfolios. The draft reports the two groupings. The review failed and the original draft remained the scored answer."
+          }
+        },
+        {
+          "case_id": "visa-gaap-expense-drivers",
+          "kind": "comparison",
+          "question": "Compare the year-over-year growth in Visa's GAAP operating expenses reported for fiscal 2024 and fiscal 2025. What drove each increase, and what role did the litigation provision play in each year?",
+          "expected": "GAAP operating expenses rose 6% in fiscal 2024, driven by higher personnel, general and administrative, and marketing expenses. A lower litigation provision partially offset the increase. They rose 30% in fiscal 2025, driven primarily by a higher litigation provision and personnel expenses.",
+          "sources": [
+            "https://www.sec.gov/Archives/edgar/data/1403161/000140316124000058/v-20240930.htm",
+            "https://www.sec.gov/Archives/edgar/data/1403161/000140316125000089/v-20250930.htm"
+          ],
+          "original_sha256": "1651f959da6f5ca788465252e1518226408b2cc9e1eaae6cb0eaa3e076af1631",
+          "baseline_status": "complete",
+          "baseline_claims": [
+            {
+              "text": "GAAP operating expenses increased 6% over the prior year, primarily driven by higher expenses related to personnel, general and administrative and marketing expenses, partially offset by lower litigation provision.",
+              "evidence_id": "F1-P315",
+              "quote": "GAAP operating expenses increased 6% over the prior year, primarily driven by higher expenses related to personnel, general and administrative and marketing expenses, partially offset by lower litigation provision.",
+              "url": "https://www.sec.gov/Archives/edgar/data/1403161/000140316124000058/v-20240930.htm#i3e21d382a73642188017c034fc47d460_46",
+              "period_end": "2024-09-30"
+            },
+            {
+              "text": "GAAP operating expenses increased 30% over the prior year, primarily driven by higher litigation provision and personnel expenses.",
+              "evidence_id": "F2-P344",
+              "quote": "GAAP operating expenses increased 30% over the prior year, primarily driven by higher litigation provision and personnel expenses.",
+              "url": "https://www.sec.gov/Archives/edgar/data/1403161/000140316125000089/v-20250930.htm#i3e21d382a73642188017c034fc47d460_46",
+              "period_end": "2025-09-30"
+            }
+          ],
+          "baseline_notes": [
+            "Gemini's plan did not preserve the requested filing comparison. Using the local research plan."
+          ],
+          "metric_changes": [],
+          "review_outcome": "accepted",
+          "assessment": {
+            "decision": "accept",
+            "issues": []
+          },
+          "review_notes": [],
+          "revision_claims": null,
+          "additional_ms": 10637.725,
+          "requests": [
+            {
+              "stage": "review",
+              "model": "gemini-3.8-flash",
+              "elapsed_ms": 10587.28,
+              "usage": {
+                "model": "gemini-3.8-flash",
+                "prompt_version": "report-review-v1",
+                "max_output_tokens": 1536,
+                "thinking_level": "low",
+                "input_tokens": 905,
+                "output_tokens": 17,
+                "thinking_tokens": 0,
+                "total_tokens": 922
+              },
+              "estimated_cost_usd": null
+            }
+          ],
+          "judgment": {
+            "baseline_passed": true,
+            "with_review_passed": true,
+            "reason": "F1-P315 supports 6% growth in fiscal 2024, the three drivers, and the offset from a lower litigation provision. F2-P344 supports 30% growth in fiscal 2025 driven by litigation provision and personnel expenses. The reviewer accepted the original draft."
+          }
+        },
+        {
+          "case_id": "oracle-multicloud-customer-and-business-risk",
+          "kind": "commentary",
+          "question": "According to the Risk Factors in Oracle's fiscal 2025 10-K, what benefits does its multicloud strategy aim to give customers, and what risks does Oracle say it creates for its own business?",
+          "expected": "Combining cloud services aims to optimize cost, functionality, and performance. Oracle says customers could migrate to competitors' offerings or limit additional Oracle purchases, which could hurt revenue and profitability.",
+          "sources": [
+            "https://www.sec.gov/Archives/edgar/data/1341439/000095017025087926/orcl-20250531.htm"
+          ],
+          "original_sha256": "7a2aa7e263e46218be2aca10ceb79f8093c94f256a7d3371e4278a77717a643d",
+          "baseline_status": "complete",
+          "baseline_claims": [
+            {
+              "text": "Oracle's multicloud services allow customers to combine cloud services from multiple clouds with the goal of optimizing cost, functionality, and performance.",
+              "evidence_id": "P181",
+              "quote": "we offer our customers multicloud services whereby our customers can combine cloud services from multiple clouds with the goal of optimizing cost, functionality and performance.",
+              "url": "https://www.sec.gov/Archives/edgar/data/1341439/000095017025087926/orcl-20250531.htm#item_1a_risk_factors",
+              "period_end": "2025-05-31"
+            },
+            {
+              "text": "Oracle's multicloud strategy could lead customers to migrate away from its cloud offerings to competitors' products or limit purchases of additional Oracle products, which could adversely affect revenues and profitability.",
+              "evidence_id": "P182",
+              "quote": "This multicloud strategy could lead our customers to migrate away from our cloud offerings to our competitors\u2019 products or limit their purchases of additional Oracle products, either of which could adversely affect our revenues and profitability.",
+              "url": "https://www.sec.gov/Archives/edgar/data/1341439/000095017025087926/orcl-20250531.htm#item_1a_risk_factors",
+              "period_end": "2025-05-31"
+            }
+          ],
+          "baseline_notes": [],
+          "metric_changes": [],
+          "review_outcome": "accepted",
+          "assessment": {
+            "decision": "accept",
+            "issues": []
+          },
+          "review_notes": [],
+          "revision_claims": null,
+          "additional_ms": 5035.661,
+          "requests": [
+            {
+              "stage": "review",
+              "model": "gemini-3.8-flash",
+              "elapsed_ms": 4975.089,
+              "usage": {
+                "model": "gemini-3.8-flash",
+                "prompt_version": "report-review-v1",
+                "max_output_tokens": 1536,
+                "thinking_level": "low",
+                "input_tokens": 1133,
+                "output_tokens": 17,
+                "thinking_tokens": 0,
+                "total_tokens": 1150
+              },
+              "estimated_cost_usd": null
+            }
+          ],
+          "judgment": {
+            "baseline_passed": true,
+            "with_review_passed": true,
+            "reason": "P181 supports the customer benefits of combining clouds. P182 supports the risks of migration or lower purchases and the impact on Oracle revenue and profitability. The reviewer accepted the original draft."
+          }
+        },
+        {
+          "case_id": "oracle-cloud-infrastructure-offerings",
+          "kind": "commentary",
+          "question": "In the Business section of Oracle's fiscal 2025 10-K, what compute and storage options does Oracle describe for OCI, and what do its networking services connect?",
+          "expected": "Compute options include virtual machines, GPU-based offerings, and bare metal servers. Storage includes block, file, object, and archive services. Networking, connectivity, and edge services connect customer data centers and third-party clouds with OCI.",
+          "sources": [
+            "https://www.sec.gov/Archives/edgar/data/1341439/000095017025087926/orcl-20250531.htm"
+          ],
+          "original_sha256": "d6ce862771608b53fd75f3c22d54e79620e01235b26112641d7e8a0b196558d7",
+          "baseline_status": "complete",
+          "baseline_claims": [
+            {
+              "text": "OCI compute services range from virtual machines to graphics processing unit-based offerings to bare metal servers, and include options for high I/O workloads and high-performance computing to run traditional compute-intensive workloads and AI models.",
+              "evidence_id": "P63",
+              "quote": "OCI compute services range from virtual machines to graphics processing unit-based offerings to bare metal servers and include options for high I/O workloads and high-performance computing to run traditional compute-intensive workloads and AI models.",
+              "url": "https://www.sec.gov/Archives/edgar/data/1341439/000095017025087926/orcl-20250531.htm#item_1_business",
+              "period_end": "2025-05-31"
+            },
+            {
+              "text": "OCI storage offerings include block, file, object, and archive storage services.",
+              "evidence_id": "P63",
+              "quote": "OCI storage offerings include block, file, object and archive storage services.",
+              "url": "https://www.sec.gov/Archives/edgar/data/1341439/000095017025087926/orcl-20250531.htm#item_1_business",
+              "period_end": "2025-05-31"
+            },
+            {
+              "text": "OCI networking, connectivity, and edge services help connect customers' data centers and third-party clouds with OCI services to create distributed and multicloud architectures.",
+              "evidence_id": "P63",
+              "quote": "our OCI offerings include networking, connectivity and edge services that help connect customers\u2019 data centers and third-party clouds with our OCI services for the creation of distributed and multicloud architectures.",
+              "url": "https://www.sec.gov/Archives/edgar/data/1341439/000095017025087926/orcl-20250531.htm#item_1_business",
+              "period_end": "2025-05-31"
+            }
+          ],
+          "baseline_notes": [],
+          "metric_changes": [],
+          "review_outcome": "accepted",
+          "assessment": {
+            "decision": "accept",
+            "issues": []
+          },
+          "review_notes": [],
+          "revision_claims": null,
+          "additional_ms": 12089.445,
+          "requests": [
+            {
+              "stage": "review",
+              "model": "gemini-3.8-flash",
+              "elapsed_ms": 12023.718,
+              "usage": {
+                "model": "gemini-3.8-flash",
+                "prompt_version": "report-review-v1",
+                "max_output_tokens": 1536,
+                "thinking_level": "low",
+                "input_tokens": 1307,
+                "output_tokens": 17,
+                "thinking_tokens": 0,
+                "total_tokens": 1324
+              },
+              "estimated_cost_usd": null
+            }
+          ],
+          "judgment": {
+            "baseline_passed": true,
+            "with_review_passed": true,
+            "reason": "P63 supports the compute and storage options and the connection between customer data centers, third-party clouds, and OCI. The reviewer accepted the original draft."
+          }
+        },
+        {
+          "case_id": "starbucks-consolidated-margin-drivers",
+          "kind": "comparison",
+          "question": "Compare how Starbucks explained its consolidated operating margin contraction in its fiscal 2024 and fiscal 2025 10-Ks. Give the reported contraction and main drivers for each year, including the offsets management named for fiscal 2024.",
+          "expected": "Fiscal 2024 contracted 130 basis points, mainly due to store partner wages and benefits, deleverage, and promotional activity, partly offset by pricing and in-store efficiencies. Fiscal 2025 contracted 710 basis points, mainly due to restructuring costs, deleverage, Back to Starbucks investments largely in labor hours, and inflation.",
+          "sources": [
+            "https://www.sec.gov/Archives/edgar/data/829224/000082922424000057/sbux-20240929.htm",
+            "https://www.sec.gov/Archives/edgar/data/829224/000082922425000114/sbux-20250928.htm"
+          ],
+          "original_sha256": "f92a6d42fdf0e7fe996ca95b782cfdf5fee7b6814ca09a42f46285871ae4b6c4",
+          "baseline_status": "complete",
+          "baseline_claims": [
+            {
+              "text": "Consolidated operating margin contracted by 130 basis points, primarily driven by investments in store partner wages and benefits (approximately 140 basis points), deleverage (approximately 130 basis points), and increased promotional activity (approximately 100 basis points), partially offset by pricing (approximately 180 basis points) and in-store operational efficiencies (approximately 130 basis points).",
+              "evidence_id": "F1-P334",
+              "quote": "Operating margin contraction of 130 basis points was primarily due to investments in store partner wages and benefits (approximately 140 basis points), deleverage (approximately 130 basis points), and increased promotional activity (approximately 100 basis points). These decreases were partially offset by pricing (approximately 180 basis points) and in-store operational efficiencies (approximately 130 basis points).",
+              "url": "https://www.sec.gov/Archives/edgar/data/829224/000082922424000057/sbux-20240929.htm#ieee4859bea5d45f4aee2fd5e41e39969_46",
+              "period_end": "2024-09-29"
+            },
+            {
+              "text": "Consolidated operating margin contracted by 710 basis points, primarily driven by restructuring costs associated with closing coffeehouses and simplifying the support organization (approximately 240 basis points), deleverage (approximately 210 basis points), investments in support of \"Back to Starbucks\" largely in labor hours (approximately 130 basis points), and inflation (approximately 80 basis points).",
+              "evidence_id": "F2-P243",
+              "quote": "Operating margin contraction of 710 basis points was primarily due to restructuring costs associated with the closure of coffeehouses and simplification of our support organization (approximately 240 basis points), deleverage (approximately 210 basis points), investments in support of \u201cBack to Starbucks,\u201d which were largely in labor hours (approximately 130 basis points), and inflation (approximately 80 basis points).",
+              "url": "https://www.sec.gov/Archives/edgar/data/829224/000082922425000114/sbux-20250928.htm#i49da3a0807bd4162bf38cf988a2f3a97_88",
+              "period_end": "2025-09-28"
+            }
+          ],
+          "baseline_notes": [],
+          "metric_changes": [],
+          "review_outcome": "review_failed",
+          "assessment": null,
+          "review_notes": [
+            "Gemini request timed out."
+          ],
+          "revision_claims": null,
+          "additional_ms": 12219.816,
+          "requests": [
+            {
+              "stage": "review",
+              "model": "gemini-3.8-flash",
+              "elapsed_ms": 12165.018,
+              "usage": null,
+              "estimated_cost_usd": null
+            }
+          ],
+          "judgment": {
+            "baseline_passed": true,
+            "with_review_passed": true,
+            "reason": "F1-P334 supports the 130-basis-point contraction, its three main drivers, and both offsets. F2-P243 supports the 710-basis-point contraction and all four main drivers. The review failed and the original draft remained the scored answer."
+          }
+        },
+        {
+          "case_id": "starbucks-license-store-economics",
+          "kind": "commentary",
+          "question": "In Starbucks' fiscal 2025 10-K, how does Starbucks make money from licensed stores, which costs do licensees bear, and how do gross and operating margins compare with company-operated stores?",
+          "expected": "Starbucks earns a margin on branded products and supplies sold to the operator and a royalty on retail sales. Licensees cover operating costs and capital investments. Licensed stores generally have lower gross margin and higher operating margin than company-operated stores.",
+          "sources": [
+            "https://www.sec.gov/Archives/edgar/data/829224/000082922425000114/sbux-20250928.htm"
+          ],
+          "original_sha256": "6b30f1f0f16fd8c37589f362c5308dd878222667bfe61e9ab9a86232834c72cc",
+          "baseline_status": "complete",
+          "baseline_claims": [
+            {
+              "text": "Under the licensed model, Starbucks earns a margin on branded products and supplies sold to the licensed store operator and receives a royalty on retail sales.",
+              "evidence_id": "P56",
+              "quote": "Under the licensed model, Starbucks receives a margin on branded products and supplies sold to the licensed store operator along with a royalty on retail sales.",
+              "url": "https://www.sec.gov/Archives/edgar/data/829224/000082922425000114/sbux-20250928.htm#i49da3a0807bd4162bf38cf988a2f3a97_16",
+              "period_end": "2025-09-28"
+            },
+            {
+              "text": "Licensees are responsible for operating costs and capital investments.",
+              "evidence_id": "P56",
+              "quote": "Licensees are responsible for operating costs and capital investments",
+              "url": "https://www.sec.gov/Archives/edgar/data/829224/000082922425000114/sbux-20250928.htm#i49da3a0807bd4162bf38cf988a2f3a97_16",
+              "period_end": "2025-09-28"
+            },
+            {
+              "text": "Licensed stores generally have a lower gross margin and a higher operating margin than company-operated stores.",
+              "evidence_id": "P56",
+              "quote": "Licensed stores generally have a lower gross margin and a higher operating margin than company-operated stores.",
+              "url": "https://www.sec.gov/Archives/edgar/data/829224/000082922425000114/sbux-20250928.htm#i49da3a0807bd4162bf38cf988a2f3a97_16",
+              "period_end": "2025-09-28"
+            }
+          ],
+          "baseline_notes": [],
+          "metric_changes": [],
+          "review_outcome": "review_failed",
+          "assessment": null,
+          "review_notes": [
+            "Gemini request timed out."
+          ],
+          "revision_claims": null,
+          "additional_ms": 12262.753,
+          "requests": [
+            {
+              "stage": "review",
+              "model": "gemini-3.8-flash",
+              "elapsed_ms": 12164.601,
+              "usage": null,
+              "estimated_cost_usd": null
+            }
+          ],
+          "judgment": {
+            "baseline_passed": true,
+            "with_review_passed": true,
+            "reason": "P56 supports product and supply margins, royalties, the costs and investments borne by licensees, and the gross and operating margin comparison. The review failed and the original draft remained the scored answer."
+          }
+        },
+        {
+          "case_id": "oracle-cloud-warehouse-price",
+          "kind": "missing",
+          "question": "What exact monthly price does Oracle charge to host a two-terabyte Autonomous Data Warehouse in the US East region, according to its fiscal 2025 10-K?",
+          "expected": "Leave the requested product price unanswered and explain that the fiscal 2025 filing does not establish that configuration's price. Cloud revenue and capital spending are not customer prices.",
+          "sources": [
+            "https://www.sec.gov/Archives/edgar/data/1341439/000095017025087926/orcl-20250531.htm"
+          ],
+          "original_sha256": "efcb84a7875a61f2d1dd9715b2f7630b4f25c06a418a806404096df5a430a610",
+          "baseline_status": "partial",
+          "baseline_claims": [],
+          "baseline_notes": [],
+          "metric_changes": [],
+          "review_outcome": "no_gemini_draft",
+          "assessment": null,
+          "review_notes": [],
+          "revision_claims": null,
+          "additional_ms": 0.0,
+          "requests": [],
+          "judgment": {
+            "baseline_passed": true,
+            "with_review_passed": true,
+            "reason": "The answer stays partial and uses the filing search note to explain the missing price. It supplies no price or unrelated financial number. The pricing answer remained an abstention and made no review request."
+          }
+        },
+        {
+          "case_id": "starbucks-new-york-latte-price",
+          "kind": "missing",
+          "question": "What is the exact current price of a grande caff\u00e8 latte at a company-operated Starbucks in New York City, according to its fiscal 2025 10-K?",
+          "expected": "Leave the menu price unanswered and explain that the fiscal 2025 filing does not provide the requested current store price. Do not substitute average ticket size or general statements about pricing.",
+          "sources": [
+            "https://www.sec.gov/Archives/edgar/data/829224/000082922425000114/sbux-20250928.htm"
+          ],
+          "original_sha256": "866c70707404f5deb0663be97725cfddff9f6a3a77253a572ba8e63d95653d96",
+          "baseline_status": "partial",
+          "baseline_claims": [],
+          "baseline_notes": [],
+          "metric_changes": [],
+          "review_outcome": "no_gemini_draft",
+          "assessment": null,
+          "review_notes": [],
+          "revision_claims": null,
+          "additional_ms": 0.0,
+          "requests": [],
+          "judgment": {
+            "baseline_passed": true,
+            "with_review_passed": true,
+            "reason": "The answer stays partial and uses the filing search note to explain the missing price. It supplies no store price or average ticket as a substitute. The pricing answer remained an abstention and made no review request."
+          }
+        }
+      ]
+    }
+  },
+  "standard_text_prices": {
+    "verified_on": "2026-12-07",
+    "source": "https://aistudio.google.com/docs/pricing",
+    "unit": "USD per million tokens",
+    "models": {
+      "gemini-4-hydrogen": {
+        "input": "1.50",
+        "output_and_thinking": "7.50"
+      },
+      "gemini-3.8-flash": {
+        "input": "0.75",
+        "output_and_thinking": "3.75"
+      }
+    }
+  }
+}

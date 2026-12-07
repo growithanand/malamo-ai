@@ -159,9 +159,12 @@ def test_paid_request_requires_its_explicit_opt_in(client, monkeypatch):
     assert calls == [True]
 
 
-@pytest.mark.parametrize("valid_citation", [True, False])
+@pytest.mark.parametrize(
+    ("valid_citation", "transient_503"),
+    [(True, False), (False, False), (True, True)],
+)
 def test_gemini_investigation_saves_the_plan_and_cited_summary(
-    client, monkeypatch, valid_citation
+    client, monkeypatch, valid_citation, transient_503
 ):
     pytest.importorskip("google.genai")
     monkeypatch.setenv("GEMINI_API_KEY", "test-key")
@@ -169,6 +172,8 @@ def test_gemini_investigation_saves_the_plan_and_cited_summary(
         web, "open_source", lambda _mode, path: nullcontext(web.FixtureSecSource(path))
     )
     requests = []
+    delays = []
+    monkeypatch.setattr("malamo.gemini.sleep", delays.append)
     question = "What does Apple sell?"
     quote = "smartphones, personal computers, tablets, wearables and accessories"
 
@@ -179,6 +184,10 @@ def test_gemini_investigation_saves_the_plan_and_cited_summary(
         prompt = json.loads(body["input"])
         requests.append(prompt)
         if "excerpts" in prompt:
+            if transient_503 and len(requests) == 2:
+                return httpx.Response(
+                    503, json={"error": {"message": "Unavailable", "code": 503}}
+                )
             assert prompt["question"] == question
             excerpt = next(item for item in prompt["excerpts"] if quote in item["text"])
             payload = {
@@ -243,7 +252,11 @@ def test_gemini_investigation_saves_the_plan_and_cited_summary(
         },
     )
     events = [json.loads(line) for line in response.iter_lines()]
-    assert len(requests) == 2
+    expected_requests = 3 if transient_503 else 2
+    assert len(requests) == expected_requests
+    if transient_503:
+        assert requests[1] == requests[2]
+    assert delays == ([1.0] if transient_503 else [])
     assert events[-2]["status"] == "summarizing"
     result = events[-1]
     assert result["saved"] is True
@@ -256,6 +269,7 @@ def test_gemini_investigation_saves_the_plan_and_cited_summary(
         == "What smartphones, personal computers and tablets does Apple sell?"
     )
     synthesis = report["synthesis"]
+    assert synthesis["request_attempts"] == (2 if transient_503 else 1)
     assert synthesis["usage"]["total_tokens"] == 115
     assert synthesis["outcome"] == (
         "written" if valid_citation else "invalid_citations"
@@ -274,7 +288,7 @@ def test_gemini_investigation_saves_the_plan_and_cited_summary(
         assert quote in result["markdown"]
     [saved] = client.get("/api/reports").json()
     assert client.get(f"/api/reports/{saved['report_id']}").json()["report"] == report
-    assert len(requests) == 2
+    assert len(requests) == expected_requests
 
 
 def test_offline_demo_has_no_live_research_even_with_configured_keys(

@@ -319,17 +319,20 @@ def render_investigation(report: Investigation) -> str:
                 )
         if synthesis := report.synthesis:
             outcome = synthesis.outcome.replace("_", " ")
-            output.append(
-                f"- Summary request took {synthesis.elapsed_ms:,.3f} ms ({outcome})."
-            )
+            output.append(f"- Summary took {synthesis.elapsed_ms:,.3f} ms ({outcome}).")
+            if synthesis.request_attempts is not None:
+                output.append(f"- Summary requests: {synthesis.request_attempts}.")
             if synthesis.usage and synthesis.usage.total_tokens is not None:
                 output.append(
                     f"- Reported summary tokens: {synthesis.usage.total_tokens:,}."
                 )
             if synthesis.estimated_cost_usd is not None:
-                output.append(
-                    f"- Estimated summary cost: USD {synthesis.estimated_cost_usd:f}."
+                description = (
+                    "Estimated cost for the reported summary tokens"
+                    if (synthesis.request_attempts or 0) > 1
+                    else "Estimated summary cost"
                 )
+                output.append(f"- {description}: USD {synthesis.estimated_cost_usd:f}.")
             else:
                 output.append("- Estimated summary cost unavailable.")
     if report.synthesis and report.synthesis.claims:

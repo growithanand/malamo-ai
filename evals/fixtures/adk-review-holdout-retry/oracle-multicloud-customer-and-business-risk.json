@@ -1,0 +1,160 @@
+{
+  "schema_version": 1,
+  "company_query": "ORCL",
+  "question": "According to the Risk Factors in Oracle's fiscal 2025 10-K, what benefits does its multicloud strategy aim to give customers, and what risks does Oracle say it creates for its own business?",
+  "as_of": "2025-12-31",
+  "mode": "offline",
+  "status": "complete",
+  "issuer": {
+    "ticker": "ORCL",
+    "cik": 1341439,
+    "name": "ORACLE CORP"
+  },
+  "planner": "gemini",
+  "results": [
+    {
+      "tool": "ask",
+      "focus": "According to the Risk Factors in Oracle's fiscal 2025 10-K, what benefits does its multicloud strategy aim to give customers, and what risks does Oracle say it creates for its own business?",
+      "result": {
+        "schema_version": 1,
+        "company_query": "ORCL",
+        "question": "According to the Risk Factors in Oracle's fiscal 2025 10-K, what benefits does its multicloud strategy aim to give customers, and what risks does Oracle say it creates for its own business?",
+        "as_of": "2025-12-31",
+        "mode": "offline",
+        "status": "complete",
+        "issuer": {
+          "ticker": "ORCL",
+          "cik": 1341439,
+          "name": "ORACLE CORP"
+        },
+        "filing": {
+          "accession": "0000950170-25-087926",
+          "form": "10-K",
+          "filed_on": "2025-06-18",
+          "period_end": "2025-05-31",
+          "url": "https://www.sec.gov/Archives/edgar/data/1341439/000095017025087926/orcl-20250531.htm"
+        },
+        "passages": [
+          {
+            "id": "P236",
+            "section": "risk_factors",
+            "url": "https://www.sec.gov/Archives/edgar/data/1341439/000095017025087926/orcl-20250531.htm#item_1a_risk_factors",
+            "text": "Our business practices with respect to data could give rise to operational interruption, liabilities or reputational harm as a result of governmental regulation, legal requirements or industry standards relating to privacy and data protection. As regulatory focus on privacy issues continues to increase and worldwide laws and regulations concerning the handling of personal information expand and become more complex and stringent, potential risks related to data collection and use within our business will intensify. In addition, U.S."
+          },
+          {
+            "id": "P181",
+            "section": "risk_factors",
+            "url": "https://www.sec.gov/Archives/edgar/data/1341439/000095017025087926/orcl-20250531.htm#item_1a_risk_factors",
+            "text": "In addition, use of our competitors’ technologies can influence a customer’s purchasing decision or create an environment that makes it less efficient to utilize or migrate to Oracle products and services. For example, we offer our customers multicloud services whereby our customers can combine cloud services from multiple clouds with the goal of optimizing cost, functionality and performance. OCI’s multicloud services work with a number of our competitors’ products, including Microsoft Azure, Amazon Web Services and Google Cloud."
+          },
+          {
+            "id": "P182",
+            "section": "risk_factors",
+            "url": "https://www.sec.gov/Archives/edgar/data/1341439/000095017025087926/orcl-20250531.htm#item_1a_risk_factors",
+            "text": "This multicloud strategy could lead our customers to migrate away from our cloud offerings to our competitors’ products or limit their purchases of additional Oracle products, either of which could adversely affect our revenues and profitability."
+          },
+          {
+            "id": "P176",
+            "section": "risk_factors",
+            "url": "https://www.sec.gov/Archives/edgar/data/1341439/000095017025087926/orcl-20250531.htm#item_1a_risk_factors",
+            "text": "Errors in our cloud, license or hardware offerings, or errors embedded in third-party software products or services incorporated into our own products, can affect their ability to properly function, integrate or operate with other cloud, license or hardware offerings; result in service interruptions, delays or outages of our cloud offerings; create security vulnerabilities in our products or services; delay the development or release of new products or services or new versions of products or services; and adversely affect market acceptance of our products or services."
+          }
+        ],
+        "claims": [],
+        "synthesis": "excerpts",
+        "usage": null,
+        "request_attempts": null,
+        "sources": [
+          {
+            "url": "https://data.sec.gov/submissions/CIK0001341439.json",
+            "retrieved_at": "2026-12-06T18:10:19.920972Z",
+            "sha256": "0f84a4da5e775ddef57ff16caa4c91c1559f8ab3971be32380adaa93e8571a7a"
+          },
+          {
+            "url": "https://www.sec.gov/Archives/edgar/data/1341439/000095017025087926/orcl-20250531.htm",
+            "retrieved_at": "2026-12-06T18:10:20.960039Z",
+            "sha256": "4cc99e1942128ac8449c701d371ac3a42bad128b923e8356f3598eff8afb2b7d"
+          }
+        ],
+        "notes": []
+      },
+      "elapsed_ms": 1473.47
+    }
+  ],
+  "metric_changes": [],
+  "metric_explanations": [],
+  "planning_usage": {
+    "model": "gemini-4-hydrogen",
+    "prompt_version": "research-plan-v5",
+    "max_output_tokens": 512,
+    "thinking_level": "low",
+    "input_tokens": 608,
+    "output_tokens": 73,
+    "thinking_tokens": 215,
+    "total_tokens": 896
+  },
+  "planning_trace": {
+    "elapsed_ms": 3190.107,
+    "requested_model": "gemini-4-hydrogen",
+    "attempted": true,
+    "outcome": "gemini",
+    "fallback_reason": null,
+    "estimated_cost_usd": "0.003072"
+  },
+  "synthesis": {
+    "outcome": "written",
+    "elapsed_ms": 3047.294,
+    "claims": [
+      {
+        "text": "Oracle's multicloud services allow customers to combine cloud services from multiple clouds with the goal of optimizing cost, functionality, and performance.",
+        "evidence_id": "P181",
+        "quote": "we offer our customers multicloud services whereby our customers can combine cloud services from multiple clouds with the goal of optimizing cost, functionality and performance.",
+        "url": "https://www.sec.gov/Archives/edgar/data/1341439/000095017025087926/orcl-20250531.htm#item_1a_risk_factors",
+        "period_end": "2025-05-31"
+      },
+      {
+        "text": "Oracle's multicloud strategy could lead customers to migrate away from its cloud offerings to competitors' products or limit purchases of additional Oracle products, which could adversely affect revenues and profitability.",
+        "evidence_id": "P182",
+        "quote": "This multicloud strategy could lead our customers to migrate away from our cloud offerings to our competitors’ products or limit their purchases of additional Oracle products, either of which could adversely affect our revenues and profitability.",
+        "url": "https://www.sec.gov/Archives/edgar/data/1341439/000095017025087926/orcl-20250531.htm#item_1a_risk_factors",
+        "period_end": "2025-05-31"
+      }
+    ],
+    "evidence_ids": [
+      "P236",
+      "P181",
+      "P182",
+      "P176"
+    ],
+    "usage": {
+      "model": "gemini-4-hydrogen",
+      "prompt_version": "filing-answer-v7",
+      "max_output_tokens": 1536,
+      "thinking_level": "low",
+      "input_tokens": 1303,
+      "output_tokens": 225,
+      "thinking_tokens": 475,
+      "total_tokens": 2003
+    },
+    "estimated_cost_usd": "0.0072045",
+    "request_attempts": 1
+  },
+  "sources": [
+    {
+      "url": "https://www.sec.gov/files/company_tickers.json",
+      "retrieved_at": "2026-12-06T18:10:18.673444Z",
+      "sha256": "82fd9ed1d8651a3c7790993f0a36b589ecf98f686d003989461866c59d96a7c0"
+    },
+    {
+      "url": "https://data.sec.gov/submissions/CIK0001341439.json",
+      "retrieved_at": "2026-12-06T18:10:19.920972Z",
+      "sha256": "0f84a4da5e775ddef57ff16caa4c91c1559f8ab3971be32380adaa93e8571a7a"
+    },
+    {
+      "url": "https://www.sec.gov/Archives/edgar/data/1341439/000095017025087926/orcl-20250531.htm",
+      "retrieved_at": "2026-12-06T18:10:20.960039Z",
+      "sha256": "4cc99e1942128ac8449c701d371ac3a42bad128b923e8356f3598eff8afb2b7d"
+    }
+  ],
+  "notes": []
+}

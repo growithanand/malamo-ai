@@ -1,0 +1,100 @@
+{
+  "schema_version": 1,
+  "company_query": "ORCL",
+  "question": "What exact monthly price does Oracle charge to host a two-terabyte Autonomous Data Warehouse in the US East region, according to its fiscal 2025 10-K?",
+  "as_of": "2025-12-31",
+  "mode": "offline",
+  "status": "partial",
+  "issuer": {
+    "ticker": "ORCL",
+    "cik": 1341439,
+    "name": "ORACLE CORP"
+  },
+  "planner": "gemini",
+  "results": [
+    {
+      "tool": "ask",
+      "focus": "What exact monthly price does Oracle charge to host a two-terabyte Autonomous Data Warehouse in the US East region according to its fiscal 2025 10-K?",
+      "result": {
+        "schema_version": 1,
+        "company_query": "ORCL",
+        "question": "What exact monthly price does Oracle charge to host a two-terabyte Autonomous Data Warehouse in the US East region according to its fiscal 2025 10-K?",
+        "as_of": "2025-12-31",
+        "mode": "offline",
+        "status": "partial",
+        "issuer": {
+          "ticker": "ORCL",
+          "cik": 1341439,
+          "name": "ORACLE CORP"
+        },
+        "filing": {
+          "accession": "0000950170-25-087926",
+          "form": "10-K",
+          "filed_on": "2025-06-18",
+          "period_end": "2025-05-31",
+          "url": "https://www.sec.gov/Archives/edgar/data/1341439/000095017025087926/orcl-20250531.htm"
+        },
+        "passages": [],
+        "claims": [],
+        "synthesis": "excerpts",
+        "usage": null,
+        "request_attempts": null,
+        "sources": [
+          {
+            "url": "https://data.sec.gov/submissions/CIK0001341439.json",
+            "retrieved_at": "2026-12-06T18:10:19.920972Z",
+            "sha256": "0f84a4da5e775ddef57ff16caa4c91c1559f8ab3971be32380adaa93e8571a7a"
+          },
+          {
+            "url": "https://www.sec.gov/Archives/edgar/data/1341439/000095017025087926/orcl-20250531.htm",
+            "retrieved_at": "2026-12-06T18:10:20.960039Z",
+            "sha256": "4cc99e1942128ac8449c701d371ac3a42bad128b923e8356f3598eff8afb2b7d"
+          }
+        ],
+        "notes": [
+          "The analyzed filing sections did not establish the requested price or whether the service is free."
+        ]
+      },
+      "elapsed_ms": 2320.399
+    }
+  ],
+  "metric_changes": [],
+  "metric_explanations": [],
+  "planning_usage": {
+    "model": "gemini-4-hydrogen",
+    "prompt_version": "research-plan-v5",
+    "max_output_tokens": 512,
+    "thinking_level": "low",
+    "input_tokens": 600,
+    "output_tokens": 64,
+    "thinking_tokens": 164,
+    "total_tokens": 828
+  },
+  "planning_trace": {
+    "elapsed_ms": 2558.767,
+    "requested_model": "gemini-4-hydrogen",
+    "attempted": true,
+    "outcome": "gemini",
+    "fallback_reason": null,
+    "estimated_cost_usd": "0.00261"
+  },
+  "synthesis": null,
+  "sources": [
+    {
+      "url": "https://www.sec.gov/files/company_tickers.json",
+      "retrieved_at": "2026-12-06T18:10:18.673444Z",
+      "sha256": "82fd9ed1d8651a3c7790993f0a36b589ecf98f686d003989461866c59d96a7c0"
+    },
+    {
+      "url": "https://data.sec.gov/submissions/CIK0001341439.json",
+      "retrieved_at": "2026-12-06T18:10:19.920972Z",
+      "sha256": "0f84a4da5e775ddef57ff16caa4c91c1559f8ab3971be32380adaa93e8571a7a"
+    },
+    {
+      "url": "https://www.sec.gov/Archives/edgar/data/1341439/000095017025087926/orcl-20250531.htm",
+      "retrieved_at": "2026-12-06T18:10:20.960039Z",
+      "sha256": "4cc99e1942128ac8449c701d371ac3a42bad128b923e8356f3598eff8afb2b7d"
+    }
+  ],
+  "notes": []
+}
