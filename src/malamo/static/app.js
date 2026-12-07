@@ -4,6 +4,7 @@ const ui = Object.fromEntries([
   "research-form", "workflow", "company", "question", "question-field", "source",
   "cutoff", "gemini", "gemini-field", "gemini-note", "run-button", "activity", "form-error",
   "result", "result-content", "config-note", "announcement", "composer-heading",
+  "composer", "evidence-preview", "research-heading", "view-label",
 ].map((id) => [id, byId(id)]));
 
 const workflows = {
@@ -141,6 +142,10 @@ function appendLinks(container, items) {
   if (links.childElementCount) container.append(links);
 }
 
+function filingQuote(text) {
+  return text.replace(/\s*•\s*/g, "\n• ");
+}
+
 function failure(error) {
   return error instanceof Error ? error.message : "MALAMO could not complete the request.";
 }
@@ -174,6 +179,7 @@ function switchView(view) {
   }
   ui["research-view"].hidden = view !== "research";
   ui["library-view"].hidden = view !== "library";
+  ui["view-label"].textContent = view === "library" ? "Report library" : "Research workspace";
   if (view !== "library") state.libraryLoad++;
 }
 
@@ -215,19 +221,23 @@ function syncForm(resetDate = false) {
     : ui.workflow.value === "investigate" ? "Up to three API requests, including a summary retry if Gemini is unavailable." : "One API request when supporting excerpts are available.";
 
   let label = offline ? "Offline snapshot" : "Live SEC";
+  let mode = offline ? "offline" : "live";
   let detail = offline && upperBound ? `Filings through ${dateText(upperBound)}` : "";
   if (!offline && state.config?.live_configured === false) {
     label = "Live SEC setup needed";
+    mode = "setup";
     detail = "Set MALAMO_SEC_USER_AGENT before using live SEC data.";
   } else if (supportsGemini && !state.config?.gemini_configured) {
     detail = "The local planner is ready. Configure Gemini to select the model planner.";
   }
   ui["config-note"].textContent = label;
+  ui["config-note"].dataset.mode = mode;
   ui["config-note"].title = detail;
 }
 
 function renderActivity(event) {
   const content = document.createDocumentFragment();
+  ui.activity.dataset.status = event.status;
   if (event.planner) {
     const planner = event.planner === "gemini" ? "Gemini planner" : "Local planner";
     content.append(element("p", "planner-label", planner));
@@ -246,12 +256,34 @@ function renderActivity(event) {
     }
     content.append(list);
   } else {
-    const line = element("div", "empty-state");
+    const line = element("div", "activity-state");
     line.append(pill(event.status));
     if (event.message) line.append(element("p", "", event.message));
     content.append(line);
   }
   ui.activity.replaceChildren(content);
+}
+
+function renderEvidencePreview(kind, report) {
+  const preview = ui["evidence-preview"];
+  const answer = kind === "ask" ? report : report.results?.find(({ tool }) => tool === "ask")?.result;
+  const cited = report.metric_explanations?.[0] || report.synthesis?.claims?.[0] || report.claims?.[0];
+  const passageId = cited?.passage_id ?? cited?.evidence_id;
+  const passage = answer?.passages?.find(({ id }) => id === passageId) ?? (!cited ? answer?.passages?.[0] : null);
+  const text = cited?.quote || passage?.text;
+  const link = secLink(cited?.url || passage?.url, "Open in SEC filing");
+  preview.hidden = !text || !link;
+  if (preview.hidden) return;
+
+  const period = cited?.period_end ?? (passage ? answer.filing?.period_end : null);
+  const heading = element("h2", "", "Filing evidence");
+  heading.id = "evidence-heading";
+  preview.replaceChildren(
+    heading,
+    element("p", "evidence-meta", period ? `10-K · Year ended ${dateText(period)}` : "SEC filing excerpt"),
+    element("blockquote", "evidence-quote", filingQuote(text)),
+    link,
+  );
 }
 
 function renderReportActivity(payload) {
@@ -263,11 +295,13 @@ function renderReportActivity(payload) {
     steps,
     message: workflows[kind],
   });
+  renderEvidencePreview(kind, report);
 
   const documents = new Map((report.sources || []).map(({ url }) => [url, sourceTitle(url)]));
   if (!documents.size) return;
-  const evidence = element("section", "activity-evidence");
-  const heading = element("h3", "", "SEC sources");
+  const evidence = element("details", "activity-evidence");
+  evidence.open = ui["evidence-preview"].hidden;
+  const heading = element("summary", "", "SEC sources");
   heading.append(element("span", "source-count", documents.size));
   const list = element("ul");
   for (const [url, label] of documents) {
@@ -341,6 +375,7 @@ async function runResearch() {
   }
   showError();
   setBusy(true);
+  ui["evidence-preview"].hidden = true;
   renderActivity({ status: "running", message: "Starting research." });
   announce("Starting research.");
   let result;
@@ -415,6 +450,7 @@ function beginFollowUp(report) {
   ui.cutoff.value = report.as_of;
   syncForm();
   switchView("research");
+  ui.composer.open = true;
   showError();
   ui.question.focus();
   announce(`Ask a follow-up about ${report.issuer.ticker} using filings through ${dateText(report.as_of)}.`);
@@ -437,6 +473,7 @@ function resultActions(payload, saved, onSaved) {
   const ticker = (report.issuer?.ticker || report.ticker || "malamo").replace(/[^a-zA-Z0-9.-]/g, "-");
   const filename = `${ticker.toLowerCase()}-${kind}-${report.as_of}`;
   const feedback = element("p", "result-meta");
+  const canFollowUp = Boolean(report.issuer);
   feedback.setAttribute("role", "status");
   const save = action(saved ? "Saved" : "Save report", async () => {
     save.disabled = true;
@@ -448,16 +485,18 @@ function resultActions(payload, saved, onSaved) {
         body: JSON.stringify({ kind, report }),
       });
       save.textContent = "Saved";
+      save.classList.remove("button-primary", "button-secondary");
+      save.classList.add("button-quiet");
       feedback.textContent = "Added to saved reports.";
       onSaved?.(report_id);
     } catch (error) {
       feedback.textContent = failure(error);
       save.disabled = false;
     }
-  }, "button-primary");
+  }, saved ? "button-quiet" : canFollowUp ? "button-secondary" : "button-primary");
   save.disabled = saved;
+  if (canFollowUp) actions.append(action("Ask follow-up", () => beginFollowUp(report), "button-primary"));
   actions.append(save);
-  if (report.issuer) actions.append(action("Ask follow-up", () => beginFollowUp(report)));
   actions.append(
     action("Download Markdown", () => download(`${filename}.md`, markdown, "text/markdown;charset=utf-8")),
     action("Download JSON", () => download(`${filename}.json`, JSON.stringify(report, null, 2) + "\n", "application/json")),
@@ -466,9 +505,9 @@ function resultActions(payload, saved, onSaved) {
   return actions;
 }
 
-function metricCard(label, value, context, { gain = false, fraction = null, trace = null } = {}) {
+function metricCard(label, value, context, { tone = "", fraction = null, trace = null } = {}) {
   const card = element("div", "metric-card");
-  const figure = element(trace ? "button" : "p", "metric-value", value);
+  const figure = element(trace ? "button" : "p", `metric-value ${tone}`.trim(), value);
   if (trace) {
     figure.type = "button";
     figure.classList.add("metric-trace");
@@ -479,7 +518,7 @@ function metricCard(label, value, context, { gain = false, fraction = null, trac
   card.append(
     element("p", "metric-label", label),
     figure,
-    element("p", gain ? "metric-delta" : "metric-period", context),
+    element("p", "metric-period", context),
   );
   if (fraction !== null) {
     const scale = element("div", "figure-scale");
@@ -528,7 +567,7 @@ function renderInvestigationAnswer(report, financial) {
     const explanation = explanations.get(change.metric);
     if (explanation) {
       const quote = element("div", "excerpt");
-      quote.append(element("h4", "section-title", "Management’s explanation"), element("blockquote", "", explanation.quote));
+      quote.append(element("h4", "section-title", "Management’s explanation"), element("blockquote", "", filingQuote(explanation.quote)));
       appendLinks(quote, [[explanation.url, "Read in SEC filing"]]);
       item.append(quote);
     }
@@ -558,11 +597,12 @@ function renderChanges(changes, financial, openTrace) {
         trace: openTrace && evidence.length ? () => openTrace(change.metric, end) : null,
       }));
     }
+    const delta = Number(change.absolute_change);
     grid.append(metricCard(
       "Year-over-year change",
       amount(change.absolute_change, change.unit, { delta: true }),
       `${change.earlier_end.slice(0, 4)} → ${change.later_end.slice(0, 4)}`,
-      { gain: Number(change.absolute_change) > 0 },
+      { tone: delta > 0 ? "gain" : delta < 0 ? "loss" : "" },
     ));
     section.append(grid);
     appendLinks(section, changeSources(change, financial));
@@ -679,7 +719,7 @@ function renderPassage(passage) {
   const quote = element("div", "excerpt");
   quote.append(
     element("h4", "section-title", sectionNames[passage.section] || "Filing excerpt"),
-    element("blockquote", "", passage.text),
+    element("blockquote", "", filingQuote(passage.text)),
   );
   appendLinks(quote, [[passage.url, "Read in SEC filing"]]);
   return quote;
@@ -762,7 +802,7 @@ function reviewCitation(id, quote, url, periodEnd) {
   const period = periodEnd ? ` · 10-K for year ended ${dateText(periodEnd)}` : "";
   citation.append(
     element("summary", "", `${id}${period}`),
-    element("blockquote", "", quote),
+    element("blockquote", "", filingQuote(quote)),
   );
   appendLinks(citation, [[url, "Read in SEC filing"]]);
   return citation;
@@ -907,16 +947,18 @@ function renderAnswerReview(payload, openTrace) {
   return { card, setReportId: available ? setReportId : null };
 }
 
-function renderFindings(payload, openTrace, reviewCard) {
+function renderFindings(payload, openTrace) {
   const { kind, report } = payload;
   const findings = element("div", "finding-grid");
   const reports = kind === "investigate"
     ? report.results.map(({ tool, result }) => [tool, result])
     : [[kind, report]];
-  findings.classList.toggle("single-result", reports.length <= 1);
-  if (report.synthesis?.claims?.length) {
+  const hasSummary = Boolean(report.synthesis?.claims?.length);
+  const financial = reports.find(([tool]) => tool === "research")?.[1];
+  const answer = report.metric_explanations?.length ? renderInvestigationAnswer(report, financial) : null;
+  if (hasSummary) {
     const section = element("div", "result-card investigation-answer");
-    const claims = element("ul", "report-content");
+    const claims = element("ul", "report-content answer-claims");
     for (const claim of report.synthesis.claims) {
       const row = element("li", "", claim.text);
       const label = claim.period_end ? `10-K for year ended ${dateText(claim.period_end)}` : "Read supporting passage";
@@ -925,11 +967,8 @@ function renderFindings(payload, openTrace, reviewCard) {
     }
     section.append(element("h3", "section-title", "Gemini summary"), claims);
     findings.append(section);
-  }
-  if (reviewCard) findings.append(reviewCard);
-  if (report.metric_explanations?.length) {
-    const financial = reports.find(([tool]) => tool === "research")?.[1];
-    findings.append(renderInvestigationAnswer(report, financial));
+  } else if (answer) {
+    findings.append(answer);
   }
   const notes = new Set(report.notes);
   for (const [, item] of reports) for (const note of item.notes || []) notes.add(note);
@@ -958,6 +997,7 @@ function renderFindings(payload, openTrace, reviewCard) {
       findings.append(renderComparison(item));
     }
   }
+  if (answer && hasSummary) findings.append(answer);
   if (!hasGap && notes.size) {
     const card = element("div", "result-card analysis-notes");
     const list = element("ul", "report-content");
@@ -1187,6 +1227,7 @@ function renderResult(payload, { saved = false, focus = false } = {}) {
   const meta = [workflows[kind], report.mode === "offline" ? "Offline snapshot" : "Live SEC"];
   if (report.as_of) meta.push(`Filings through ${dateText(report.as_of)}`);
   const identity = element("div", "result-identity");
+  if (report.issuer?.ticker) identity.append(element("span", "report-ticker", report.issuer.ticker));
   identity.append(heading, pill(report.status));
   title.append(element("p", "result-meta", meta.join(" · ")), identity);
   if (report.question) title.append(element("p", "question-summary", report.question));
@@ -1199,12 +1240,15 @@ function renderResult(payload, { saved = false, focus = false } = {}) {
   } : null;
   const review = renderAnswerReview(payload, openTrace);
   header.append(title, resultActions(payload, saved, review?.setReportId));
-  const tabs = [["Findings", renderFindings(payload, openTrace, review?.card)]];
+  const tabs = [["Findings", renderFindings(payload, openTrace)]];
   if (trace) tabs.push(["Trace figures", trace.section]);
+  if (review) tabs.push(["Answer review", review.card]);
   if (report.planning_trace) tabs.push(["Run details", renderRunDetails(report)]);
   tabs.push(["Sources", renderSources(report.sources)]);
   const reportTabs = renderTabs(tabs);
   ui["result-content"].replaceChildren(header, reportTabs.node);
+  ui["research-heading"].classList.add("visually-hidden");
+  ui.composer.open = false;
   ui.result.hidden = false;
   if (focus) heading.focus();
 }
@@ -1239,7 +1283,7 @@ async function showLibrary() {
     const entries = await fetchJSON("/api/reports");
     if (state.view !== "library" || state.libraryLoad !== currentLoad) return;
     if (!entries.length) {
-      ui["saved-list"].replaceChildren(element("p", "empty-state", "Save a research report to find it here."));
+      ui["saved-list"].replaceChildren(element("p", "card empty-state", "Save a research report to find it here."));
       return;
     }
     const rows = document.createDocumentFragment();
@@ -1261,7 +1305,9 @@ async function showLibrary() {
     ui["saved-list"].replaceChildren(rows);
   } catch (error) {
     if (state.view === "library" && state.libraryLoad === currentLoad) {
-      ui["saved-list"].replaceChildren(element("p", "empty-state", failure(error)));
+      const notice = element("p", "card empty-state state-error", failure(error));
+      notice.setAttribute("role", "alert");
+      ui["saved-list"].replaceChildren(notice);
     }
   }
 }

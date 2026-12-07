@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Investigate U.S. public companies using SEC filings and traceable financial figures.">
-  <meta name="theme-color" content="#0b1018">
+  <meta name="theme-color" content="#0b0c0e">
   <title>MALAMO | Research workspace</title>
   <link rel="icon" type="image/png" href="/assets/favicon.png">
-  <link rel="stylesheet" href="/styles.css">
-  <script src="/app.js" defer></script>
+  <link rel="stylesheet" href="/styles.css?v=4">
+  <script src="/app.js?v=3" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -33,22 +33,17 @@
     </aside>
     <main id="main-content" class="workspace" tabindex="-1">
       <div class="topbar">
-        <span class="topbar-title">Workspace</span>
+        <span class="topbar-title" id="view-label">Research workspace</span>
         <p class="connection" id="config-note" role="status">Loading workspace</p>
       </div>
       <section id="research-view" aria-label="Research workspace">
-        <header class="hero">
+        <header class="page-heading" id="research-heading">
           <h1>Equity research</h1>
           <p>Investigate U.S. companies with figures and evidence from SEC filings.</p>
         </header>
         <div class="workbench">
-          <section class="card composer" aria-labelledby="composer-heading">
-            <div class="card-heading">
-              <h2 id="composer-heading">New investigation</h2>
-              <button class="button button-outline button-compact" type="button" data-example="microsoft" hidden>
-                <span class="play-icon" aria-hidden="true"></span> <span class="example-label">Try Microsoft example</span>
-              </button>
-            </div>
+          <details class="card composer" id="composer" open>
+            <summary><h2 id="composer-heading">New investigation</h2></summary>
             <form id="research-form">
               <div class="input-grid">
                 <label class="field" for="company"><span>Company or ticker</span>
@@ -90,26 +85,32 @@
                 <button type="submit" class="button button-primary" id="run-button">
                   Run investigation <span aria-hidden="true">→</span>
                 </button>
+                <button class="button button-outline button-compact" type="button" data-example="microsoft" hidden>
+                  <span class="example-label">Try Microsoft example</span>
+                </button>
                 <button class="button button-quiet button-compact" type="button" data-example="apple" hidden><span class="example-label">Try Apple</span></button>
               </div>
             </form>
-          </section>
-          <section class="card activity-card" aria-labelledby="activity-heading">
-            <div class="card-heading">
-              <h2 id="activity-heading"><span class="activity-emblem" aria-hidden="true"></span> Research activity</h2>
-            </div>
-            <div id="activity" aria-live="polite" aria-atomic="true">
-              <p class="activity-instruction">Tool selection and progress will appear here when you start an investigation.</p>
-              <ol class="timeline preview-timeline">
-                <li class="timeline-item"><span class="step-icon" aria-hidden="true">1</span><div class="step-body"><strong class="step-title">Plan the research</strong><p class="step-focus">Choose the tools the question needs</p></div></li>
-                <li class="timeline-item"><span class="step-icon" aria-hidden="true">2</span><div class="step-body"><strong class="step-title">Gather evidence</strong><p class="step-focus">Review filings and reported figures</p></div></li>
-                <li class="timeline-item"><span class="step-icon" aria-hidden="true">3</span><div class="step-body"><strong class="step-title">Assemble findings</strong><p class="step-focus">Link results to SEC sources</p></div></li>
-              </ol>
-            </div>
-          </section>
+          </details>
           <section id="result" class="results" tabindex="-1" aria-label="Research findings" hidden>
             <div id="result-content"></div>
           </section>
+          <aside class="report-sidebar" aria-label="Research evidence and activity">
+            <section id="evidence-preview" class="card evidence-preview" aria-labelledby="evidence-heading" hidden></section>
+            <section class="card activity-card" aria-labelledby="activity-heading">
+              <div class="card-heading">
+                <h2 id="activity-heading">Research activity</h2>
+              </div>
+              <div id="activity" aria-live="polite" aria-atomic="true">
+                <p class="activity-instruction">Run an investigation to see each step.</p>
+                <ol class="timeline preview-timeline">
+                  <li class="timeline-item"><span class="step-icon" aria-hidden="true">1</span><strong class="step-title">Plan the research</strong></li>
+                  <li class="timeline-item"><span class="step-icon" aria-hidden="true">2</span><strong class="step-title">Gather evidence</strong></li>
+                  <li class="timeline-item"><span class="step-icon" aria-hidden="true">3</span><strong class="step-title">Assemble findings</strong></li>
+                </ol>
+              </div>
+            </section>
+          </aside>
         </div>
       </section>
       <section id="library-view" aria-labelledby="library-heading" hidden>
