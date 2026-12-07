@@ -367,3 +367,44 @@ After the fixes, the full Gemini rerun improved from **5/12 to 11/12** reviewed 
 - The full rerun missed Adobe’s named 2023 Firefly features in the written comparison even though the required excerpts reached Gemini. A targeted retest after prioritizing feature disclosures passed with cited examples from both years.
 
 The full rerun used 20 Gemini requests, took a median of **6.26 seconds** per report, and cost an estimated **$0.106**. The repair runs and diagnostics together cost an estimated **$0.252**. These results verify changes against known cases.
+
+## Paired Google ADK review pilot
+
+The pilot replays seven saved investigations with Gemini 4 Hydrogen as reviewer and reviser. Each pair uses the same original report and saved SEC evidence. The score compares the original answer with the answer the review workflow would return. A validated full revision replaces the draft for scoring. Acceptance, a partial result, a failed review, or a skipped review keeps the original as the scored answer. Judgments cite the relevant facts from the existing answer keys and filing passages. [Frozen reports](../evals/fixtures/adk-review) · [Per-case decisions, judgments, and request usage](../evals/results/adk-review-pilot.json)
+
+| Metric | Pilot result |
+| --- | ---: |
+| Answer passes before review | 5/7 |
+| Answer passes with review | 6/7 |
+| Improved / regressed | 1 / 0 |
+| Eligible drafts | 5 |
+| Additional Gemini requests | 6 |
+| Median additional time for eligible drafts | 3.45 s |
+| Additional estimated cost | $0.0523 |
+
+The Adobe revision added the missing fiscal 2023 Firefly capabilities and retained the specific fiscal 2024 features. Three correct drafts passed through. The reviewer left Coca-Cola’s concentrate revenue question partial because the saved excerpts covered finished-product revenue and lacked the concentrate revenue disclosure. The FedEx market quote and Lowe’s installation price stayed unanswered. Those two reports had no Gemini draft and used zero review requests.
+
+The same known cases supplied the baseline and the review pilot. Adobe was also used while developing the reviewer. Measure the effect on unseen cases before enabling review by default.
+
+Run the comparison again from the frozen reports. The request limits cover at most two calls per eligible draft. The output includes a copy of each original, the review trace, and a run summary. Report fingerprints use UTF-8 bytes with LF line endings.
+
+```sh
+uv run --locked --env-file .env --extra gemini --extra adk python -m scripts.evaluate_reviews run \
+  --cases evals/cases/gemini-first-run.json --reports evals/fixtures/adk-review \
+  --case adobe-firefly-capabilities --case cisco-security-splunk-comparison \
+  --case fedex-operating-income-drivers --case lowes-operating-cash-flow-drivers \
+  --case fedex-current-stock-price --case lowes-ceiling-fan-installation-price \
+  --max-gemini-requests 8 --output reports/adk-first-run
+
+uv run --locked --env-file .env --extra gemini --extra adk python -m scripts.evaluate_reviews run \
+  --cases evals/cases/investigation-unseen.json --reports evals/fixtures/adk-review \
+  --case coca-cola-concentrates-and-finished-products --max-gemini-requests 2 \
+  --output reports/adk-partial-draft
+```
+
+For scoring, supply a JSON object keyed by case ID, with boolean `baseline_passed` and `with_review_passed` fields and a `reason` for each pair. The `score` command reads judgments and run artifacts locally.
+
+```sh
+uv run --locked --offline python -m scripts.evaluate_reviews score \
+  --run reports/adk-first-run/run.json --judgments judgments.json
+```

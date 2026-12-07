@@ -1,11 +1,17 @@
 import re
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Annotated
 
 import httpx
 from pydantic import BaseModel, Field, StringConstraints, ValidationError
 
-from malamo.evidence import CitedClaim, Filing, FilingAnswer, SynthesisOutcome
+from malamo.evidence import (
+    CitedClaim,
+    Filing,
+    FilingAnswer,
+    FilingPassage,
+    SynthesisOutcome,
+)
 from malamo.filings import compares_capabilities
 from malamo.gemini import DEFAULT_MODEL as DEFAULT_MODEL
 from malamo.gemini import GeminiRequestError, request_json
@@ -48,7 +54,7 @@ _NUMBERS = re.compile(
 )
 
 
-class _Synthesis(BaseModel):
+class SynthesisResponse(BaseModel):
     claims: list[CitedClaim] = Field(max_length=4)
     unanswered: list[
         Annotated[
@@ -61,9 +67,11 @@ def _numeric_text(text: str) -> set[str]:
     return {"".join(value.casefold().split()) for value in _NUMBERS.findall(text)}
 
 
-def _citation_issue(result: _Synthesis, answer: FilingAnswer) -> str | None:
-    passages = {passage.id: passage.text for passage in answer.passages}
-    for claim in result.claims:
+def citation_issue(
+    claims: Sequence[CitedClaim], excerpts: Sequence[FilingPassage]
+) -> str | None:
+    passages = {passage.id: passage.text for passage in excerpts}
+    for claim in claims:
         quote = " ".join(claim.quote.split())
         if not claim.text.strip():
             return "A claim was empty."
@@ -130,7 +138,7 @@ def add_gemini_synthesis(
             model,
             instructions=instructions,
             payload=payload,
-            schema=_Synthesis,
+            schema=SynthesisResponse,
             prompt_version=PROMPT_VERSION,
             max_output_tokens=output_tokens,
             transport=transport,
@@ -144,7 +152,7 @@ def add_gemini_synthesis(
         answer.notes.append("Gemini did not finish the answer. Showing SEC excerpts.")
         return "incomplete"
     try:
-        result = _Synthesis.model_validate_json(reply.text)
+        result = SynthesisResponse.model_validate_json(reply.text)
     except ValidationError:
         answer.notes.append(
             "Gemini returned an invalid answer format. Showing SEC excerpts."
@@ -156,7 +164,7 @@ def add_gemini_synthesis(
         )
         answer.notes.extend(f"Unanswered: {gap}" for gap in result.unanswered)
         return "abstained"
-    if issue := _citation_issue(result, answer):
+    if issue := citation_issue(result.claims, answer.passages):
         answer.notes.append(
             f"Gemini did not supply verifiable citations. {issue} Showing SEC excerpts."
         )

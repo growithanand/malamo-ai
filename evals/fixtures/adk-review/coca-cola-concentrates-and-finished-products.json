@@ -1,0 +1,147 @@
+{
+  "schema_version": 1,
+  "company_query": "KO",
+  "question": "How does Coca-Cola make money from its concentrate operations and its finished product operations, according to its 10-K?",
+  "as_of": "2025-11-01",
+  "mode": "offline",
+  "status": "partial",
+  "issuer": {
+    "ticker": "KO",
+    "cik": 21344,
+    "name": "COCA COLA CO"
+  },
+  "planner": "gemini",
+  "results": [
+    {
+      "tool": "ask",
+      "focus": "How does Coca-Cola make money from its concentrate operations and its finished product operations in its 10-K?",
+      "result": {
+        "schema_version": 1,
+        "company_query": "KO",
+        "question": "How does Coca-Cola make money from its concentrate operations and its finished product operations in its 10-K?",
+        "as_of": "2025-11-01",
+        "mode": "offline",
+        "status": "complete",
+        "issuer": {
+          "ticker": "KO",
+          "cik": 21344,
+          "name": "COCA COLA CO"
+        },
+        "filing": {
+          "accession": "0000021344-25-000011",
+          "form": "10-K",
+          "filed_on": "2025-02-20",
+          "period_end": "2024-12-31",
+          "url": "https://www.sec.gov/Archives/edgar/data/21344/000002134425000011/ko-20241231.htm"
+        },
+        "passages": [
+          {
+            "id": "P25",
+            "section": "business",
+            "url": "https://www.sec.gov/Archives/edgar/data/21344/000002134425000011/ko-20241231.htm#i9dbdca2a3d754daa96efadd0a7b755b5_16",
+            "text": "The finished beverages are packaged in authorized containers, such as cans and refillable and nonrefillable glass and plastic bottles, bearing our trademarks or trademarks licensed to us and are then sold to retailers directly or, in some cases, through wholesalers or other bottlers. In addition, outside the United States, our bottling partners are typically authorized to manufacture fountain syrups, using our concentrates, which they sell to fountain retailers for use in producing beverages for immediate consumption, or to authorized fountain wholesalers who in turn sell and distribute the fountain syrups to fountain retailers. Our concentrate operations are included in our geographic operating segments and our Global Ventures operating segment."
+          },
+          {
+            "id": "P26",
+            "section": "business",
+            "url": "https://www.sec.gov/Archives/edgar/data/21344/000002134425000011/ko-20241231.htm#i9dbdca2a3d754daa96efadd0a7b755b5_16",
+            "text": "Our finished product operations generate net operating revenues by selling sparkling soft drinks and a variety of other finished beverages to retailers, or to distributors and wholesalers who in turn sell the beverages to retailers. Generally, finished product operations generate higher net operating revenues but lower gross profit margins than concentrate operations. These operations consist primarily of our consolidated bottling and distribution operations, which are included in our Bottling Investments operating segment. In certain markets, the Company also operates non-bottling finished product operations in which we sell finished beverages to distributors and wholesalers that are generally not one of the Company’s bottling partners."
+          },
+          {
+            "id": "P28",
+            "section": "business",
+            "url": "https://www.sec.gov/Archives/edgar/data/21344/000002134425000011/ko-20241231.htm#i9dbdca2a3d754daa96efadd0a7b755b5_16",
+            "text": "For information regarding net operating revenues and unit case volume related to our concentrate operations and finished product operations, refer to the heading “Our Business — General” set forth in Part II, “Item 7. Management’s Discussion and Analysis of Financial Condition and Results of Operations” of this report."
+          },
+          {
+            "id": "P23",
+            "section": "business",
+            "url": "https://www.sec.gov/Archives/edgar/data/21344/000002134425000011/ko-20241231.htm#i9dbdca2a3d754daa96efadd0a7b755b5_16",
+            "text": "Our Company operates in two lines of business: concentrate operations and finished product operations."
+          }
+        ],
+        "claims": [],
+        "synthesis": "excerpts",
+        "usage": null,
+        "sources": [
+          {
+            "url": "https://data.sec.gov/submissions/CIK0000021344.json",
+            "retrieved_at": "2026-12-05T11:44:44.259597Z",
+            "sha256": "21b461aa79d0951c43602d9758b627cbc368e40d04ff0741cb777f5959bfc277"
+          },
+          {
+            "url": "https://www.sec.gov/Archives/edgar/data/21344/000002134425000011/ko-20241231.htm",
+            "retrieved_at": "2026-12-05T11:44:44.839357Z",
+            "sha256": "6d29fdccc835e84ab92849705f165b6bfe1634dc9f4e33b9d7e5533505f11ef0"
+          }
+        ],
+        "notes": []
+      },
+      "elapsed_ms": 920.842
+    }
+  ],
+  "metric_changes": [],
+  "metric_explanations": [],
+  "planning_usage": {
+    "model": "gemini-4-hydrogen",
+    "prompt_version": "research-plan-v3",
+    "max_output_tokens": 512,
+    "thinking_level": "low",
+    "input_tokens": 526,
+    "output_tokens": 51,
+    "thinking_tokens": 209,
+    "total_tokens": 786
+  },
+  "planning_trace": {
+    "elapsed_ms": 2182.237,
+    "requested_model": "gemini-4-hydrogen",
+    "attempted": true,
+    "outcome": "gemini",
+    "fallback_reason": null,
+    "estimated_cost_usd": "0.002739"
+  },
+  "synthesis": {
+    "outcome": "written_with_gaps",
+    "elapsed_ms": 4440.663,
+    "claims": [
+      {
+        "text": "Coca-Cola's finished product operations generate net operating revenues by selling sparkling soft drinks and other finished beverages to retailers, or to distributors and wholesalers who sell them to retailers.",
+        "evidence_id": "P26",
+        "quote": "Our finished product operations generate net operating revenues by selling sparkling soft drinks and a variety of other finished beverages to retailers, or to distributors and wholesalers who in turn sell the beverages to retailers.",
+        "url": "https://www.sec.gov/Archives/edgar/data/21344/000002134425000011/ko-20241231.htm#i9dbdca2a3d754daa96efadd0a7b755b5_16",
+        "period_end": "2024-12-31"
+      }
+    ],
+    "usage": {
+      "model": "gemini-4-hydrogen",
+      "prompt_version": "filing-answer-v2",
+      "max_output_tokens": 1536,
+      "thinking_level": "low",
+      "input_tokens": 1098,
+      "output_tokens": 151,
+      "thinking_tokens": 624,
+      "total_tokens": 1873
+    },
+    "estimated_cost_usd": "0.0074595"
+  },
+  "sources": [
+    {
+      "url": "https://www.sec.gov/files/company_tickers.json",
+      "retrieved_at": "2026-12-05T11:44:43.114955Z",
+      "sha256": "8dc41a9218a104c134092fc90e3a39e3788c886b876a184c22d3ea652487103d"
+    },
+    {
+      "url": "https://data.sec.gov/submissions/CIK0000021344.json",
+      "retrieved_at": "2026-12-05T11:44:44.259597Z",
+      "sha256": "21b461aa79d0951c43602d9758b627cbc368e40d04ff0741cb777f5959bfc277"
+    },
+    {
+      "url": "https://www.sec.gov/Archives/edgar/data/21344/000002134425000011/ko-20241231.htm",
+      "retrieved_at": "2026-12-05T11:44:44.839357Z",
+      "sha256": "6d29fdccc835e84ab92849705f165b6bfe1634dc9f4e33b9d7e5533505f11ef0"
+    }
+  ],
+  "notes": [
+    "Unanswered: How Coca-Cola makes money from its concentrate operations"
+  ]
+}

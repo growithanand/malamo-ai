@@ -1,0 +1,558 @@
+{
+  "schema_version": 1,
+  "company_query": "FDX",
+  "question": "How much did FedEx's operating income change from fiscal 2024 to fiscal 2025, and what three main factors did management identify for the decline?",
+  "as_of": "2025-12-31",
+  "mode": "offline",
+  "status": "complete",
+  "issuer": {
+    "ticker": "FDX",
+    "cik": 1048911,
+    "name": "FEDEX CORP"
+  },
+  "planner": "gemini",
+  "results": [
+    {
+      "tool": "research",
+      "focus": "How much did FedEx's operating income change from fiscal 2024 to fiscal 2025?",
+      "result": {
+        "schema_version": 1,
+        "ticker": "FDX",
+        "as_of": "2025-12-31",
+        "mode": "offline",
+        "status": "partial",
+        "issuer": {
+          "ticker": "FDX",
+          "cik": 1048911,
+          "name": "FEDEX CORP"
+        },
+        "fiscal_years": [
+          {
+            "start": "2023-06-01",
+            "end": "2024-05-31",
+            "metrics": {
+              "revenue": {
+                "value": 87693000000,
+                "unit": "USD",
+                "evidence_ids": [
+                  "0001048911-25-000011:RevenueFromContractWithCustomerExcludingAssessedTax:2023-06-01:2024-05-31:USD:87693000000"
+                ],
+                "alternative_evidence_ids": [],
+                "formula": null,
+                "note": null
+              },
+              "operating_income": {
+                "value": 5559000000,
+                "unit": "USD",
+                "evidence_ids": [
+                  "0001048911-25-000011:OperatingIncomeLoss:2023-06-01:2024-05-31:USD:5559000000"
+                ],
+                "alternative_evidence_ids": [],
+                "formula": null,
+                "note": null
+              },
+              "net_income": {
+                "value": 4331000000,
+                "unit": "USD",
+                "evidence_ids": [
+                  "0001048911-25-000011:NetIncomeLoss:2023-06-01:2024-05-31:USD:4331000000"
+                ],
+                "alternative_evidence_ids": [],
+                "formula": null,
+                "note": null
+              },
+              "operating_cash_flow": {
+                "value": 8312000000,
+                "unit": "USD",
+                "evidence_ids": [
+                  "0001048911-25-000011:NetCashProvidedByUsedInOperatingActivities:2023-06-01:2024-05-31:USD:8312000000"
+                ],
+                "alternative_evidence_ids": [],
+                "formula": null,
+                "note": null
+              },
+              "capital_expenditure": {
+                "value": null,
+                "unit": "USD",
+                "evidence_ids": [],
+                "alternative_evidence_ids": [],
+                "formula": null,
+                "note": "No eligible SEC fact matched the fiscal dates and USD unit."
+              },
+              "revenue_growth": {
+                "value": null,
+                "unit": "percent",
+                "evidence_ids": [],
+                "alternative_evidence_ids": [],
+                "formula": "(revenue - prior fiscal year revenue) / prior fiscal year revenue * 100",
+                "note": "Prior year is outside the report window."
+              },
+              "operating_margin": {
+                "value": "6.3392",
+                "unit": "percent",
+                "evidence_ids": [
+                  "0001048911-25-000011:OperatingIncomeLoss:2023-06-01:2024-05-31:USD:5559000000",
+                  "0001048911-25-000011:RevenueFromContractWithCustomerExcludingAssessedTax:2023-06-01:2024-05-31:USD:87693000000"
+                ],
+                "alternative_evidence_ids": [],
+                "formula": "operating income / revenue * 100",
+                "note": null
+              },
+              "free_cash_flow": {
+                "value": null,
+                "unit": "USD",
+                "evidence_ids": [
+                  "0001048911-25-000011:NetCashProvidedByUsedInOperatingActivities:2023-06-01:2024-05-31:USD:8312000000"
+                ],
+                "alternative_evidence_ids": [],
+                "formula": "operating cash flow - cash capital expenditure",
+                "note": "A required input is unavailable."
+              }
+            }
+          },
+          {
+            "start": "2024-06-01",
+            "end": "2025-05-31",
+            "metrics": {
+              "revenue": {
+                "value": 87926000000,
+                "unit": "USD",
+                "evidence_ids": [
+                  "0001048911-25-000011:RevenueFromContractWithCustomerExcludingAssessedTax:2024-06-01:2025-05-31:USD:87926000000"
+                ],
+                "alternative_evidence_ids": [],
+                "formula": null,
+                "note": null
+              },
+              "operating_income": {
+                "value": 5217000000,
+                "unit": "USD",
+                "evidence_ids": [
+                  "0001048911-25-000011:OperatingIncomeLoss:2024-06-01:2025-05-31:USD:5217000000"
+                ],
+                "alternative_evidence_ids": [],
+                "formula": null,
+                "note": null
+              },
+              "net_income": {
+                "value": 4092000000,
+                "unit": "USD",
+                "evidence_ids": [
+                  "0001048911-25-000011:NetIncomeLoss:2024-06-01:2025-05-31:USD:4092000000"
+                ],
+                "alternative_evidence_ids": [],
+                "formula": null,
+                "note": null
+              },
+              "operating_cash_flow": {
+                "value": 7036000000,
+                "unit": "USD",
+                "evidence_ids": [
+                  "0001048911-25-000011:NetCashProvidedByUsedInOperatingActivities:2024-06-01:2025-05-31:USD:7036000000"
+                ],
+                "alternative_evidence_ids": [],
+                "formula": null,
+                "note": null
+              },
+              "capital_expenditure": {
+                "value": null,
+                "unit": "USD",
+                "evidence_ids": [],
+                "alternative_evidence_ids": [],
+                "formula": null,
+                "note": "No eligible SEC fact matched the fiscal dates and USD unit."
+              },
+              "revenue_growth": {
+                "value": "0.2657",
+                "unit": "percent",
+                "evidence_ids": [
+                  "0001048911-25-000011:RevenueFromContractWithCustomerExcludingAssessedTax:2024-06-01:2025-05-31:USD:87926000000",
+                  "0001048911-25-000011:RevenueFromContractWithCustomerExcludingAssessedTax:2023-06-01:2024-05-31:USD:87693000000"
+                ],
+                "alternative_evidence_ids": [],
+                "formula": "(revenue - prior fiscal year revenue) / prior fiscal year revenue * 100",
+                "note": null
+              },
+              "operating_margin": {
+                "value": "5.9334",
+                "unit": "percent",
+                "evidence_ids": [
+                  "0001048911-25-000011:OperatingIncomeLoss:2024-06-01:2025-05-31:USD:5217000000",
+                  "0001048911-25-000011:RevenueFromContractWithCustomerExcludingAssessedTax:2024-06-01:2025-05-31:USD:87926000000"
+                ],
+                "alternative_evidence_ids": [],
+                "formula": "operating income / revenue * 100",
+                "note": null
+              },
+              "free_cash_flow": {
+                "value": null,
+                "unit": "USD",
+                "evidence_ids": [
+                  "0001048911-25-000011:NetCashProvidedByUsedInOperatingActivities:2024-06-01:2025-05-31:USD:7036000000"
+                ],
+                "alternative_evidence_ids": [],
+                "formula": "operating cash flow - cash capital expenditure",
+                "note": "A required input is unavailable."
+              }
+            }
+          }
+        ],
+        "evidence": {
+          "0001048911-25-000011:RevenueFromContractWithCustomerExcludingAssessedTax:2023-06-01:2024-05-31:USD:87693000000": {
+            "issuer_cik": 1048911,
+            "concept": "RevenueFromContractWithCustomerExcludingAssessedTax",
+            "period_start": "2023-06-01",
+            "period_end": "2024-05-31",
+            "unit": "USD",
+            "original_value": 87693000000,
+            "normalized_value": 87693000000,
+            "filing": {
+              "accession": "0001048911-25-000011",
+              "form": "10-K",
+              "filed_on": "2025-07-21",
+              "period_end": "2025-05-31",
+              "url": "https://www.sec.gov/Archives/edgar/data/1048911/000104891125000011/fdx-20250531.htm"
+            },
+            "source": {
+              "url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001048911.json",
+              "retrieved_at": "2026-12-06T21:32:10.056412Z",
+              "sha256": "3544175caea17d4ac5697e593708991751ea5e6fb2c5672944b83557b99d936c"
+            },
+            "statement_url": null
+          },
+          "0001048911-25-000011:OperatingIncomeLoss:2023-06-01:2024-05-31:USD:5559000000": {
+            "issuer_cik": 1048911,
+            "concept": "OperatingIncomeLoss",
+            "period_start": "2023-06-01",
+            "period_end": "2024-05-31",
+            "unit": "USD",
+            "original_value": 5559000000,
+            "normalized_value": 5559000000,
+            "filing": {
+              "accession": "0001048911-25-000011",
+              "form": "10-K",
+              "filed_on": "2025-07-21",
+              "period_end": "2025-05-31",
+              "url": "https://www.sec.gov/Archives/edgar/data/1048911/000104891125000011/fdx-20250531.htm"
+            },
+            "source": {
+              "url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001048911.json",
+              "retrieved_at": "2026-12-06T21:32:10.056412Z",
+              "sha256": "3544175caea17d4ac5697e593708991751ea5e6fb2c5672944b83557b99d936c"
+            },
+            "statement_url": null
+          },
+          "0001048911-25-000011:NetIncomeLoss:2023-06-01:2024-05-31:USD:4331000000": {
+            "issuer_cik": 1048911,
+            "concept": "NetIncomeLoss",
+            "period_start": "2023-06-01",
+            "period_end": "2024-05-31",
+            "unit": "USD",
+            "original_value": 4331000000,
+            "normalized_value": 4331000000,
+            "filing": {
+              "accession": "0001048911-25-000011",
+              "form": "10-K",
+              "filed_on": "2025-07-21",
+              "period_end": "2025-05-31",
+              "url": "https://www.sec.gov/Archives/edgar/data/1048911/000104891125000011/fdx-20250531.htm"
+            },
+            "source": {
+              "url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001048911.json",
+              "retrieved_at": "2026-12-06T21:32:10.056412Z",
+              "sha256": "3544175caea17d4ac5697e593708991751ea5e6fb2c5672944b83557b99d936c"
+            },
+            "statement_url": null
+          },
+          "0001048911-25-000011:NetCashProvidedByUsedInOperatingActivities:2023-06-01:2024-05-31:USD:8312000000": {
+            "issuer_cik": 1048911,
+            "concept": "NetCashProvidedByUsedInOperatingActivities",
+            "period_start": "2023-06-01",
+            "period_end": "2024-05-31",
+            "unit": "USD",
+            "original_value": 8312000000,
+            "normalized_value": 8312000000,
+            "filing": {
+              "accession": "0001048911-25-000011",
+              "form": "10-K",
+              "filed_on": "2025-07-21",
+              "period_end": "2025-05-31",
+              "url": "https://www.sec.gov/Archives/edgar/data/1048911/000104891125000011/fdx-20250531.htm"
+            },
+            "source": {
+              "url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001048911.json",
+              "retrieved_at": "2026-12-06T21:32:10.056412Z",
+              "sha256": "3544175caea17d4ac5697e593708991751ea5e6fb2c5672944b83557b99d936c"
+            },
+            "statement_url": null
+          },
+          "0001048911-25-000011:RevenueFromContractWithCustomerExcludingAssessedTax:2024-06-01:2025-05-31:USD:87926000000": {
+            "issuer_cik": 1048911,
+            "concept": "RevenueFromContractWithCustomerExcludingAssessedTax",
+            "period_start": "2024-06-01",
+            "period_end": "2025-05-31",
+            "unit": "USD",
+            "original_value": 87926000000,
+            "normalized_value": 87926000000,
+            "filing": {
+              "accession": "0001048911-25-000011",
+              "form": "10-K",
+              "filed_on": "2025-07-21",
+              "period_end": "2025-05-31",
+              "url": "https://www.sec.gov/Archives/edgar/data/1048911/000104891125000011/fdx-20250531.htm"
+            },
+            "source": {
+              "url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001048911.json",
+              "retrieved_at": "2026-12-06T21:32:10.056412Z",
+              "sha256": "3544175caea17d4ac5697e593708991751ea5e6fb2c5672944b83557b99d936c"
+            },
+            "statement_url": null
+          },
+          "0001048911-25-000011:OperatingIncomeLoss:2024-06-01:2025-05-31:USD:5217000000": {
+            "issuer_cik": 1048911,
+            "concept": "OperatingIncomeLoss",
+            "period_start": "2024-06-01",
+            "period_end": "2025-05-31",
+            "unit": "USD",
+            "original_value": 5217000000,
+            "normalized_value": 5217000000,
+            "filing": {
+              "accession": "0001048911-25-000011",
+              "form": "10-K",
+              "filed_on": "2025-07-21",
+              "period_end": "2025-05-31",
+              "url": "https://www.sec.gov/Archives/edgar/data/1048911/000104891125000011/fdx-20250531.htm"
+            },
+            "source": {
+              "url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001048911.json",
+              "retrieved_at": "2026-12-06T21:32:10.056412Z",
+              "sha256": "3544175caea17d4ac5697e593708991751ea5e6fb2c5672944b83557b99d936c"
+            },
+            "statement_url": null
+          },
+          "0001048911-25-000011:NetIncomeLoss:2024-06-01:2025-05-31:USD:4092000000": {
+            "issuer_cik": 1048911,
+            "concept": "NetIncomeLoss",
+            "period_start": "2024-06-01",
+            "period_end": "2025-05-31",
+            "unit": "USD",
+            "original_value": 4092000000,
+            "normalized_value": 4092000000,
+            "filing": {
+              "accession": "0001048911-25-000011",
+              "form": "10-K",
+              "filed_on": "2025-07-21",
+              "period_end": "2025-05-31",
+              "url": "https://www.sec.gov/Archives/edgar/data/1048911/000104891125000011/fdx-20250531.htm"
+            },
+            "source": {
+              "url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001048911.json",
+              "retrieved_at": "2026-12-06T21:32:10.056412Z",
+              "sha256": "3544175caea17d4ac5697e593708991751ea5e6fb2c5672944b83557b99d936c"
+            },
+            "statement_url": null
+          },
+          "0001048911-25-000011:NetCashProvidedByUsedInOperatingActivities:2024-06-01:2025-05-31:USD:7036000000": {
+            "issuer_cik": 1048911,
+            "concept": "NetCashProvidedByUsedInOperatingActivities",
+            "period_start": "2024-06-01",
+            "period_end": "2025-05-31",
+            "unit": "USD",
+            "original_value": 7036000000,
+            "normalized_value": 7036000000,
+            "filing": {
+              "accession": "0001048911-25-000011",
+              "form": "10-K",
+              "filed_on": "2025-07-21",
+              "period_end": "2025-05-31",
+              "url": "https://www.sec.gov/Archives/edgar/data/1048911/000104891125000011/fdx-20250531.htm"
+            },
+            "source": {
+              "url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001048911.json",
+              "retrieved_at": "2026-12-06T21:32:10.056412Z",
+              "sha256": "3544175caea17d4ac5697e593708991751ea5e6fb2c5672944b83557b99d936c"
+            },
+            "statement_url": null
+          }
+        },
+        "sources": [
+          {
+            "url": "https://data.sec.gov/submissions/CIK0001048911.json",
+            "retrieved_at": "2026-12-06T21:32:09.729566Z",
+            "sha256": "efdd7f9aa34ac49806c9492e899cf0897213a555ccf86b053e47c30e4011c4c1"
+          },
+          {
+            "url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001048911.json",
+            "retrieved_at": "2026-12-06T21:32:10.056412Z",
+            "sha256": "3544175caea17d4ac5697e593708991751ea5e6fb2c5672944b83557b99d936c"
+          }
+        ],
+        "notes": []
+      },
+      "elapsed_ms": 0.932
+    },
+    {
+      "tool": "ask",
+      "focus": "What three main factors did management identify for the decline in operating income from fiscal 2024 to fiscal 2025?",
+      "result": {
+        "schema_version": 1,
+        "company_query": "FDX",
+        "question": "What three main factors did management identify for the decline in operating income from fiscal 2024 to fiscal 2025?",
+        "as_of": "2025-12-31",
+        "mode": "offline",
+        "status": "complete",
+        "issuer": {
+          "ticker": "FDX",
+          "cik": 1048911,
+          "name": "FEDEX CORP"
+        },
+        "filing": {
+          "accession": "0001048911-25-000011",
+          "form": "10-K",
+          "filed_on": "2025-07-21",
+          "period_end": "2025-05-31",
+          "url": "https://www.sec.gov/Archives/edgar/data/1048911/000104891125000011/fdx-20250531.htm"
+        },
+        "passages": [
+          {
+            "id": "P430",
+            "section": "management_discussion",
+            "url": "https://www.sec.gov/Archives/edgar/data/1048911/000104891125000011/fdx-20250531.htm#i12a19dcd46ed4b8e8247334873a4101c_46",
+            "text": "Operating income declined in 2025 primarily due to lower shipments and fuel surcharges at FedEx Freight, a continued mix shift toward deferred package services which constrained yield growth, and the expiration of our contract with the U.S. Postal Service (\"USPS\"). In addition, operating results for 2025 were negatively affected by increased purchased transportation and wage rates and two fewer operating days at both of our transportation segments."
+          },
+          {
+            "id": "P453",
+            "section": "management_discussion",
+            "url": "https://www.sec.gov/Archives/edgar/data/1048911/000104891125000011/fdx-20250531.htm#i12a19dcd46ed4b8e8247334873a4101c_46",
+            "text": "Operating income declined in 2025 primarily due to lower shipments and fuel surcharges at FedEx Freight, a continued mix shift toward deferred package services which constrained yield growth, and the expiration of our contract with the USPS. In addition, operating results for 2025 were negatively affected by increased purchased transportation and wage rates and two fewer operating days at both of our transportation segments."
+          },
+          {
+            "id": "P512",
+            "section": "management_discussion",
+            "url": "https://www.sec.gov/Archives/edgar/data/1048911/000104891125000011/fdx-20250531.htm#i12a19dcd46ed4b8e8247334873a4101c_46",
+            "text": "Federal Express segment operating income increased 1% in 2025 primarily due to higher base yields and volume, partially offset by increased operating expenses and two fewer operating days. The increase in operating expenses was driven by increased wage and purchased transportation rates, employee benefits, and business optimization costs, partially offset by lower fuel prices and continued benefits from DRIVE initiatives that drove a reduction in our permanent cost structure. These initiatives included the continued structural transformation of our network, improving the efficiency of our information technology and back-office functions, optimizing operations in Europe, and increasing linehaul efficiencies."
+          },
+          {
+            "id": "P521",
+            "section": "management_discussion",
+            "url": "https://www.sec.gov/Archives/edgar/data/1048911/000104891125000011/fdx-20250531.htm#i12a19dcd46ed4b8e8247334873a4101c_46",
+            "text": "FedEx Freight segment operating income decreased 18% in 2025 due to decreased revenue, partially offset by reduced operating expenses. Operating income was also negatively impacted by two fewer operating days in 2025."
+          }
+        ],
+        "claims": [],
+        "synthesis": "excerpts",
+        "usage": null,
+        "sources": [
+          {
+            "url": "https://data.sec.gov/submissions/CIK0001048911.json",
+            "retrieved_at": "2026-12-06T21:32:09.729566Z",
+            "sha256": "efdd7f9aa34ac49806c9492e899cf0897213a555ccf86b053e47c30e4011c4c1"
+          },
+          {
+            "url": "https://www.sec.gov/Archives/edgar/data/1048911/000104891125000011/fdx-20250531.htm",
+            "retrieved_at": "2026-12-06T21:32:10.611059Z",
+            "sha256": "0300e61521005d29943bf5f5f5c55b5c89bc5cfc90e6bc79f6d4c9f53ff73a76"
+          }
+        ],
+        "notes": []
+      },
+      "elapsed_ms": 1004.778
+    }
+  ],
+  "metric_changes": [
+    {
+      "metric": "operating_income",
+      "unit": "USD",
+      "earlier_end": "2024-05-31",
+      "earlier_value": 5559000000,
+      "later_end": "2025-05-31",
+      "later_value": 5217000000,
+      "absolute_change": -342000000,
+      "earlier_evidence_ids": [
+        "0001048911-25-000011:OperatingIncomeLoss:2023-06-01:2024-05-31:USD:5559000000"
+      ],
+      "later_evidence_ids": [
+        "0001048911-25-000011:OperatingIncomeLoss:2024-06-01:2025-05-31:USD:5217000000"
+      ]
+    }
+  ],
+  "metric_explanations": [
+    {
+      "metric": "operating_income",
+      "passage_id": "P430",
+      "quote": "Operating income declined in 2025 primarily due to lower shipments and fuel surcharges at FedEx Freight, a continued mix shift toward deferred package services which constrained yield growth, and the expiration of our contract with the U.S.",
+      "url": "https://www.sec.gov/Archives/edgar/data/1048911/000104891125000011/fdx-20250531.htm#i12a19dcd46ed4b8e8247334873a4101c_46"
+    }
+  ],
+  "planning_usage": {
+    "model": "gemini-4-hydrogen",
+    "prompt_version": "research-plan-v5",
+    "max_output_tokens": 512,
+    "thinking_level": "low",
+    "input_tokens": 600,
+    "output_tokens": 118,
+    "thinking_tokens": 214,
+    "total_tokens": 932
+  },
+  "planning_trace": {
+    "elapsed_ms": 2015.728,
+    "requested_model": "gemini-4-hydrogen",
+    "attempted": true,
+    "outcome": "gemini",
+    "fallback_reason": null,
+    "estimated_cost_usd": "0.00339"
+  },
+  "synthesis": {
+    "outcome": "written",
+    "elapsed_ms": 3405.886,
+    "claims": [
+      {
+        "text": "Management identified lower shipments and fuel surcharges at FedEx Freight, a continued mix shift toward deferred package services that constrained yield growth, and the expiration of the U.S. Postal Service contract as the primary factors for the operating income decline.",
+        "evidence_id": "P430",
+        "quote": "Operating income declined in 2025 primarily due to lower shipments and fuel surcharges at FedEx Freight, a continued mix shift toward deferred package services which constrained yield growth, and the expiration of our contract with the U.S. Postal Service (\"USPS\").",
+        "url": "https://www.sec.gov/Archives/edgar/data/1048911/000104891125000011/fdx-20250531.htm#i12a19dcd46ed4b8e8247334873a4101c_46",
+        "period_end": "2025-05-31"
+      }
+    ],
+    "evidence_ids": [
+      "P430",
+      "P453",
+      "P512",
+      "P521"
+    ],
+    "usage": {
+      "model": "gemini-4-hydrogen",
+      "prompt_version": "filing-answer-v6",
+      "max_output_tokens": 1536,
+      "thinking_level": "low",
+      "input_tokens": 1290,
+      "output_tokens": 145,
+      "thinking_tokens": 511,
+      "total_tokens": 1946
+    },
+    "estimated_cost_usd": "0.006855"
+  },
+  "sources": [
+    {
+      "url": "https://www.sec.gov/files/company_tickers.json",
+      "retrieved_at": "2026-12-06T21:32:05.320366Z",
+      "sha256": "a372a95c2c7456284568b61500dea7953f01f4941d762298df993dda3f61d3fe"
+    },
+    {
+      "url": "https://data.sec.gov/submissions/CIK0001048911.json",
+      "retrieved_at": "2026-12-06T21:32:09.729566Z",
+      "sha256": "efdd7f9aa34ac49806c9492e899cf0897213a555ccf86b053e47c30e4011c4c1"
+    },
+    {
+      "url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001048911.json",
+      "retrieved_at": "2026-12-06T21:32:10.056412Z",
+      "sha256": "3544175caea17d4ac5697e593708991751ea5e6fb2c5672944b83557b99d936c"
+    },
+    {
+      "url": "https://www.sec.gov/Archives/edgar/data/1048911/000104891125000011/fdx-20250531.htm",
+      "retrieved_at": "2026-12-06T21:32:10.611059Z",
+      "sha256": "0300e61521005d29943bf5f5f5c55b5c89bc5cfc90e6bc79f6d4c9f53ff73a76"
+    }
+  ],
+  "notes": []
+}

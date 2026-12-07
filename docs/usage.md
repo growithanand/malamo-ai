@@ -95,6 +95,18 @@ If your key is stored in the Git-ignored `.env` file, load it with `--env-file .
 uv run --locked --env-file .env --extra gemini malamo investigate MSFT "Did operating cash flow improve, and what drove the change?" --live --gemini
 ```
 
+## Review a saved Gemini investigation
+
+Export an investigation that has a Gemini-written summary using the workspace's JSON download or `investigate --format json`. Run the reviewer against that file with your existing Gemini key in `.env`.
+
+```sh
+uv run --locked --env-file .env --extra gemini --extra adk malamo review investigation.json > review.json
+```
+
+Google ADK runs one Gemini review against the saved SEC excerpts. If the reviewer identifies a fix supported by those excerpts, ADK allows one Gemini rewrite. The command records the original claims, the review issues and cited evidence IDs, and the token usage and estimated cost when available. It validates each revised quote and number against the saved excerpt before returning the new claims.
+
+Both stages default to `GEMINI_MODEL` or MALAMO's default model. Use `--model` to select the reviewer. A partial result exits with code 3, and a failed review or revision exits with code 1. In either case, consult the assessment and notes in the review JSON.
+
 ## MCP client setup
 
 MALAMO exposes one read-only tool over standard input and output. `ask_filing` takes a company or ticker, a question, and an optional `as_of` date in `YYYY-MM-DD` format. It returns the same excerpts and citations as the filing-question workflow.

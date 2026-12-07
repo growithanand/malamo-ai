@@ -1,0 +1,99 @@
+{
+  "schema_version": 1,
+  "company_query": "LOW",
+  "question": "How much does Lowe's currently charge to install a ceiling fan?",
+  "as_of": "2025-12-31",
+  "mode": "offline",
+  "status": "partial",
+  "issuer": {
+    "ticker": "LOW",
+    "cik": 60667,
+    "name": "LOWES COMPANIES INC"
+  },
+  "planner": "gemini",
+  "results": [
+    {
+      "tool": "ask",
+      "focus": "What does the 10-K disclose about Lowe's installation services and how much Lowe's currently charges to install a ceiling fan?",
+      "result": {
+        "schema_version": 1,
+        "company_query": "LOW",
+        "question": "What does the 10-K disclose about Lowe's installation services and how much Lowe's currently charges to install a ceiling fan?",
+        "as_of": "2025-12-31",
+        "mode": "offline",
+        "status": "partial",
+        "issuer": {
+          "ticker": "LOW",
+          "cik": 60667,
+          "name": "LOWES COMPANIES INC"
+        },
+        "filing": {
+          "accession": "0000060667-25-000049",
+          "form": "10-K",
+          "filed_on": "2025-03-24",
+          "period_end": "2025-01-31",
+          "url": "https://www.sec.gov/Archives/edgar/data/60667/000006066725000049/low-20250131.htm"
+        },
+        "passages": [],
+        "claims": [],
+        "synthesis": "excerpts",
+        "usage": null,
+        "sources": [
+          {
+            "url": "https://data.sec.gov/submissions/CIK0000060667.json",
+            "retrieved_at": "2026-12-06T21:32:06.813534Z",
+            "sha256": "156f16e693edb60a1e2b2c876237d1c85b98cbe54617ff71a2d17fe06bf764a6"
+          },
+          {
+            "url": "https://www.sec.gov/Archives/edgar/data/60667/000006066725000049/low-20250131.htm",
+            "retrieved_at": "2026-12-06T21:32:07.878269Z",
+            "sha256": "12054618d1426f7890ac5a25a97992e0f22ada77dc83ac82d667cc0cea4f50e0"
+          }
+        ],
+        "notes": [
+          "The analyzed filing sections did not establish the requested price or whether the service is free."
+        ]
+      },
+      "elapsed_ms": 691.236
+    }
+  ],
+  "metric_changes": [],
+  "metric_explanations": [],
+  "planning_usage": {
+    "model": "gemini-4-hydrogen",
+    "prompt_version": "research-plan-v5",
+    "max_output_tokens": 512,
+    "thinking_level": "low",
+    "input_tokens": 578,
+    "output_tokens": 74,
+    "thinking_tokens": 276,
+    "total_tokens": 928
+  },
+  "planning_trace": {
+    "elapsed_ms": 2256.69,
+    "requested_model": "gemini-4-hydrogen",
+    "attempted": true,
+    "outcome": "gemini",
+    "fallback_reason": null,
+    "estimated_cost_usd": "0.003492"
+  },
+  "synthesis": null,
+  "sources": [
+    {
+      "url": "https://www.sec.gov/files/company_tickers.json",
+      "retrieved_at": "2026-12-06T21:32:05.320366Z",
+      "sha256": "a372a95c2c7456284568b61500dea7953f01f4941d762298df993dda3f61d3fe"
+    },
+    {
+      "url": "https://data.sec.gov/submissions/CIK0000060667.json",
+      "retrieved_at": "2026-12-06T21:32:06.813534Z",
+      "sha256": "156f16e693edb60a1e2b2c876237d1c85b98cbe54617ff71a2d17fe06bf764a6"
+    },
+    {
+      "url": "https://www.sec.gov/Archives/edgar/data/60667/000006066725000049/low-20250131.htm",
+      "retrieved_at": "2026-12-06T21:32:07.878269Z",
+      "sha256": "12054618d1426f7890ac5a25a97992e0f22ada77dc83ac82d667cc0cea4f50e0"
+    }
+  ],
+  "notes": []
+}

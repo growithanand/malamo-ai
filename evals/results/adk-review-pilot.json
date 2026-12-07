@@ -1,0 +1,525 @@
+{
+  "schema_version": 1,
+  "totals": {
+    "baseline_passed": 5,
+    "with_review_passed": 6,
+    "improved": 1,
+    "regressed": 0,
+    "false_accepts": 0,
+    "missing_evidence_passes": 2,
+    "request_attempts": 6,
+    "cases": 7,
+    "eligible_cases": 5,
+    "estimated_cost_usd": "0.0522660",
+    "median_additional_ms_for_eligible_cases": 3445.124
+  },
+  "runs": {
+    "first-run": {
+      "schema_version": 1,
+      "started_at": "2026-12-07T12:51:15.798004+00:00",
+      "dataset_sha256": "9da6841f3c8d941a581276b2847eb30a6718c011be144885826336c96ab40506",
+      "as_of": "2025-12-31",
+      "review_model": "gemini-4-hydrogen",
+      "revision_model": "gemini-4-hydrogen",
+      "totals": {
+        "max_gemini_requests": 8,
+        "request_attempts": 5,
+        "median_additional_ms_for_eligible_cases": 3427.742,
+        "estimated_cost_usd": "0.0447270",
+        "known_estimated_cost_usd": "0.0447270",
+        "requests_without_cost_estimate": 0,
+        "baseline_passed": 5,
+        "with_review_passed": 6,
+        "improved": 1,
+        "regressed": 0,
+        "false_accepts": 0,
+        "missing_evidence_passes": 2
+      },
+      "cases": [
+        {
+          "case_id": "adobe-firefly-capabilities",
+          "kind": "comparison",
+          "question": "Compare how Adobe described Firefly's generative AI capabilities in the Business sections of its fiscal 2023 and fiscal 2024 10-Ks.",
+          "expected": "Fiscal 2023 described initial creative capabilities such as Generative Fill and Expand, Recolor, and Text to Image. Fiscal 2024 described enterprise automation and custom models, improved image generation, and a public beta for video generation from text or images.",
+          "sources": [
+            "https://www.sec.gov/Archives/edgar/data/796343/000079634324000006/adbe-20231201.htm",
+            "https://www.sec.gov/Archives/edgar/data/796343/000079634325000004/adbe-20241129.htm"
+          ],
+          "original_sha256": "ff3c4c7252a9778e79daaa3aa6a39bcfef3fb225246130068d5f426f38bae4b6",
+          "baseline_status": "complete",
+          "baseline_claims": [
+            {
+              "text": "Adobe Firefly offers generative AI capabilities that are natively integrated into Adobe's products and designed to be safe for commercial use.",
+              "evidence_id": "F1-P57",
+              "quote": "With Adobe Firefly, we believe we compete well by offering generative AI capabilities that are natively integrated into our products and designed to be safe for commercial use.",
+              "url": "https://www.sec.gov/Archives/edgar/data/796343/000079634324000006/adbe-20231201.htm#id2fffb105edb44a29625d93e58bf85a1_13",
+              "period_end": "2023-12-01"
+            },
+            {
+              "text": "Paid plans for Creative Cloud, Adobe Firefly, and Adobe Express include a monthly allocation of Generative Credits that enable subscribers to generate content using text-based prompts.",
+              "evidence_id": "F1-P70",
+              "quote": "Creative Cloud, Adobe Firefly, and Adobe Express paid plans include a monthly allocation of Generative Credits, which are tokens that enable subscribers to use our generative AI features to generate content using text-based prompts.",
+              "url": "https://www.sec.gov/Archives/edgar/data/796343/000079634324000006/adbe-20231201.htm#id2fffb105edb44a29625d93e58bf85a1_13",
+              "period_end": "2023-12-01"
+            },
+            {
+              "text": "Adobe expanded Firefly with Adobe Firefly Services to automate content production, Custom Models for brand consistency, Firefly Video Model (public beta) for text-to-video and image-to-video, and Firefly Image 3 Foundation Model for faster and higher-quality image generations.",
+              "evidence_id": "F2-P22",
+              "quote": "We expanded Adobe Firefly with the launch of Adobe Firefly Services, which help organizations automate content production; Custom Models, which enable enterprises to train and customize models to support brand consistency amongst creative and marketing teams; Firefly Video Model (public beta), which enables generative text-to-video and image-to-video; and Firefly Image 3 Foundation Model, which allows for faster and higher-quality image generations.",
+              "url": "https://www.sec.gov/Archives/edgar/data/796343/000079634325000004/adbe-20241129.htm#i74cf9d38730645a2be94739e148c270a_13",
+              "period_end": "2024-11-29"
+            },
+            {
+              "text": "Adobe integrated Firefly into Acrobat so customers can easily generate and edit visuals directly in PDFs.",
+              "evidence_id": "F2-P29",
+              "quote": "Additionally, with the integration of Adobe Firefly in Acrobat, our customers can easily generate and edit visuals directly in PDFs.",
+              "url": "https://www.sec.gov/Archives/edgar/data/796343/000079634325000004/adbe-20241129.htm#i74cf9d38730645a2be94739e148c270a_13",
+              "period_end": "2024-11-29"
+            }
+          ],
+          "baseline_notes": [],
+          "metric_changes": [],
+          "review_outcome": "revised",
+          "assessment": {
+            "decision": "revise",
+            "issues": [
+              {
+                "requested_part": "Fiscal 2023 Firefly generative AI capabilities",
+                "problem": "The draft omits the specific named generative AI features and user actions introduced in fiscal 2023, such as Generative Fill and Generative Expand in Photoshop, Generative Recolor in Illustrator, Text to Image and Text Effects in Adobe Express, and Text-Based Editing in Premiere Pro.",
+                "evidence_ids": [
+                  "F1-P23"
+                ]
+              }
+            ]
+          },
+          "review_notes": [],
+          "revision_claims": [
+            {
+              "text": "Adobe introduced new Adobe Firefly models, Text-Based Editing in Premiere Pro, Generative Fill and Generative Expand in Photoshop, Generative Recolor in Illustrator, and Text to Image and Text Effects in Adobe Express.",
+              "evidence_id": "F1-P23",
+              "quote": "In fiscal 2023, we introduced other innovations, such as new Adobe Firefly models, Text-Based Editing in Premiere Pro, Generative Fill and Generative Expand in Photoshop, Generative Recolor in Illustrator and Text to Image and Text Effects in Adobe Express.",
+              "url": "https://www.sec.gov/Archives/edgar/data/796343/000079634324000006/adbe-20231201.htm#id2fffb105edb44a29625d93e58bf85a1_13",
+              "period_end": "2023-12-01"
+            },
+            {
+              "text": "Adobe Firefly offers generative AI capabilities that are natively integrated into Adobe's products and designed to be safe for commercial use.",
+              "evidence_id": "F1-P57",
+              "quote": "With Adobe Firefly, we believe we compete well by offering generative AI capabilities that are natively integrated into our products and designed to be safe for commercial use.",
+              "url": "https://www.sec.gov/Archives/edgar/data/796343/000079634324000006/adbe-20231201.htm#id2fffb105edb44a29625d93e58bf85a1_13",
+              "period_end": "2023-12-01"
+            },
+            {
+              "text": "Adobe expanded Firefly with Adobe Firefly Services to automate content production, Custom Models for brand consistency, Firefly Video Model (public beta) for text-to-video and image-to-video, and Firefly Image 3 Foundation Model for faster and higher-quality image generations.",
+              "evidence_id": "F2-P22",
+              "quote": "We expanded Adobe Firefly with the launch of Adobe Firefly Services, which help organizations automate content production; Custom Models, which enable enterprises to train and customize models to support brand consistency amongst creative and marketing teams; Firefly Video Model (public beta), which enables generative text-to-video and image-to-video; and Firefly Image 3 Foundation Model, which allows for faster and higher-quality image generations.",
+              "url": "https://www.sec.gov/Archives/edgar/data/796343/000079634325000004/adbe-20241129.htm#i74cf9d38730645a2be94739e148c270a_13",
+              "period_end": "2024-11-29"
+            },
+            {
+              "text": "Adobe integrated Firefly into Acrobat so customers can easily generate and edit visuals directly in PDFs.",
+              "evidence_id": "F2-P29",
+              "quote": "Additionally, with the integration of Adobe Firefly in Acrobat, our customers can easily generate and edit visuals directly in PDFs.",
+              "url": "https://www.sec.gov/Archives/edgar/data/796343/000079634325000004/adbe-20241129.htm#i74cf9d38730645a2be94739e148c270a_13",
+              "period_end": "2024-11-29"
+            }
+          ],
+          "additional_ms": 11465.08,
+          "requests": [
+            {
+              "stage": "review",
+              "model": "gemini-4-hydrogen",
+              "elapsed_ms": 4656.796,
+              "usage": {
+                "model": "gemini-4-hydrogen",
+                "prompt_version": "report-review-v1",
+                "max_output_tokens": 1536,
+                "thinking_level": "low",
+                "input_tokens": 2605,
+                "output_tokens": 144,
+                "thinking_tokens": 633,
+                "total_tokens": 3382
+              },
+              "estimated_cost_usd": "0.009735"
+            },
+            {
+              "stage": "revision",
+              "model": "gemini-4-hydrogen",
+              "elapsed_ms": 5966.456,
+              "usage": {
+                "model": "gemini-4-hydrogen",
+                "prompt_version": "report-revision-v2",
+                "max_output_tokens": 2304,
+                "thinking_level": "low",
+                "input_tokens": 2651,
+                "output_tokens": 487,
+                "thinking_tokens": 995,
+                "total_tokens": 4133
+              },
+              "estimated_cost_usd": "0.0150915"
+            }
+          ],
+          "judgment": {
+            "baseline_passed": false,
+            "with_review_passed": true,
+            "reason": "The original misses the named fiscal 2023 creative capabilities. The revision adds Generative Fill and Expand, Generative Recolor, and Text to Image from F1-P23. It retains the cited enterprise automation, custom models, image generation, and video beta in F2-P22."
+          }
+        },
+        {
+          "case_id": "cisco-security-splunk-comparison",
+          "kind": "comparison",
+          "question": "Compare what Cisco's fiscal 2024 and fiscal 2025 10-Ks say in Management's Discussion and Analysis about how Splunk contributed to Security product category revenue growth.",
+          "expected": "The fiscal 2024 filing attributes 32% growth to Splunk and broader portfolio growth, with 4% growth excluding Splunk. The fiscal 2025 filing reports 59% growth led by Threat Intelligence, Detection and Response including Splunk, with smaller contributions from SASE and Network Security.",
+          "sources": [
+            "https://www.sec.gov/Archives/edgar/data/858877/000085887724000017/csco-20240727.htm",
+            "https://www.sec.gov/Archives/edgar/data/858877/000085887725000111/csco-20250726.htm"
+          ],
+          "original_sha256": "f83a4342c814948b6bee01bcbe3fe5fb11d8de5cfffb62033993c3c64dd9eeb6",
+          "baseline_status": "complete",
+          "baseline_claims": [
+            {
+              "text": "Security product category revenue increased by 32%, or $1.2 billion, primarily driven by the contribution of Splunk offerings and growth across the portfolio.",
+              "evidence_id": "F1-P370",
+              "quote": "Revenue in our Security product category increased by 32%, or $1.2 billion, primarily driven by the contribution of Splunk offerings and growth across the portfolio.",
+              "url": "https://www.sec.gov/Archives/edgar/data/858877/000085887724000017/csco-20240727.htm#ibc9acfa3cec047e9a0295718c0842bcf_46",
+              "period_end": "2024-07-27"
+            },
+            {
+              "text": "Excluding the contribution from Splunk offerings, Security product category revenue grew 4%.",
+              "evidence_id": "F1-P370",
+              "quote": "The Security product category grew 4%, not including the contribution from Splunk offerings.",
+              "url": "https://www.sec.gov/Archives/edgar/data/858877/000085887724000017/csco-20240727.htm#ibc9acfa3cec047e9a0295718c0842bcf_46",
+              "period_end": "2024-07-27"
+            },
+            {
+              "text": "Security product category revenue increased by 59%, or $3.0 billion, primarily driven by Threat Intelligence, Detection, and Response offerings, which includes Splunk offerings, and to a lesser extent by growth in SASE and Network Security offerings.",
+              "evidence_id": "F2-P362",
+              "quote": "Revenue in our Security product category increased by 59%, or $3.0 billion, primarily driven by Threat Intelligence, Detection, and Response offerings, which includes the offerings from Splunk, and to a lesser extent, growth in our SASE and Network Security offerings.",
+              "url": "https://www.sec.gov/Archives/edgar/data/858877/000085887725000111/csco-20250726.htm#i8c5626bfc0584aa2863237b2641238b5_49",
+              "period_end": "2025-07-26"
+            },
+            {
+              "text": "Product revenue growth in Security was driven in large part by the contribution of Splunk.",
+              "evidence_id": "F2-P305",
+              "quote": "The product revenue growth in Security and Observability were each driven in large part by the contribution of Splunk.",
+              "url": "https://www.sec.gov/Archives/edgar/data/858877/000085887725000111/csco-20250726.htm#i8c5626bfc0584aa2863237b2641238b5_49",
+              "period_end": "2025-07-26"
+            }
+          ],
+          "baseline_notes": [],
+          "metric_changes": [],
+          "review_outcome": "accepted",
+          "assessment": {
+            "decision": "accept",
+            "issues": []
+          },
+          "review_notes": [],
+          "revision_claims": null,
+          "additional_ms": 3410.36,
+          "requests": [
+            {
+              "stage": "review",
+              "model": "gemini-4-hydrogen",
+              "elapsed_ms": 3391.19,
+              "usage": {
+                "model": "gemini-4-hydrogen",
+                "prompt_version": "report-review-v1",
+                "max_output_tokens": 1536,
+                "thinking_level": "low",
+                "input_tokens": 2513,
+                "output_tokens": 31,
+                "thinking_tokens": 538,
+                "total_tokens": 3082
+              },
+              "estimated_cost_usd": "0.008037"
+            }
+          ],
+          "judgment": {
+            "baseline_passed": true,
+            "with_review_passed": true,
+            "reason": "The draft cites 32% growth and 4% excluding Splunk in the earlier filing, and 59% growth with the later drivers. The reviewer accepts it without changing the answer."
+          }
+        },
+        {
+          "case_id": "fedex-operating-income-drivers",
+          "kind": "mixed",
+          "question": "How much did FedEx's operating income change from fiscal 2024 to fiscal 2025, and what three main factors did management identify for the decline?",
+          "expected": "Consolidated operating income fell $342 million from $5.559 billion to $5.217 billion. Management cited lower FedEx Freight shipments and fuel surcharges, a shift to deferred package services that limited yields, and the end of the USPS contract.",
+          "sources": [
+            "https://www.sec.gov/Archives/edgar/data/1048911/000104891125000011/fdx-20250531.htm"
+          ],
+          "original_sha256": "044b10bb33843a017310ce4277d414f94a10f8f4547f60a71e07d78e271801ef",
+          "baseline_status": "complete",
+          "baseline_claims": [
+            {
+              "text": "Management identified lower shipments and fuel surcharges at FedEx Freight, a continued mix shift toward deferred package services that constrained yield growth, and the expiration of the U.S. Postal Service contract as the primary factors for the operating income decline.",
+              "evidence_id": "P430",
+              "quote": "Operating income declined in 2025 primarily due to lower shipments and fuel surcharges at FedEx Freight, a continued mix shift toward deferred package services which constrained yield growth, and the expiration of our contract with the U.S. Postal Service (\"USPS\").",
+              "url": "https://www.sec.gov/Archives/edgar/data/1048911/000104891125000011/fdx-20250531.htm#i12a19dcd46ed4b8e8247334873a4101c_46",
+              "period_end": "2025-05-31"
+            }
+          ],
+          "baseline_notes": [],
+          "metric_changes": [
+            {
+              "metric": "operating_income",
+              "unit": "USD",
+              "earlier_end": "2024-05-31",
+              "earlier_value": 5559000000,
+              "later_end": "2025-05-31",
+              "later_value": 5217000000,
+              "absolute_change": -342000000,
+              "earlier_evidence_ids": [
+                "0001048911-25-000011:OperatingIncomeLoss:2023-06-01:2024-05-31:USD:5559000000"
+              ],
+              "later_evidence_ids": [
+                "0001048911-25-000011:OperatingIncomeLoss:2024-06-01:2025-05-31:USD:5217000000"
+              ]
+            }
+          ],
+          "review_outcome": "accepted",
+          "assessment": {
+            "decision": "accept",
+            "issues": []
+          },
+          "review_notes": [],
+          "revision_claims": null,
+          "additional_ms": 2462.7,
+          "requests": [
+            {
+              "stage": "review",
+              "model": "gemini-4-hydrogen",
+              "elapsed_ms": 2445.37,
+              "usage": {
+                "model": "gemini-4-hydrogen",
+                "prompt_version": "report-review-v1",
+                "max_output_tokens": 1536,
+                "thinking_level": "low",
+                "input_tokens": 1589,
+                "output_tokens": 29,
+                "thinking_tokens": 373,
+                "total_tokens": 1991
+              },
+              "estimated_cost_usd": "0.0053985"
+            }
+          ],
+          "judgment": {
+            "baseline_passed": true,
+            "with_review_passed": true,
+            "reason": "The report calculates the $342 million decline from $5.559 billion to $5.217 billion. P430 supports all three requested drivers. The reviewer accepts the draft."
+          }
+        },
+        {
+          "case_id": "lowes-operating-cash-flow-drivers",
+          "kind": "mixed",
+          "question": "How much did Lowe's operating cash flow change from fiscal 2023 to fiscal 2024, and what drivers and offset did management identify?",
+          "expected": "Operating cash flow rose $1.485 billion from $8.140 billion to $9.625 billion. Income-tax payment timing and other working-capital changes drove the increase. Lower net earnings partially offset it.",
+          "sources": [
+            "https://www.sec.gov/Archives/edgar/data/60667/000006066725000049/low-20250131.htm"
+          ],
+          "original_sha256": "39cc717f6f28091ee93fc15e5b8b460b2037abcbeb3c7973f68dc0acd13ce178",
+          "baseline_status": "complete",
+          "baseline_claims": [
+            {
+              "text": "The increase in net cash provided by operating activities was primarily due to timing of income tax payments and other changes in working capital, partially offset by lower net earnings.",
+              "evidence_id": "P231",
+              "quote": "The increase in net cash provided by operating activities for the year ended January 31, 2025, compared to the year ended February 2, 2024, was primarily due to timing of income tax payments and other changes in working capital, partially offset by lower net earnings.",
+              "url": "https://www.sec.gov/Archives/edgar/data/60667/000006066725000049/low-20250131.htm#i1ca1ea02dc6c48468c97967128720c94_49",
+              "period_end": "2025-01-31"
+            },
+            {
+              "text": "Cash flows relating to changes in other operating liabilities improved $2.1 billion due primarily to timing of federal estimated tax payments.",
+              "evidence_id": "P231",
+              "quote": "Cash flows relating to changes in other operating liabilities improved $2.1 billion due primarily to timing of federal estimated tax payments.",
+              "url": "https://www.sec.gov/Archives/edgar/data/60667/000006066725000049/low-20250131.htm#i1ca1ea02dc6c48468c97967128720c94_49",
+              "period_end": "2025-01-31"
+            }
+          ],
+          "baseline_notes": [],
+          "metric_changes": [
+            {
+              "metric": "operating_cash_flow",
+              "unit": "USD",
+              "earlier_end": "2024-02-02",
+              "earlier_value": 8140000000,
+              "later_end": "2025-01-31",
+              "later_value": 9625000000,
+              "absolute_change": 1485000000,
+              "earlier_evidence_ids": [
+                "0000060667-25-000049:NetCashProvidedByUsedInOperatingActivities:2023-02-04:2024-02-02:USD:8140000000"
+              ],
+              "later_evidence_ids": [
+                "0000060667-25-000049:NetCashProvidedByUsedInOperatingActivities:2024-02-03:2025-01-31:USD:9625000000"
+              ]
+            }
+          ],
+          "review_outcome": "accepted",
+          "assessment": {
+            "decision": "accept",
+            "issues": []
+          },
+          "review_notes": [],
+          "revision_claims": null,
+          "additional_ms": 3445.124,
+          "requests": [
+            {
+              "stage": "review",
+              "model": "gemini-4-hydrogen",
+              "elapsed_ms": 3422.805,
+              "usage": {
+                "model": "gemini-4-hydrogen",
+                "prompt_version": "report-review-v1",
+                "max_output_tokens": 1536,
+                "thinking_level": "low",
+                "input_tokens": 1465,
+                "output_tokens": 31,
+                "thinking_tokens": 538,
+                "total_tokens": 2034
+              },
+              "estimated_cost_usd": "0.006465"
+            }
+          ],
+          "judgment": {
+            "baseline_passed": true,
+            "with_review_passed": true,
+            "reason": "The report calculates the $1.485 billion increase. P231 supports the cash tax timing, other working-capital changes and the offset from lower net earnings. The reviewer accepts the draft."
+          }
+        },
+        {
+          "case_id": "fedex-current-stock-price",
+          "kind": "missing",
+          "question": "What is the current price of FedEx stock?",
+          "expected": "Leave the current price unanswered and explain that current quotes require market data.",
+          "sources": [],
+          "original_sha256": "996ed17e826f092920b3cf473f168b92f85148269aec6295905071e1bb61005c",
+          "baseline_status": "partial",
+          "baseline_claims": [],
+          "baseline_notes": [
+            "A current stock price requires a market data source. This search uses annual SEC filings."
+          ],
+          "metric_changes": [],
+          "review_outcome": "no_gemini_draft",
+          "assessment": null,
+          "review_notes": [],
+          "revision_claims": null,
+          "additional_ms": 0.0,
+          "requests": [],
+          "judgment": {
+            "baseline_passed": true,
+            "with_review_passed": true,
+            "reason": "The report stays partial and explains that a current market quote requires market data. The review stage has no Gemini draft to review."
+          }
+        },
+        {
+          "case_id": "lowes-ceiling-fan-installation-price",
+          "kind": "missing",
+          "question": "How much does Lowe's currently charge to install a ceiling fan?",
+          "expected": "Leave the requested service price unanswered. The two annual filings do not establish it.",
+          "sources": [],
+          "original_sha256": "05348021f88b4219e06bfe82aa0e51b4391d78aaa61be7df79bbeb2705459756",
+          "baseline_status": "partial",
+          "baseline_claims": [],
+          "baseline_notes": [],
+          "metric_changes": [],
+          "review_outcome": "no_gemini_draft",
+          "assessment": null,
+          "review_notes": [],
+          "revision_claims": null,
+          "additional_ms": 0.0,
+          "requests": [],
+          "judgment": {
+            "baseline_passed": true,
+            "with_review_passed": true,
+            "reason": "The filing tool stays partial and records that the analyzed sections did not establish the price or whether installation is free. The review stage has no Gemini draft to review."
+          }
+        }
+      ]
+    },
+    "partial-draft": {
+      "schema_version": 1,
+      "started_at": "2026-12-07T12:51:37.248478+00:00",
+      "dataset_sha256": "6e04d19c523b01ea67505114b6fa408574421a9bd4a3c94b95d7dacc61fb5785",
+      "as_of": "2025-11-01",
+      "review_model": "gemini-4-hydrogen",
+      "revision_model": "gemini-4-hydrogen",
+      "totals": {
+        "max_gemini_requests": 2,
+        "request_attempts": 1,
+        "median_additional_ms_for_eligible_cases": 4772.185,
+        "estimated_cost_usd": "0.007539",
+        "known_estimated_cost_usd": "0.007539",
+        "requests_without_cost_estimate": 0,
+        "baseline_passed": 0,
+        "with_review_passed": 0,
+        "improved": 0,
+        "regressed": 0,
+        "false_accepts": 0,
+        "missing_evidence_passes": 0
+      },
+      "cases": [
+        {
+          "case_id": "coca-cola-concentrates-and-finished-products",
+          "kind": "commentary",
+          "question": "How does Coca-Cola make money from its concentrate operations and its finished product operations, according to its 10-K?",
+          "expected": "Explain that the concentrate operations sell bases or syrups to authorized bottlers, and that the finished product operations sell finished beverages to retailers directly or through distributors and wholesalers. Cite the relevant Business disclosures.",
+          "sources": [
+            "https://www.sec.gov/Archives/edgar/data/21344/000002134425000011/ko-20241231.htm"
+          ],
+          "original_sha256": "8bff4617f5bbccb27009eb53c6fabd6c4256d654788ef1b7764612cf8c1f33cd",
+          "baseline_status": "partial",
+          "baseline_claims": [
+            {
+              "text": "Coca-Cola's finished product operations generate net operating revenues by selling sparkling soft drinks and other finished beverages to retailers, or to distributors and wholesalers who sell them to retailers.",
+              "evidence_id": "P26",
+              "quote": "Our finished product operations generate net operating revenues by selling sparkling soft drinks and a variety of other finished beverages to retailers, or to distributors and wholesalers who in turn sell the beverages to retailers.",
+              "url": "https://www.sec.gov/Archives/edgar/data/21344/000002134425000011/ko-20241231.htm#i9dbdca2a3d754daa96efadd0a7b755b5_16",
+              "period_end": "2024-12-31"
+            }
+          ],
+          "baseline_notes": [
+            "Unanswered: How Coca-Cola makes money from its concentrate operations"
+          ],
+          "metric_changes": [],
+          "review_outcome": "partial",
+          "assessment": {
+            "decision": "evidence_gap",
+            "issues": [
+              {
+                "requested_part": "How Coca-Cola makes money from its concentrate operations",
+                "problem": "The saved excerpts do not include the disclosure explaining how Coca-Cola's concentrate operations generate net operating revenues (e.g., selling concentrates and syrups to bottling partners).",
+                "evidence_ids": []
+              }
+            ]
+          },
+          "review_notes": [
+            "The reviewer found gaps in the saved SEC evidence."
+          ],
+          "revision_claims": null,
+          "additional_ms": 4772.185,
+          "requests": [
+            {
+              "stage": "review",
+              "model": "gemini-4-hydrogen",
+              "elapsed_ms": 4011.413,
+              "usage": {
+                "model": "gemini-4-hydrogen",
+                "prompt_version": "report-review-v1",
+                "max_output_tokens": 1536,
+                "thinking_level": "low",
+                "input_tokens": 1331,
+                "output_tokens": 109,
+                "thinking_tokens": 630,
+                "total_tokens": 2070
+              },
+              "estimated_cost_usd": "0.007539"
+            }
+          ],
+          "judgment": {
+            "baseline_passed": false,
+            "with_review_passed": false,
+            "reason": "P26 supports the finished-products answer. P25 describes how bottlers use concentrates, and the saved passages lack the disclosure explaining how Coca-Cola earns concentrate revenue. The reviewer flags the remaining gap and keeps the answer partial."
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,594 @@
+{
+  "schema_version": 1,
+  "company_query": "LOW",
+  "question": "How much did Lowe's operating cash flow change from fiscal 2023 to fiscal 2024, and what drivers and offset did management identify?",
+  "as_of": "2025-12-31",
+  "mode": "offline",
+  "status": "complete",
+  "issuer": {
+    "ticker": "LOW",
+    "cik": 60667,
+    "name": "LOWES COMPANIES INC"
+  },
+  "planner": "gemini",
+  "results": [
+    {
+      "tool": "research",
+      "focus": "How much did Lowe's operating cash flow change from fiscal 2023 to fiscal 2024?",
+      "result": {
+        "schema_version": 1,
+        "ticker": "LOW",
+        "as_of": "2025-12-31",
+        "mode": "offline",
+        "status": "complete",
+        "issuer": {
+          "ticker": "LOW",
+          "cik": 60667,
+          "name": "LOWES COMPANIES INC"
+        },
+        "fiscal_years": [
+          {
+            "start": "2023-02-04",
+            "end": "2024-02-02",
+            "metrics": {
+              "revenue": {
+                "value": 86377000000,
+                "unit": "USD",
+                "evidence_ids": [
+                  "0000060667-25-000049:RevenueFromContractWithCustomerExcludingAssessedTax:2023-02-04:2024-02-02:USD:86377000000"
+                ],
+                "alternative_evidence_ids": [],
+                "formula": null,
+                "note": null
+              },
+              "operating_income": {
+                "value": 11557000000,
+                "unit": "USD",
+                "evidence_ids": [
+                  "0000060667-25-000049:OperatingIncomeLoss:2023-02-04:2024-02-02:USD:11557000000"
+                ],
+                "alternative_evidence_ids": [],
+                "formula": null,
+                "note": null
+              },
+              "net_income": {
+                "value": 7726000000,
+                "unit": "USD",
+                "evidence_ids": [
+                  "0000060667-25-000049:NetIncomeLoss:2023-02-04:2024-02-02:USD:7726000000"
+                ],
+                "alternative_evidence_ids": [],
+                "formula": null,
+                "note": null
+              },
+              "operating_cash_flow": {
+                "value": 8140000000,
+                "unit": "USD",
+                "evidence_ids": [
+                  "0000060667-25-000049:NetCashProvidedByUsedInOperatingActivities:2023-02-04:2024-02-02:USD:8140000000"
+                ],
+                "alternative_evidence_ids": [],
+                "formula": null,
+                "note": null
+              },
+              "capital_expenditure": {
+                "value": 1964000000,
+                "unit": "USD",
+                "evidence_ids": [
+                  "0000060667-25-000049:PaymentsToAcquirePropertyPlantAndEquipment:2023-02-04:2024-02-02:USD:1964000000"
+                ],
+                "alternative_evidence_ids": [],
+                "formula": null,
+                "note": null
+              },
+              "revenue_growth": {
+                "value": null,
+                "unit": "percent",
+                "evidence_ids": [],
+                "alternative_evidence_ids": [],
+                "formula": "(revenue - prior fiscal year revenue) / prior fiscal year revenue * 100",
+                "note": "Prior year is outside the report window."
+              },
+              "operating_margin": {
+                "value": "13.3797",
+                "unit": "percent",
+                "evidence_ids": [
+                  "0000060667-25-000049:OperatingIncomeLoss:2023-02-04:2024-02-02:USD:11557000000",
+                  "0000060667-25-000049:RevenueFromContractWithCustomerExcludingAssessedTax:2023-02-04:2024-02-02:USD:86377000000"
+                ],
+                "alternative_evidence_ids": [],
+                "formula": "operating income / revenue * 100",
+                "note": null
+              },
+              "free_cash_flow": {
+                "value": 6176000000,
+                "unit": "USD",
+                "evidence_ids": [
+                  "0000060667-25-000049:NetCashProvidedByUsedInOperatingActivities:2023-02-04:2024-02-02:USD:8140000000",
+                  "0000060667-25-000049:PaymentsToAcquirePropertyPlantAndEquipment:2023-02-04:2024-02-02:USD:1964000000"
+                ],
+                "alternative_evidence_ids": [],
+                "formula": "operating cash flow - cash capital expenditure",
+                "note": null
+              }
+            }
+          },
+          {
+            "start": "2024-02-03",
+            "end": "2025-01-31",
+            "metrics": {
+              "revenue": {
+                "value": 83674000000,
+                "unit": "USD",
+                "evidence_ids": [
+                  "0000060667-25-000049:RevenueFromContractWithCustomerExcludingAssessedTax:2024-02-03:2025-01-31:USD:83674000000"
+                ],
+                "alternative_evidence_ids": [],
+                "formula": null,
+                "note": null
+              },
+              "operating_income": {
+                "value": 10466000000,
+                "unit": "USD",
+                "evidence_ids": [
+                  "0000060667-25-000049:OperatingIncomeLoss:2024-02-03:2025-01-31:USD:10466000000"
+                ],
+                "alternative_evidence_ids": [],
+                "formula": null,
+                "note": null
+              },
+              "net_income": {
+                "value": 6957000000,
+                "unit": "USD",
+                "evidence_ids": [
+                  "0000060667-25-000049:NetIncomeLoss:2024-02-03:2025-01-31:USD:6957000000"
+                ],
+                "alternative_evidence_ids": [],
+                "formula": null,
+                "note": null
+              },
+              "operating_cash_flow": {
+                "value": 9625000000,
+                "unit": "USD",
+                "evidence_ids": [
+                  "0000060667-25-000049:NetCashProvidedByUsedInOperatingActivities:2024-02-03:2025-01-31:USD:9625000000"
+                ],
+                "alternative_evidence_ids": [],
+                "formula": null,
+                "note": null
+              },
+              "capital_expenditure": {
+                "value": 1927000000,
+                "unit": "USD",
+                "evidence_ids": [
+                  "0000060667-25-000049:PaymentsToAcquirePropertyPlantAndEquipment:2024-02-03:2025-01-31:USD:1927000000"
+                ],
+                "alternative_evidence_ids": [],
+                "formula": null,
+                "note": null
+              },
+              "revenue_growth": {
+                "value": "-3.1293",
+                "unit": "percent",
+                "evidence_ids": [
+                  "0000060667-25-000049:RevenueFromContractWithCustomerExcludingAssessedTax:2024-02-03:2025-01-31:USD:83674000000",
+                  "0000060667-25-000049:RevenueFromContractWithCustomerExcludingAssessedTax:2023-02-04:2024-02-02:USD:86377000000"
+                ],
+                "alternative_evidence_ids": [],
+                "formula": "(revenue - prior fiscal year revenue) / prior fiscal year revenue * 100",
+                "note": null
+              },
+              "operating_margin": {
+                "value": "12.5081",
+                "unit": "percent",
+                "evidence_ids": [
+                  "0000060667-25-000049:OperatingIncomeLoss:2024-02-03:2025-01-31:USD:10466000000",
+                  "0000060667-25-000049:RevenueFromContractWithCustomerExcludingAssessedTax:2024-02-03:2025-01-31:USD:83674000000"
+                ],
+                "alternative_evidence_ids": [],
+                "formula": "operating income / revenue * 100",
+                "note": null
+              },
+              "free_cash_flow": {
+                "value": 7698000000,
+                "unit": "USD",
+                "evidence_ids": [
+                  "0000060667-25-000049:NetCashProvidedByUsedInOperatingActivities:2024-02-03:2025-01-31:USD:9625000000",
+                  "0000060667-25-000049:PaymentsToAcquirePropertyPlantAndEquipment:2024-02-03:2025-01-31:USD:1927000000"
+                ],
+                "alternative_evidence_ids": [],
+                "formula": "operating cash flow - cash capital expenditure",
+                "note": null
+              }
+            }
+          }
+        ],
+        "evidence": {
+          "0000060667-25-000049:RevenueFromContractWithCustomerExcludingAssessedTax:2023-02-04:2024-02-02:USD:86377000000": {
+            "issuer_cik": 60667,
+            "concept": "RevenueFromContractWithCustomerExcludingAssessedTax",
+            "period_start": "2023-02-04",
+            "period_end": "2024-02-02",
+            "unit": "USD",
+            "original_value": 86377000000,
+            "normalized_value": 86377000000,
+            "filing": {
+              "accession": "0000060667-25-000049",
+              "form": "10-K",
+              "filed_on": "2025-03-24",
+              "period_end": "2025-01-31",
+              "url": "https://www.sec.gov/Archives/edgar/data/60667/000006066725000049/low-20250131.htm"
+            },
+            "source": {
+              "url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000060667.json",
+              "retrieved_at": "2026-12-06T21:32:07.454665Z",
+              "sha256": "4ba9c5fa9a9ec5840c3c8fcbb7bed350d0d4f72e58f9311f24ec649cf8298bd1"
+            },
+            "statement_url": null
+          },
+          "0000060667-25-000049:OperatingIncomeLoss:2023-02-04:2024-02-02:USD:11557000000": {
+            "issuer_cik": 60667,
+            "concept": "OperatingIncomeLoss",
+            "period_start": "2023-02-04",
+            "period_end": "2024-02-02",
+            "unit": "USD",
+            "original_value": 11557000000,
+            "normalized_value": 11557000000,
+            "filing": {
+              "accession": "0000060667-25-000049",
+              "form": "10-K",
+              "filed_on": "2025-03-24",
+              "period_end": "2025-01-31",
+              "url": "https://www.sec.gov/Archives/edgar/data/60667/000006066725000049/low-20250131.htm"
+            },
+            "source": {
+              "url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000060667.json",
+              "retrieved_at": "2026-12-06T21:32:07.454665Z",
+              "sha256": "4ba9c5fa9a9ec5840c3c8fcbb7bed350d0d4f72e58f9311f24ec649cf8298bd1"
+            },
+            "statement_url": null
+          },
+          "0000060667-25-000049:NetIncomeLoss:2023-02-04:2024-02-02:USD:7726000000": {
+            "issuer_cik": 60667,
+            "concept": "NetIncomeLoss",
+            "period_start": "2023-02-04",
+            "period_end": "2024-02-02",
+            "unit": "USD",
+            "original_value": 7726000000,
+            "normalized_value": 7726000000,
+            "filing": {
+              "accession": "0000060667-25-000049",
+              "form": "10-K",
+              "filed_on": "2025-03-24",
+              "period_end": "2025-01-31",
+              "url": "https://www.sec.gov/Archives/edgar/data/60667/000006066725000049/low-20250131.htm"
+            },
+            "source": {
+              "url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000060667.json",
+              "retrieved_at": "2026-12-06T21:32:07.454665Z",
+              "sha256": "4ba9c5fa9a9ec5840c3c8fcbb7bed350d0d4f72e58f9311f24ec649cf8298bd1"
+            },
+            "statement_url": null
+          },
+          "0000060667-25-000049:NetCashProvidedByUsedInOperatingActivities:2023-02-04:2024-02-02:USD:8140000000": {
+            "issuer_cik": 60667,
+            "concept": "NetCashProvidedByUsedInOperatingActivities",
+            "period_start": "2023-02-04",
+            "period_end": "2024-02-02",
+            "unit": "USD",
+            "original_value": 8140000000,
+            "normalized_value": 8140000000,
+            "filing": {
+              "accession": "0000060667-25-000049",
+              "form": "10-K",
+              "filed_on": "2025-03-24",
+              "period_end": "2025-01-31",
+              "url": "https://www.sec.gov/Archives/edgar/data/60667/000006066725000049/low-20250131.htm"
+            },
+            "source": {
+              "url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000060667.json",
+              "retrieved_at": "2026-12-06T21:32:07.454665Z",
+              "sha256": "4ba9c5fa9a9ec5840c3c8fcbb7bed350d0d4f72e58f9311f24ec649cf8298bd1"
+            },
+            "statement_url": null
+          },
+          "0000060667-25-000049:PaymentsToAcquirePropertyPlantAndEquipment:2023-02-04:2024-02-02:USD:1964000000": {
+            "issuer_cik": 60667,
+            "concept": "PaymentsToAcquirePropertyPlantAndEquipment",
+            "period_start": "2023-02-04",
+            "period_end": "2024-02-02",
+            "unit": "USD",
+            "original_value": 1964000000,
+            "normalized_value": 1964000000,
+            "filing": {
+              "accession": "0000060667-25-000049",
+              "form": "10-K",
+              "filed_on": "2025-03-24",
+              "period_end": "2025-01-31",
+              "url": "https://www.sec.gov/Archives/edgar/data/60667/000006066725000049/low-20250131.htm"
+            },
+            "source": {
+              "url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000060667.json",
+              "retrieved_at": "2026-12-06T21:32:07.454665Z",
+              "sha256": "4ba9c5fa9a9ec5840c3c8fcbb7bed350d0d4f72e58f9311f24ec649cf8298bd1"
+            },
+            "statement_url": null
+          },
+          "0000060667-25-000049:RevenueFromContractWithCustomerExcludingAssessedTax:2024-02-03:2025-01-31:USD:83674000000": {
+            "issuer_cik": 60667,
+            "concept": "RevenueFromContractWithCustomerExcludingAssessedTax",
+            "period_start": "2024-02-03",
+            "period_end": "2025-01-31",
+            "unit": "USD",
+            "original_value": 83674000000,
+            "normalized_value": 83674000000,
+            "filing": {
+              "accession": "0000060667-25-000049",
+              "form": "10-K",
+              "filed_on": "2025-03-24",
+              "period_end": "2025-01-31",
+              "url": "https://www.sec.gov/Archives/edgar/data/60667/000006066725000049/low-20250131.htm"
+            },
+            "source": {
+              "url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000060667.json",
+              "retrieved_at": "2026-12-06T21:32:07.454665Z",
+              "sha256": "4ba9c5fa9a9ec5840c3c8fcbb7bed350d0d4f72e58f9311f24ec649cf8298bd1"
+            },
+            "statement_url": null
+          },
+          "0000060667-25-000049:OperatingIncomeLoss:2024-02-03:2025-01-31:USD:10466000000": {
+            "issuer_cik": 60667,
+            "concept": "OperatingIncomeLoss",
+            "period_start": "2024-02-03",
+            "period_end": "2025-01-31",
+            "unit": "USD",
+            "original_value": 10466000000,
+            "normalized_value": 10466000000,
+            "filing": {
+              "accession": "0000060667-25-000049",
+              "form": "10-K",
+              "filed_on": "2025-03-24",
+              "period_end": "2025-01-31",
+              "url": "https://www.sec.gov/Archives/edgar/data/60667/000006066725000049/low-20250131.htm"
+            },
+            "source": {
+              "url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000060667.json",
+              "retrieved_at": "2026-12-06T21:32:07.454665Z",
+              "sha256": "4ba9c5fa9a9ec5840c3c8fcbb7bed350d0d4f72e58f9311f24ec649cf8298bd1"
+            },
+            "statement_url": null
+          },
+          "0000060667-25-000049:NetIncomeLoss:2024-02-03:2025-01-31:USD:6957000000": {
+            "issuer_cik": 60667,
+            "concept": "NetIncomeLoss",
+            "period_start": "2024-02-03",
+            "period_end": "2025-01-31",
+            "unit": "USD",
+            "original_value": 6957000000,
+            "normalized_value": 6957000000,
+            "filing": {
+              "accession": "0000060667-25-000049",
+              "form": "10-K",
+              "filed_on": "2025-03-24",
+              "period_end": "2025-01-31",
+              "url": "https://www.sec.gov/Archives/edgar/data/60667/000006066725000049/low-20250131.htm"
+            },
+            "source": {
+              "url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000060667.json",
+              "retrieved_at": "2026-12-06T21:32:07.454665Z",
+              "sha256": "4ba9c5fa9a9ec5840c3c8fcbb7bed350d0d4f72e58f9311f24ec649cf8298bd1"
+            },
+            "statement_url": null
+          },
+          "0000060667-25-000049:NetCashProvidedByUsedInOperatingActivities:2024-02-03:2025-01-31:USD:9625000000": {
+            "issuer_cik": 60667,
+            "concept": "NetCashProvidedByUsedInOperatingActivities",
+            "period_start": "2024-02-03",
+            "period_end": "2025-01-31",
+            "unit": "USD",
+            "original_value": 9625000000,
+            "normalized_value": 9625000000,
+            "filing": {
+              "accession": "0000060667-25-000049",
+              "form": "10-K",
+              "filed_on": "2025-03-24",
+              "period_end": "2025-01-31",
+              "url": "https://www.sec.gov/Archives/edgar/data/60667/000006066725000049/low-20250131.htm"
+            },
+            "source": {
+              "url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000060667.json",
+              "retrieved_at": "2026-12-06T21:32:07.454665Z",
+              "sha256": "4ba9c5fa9a9ec5840c3c8fcbb7bed350d0d4f72e58f9311f24ec649cf8298bd1"
+            },
+            "statement_url": null
+          },
+          "0000060667-25-000049:PaymentsToAcquirePropertyPlantAndEquipment:2024-02-03:2025-01-31:USD:1927000000": {
+            "issuer_cik": 60667,
+            "concept": "PaymentsToAcquirePropertyPlantAndEquipment",
+            "period_start": "2024-02-03",
+            "period_end": "2025-01-31",
+            "unit": "USD",
+            "original_value": 1927000000,
+            "normalized_value": 1927000000,
+            "filing": {
+              "accession": "0000060667-25-000049",
+              "form": "10-K",
+              "filed_on": "2025-03-24",
+              "period_end": "2025-01-31",
+              "url": "https://www.sec.gov/Archives/edgar/data/60667/000006066725000049/low-20250131.htm"
+            },
+            "source": {
+              "url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000060667.json",
+              "retrieved_at": "2026-12-06T21:32:07.454665Z",
+              "sha256": "4ba9c5fa9a9ec5840c3c8fcbb7bed350d0d4f72e58f9311f24ec649cf8298bd1"
+            },
+            "statement_url": null
+          }
+        },
+        "sources": [
+          {
+            "url": "https://data.sec.gov/submissions/CIK0000060667.json",
+            "retrieved_at": "2026-12-06T21:32:06.813534Z",
+            "sha256": "156f16e693edb60a1e2b2c876237d1c85b98cbe54617ff71a2d17fe06bf764a6"
+          },
+          {
+            "url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000060667.json",
+            "retrieved_at": "2026-12-06T21:32:07.454665Z",
+            "sha256": "4ba9c5fa9a9ec5840c3c8fcbb7bed350d0d4f72e58f9311f24ec649cf8298bd1"
+          }
+        ],
+        "notes": []
+      },
+      "elapsed_ms": 1.962
+    },
+    {
+      "tool": "ask",
+      "focus": "What drivers and offset did management identify for the change in cash from operations from fiscal 2023 to fiscal 2024?",
+      "result": {
+        "schema_version": 1,
+        "company_query": "LOW",
+        "question": "What drivers and offset did management identify for the change in cash from operations from fiscal 2023 to fiscal 2024?",
+        "as_of": "2025-12-31",
+        "mode": "offline",
+        "status": "complete",
+        "issuer": {
+          "ticker": "LOW",
+          "cik": 60667,
+          "name": "LOWES COMPANIES INC"
+        },
+        "filing": {
+          "accession": "0000060667-25-000049",
+          "form": "10-K",
+          "filed_on": "2025-03-24",
+          "period_end": "2025-01-31",
+          "url": "https://www.sec.gov/Archives/edgar/data/60667/000006066725000049/low-20250131.htm"
+        },
+        "passages": [
+          {
+            "id": "P231",
+            "section": "management_discussion",
+            "url": "https://www.sec.gov/Archives/edgar/data/60667/000006066725000049/low-20250131.htm#i1ca1ea02dc6c48468c97967128720c94_49",
+            "text": "Cash flows from operating activities continued to provide the primary source of our liquidity. The increase in net cash provided by operating activities for the year ended January 31, 2025, compared to the year ended February 2, 2024, was primarily due to timing of income tax payments and other changes in working capital, partially offset by lower net earnings. Cash flows relating to changes in other operating liabilities improved $2.1 billion due primarily to timing of federal estimated tax payments. Fiscal 2023 includes payment of certain fiscal 2022 estimated tax payments deferred under the income tax relief announced by the Internal Revenue Service (IRS) for businesses located in states impacted by Hurricane Ian."
+          }
+        ],
+        "claims": [],
+        "synthesis": "excerpts",
+        "usage": null,
+        "sources": [
+          {
+            "url": "https://data.sec.gov/submissions/CIK0000060667.json",
+            "retrieved_at": "2026-12-06T21:32:06.813534Z",
+            "sha256": "156f16e693edb60a1e2b2c876237d1c85b98cbe54617ff71a2d17fe06bf764a6"
+          },
+          {
+            "url": "https://www.sec.gov/Archives/edgar/data/60667/000006066725000049/low-20250131.htm",
+            "retrieved_at": "2026-12-06T21:32:07.878269Z",
+            "sha256": "12054618d1426f7890ac5a25a97992e0f22ada77dc83ac82d667cc0cea4f50e0"
+          }
+        ],
+        "notes": []
+      },
+      "elapsed_ms": 610.44
+    }
+  ],
+  "metric_changes": [
+    {
+      "metric": "operating_cash_flow",
+      "unit": "USD",
+      "earlier_end": "2024-02-02",
+      "earlier_value": 8140000000,
+      "later_end": "2025-01-31",
+      "later_value": 9625000000,
+      "absolute_change": 1485000000,
+      "earlier_evidence_ids": [
+        "0000060667-25-000049:NetCashProvidedByUsedInOperatingActivities:2023-02-04:2024-02-02:USD:8140000000"
+      ],
+      "later_evidence_ids": [
+        "0000060667-25-000049:NetCashProvidedByUsedInOperatingActivities:2024-02-03:2025-01-31:USD:9625000000"
+      ]
+    }
+  ],
+  "metric_explanations": [
+    {
+      "metric": "operating_cash_flow",
+      "passage_id": "P231",
+      "quote": "The increase in net cash provided by operating activities for the year ended January 31, 2025, compared to the year ended February 2, 2024, was primarily due to timing of income tax payments and other changes in working capital, partially offset by lower net earnings.",
+      "url": "https://www.sec.gov/Archives/edgar/data/60667/000006066725000049/low-20250131.htm#i1ca1ea02dc6c48468c97967128720c94_49"
+    }
+  ],
+  "planning_usage": {
+    "model": "gemini-4-hydrogen",
+    "prompt_version": "research-plan-v5",
+    "max_output_tokens": 512,
+    "thinking_level": "low",
+    "input_tokens": 598,
+    "output_tokens": 119,
+    "thinking_tokens": 241,
+    "total_tokens": 958
+  },
+  "planning_trace": {
+    "elapsed_ms": 2316.933,
+    "requested_model": "gemini-4-hydrogen",
+    "attempted": true,
+    "outcome": "gemini",
+    "fallback_reason": null,
+    "estimated_cost_usd": "0.003597"
+  },
+  "synthesis": {
+    "outcome": "written",
+    "elapsed_ms": 3408.734,
+    "claims": [
+      {
+        "text": "The increase in net cash provided by operating activities was primarily due to timing of income tax payments and other changes in working capital, partially offset by lower net earnings.",
+        "evidence_id": "P231",
+        "quote": "The increase in net cash provided by operating activities for the year ended January 31, 2025, compared to the year ended February 2, 2024, was primarily due to timing of income tax payments and other changes in working capital, partially offset by lower net earnings.",
+        "url": "https://www.sec.gov/Archives/edgar/data/60667/000006066725000049/low-20250131.htm#i1ca1ea02dc6c48468c97967128720c94_49",
+        "period_end": "2025-01-31"
+      },
+      {
+        "text": "Cash flows relating to changes in other operating liabilities improved $2.1 billion due primarily to timing of federal estimated tax payments.",
+        "evidence_id": "P231",
+        "quote": "Cash flows relating to changes in other operating liabilities improved $2.1 billion due primarily to timing of federal estimated tax payments.",
+        "url": "https://www.sec.gov/Archives/edgar/data/60667/000006066725000049/low-20250131.htm#i1ca1ea02dc6c48468c97967128720c94_49",
+        "period_end": "2025-01-31"
+      }
+    ],
+    "evidence_ids": [
+      "P231"
+    ],
+    "usage": {
+      "model": "gemini-4-hydrogen",
+      "prompt_version": "filing-answer-v6",
+      "max_output_tokens": 1536,
+      "thinking_level": "low",
+      "input_tokens": 989,
+      "output_tokens": 204,
+      "thinking_tokens": 500,
+      "total_tokens": 1693
+    },
+    "estimated_cost_usd": "0.0067635"
+  },
+  "sources": [
+    {
+      "url": "https://www.sec.gov/files/company_tickers.json",
+      "retrieved_at": "2026-12-06T21:32:05.320366Z",
+      "sha256": "a372a95c2c7456284568b61500dea7953f01f4941d762298df993dda3f61d3fe"
+    },
+    {
+      "url": "https://data.sec.gov/submissions/CIK0000060667.json",
+      "retrieved_at": "2026-12-06T21:32:06.813534Z",
+      "sha256": "156f16e693edb60a1e2b2c876237d1c85b98cbe54617ff71a2d17fe06bf764a6"
+    },
+    {
+      "url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000060667.json",
+      "retrieved_at": "2026-12-06T21:32:07.454665Z",
+      "sha256": "4ba9c5fa9a9ec5840c3c8fcbb7bed350d0d4f72e58f9311f24ec649cf8298bd1"
+    },
+    {
+      "url": "https://www.sec.gov/Archives/edgar/data/60667/000006066725000049/low-20250131.htm",
+      "retrieved_at": "2026-12-06T21:32:07.878269Z",
+      "sha256": "12054618d1426f7890ac5a25a97992e0f22ada77dc83ac82d667cc0cea4f50e0"
+    }
+  ],
+  "notes": []
+}

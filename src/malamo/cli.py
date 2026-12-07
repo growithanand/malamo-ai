@@ -8,6 +8,8 @@ from contextlib import nullcontext
 from datetime import date
 from pathlib import Path
 
+from pydantic import ValidationError
+
 from malamo.checkpoint import Checkpoint, CheckpointError
 from malamo.comparison import compare_filings
 from malamo.evaluation import (
@@ -32,6 +34,7 @@ from malamo.report import (
     render_markdown,
 )
 from malamo.research import research
+from malamo.review import ReportReview, ReviewError, review_report
 from malamo.sec import FixtureSecSource, SecError, SecSource
 from malamo.sec import open_source as _open_source
 from malamo.synthesis import add_gemini_synthesis
@@ -165,6 +168,22 @@ def _run(
     return answer
 
 
+def _review(path: Path, model: str | None) -> ReportReview:
+    try:
+        report = Investigation.model_validate_json(path.read_bytes())
+    except (OSError, ValidationError) as exc:
+        raise ReviewError(
+            "Provide the path to a saved investigation JSON report."
+        ) from exc
+    revision_model = os.environ.get("GEMINI_MODEL", "").strip() or DEFAULT_MODEL
+    return review_report(
+        report,
+        api_key=os.environ.get("GEMINI_API_KEY", "").strip(),
+        review_model=model or revision_model,
+        revision_model=revision_model,
+    )
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="malamo", description="Research U.S. companies using SEC filings."
@@ -206,6 +225,15 @@ def main(argv: Sequence[str] | None = None) -> int:
         "checkpoint", type=Path, help="Path to the investigation checkpoint."
     )
     resume.add_argument("--format", choices=("markdown", "json"), default="markdown")
+    review = commands.add_parser(
+        "review", help="Review a saved Gemini investigation against its SEC evidence."
+    )
+    review.add_argument(
+        "report", type=Path, help="Path to the saved investigation JSON."
+    )
+    review.add_argument(
+        "--model", help="Gemini model for review. Defaults to GEMINI_MODEL."
+    )
     evaluation = commands.add_parser(
         "evaluate", help="Score research planners against reviewed SEC fixture cases."
     )
@@ -256,6 +284,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         if args.command == "resume":
             report = _resume(args.checkpoint)
+        elif args.command == "review":
+            report = _review(args.report, args.model)
         elif args.command == "evaluate":
             report = evaluate(
                 args.cases,
@@ -283,7 +313,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                     if as_of > date.today():
                         command.error("The filing cutoff must be today or earlier.")
                 report = _run(args, source, as_of)
-    except (SecError, CheckpointError, EvaluationError) as exc:
+    except (SecError, CheckpointError, EvaluationError, ReviewError) as exc:
         command.error(str(exc))
     except KeyboardInterrupt:
         print("Run interrupted.", file=sys.stderr)
@@ -296,6 +326,13 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     if isinstance(sys.stdout, io.TextIOWrapper):
         sys.stdout.reconfigure(encoding="utf-8")
+    if isinstance(report, ReportReview):
+        sys.stdout.write(report.model_dump_json(indent=2) + "\n")
+        if report.outcome == "review_failed":
+            return 1
+        if report.outcome == "partial":
+            return 3
+        return 0
     if args.format == "json":
         sys.stdout.write(report.model_dump_json(indent=2) + "\n")
     elif isinstance(report, EvaluationReport):

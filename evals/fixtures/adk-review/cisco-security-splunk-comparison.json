@@ -1,0 +1,258 @@
+{
+  "schema_version": 1,
+  "company_query": "CSCO",
+  "question": "Compare what Cisco's fiscal 2024 and fiscal 2025 10-Ks say in Management's Discussion and Analysis about how Splunk contributed to Security product category revenue growth.",
+  "as_of": "2025-12-31",
+  "mode": "offline",
+  "status": "complete",
+  "issuer": {
+    "ticker": "CSCO",
+    "cik": 858877,
+    "name": "CISCO SYSTEMS, INC."
+  },
+  "planner": "gemini",
+  "results": [
+    {
+      "tool": "compare",
+      "focus": "Compare what Cisco's fiscal 2024 and fiscal 2025 10-Ks say in Management's Discussion and Analysis about how Splunk contributed to Security product category revenue growth.",
+      "result": {
+        "schema_version": 1,
+        "company_query": "CSCO",
+        "question": "Compare what Cisco's fiscal 2024 and fiscal 2025 10-Ks say in Management's Discussion and Analysis about how Splunk contributed to Security product category revenue growth.",
+        "as_of": "2025-12-31",
+        "mode": "offline",
+        "status": "complete",
+        "issuer": {
+          "ticker": "CSCO",
+          "cik": 858877,
+          "name": "CISCO SYSTEMS, INC."
+        },
+        "filings": [
+          {
+            "filing": {
+              "accession": "0000858877-24-000017",
+              "form": "10-K",
+              "filed_on": "2024-09-05",
+              "period_end": "2024-07-27",
+              "url": "https://www.sec.gov/Archives/edgar/data/858877/000085887724000017/csco-20240727.htm"
+            },
+            "status": "complete",
+            "passages": [
+              {
+                "id": "F1-P310",
+                "section": "management_discussion",
+                "url": "https://www.sec.gov/Archives/edgar/data/858877/000085887724000017/csco-20240727.htm#ibc9acfa3cec047e9a0295718c0842bcf_46",
+                "text": "In terms of our geographic segments, revenue from the Americas decreased by $1.5 billion, EMEA revenue decreased by $1.0 billion and revenue in our APJC segment decreased by $0.7 billion. We experienced a product revenue decline in the enterprise and service provider and cloud markets. Product revenue in the public sector market was flat. From a product category perspective, total product revenue decreased 9% year over year, driven by a decline in revenue in Networking of 15%, partially offset by growth in Security of 32% and Observability of 27%, each driven in large part by the contribution of Splunk. Product revenue grew in Collaboration by 2%."
+              },
+              {
+                "id": "F1-P312",
+                "section": "management_discussion",
+                "url": "https://www.sec.gov/Archives/edgar/data/858877/000085887724000017/csco-20240727.htm#ibc9acfa3cec047e9a0295718c0842bcf_46",
+                "text": "For the fourth quarter of fiscal 2024, as compared with the fourth quarter of fiscal 2023, total revenue decreased by 10%. Within total revenue, product revenue decreased by 15% and services revenue increased by 6%. With regard to our geographic segment performance, on a year-over-year basis, revenue in Americas decreased by 11%, EMEA decreased by 11% and APJC decreased by 6%. From a product category perspective, we experienced a product revenue decline in Networking, partially offset by growth in Security and Observability, driven in large part by the contribution of Splunk. Product revenue in Collaboration was flat."
+              },
+              {
+                "id": "F1-P370",
+                "section": "management_discussion",
+                "url": "https://www.sec.gov/Archives/edgar/data/858877/000085887724000017/csco-20240727.htm#ibc9acfa3cec047e9a0295718c0842bcf_46",
+                "text": "The Security product category consists of our Network Security, Identity and Access Management, SASE and Threat Intelligence, Detection, and Response offerings. Revenue in our Security product category increased by 32%, or $1.2 billion, primarily driven by the contribution of Splunk offerings and growth across the portfolio. The Security product category grew 4%, not including the contribution from Splunk offerings."
+              },
+              {
+                "id": "F1-P371",
+                "section": "management_discussion",
+                "url": "https://www.sec.gov/Archives/edgar/data/858877/000085887724000017/csco-20240727.htm#ibc9acfa3cec047e9a0295718c0842bcf_46",
+                "text": "Revenue in the Security product category increased by 4%, or $160 million, primarily driven by growth in our Secure Access Service Edge and Zero Trust offerings."
+              }
+            ],
+            "note": null
+          },
+          {
+            "filing": {
+              "accession": "0000858877-25-000111",
+              "form": "10-K",
+              "filed_on": "2025-09-03",
+              "period_end": "2025-07-26",
+              "url": "https://www.sec.gov/Archives/edgar/data/858877/000085887725000111/csco-20250726.htm"
+            },
+            "status": "complete",
+            "passages": [
+              {
+                "id": "F2-P362",
+                "section": "management_discussion",
+                "url": "https://www.sec.gov/Archives/edgar/data/858877/000085887725000111/csco-20250726.htm#i8c5626bfc0584aa2863237b2641238b5_49",
+                "text": "The Security product category consists of our Network Security, Identity and Access Management, SASE and Threat Intelligence, Detection, and Response offerings. Revenue in our Security product category increased by 59%, or $3.0 billion, primarily driven by Threat Intelligence, Detection, and Response offerings, which includes the offerings from Splunk, and to a lesser extent, growth in our SASE and Network Security offerings."
+              },
+              {
+                "id": "F2-P304",
+                "section": "management_discussion",
+                "url": "https://www.sec.gov/Archives/edgar/data/858877/000085887725000111/csco-20250726.htm#i8c5626bfc0584aa2863237b2641238b5_49",
+                "text": "In terms of our geographic segments, revenue from the Americas increased by $1.7 billion, EMEA revenue increased by $0.7 billion and revenue in our APJC segment increased by $0.5 billion. From a customer market perspective, product revenue growth was led by the enterprise market and the service provider and cloud market. The revenue increase in our service provider and cloud market was driven by AI infrastructure revenue from webscale customers. From a product category perspective, the product revenue increased 6% year over year, driven by a growth in revenue in Security of 59%, Observability of 26%, and Collaboration of 1%, partially offset by a decline in Networking of 3%."
+              },
+              {
+                "id": "F2-P307",
+                "section": "management_discussion",
+                "url": "https://www.sec.gov/Archives/edgar/data/858877/000085887725000111/csco-20250726.htm#i8c5626bfc0584aa2863237b2641238b5_49",
+                "text": "For the fourth quarter of fiscal 2025, as compared with the fourth quarter of fiscal 2024, total revenue increased by 8%. Within total revenue, product revenue increased by 10% and services revenue was flat. With regard to our geographic segment performance, on a year-over-year basis, revenue in Americas increased by 9%, EMEA increased by 4% and APJC increased by 7%. From a product category perspective, we experienced product revenue growth in Networking, Security, Observability, and Collaboration. Total gross margin decreased by 1.2 percentage points, driven primarily by a charge as a result of a legal dispute with a supplier."
+              },
+              {
+                "id": "F2-P305",
+                "section": "management_discussion",
+                "url": "https://www.sec.gov/Archives/edgar/data/858877/000085887725000111/csco-20250726.htm#i8c5626bfc0584aa2863237b2641238b5_49",
+                "text": "The product revenue growth in Security and Observability were each driven in large part by the contribution of Splunk."
+              }
+            ],
+            "note": null
+          }
+        ],
+        "matches": [
+          {
+            "kind": "repeated",
+            "earlier_id": "F1-P370",
+            "earlier_text": "The Security product category consists of our Network Security, Identity and Access Management, SASE and Threat Intelligence, Detection, and Response offerings.",
+            "later_id": "F2-P362",
+            "later_text": "The Security product category consists of our Network Security, Identity and Access Management, SASE and Threat Intelligence, Detection, and Response offerings."
+          },
+          {
+            "kind": "similar",
+            "earlier_id": "F1-P310",
+            "earlier_text": "In terms of our geographic segments, revenue from the Americas decreased by $1.5 billion, EMEA revenue decreased by $1.0 billion and revenue in our APJC segment decreased by $0.7 billion.",
+            "later_id": "F2-P304",
+            "later_text": "In terms of our geographic segments, revenue from the Americas increased by $1.7 billion, EMEA revenue increased by $0.7 billion and revenue in our APJC segment increased by $0.5 billion."
+          },
+          {
+            "kind": "similar",
+            "earlier_id": "F1-P312",
+            "earlier_text": "For the fourth quarter of fiscal 2024, as compared with the fourth quarter of fiscal 2023, total revenue decreased by 10%.",
+            "later_id": "F2-P307",
+            "later_text": "For the fourth quarter of fiscal 2025, as compared with the fourth quarter of fiscal 2024, total revenue increased by 8%."
+          },
+          {
+            "kind": "similar",
+            "earlier_id": "F1-P312",
+            "earlier_text": "With regard to our geographic segment performance, on a year-over-year basis, revenue in Americas decreased by 11%, EMEA decreased by 11% and APJC decreased by 6%.",
+            "later_id": "F2-P307",
+            "later_text": "With regard to our geographic segment performance, on a year-over-year basis, revenue in Americas increased by 9%, EMEA increased by 4% and APJC increased by 7%."
+          }
+        ],
+        "sources": [
+          {
+            "url": "https://data.sec.gov/submissions/CIK0000858877.json",
+            "retrieved_at": "2026-12-06T21:32:05.543170Z",
+            "sha256": "e13d1592e7b44b558e6b3e4d44ff929866feed08eca95b675013305750c1ef17"
+          },
+          {
+            "url": "https://www.sec.gov/Archives/edgar/data/858877/000085887724000017/csco-20240727.htm",
+            "retrieved_at": "2026-12-06T21:32:06.589715Z",
+            "sha256": "43750388d5e51e259e70731778566472eeb047d40fcb3a956975a4d9e9428888"
+          },
+          {
+            "url": "https://www.sec.gov/Archives/edgar/data/858877/000085887725000111/csco-20250726.htm",
+            "retrieved_at": "2026-12-06T21:32:06.078068Z",
+            "sha256": "aef5f7d6805c8323c063477e3bc2da41b7bbee641b2d6db8341998634a4ed5bb"
+          }
+        ],
+        "notes": [
+          "Some retrieved excerpts have no close match in the other filing. Whether those disclosures changed is unclear from these excerpts."
+        ]
+      },
+      "elapsed_ms": 1661.115
+    }
+  ],
+  "metric_changes": [],
+  "metric_explanations": [],
+  "planning_usage": {
+    "model": "gemini-4-hydrogen",
+    "prompt_version": "research-plan-v5",
+    "max_output_tokens": 512,
+    "thinking_level": "low",
+    "input_tokens": 607,
+    "output_tokens": 70,
+    "thinking_tokens": 188,
+    "total_tokens": 865
+  },
+  "planning_trace": {
+    "elapsed_ms": 2197.041,
+    "requested_model": "gemini-4-hydrogen",
+    "attempted": true,
+    "outcome": "gemini",
+    "fallback_reason": null,
+    "estimated_cost_usd": "0.0028455"
+  },
+  "synthesis": {
+    "outcome": "written",
+    "elapsed_ms": 5403.153,
+    "claims": [
+      {
+        "text": "Security product category revenue increased by 32%, or $1.2 billion, primarily driven by the contribution of Splunk offerings and growth across the portfolio.",
+        "evidence_id": "F1-P370",
+        "quote": "Revenue in our Security product category increased by 32%, or $1.2 billion, primarily driven by the contribution of Splunk offerings and growth across the portfolio.",
+        "url": "https://www.sec.gov/Archives/edgar/data/858877/000085887724000017/csco-20240727.htm#ibc9acfa3cec047e9a0295718c0842bcf_46",
+        "period_end": "2024-07-27"
+      },
+      {
+        "text": "Excluding the contribution from Splunk offerings, Security product category revenue grew 4%.",
+        "evidence_id": "F1-P370",
+        "quote": "The Security product category grew 4%, not including the contribution from Splunk offerings.",
+        "url": "https://www.sec.gov/Archives/edgar/data/858877/000085887724000017/csco-20240727.htm#ibc9acfa3cec047e9a0295718c0842bcf_46",
+        "period_end": "2024-07-27"
+      },
+      {
+        "text": "Security product category revenue increased by 59%, or $3.0 billion, primarily driven by Threat Intelligence, Detection, and Response offerings, which includes Splunk offerings, and to a lesser extent by growth in SASE and Network Security offerings.",
+        "evidence_id": "F2-P362",
+        "quote": "Revenue in our Security product category increased by 59%, or $3.0 billion, primarily driven by Threat Intelligence, Detection, and Response offerings, which includes the offerings from Splunk, and to a lesser extent, growth in our SASE and Network Security offerings.",
+        "url": "https://www.sec.gov/Archives/edgar/data/858877/000085887725000111/csco-20250726.htm#i8c5626bfc0584aa2863237b2641238b5_49",
+        "period_end": "2025-07-26"
+      },
+      {
+        "text": "Product revenue growth in Security was driven in large part by the contribution of Splunk.",
+        "evidence_id": "F2-P305",
+        "quote": "The product revenue growth in Security and Observability were each driven in large part by the contribution of Splunk.",
+        "url": "https://www.sec.gov/Archives/edgar/data/858877/000085887725000111/csco-20250726.htm#i8c5626bfc0584aa2863237b2641238b5_49",
+        "period_end": "2025-07-26"
+      }
+    ],
+    "evidence_ids": [
+      "F1-P310",
+      "F2-P362",
+      "F1-P312",
+      "F2-P304",
+      "F1-P370",
+      "F2-P307",
+      "F1-P371",
+      "F2-P305"
+    ],
+    "usage": {
+      "model": "gemini-4-hydrogen",
+      "prompt_version": "filing-answer-v6",
+      "max_output_tokens": 2304,
+      "thinking_level": "low",
+      "input_tokens": 1911,
+      "output_tokens": 412,
+      "thinking_tokens": 900,
+      "total_tokens": 3223
+    },
+    "estimated_cost_usd": "0.0127065"
+  },
+  "sources": [
+    {
+      "url": "https://www.sec.gov/files/company_tickers.json",
+      "retrieved_at": "2026-12-06T21:32:05.320366Z",
+      "sha256": "a372a95c2c7456284568b61500dea7953f01f4941d762298df993dda3f61d3fe"
+    },
+    {
+      "url": "https://data.sec.gov/submissions/CIK0000858877.json",
+      "retrieved_at": "2026-12-06T21:32:05.543170Z",
+      "sha256": "e13d1592e7b44b558e6b3e4d44ff929866feed08eca95b675013305750c1ef17"
+    },
+    {
+      "url": "https://www.sec.gov/Archives/edgar/data/858877/000085887724000017/csco-20240727.htm",
+      "retrieved_at": "2026-12-06T21:32:06.589715Z",
+      "sha256": "43750388d5e51e259e70731778566472eeb047d40fcb3a956975a4d9e9428888"
+    },
+    {
+      "url": "https://www.sec.gov/Archives/edgar/data/858877/000085887725000111/csco-20250726.htm",
+      "retrieved_at": "2026-12-06T21:32:06.078068Z",
+      "sha256": "aef5f7d6805c8323c063477e3bc2da41b7bbee641b2d6db8341998634a4ed5bb"
+    }
+  ],
+  "notes": []
+}

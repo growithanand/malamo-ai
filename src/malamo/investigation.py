@@ -1,5 +1,5 @@
 import re
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Sequence
 from datetime import date, timedelta
 from decimal import Context, Decimal, localcontext
 from itertools import zip_longest
@@ -12,6 +12,7 @@ from pydantic import ValidationError
 from malamo.checkpoint import Checkpoint
 from malamo.comparison import compare_filings
 from malamo.evidence import (
+    CitedClaim,
     Filing,
     FilingAnswer,
     FilingComparison,
@@ -346,7 +347,7 @@ def _compare_metrics(result: FinancialReport, keys: list[str]) -> list[MetricCha
     return output
 
 
-def _filing_passages(
+def filing_passages(
     results: list[ResearchResult],
 ) -> Iterator[tuple[Filing, FilingPassage]]:
     for step in results:
@@ -366,7 +367,7 @@ def _filing_passages(
 def _metric_explanations(
     report: Investigation, *, use_net_sales_for_revenue: bool
 ) -> list[MetricExplanation]:
-    passages = list(_filing_passages(report.results))
+    passages = list(filing_passages(report.results))
     explanations = []
     for change in report.metric_changes:
         for filing, passage in passages:
@@ -483,7 +484,7 @@ def _finish_report(report: Investigation) -> None:
             )
             missing_explanation = len(report.metric_explanations) < len(metrics)
         else:
-            passages = list(_filing_passages(results))
+            passages = list(filing_passages(results))
             missing_explanation = not all(
                 any(
                     attributed_sentence(passage.text, metric) for _, passage in passages
@@ -662,11 +663,14 @@ def _run_progress(
     return progress.report
 
 
-def _summary_gaps(
-    report: Investigation, answer: FilingAnswer, filings: dict[str, Filing]
+def summary_gaps(
+    report: Investigation,
+    claims: Sequence[CitedClaim],
+    excerpts: list[FilingPassage],
+    filings: dict[str, Filing],
 ) -> list[str]:
     gaps = []
-    cited_filings = {filings[claim.evidence_id].accession for claim in answer.claims}
+    cited_filings = {filings[claim.evidence_id].accession for claim in claims}
     for step in report.results:
         if (
             isinstance(step.result, FilingComparison)
@@ -676,22 +680,20 @@ def _summary_gaps(
             gaps.append(
                 "The summary does not cite evidence from every filing in the requested comparison."
             )
-    disclosed = disclosed_funding_sources(
-        report.question, answer.passages, report.issuer
-    )
-    included = set().union(*(funding_sources(claim.text) for claim in answer.claims))
+    disclosed = disclosed_funding_sources(report.question, excerpts, report.issuer)
+    included = set().union(*(funding_sources(claim.text) for claim in claims))
     if disclosed - included:
         missing = ", ".join(sorted(disclosed - included))
         gaps.append(f"The summary omits a disclosed funding source: {missing}.")
     passages = {
-        passage.id: passage.text for _, passage in _filing_passages(report.results)
+        passage.id: passage.text for _, passage in filing_passages(report.results)
     }
     for explanation in report.metric_explanations:
         offset = reported_offset(passages[explanation.passage_id], explanation.quote)
         if not offset:
             continue
         filing = filings[explanation.passage_id]
-        for claim in answer.claims:
+        for claim in claims:
             if filings[claim.evidence_id].accession != filing.accession:
                 continue
             claim_offset = reported_offset(claim.quote, claim.quote)
@@ -725,7 +727,7 @@ def _write_summary(
     relevant_periods = {change.later_end for change in report.metric_changes}
     by_filing: dict[str, list[FilingPassage]] = {}
     filings: dict[str, Filing] = {}
-    for filing, passage in _filing_passages(report.results):
+    for filing, passage in filing_passages(report.results):
         if dated_change and filing.period_end not in relevant_periods:
             continue
         by_filing.setdefault(filing.accession, []).append(passage)
@@ -777,7 +779,7 @@ def _write_summary(
         )
         for claim in answer.claims
     ]
-    if claims and (gaps := _summary_gaps(report, answer, filings)):
+    if claims and (gaps := summary_gaps(report, claims, answer.passages, filings)):
         outcome = "written_with_gaps"
         answer.notes.extend(gaps)
     if outcome != "written" and report.status == "complete":

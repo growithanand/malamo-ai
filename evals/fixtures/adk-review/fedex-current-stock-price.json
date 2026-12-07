@@ -1,0 +1,79 @@
+{
+  "schema_version": 1,
+  "company_query": "FDX",
+  "question": "What is the current price of FedEx stock?",
+  "as_of": "2025-12-31",
+  "mode": "offline",
+  "status": "partial",
+  "issuer": {
+    "ticker": "FDX",
+    "cik": 1048911,
+    "name": "FEDEX CORP"
+  },
+  "planner": "gemini",
+  "results": [
+    {
+      "tool": "ask",
+      "focus": "What is the current stock price of FedEx Corp?",
+      "result": {
+        "schema_version": 1,
+        "company_query": "FDX",
+        "question": "What is the current stock price of FedEx Corp?",
+        "as_of": "2025-12-31",
+        "mode": "offline",
+        "status": "partial",
+        "issuer": {
+          "ticker": "FDX",
+          "cik": 1048911,
+          "name": "FEDEX CORP"
+        },
+        "filing": null,
+        "passages": [],
+        "claims": [],
+        "synthesis": "excerpts",
+        "usage": null,
+        "sources": [],
+        "notes": [
+          "A current stock price requires a market data source. This search uses annual SEC filings."
+        ]
+      },
+      "elapsed_ms": 0.211
+    }
+  ],
+  "metric_changes": [],
+  "metric_explanations": [],
+  "planning_usage": {
+    "model": "gemini-4-hydrogen",
+    "prompt_version": "research-plan-v5",
+    "max_output_tokens": 512,
+    "thinking_level": "low",
+    "input_tokens": 573,
+    "output_tokens": 56,
+    "thinking_tokens": 58,
+    "total_tokens": 687
+  },
+  "planning_trace": {
+    "elapsed_ms": 1668.766,
+    "requested_model": "gemini-4-hydrogen",
+    "attempted": true,
+    "outcome": "gemini",
+    "fallback_reason": null,
+    "estimated_cost_usd": "0.0017145"
+  },
+  "synthesis": null,
+  "sources": [
+    {
+      "url": "https://www.sec.gov/files/company_tickers.json",
+      "retrieved_at": "2026-12-06T21:32:05.320366Z",
+      "sha256": "a372a95c2c7456284568b61500dea7953f01f4941d762298df993dda3f61d3fe"
+    },
+    {
+      "url": "https://data.sec.gov/submissions/CIK0001048911.json",
+      "retrieved_at": "2026-12-06T21:32:09.729566Z",
+      "sha256": "efdd7f9aa34ac49806c9492e899cf0897213a555ccf86b053e47c30e4011c4c1"
+    }
+  ],
+  "notes": [
+    "A current stock price requires a market data source. This search uses annual SEC filings."
+  ]
+}

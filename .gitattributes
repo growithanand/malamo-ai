@@ -14,3 +14,4 @@ evals/fixtures/unseen-filings/*.json text eol=lf
 evals/fixtures/investor-filings/*.json text eol=lf
 evals/fixtures/release-filings/*.json text eol=lf
 evals/fixtures/gemini-first-run-filings/*.json text eol=lf
+evals/fixtures/adk-review/*.json text eol=lf

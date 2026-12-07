@@ -1,0 +1,265 @@
+{
+  "schema_version": 1,
+  "company_query": "ADBE",
+  "question": "Compare how Adobe described Firefly's generative AI capabilities in the Business sections of its fiscal 2023 and fiscal 2024 10-Ks.",
+  "as_of": "2025-12-31",
+  "mode": "offline",
+  "status": "complete",
+  "issuer": {
+    "ticker": "ADBE",
+    "cik": 796343,
+    "name": "ADOBE INC."
+  },
+  "planner": "gemini",
+  "results": [
+    {
+      "tool": "compare",
+      "focus": "Compare how Adobe described Firefly's generative AI capabilities in the Business sections of its fiscal 2023 and fiscal 2024 10-K filings.",
+      "result": {
+        "schema_version": 1,
+        "company_query": "ADBE",
+        "question": "Compare how Adobe described Firefly's generative AI capabilities in the Business sections of its fiscal 2023 and fiscal 2024 10-K filings.",
+        "as_of": "2025-12-31",
+        "mode": "offline",
+        "status": "complete",
+        "issuer": {
+          "ticker": "ADBE",
+          "cik": 796343,
+          "name": "ADOBE INC."
+        },
+        "filings": [
+          {
+            "filing": {
+              "accession": "0000796343-24-000006",
+              "form": "10-K",
+              "filed_on": "2024-01-17",
+              "period_end": "2023-12-01",
+              "url": "https://www.sec.gov/Archives/edgar/data/796343/000079634324000006/adbe-20231201.htm"
+            },
+            "status": "complete",
+            "passages": [
+              {
+                "id": "F1-P27",
+                "section": "business",
+                "url": "https://www.sec.gov/Archives/edgar/data/796343/000079634324000006/adbe-20231201.htm#id2fffb105edb44a29625d93e58bf85a1_13",
+                "text": "Our generative AI capabilities are increasing the value of our existing subscription products, expanding our potential customer base and increasing engagement and retention through Generative Credits—credits that provide users and subscribers the ability to generate content with Firefly. The collaboration features across many of our products, such as in Photoshop on the web and Frame.io, help us to further expand our universe of customers beyond creative professionals to other stakeholders who use our products for review and approval, copywriting, social media marketing or other social content creation. We utilize channel partners to target mid-size creative customers with our Creative Cloud for Teams offering."
+              },
+              {
+                "id": "F1-P57",
+                "section": "business",
+                "url": "https://www.sec.gov/Archives/edgar/data/796343/000079634324000006/adbe-20231201.htm#id2fffb105edb44a29625d93e58bf85a1_13",
+                "text": "We attract customers in this segment through our broad and comprehensive array of products and services, which are powerful, standalone tools that also work well together and complement one another as part of Creative Cloud or Document Cloud. With Creative Cloud, we believe we compete well with our features and functionality, AI models, ease of use, product reliability, value and performance characteristics. With Adobe Firefly, we believe we compete well by offering generative AI capabilities that are natively integrated into our products and designed to be safe for commercial use."
+              },
+              {
+                "id": "F1-P23",
+                "section": "business",
+                "url": "https://www.sec.gov/Archives/edgar/data/796343/000079634324000006/adbe-20231201.htm#id2fffb105edb44a29625d93e58bf85a1_13",
+                "text": "In fiscal 2023, we introduced other innovations, such as new Adobe Firefly models, Text-Based Editing in Premiere Pro, Generative Fill and Generative Expand in Photoshop, Generative Recolor in Illustrator and Text to Image and Text Effects in Adobe Express."
+              },
+              {
+                "id": "F1-P70",
+                "section": "business",
+                "url": "https://www.sec.gov/Archives/edgar/data/796343/000079634324000006/adbe-20231201.htm#id2fffb105edb44a29625d93e58bf85a1_13",
+                "text": "Creative Cloud paid plans include the Adobe Firefly web app, the premium version of Adobe Express, and AI-powered features natively integrated throughout Photoshop, Illustrator and Premiere Pro. Creative Cloud, Adobe Firefly, and Adobe Express paid plans include a monthly allocation of Generative Credits, which are tokens that enable subscribers to use our generative AI features to generate content using text-based prompts. All apps listed below and many more are available through subscriptions to Creative Cloud (except Substance 3D apps, which are sold separately through the Adobe Substance 3D Collection plan)."
+              }
+            ],
+            "note": null
+          },
+          {
+            "filing": {
+              "accession": "0000796343-25-000004",
+              "form": "10-K",
+              "filed_on": "2025-01-13",
+              "period_end": "2024-11-29",
+              "url": "https://www.sec.gov/Archives/edgar/data/796343/000079634325000004/adbe-20241129.htm"
+            },
+            "status": "complete",
+            "passages": [
+              {
+                "id": "F2-P26",
+                "section": "business",
+                "url": "https://www.sec.gov/Archives/edgar/data/796343/000079634325000004/adbe-20241129.htm#i74cf9d38730645a2be94739e148c270a_13",
+                "text": "Further, our generative AI capabilities are increasing the value of our existing subscription products, expanding our potential customer base and increasing engagement and retention through Generative Credits—credits that provide users and subscribers the ability to generate content with Adobe Firefly. The collaboration features across many of our products help us to further expand our universe of customers beyond creative professionals to other stakeholders who use our products for review and approval, copywriting, social media marketing or other social content creation. We utilize channel partners to target mid-size creative customers with our Creative Cloud for Teams offering."
+              },
+              {
+                "id": "F2-P56",
+                "section": "business",
+                "url": "https://www.sec.gov/Archives/edgar/data/796343/000079634325000004/adbe-20241129.htm#i74cf9d38730645a2be94739e148c270a_13",
+                "text": "We attract our customers and users in this segment through our broad and comprehensive array of high-quality products and services, which are powerful, standalone tools that also work well together and complement one another. With Creative Cloud, we believe we compete well with our features and functionality, AI models and capabilities, ease of use, product reliability, value and performance characteristics. For example, with Adobe Firefly, we believe we compete well by offering generative AI models designed to be safe for commercial use and AI capabilities that are natively integrated into our products,"
+              },
+              {
+                "id": "F2-P22",
+                "section": "business",
+                "url": "https://www.sec.gov/Archives/edgar/data/796343/000079634325000004/adbe-20241129.htm#i74cf9d38730645a2be94739e148c270a_13",
+                "text": "We expanded Adobe Firefly with the launch of Adobe Firefly Services, which help organizations automate content production; Custom Models, which enable enterprises to train and customize models to support brand consistency amongst creative and marketing teams; Firefly Video Model (public beta), which enables generative text-to-video and image-to-video; and Firefly Image 3 Foundation Model, which allows for faster and higher-quality image generations. Developing our own foundation models enables us to design Firefly to be commercially safe and in line with our AI Ethics principles of accountability, responsibility and transparency."
+              },
+              {
+                "id": "F2-P29",
+                "section": "business",
+                "url": "https://www.sec.gov/Archives/edgar/data/796343/000079634325000004/adbe-20241129.htm#i74cf9d38730645a2be94739e148c270a_13",
+                "text": "We are driving innovation with Acrobat AI Assistant, our generative AI-powered tool in Adobe Acrobat Pro, Acrobat Standard and Acrobat Reader, that allows users to better and more quickly understand their documents with quick answers and generative AI summaries, and Adobe Sensei, our cross-platform AI and machine learning technology to make documents more intelligent and responsive. Additionally, with the integration of Adobe Firefly in Acrobat, our customers can easily generate and edit visuals directly in PDFs. We are unlocking business workflows through PDF and Adobe Acrobat Sign Application Programming Interfaces (“APIs”); accelerating Document Cloud adoption through digital and"
+              }
+            ],
+            "note": null
+          }
+        ],
+        "matches": [
+          {
+            "kind": "repeated",
+            "earlier_id": "F1-P27",
+            "earlier_text": "We utilize channel partners to target mid-size creative customers with our Creative Cloud for Teams offering.",
+            "later_id": "F2-P26",
+            "later_text": "We utilize channel partners to target mid-size creative customers with our Creative Cloud for Teams offering."
+          },
+          {
+            "kind": "similar",
+            "earlier_id": "F1-P27",
+            "earlier_text": "Our generative AI capabilities are increasing the value of our existing subscription products, expanding our potential customer base and increasing engagement and retention through Generative Credits—credits that provide users and subscribers the ability to generate content with Firefly.",
+            "later_id": "F2-P26",
+            "later_text": "Further, our generative AI capabilities are increasing the value of our existing subscription products, expanding our potential customer base and increasing engagement and retention through Generative Credits—credits that provide users and subscribers the ability to generate content with Adobe Firefly."
+          },
+          {
+            "kind": "similar",
+            "earlier_id": "F1-P57",
+            "earlier_text": "With Creative Cloud, we believe we compete well with our features and functionality, AI models, ease of use, product reliability, value and performance characteristics.",
+            "later_id": "F2-P56",
+            "later_text": "With Creative Cloud, we believe we compete well with our features and functionality, AI models and capabilities, ease of use, product reliability, value and performance characteristics."
+          },
+          {
+            "kind": "similar",
+            "earlier_id": "F1-P27",
+            "earlier_text": "The collaboration features across many of our products, such as in Photoshop on the web and Frame.io, help us to further expand our universe of customers beyond creative professionals to other stakeholders who use our products for review and approval, copywriting, social media marketing or other social content creation.",
+            "later_id": "F2-P26",
+            "later_text": "The collaboration features across many of our products help us to further expand our universe of customers beyond creative professionals to other stakeholders who use our products for review and approval, copywriting, social media marketing or other social content creation."
+          },
+          {
+            "kind": "similar",
+            "earlier_id": "F1-P57",
+            "earlier_text": "We attract customers in this segment through our broad and comprehensive array of products and services, which are powerful, standalone tools that also work well together and complement one another as part of Creative Cloud or Document Cloud.",
+            "later_id": "F2-P56",
+            "later_text": "We attract our customers and users in this segment through our broad and comprehensive array of high-quality products and services, which are powerful, standalone tools that also work well together and complement one another."
+          }
+        ],
+        "sources": [
+          {
+            "url": "https://data.sec.gov/submissions/CIK0000796343.json",
+            "retrieved_at": "2026-12-06T21:32:08.515116Z",
+            "sha256": "4cc90cbba2e9f674a8f3b030653f0deb6d8b7bfb1aaa2517762448a60da92f50"
+          },
+          {
+            "url": "https://www.sec.gov/Archives/edgar/data/796343/000079634324000006/adbe-20231201.htm",
+            "retrieved_at": "2026-12-06T21:32:09.546704Z",
+            "sha256": "c63b5797177d2e676b1b25aa841eb918a25f397481e2ebf02650ebc2f294ac92"
+          },
+          {
+            "url": "https://www.sec.gov/Archives/edgar/data/796343/000079634325000004/adbe-20241129.htm",
+            "retrieved_at": "2026-12-06T21:32:09.192488Z",
+            "sha256": "183b29bb801bd79db42cdc78143e2ed974f55ab0b8e55f76553b4d3371d1d90c"
+          }
+        ],
+        "notes": [
+          "Some retrieved excerpts have no close match in the other filing. Whether those disclosures changed is unclear from these excerpts."
+        ]
+      },
+      "elapsed_ms": 1417.006
+    }
+  ],
+  "metric_changes": [],
+  "metric_explanations": [],
+  "planning_usage": {
+    "model": "gemini-4-hydrogen",
+    "prompt_version": "research-plan-v5",
+    "max_output_tokens": 512,
+    "thinking_level": "low",
+    "input_tokens": 597,
+    "output_tokens": 81,
+    "thinking_tokens": 155,
+    "total_tokens": 833
+  },
+  "planning_trace": {
+    "elapsed_ms": 2437.754,
+    "requested_model": "gemini-4-hydrogen",
+    "attempted": true,
+    "outcome": "gemini",
+    "fallback_reason": null,
+    "estimated_cost_usd": "0.0026655"
+  },
+  "synthesis": {
+    "outcome": "written",
+    "elapsed_ms": 7021.768,
+    "claims": [
+      {
+        "text": "Adobe Firefly offers generative AI capabilities that are natively integrated into Adobe's products and designed to be safe for commercial use.",
+        "evidence_id": "F1-P57",
+        "quote": "With Adobe Firefly, we believe we compete well by offering generative AI capabilities that are natively integrated into our products and designed to be safe for commercial use.",
+        "url": "https://www.sec.gov/Archives/edgar/data/796343/000079634324000006/adbe-20231201.htm#id2fffb105edb44a29625d93e58bf85a1_13",
+        "period_end": "2023-12-01"
+      },
+      {
+        "text": "Paid plans for Creative Cloud, Adobe Firefly, and Adobe Express include a monthly allocation of Generative Credits that enable subscribers to generate content using text-based prompts.",
+        "evidence_id": "F1-P70",
+        "quote": "Creative Cloud, Adobe Firefly, and Adobe Express paid plans include a monthly allocation of Generative Credits, which are tokens that enable subscribers to use our generative AI features to generate content using text-based prompts.",
+        "url": "https://www.sec.gov/Archives/edgar/data/796343/000079634324000006/adbe-20231201.htm#id2fffb105edb44a29625d93e58bf85a1_13",
+        "period_end": "2023-12-01"
+      },
+      {
+        "text": "Adobe expanded Firefly with Adobe Firefly Services to automate content production, Custom Models for brand consistency, Firefly Video Model (public beta) for text-to-video and image-to-video, and Firefly Image 3 Foundation Model for faster and higher-quality image generations.",
+        "evidence_id": "F2-P22",
+        "quote": "We expanded Adobe Firefly with the launch of Adobe Firefly Services, which help organizations automate content production; Custom Models, which enable enterprises to train and customize models to support brand consistency amongst creative and marketing teams; Firefly Video Model (public beta), which enables generative text-to-video and image-to-video; and Firefly Image 3 Foundation Model, which allows for faster and higher-quality image generations.",
+        "url": "https://www.sec.gov/Archives/edgar/data/796343/000079634325000004/adbe-20241129.htm#i74cf9d38730645a2be94739e148c270a_13",
+        "period_end": "2024-11-29"
+      },
+      {
+        "text": "Adobe integrated Firefly into Acrobat so customers can easily generate and edit visuals directly in PDFs.",
+        "evidence_id": "F2-P29",
+        "quote": "Additionally, with the integration of Adobe Firefly in Acrobat, our customers can easily generate and edit visuals directly in PDFs.",
+        "url": "https://www.sec.gov/Archives/edgar/data/796343/000079634325000004/adbe-20241129.htm#i74cf9d38730645a2be94739e148c270a_13",
+        "period_end": "2024-11-29"
+      }
+    ],
+    "evidence_ids": [
+      "F1-P27",
+      "F2-P26",
+      "F1-P57",
+      "F2-P56",
+      "F1-P23",
+      "F2-P22",
+      "F1-P70",
+      "F2-P29"
+    ],
+    "usage": {
+      "model": "gemini-4-hydrogen",
+      "prompt_version": "filing-answer-v6",
+      "max_output_tokens": 2304,
+      "thinking_level": "low",
+      "input_tokens": 1944,
+      "output_tokens": 466,
+      "thinking_tokens": 1277,
+      "total_tokens": 3687
+    },
+    "estimated_cost_usd": "0.0159885"
+  },
+  "sources": [
+    {
+      "url": "https://www.sec.gov/files/company_tickers.json",
+      "retrieved_at": "2026-12-06T21:32:05.320366Z",
+      "sha256": "a372a95c2c7456284568b61500dea7953f01f4941d762298df993dda3f61d3fe"
+    },
+    {
+      "url": "https://data.sec.gov/submissions/CIK0000796343.json",
+      "retrieved_at": "2026-12-06T21:32:08.515116Z",
+      "sha256": "4cc90cbba2e9f674a8f3b030653f0deb6d8b7bfb1aaa2517762448a60da92f50"
+    },
+    {
+      "url": "https://www.sec.gov/Archives/edgar/data/796343/000079634324000006/adbe-20231201.htm",
+      "retrieved_at": "2026-12-06T21:32:09.546704Z",
+      "sha256": "c63b5797177d2e676b1b25aa841eb918a25f397481e2ebf02650ebc2f294ac92"
+    },
+    {
+      "url": "https://www.sec.gov/Archives/edgar/data/796343/000079634325000004/adbe-20241129.htm",
+      "retrieved_at": "2026-12-06T21:32:09.192488Z",
+      "sha256": "183b29bb801bd79db42cdc78143e2ed974f55ab0b8e55f76553b4d3371d1d90c"
+    }
+  ],
+  "notes": []
+}
