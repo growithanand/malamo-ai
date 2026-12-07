@@ -9,6 +9,7 @@ from pydantic import BaseModel
 from malamo.evidence import ModelUsage
 
 DEFAULT_MODEL = "gemini-4-hydrogen"
+DEFAULT_GEMINI_TIMEOUT_SECONDS = 12
 THINKING_LEVEL = "low"
 GEMINI_503_RETRY_DELAY = 1.0
 GEMINI_MAX_ATTEMPTS_WITH_RETRY = 2
@@ -54,6 +55,7 @@ def request_json(
     max_output_tokens: int,
     transport: httpx.BaseTransport | None = None,
     retry_on_503: bool = False,
+    timeout_seconds: int = DEFAULT_GEMINI_TIMEOUT_SECONDS,
 ) -> GeminiReply:
     try:
         from google import genai
@@ -68,11 +70,11 @@ def request_json(
     attempts = 0
     limit = GEMINI_MAX_ATTEMPTS_WITH_RETRY if retry_on_503 else 1
     try:
-        with httpx.Client(timeout=12.0, transport=transport) as http:
+        with httpx.Client(timeout=timeout_seconds, transport=transport) as http:
             options = types.HttpOptions(
                 api_version="v1",
                 httpx_client=http,
-                timeout=12_000,
+                timeout=timeout_seconds * 1_000,
                 retry_options={"attempts": 1},
             )
             with genai.Client(
@@ -95,7 +97,7 @@ def request_json(
                             },
                             store=False,
                             automatic_continuation=False,
-                            timeout=12.0,
+                            timeout=timeout_seconds,
                         )
                     except Exception as exc:
                         if (

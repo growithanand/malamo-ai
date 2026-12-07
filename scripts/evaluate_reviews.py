@@ -13,7 +13,13 @@ from pydantic import BaseModel, Field
 
 from malamo.evidence import Investigation
 from malamo.gemini import DEFAULT_MODEL
-from malamo.review import MAX_REVIEW_REQUESTS, ReviewError, gemini_draft, review_report
+from malamo.review import (
+    DEFAULT_REVIEW_TIMEOUT_SECONDS,
+    MAX_REVIEW_REQUESTS,
+    ReviewError,
+    gemini_draft,
+    review_report,
+)
 from scripts.evaluate_investigations import ReleaseDataset
 
 
@@ -37,7 +43,10 @@ def run_evaluation(
     api_key: str,
     review_model: str,
     revision_model: str,
+    review_timeout_seconds: int = DEFAULT_REVIEW_TIMEOUT_SECONDS,
 ) -> None:
+    if review_timeout_seconds <= 0:
+        raise ValueError("The reviewer timeout must be a positive number of seconds.")
     dataset_bytes = cases_path.read_bytes()
     dataset = ReleaseDataset.model_validate_json(dataset_bytes)
     cases = {case.id: case for case in dataset.cases}
@@ -95,6 +104,7 @@ def run_evaluation(
                     api_key=api_key,
                     review_model=review_model,
                     revision_model=revision_model,
+                    review_timeout_seconds=review_timeout_seconds,
                 )
             except ReviewError as exc:
                 failure = str(exc)
@@ -167,6 +177,7 @@ def run_evaluation(
             "as_of": dataset.as_of.isoformat(),
             "review_model": review_model,
             "revision_model": revision_model,
+            "review_timeout_seconds": review_timeout_seconds,
             "totals": {
                 "max_gemini_requests": max_gemini_requests,
                 "request_attempts": len(requests),
@@ -241,6 +252,12 @@ def main() -> None:
     run.add_argument(
         "--model", help="Gemini model for review. Defaults to GEMINI_MODEL."
     )
+    run.add_argument(
+        "--review-timeout",
+        type=int,
+        default=DEFAULT_REVIEW_TIMEOUT_SECONDS,
+        help=f"Reviewer deadline in seconds. Defaults to {DEFAULT_REVIEW_TIMEOUT_SECONDS}.",
+    )
     score = commands.add_parser(
         "score", help="Apply independent judgments without model calls."
     )
@@ -266,6 +283,7 @@ def main() -> None:
             api_key=os.environ.get("GEMINI_API_KEY", "").strip(),
             review_model=args.model or model,
             revision_model=model,
+            review_timeout_seconds=args.review_timeout,
         )
     except (OSError, ValueError, KeyError) as exc:
         parser.exit(1, f"Could not evaluate review. {exc}\n")

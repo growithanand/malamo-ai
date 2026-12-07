@@ -103,7 +103,7 @@ Export an investigation that has a Gemini-written summary using the workspace's 
 uv run --locked --env-file .env --extra gemini --extra adk malamo review investigation.json > review.json
 ```
 
-Google ADK runs one Gemini review against the saved SEC excerpts. If the reviewer identifies a fix supported by those excerpts, ADK allows one Gemini rewrite. The command records the original claims, the review issues and cited evidence IDs, and the token usage and estimated cost when available. It validates each revised quote and number against the saved excerpt before returning the new claims.
+Google ADK runs one Gemini review against the saved SEC excerpts. The review lists each requested detail and records whether the draft answers it, the saved excerpts can support a fix, or the evidence is missing. An answered detail must point to wording in the draft or to a saved calculation. If the reviewer identifies a fix supported by the excerpts and finds enough evidence for the full question, ADK allows one Gemini rewrite. The review request has a 20-second deadline and the rewrite request has a 12-second deadline. The command records this coverage alongside the original claims, review issues, evidence IDs, request deadlines, and usage. It validates each revised quote and number against the saved excerpt before returning the new claims.
 
 Both stages default to `GEMINI_MODEL` or MALAMO's default model. Use `--model` to select the reviewer. A partial result exits with code 3, and a failed review or revision exits with code 1. In either case, consult the assessment and notes in the review JSON.
 

@@ -15,6 +15,7 @@ from malamo.evidence import (
     Investigation,
     InvestigationClaim,
     InvestigationSynthesis,
+    MetricChange,
     ModelUsage,
     ResearchResult,
 )
@@ -32,6 +33,25 @@ _ISSUE = {
     "requested_part": "Effect on operating cash flow",
     "problem": "The original report omits the amount and its driver.",
     "evidence_ids": ["P2"],
+}
+_ANSWERED = {
+    "requested_part": "Demand for industrial pumps",
+    "status": "answered",
+    "detail": "The draft states that demand increased.",
+    "evidence_ids": ["P1"],
+    "draft_quote": _FIRST,
+}
+_MISSING_FROM_DRAFT = {
+    "requested_part": _ISSUE["requested_part"],
+    "status": "missing_from_draft",
+    "detail": _ISSUE["problem"],
+    "evidence_ids": _ISSUE["evidence_ids"],
+    "draft_quote": "",
+}
+_MISSING_FROM_EVIDENCE = {
+    **_MISSING_FROM_DRAFT,
+    "status": "missing_from_evidence",
+    "evidence_ids": [],
 }
 
 
@@ -133,15 +153,16 @@ def _review(draft):
 
 
 @pytest.mark.parametrize(
-    ("decision", "issues", "outcome"),
+    ("coverage", "outcome"),
     [
-        ("accept", [], "accepted"),
-        ("evidence_gap", [_ISSUE], "partial"),
-        ("revise", [{**_ISSUE, "evidence_ids": ["missing"]}], "review_failed"),
+        ([_ANSWERED], "accepted"),
+        ([_ANSWERED, _MISSING_FROM_DRAFT, _MISSING_FROM_EVIDENCE], "partial"),
+        ([{**_MISSING_FROM_DRAFT, "evidence_ids": ["missing"]}], "review_failed"),
+        ([{**_MISSING_FROM_DRAFT, "evidence_ids": []}], "review_failed"),
     ],
 )
-def test_review_only_routes(draft, model, decision, issues, outcome):
-    requests = model({"decision": decision, "issues": issues})
+def test_review_only_routes(draft, model, coverage, outcome):
+    requests = model({"coverage": coverage})
 
     result = _review(draft)
 
@@ -149,6 +170,9 @@ def test_review_only_routes(draft, model, decision, issues, outcome):
     assert len(requests) == 1
     assert (result.claims == draft.synthesis.claims) == (outcome == "accepted")
     assert result.original_claims == draft.synthesis.claims
+    if outcome == "partial":
+        assert result.assessment.decision == "evidence_gap"
+        assert len(result.assessment.coverage) == 3
 
 
 @pytest.mark.parametrize(
@@ -157,7 +181,7 @@ def test_review_only_routes(draft, model, decision, issues, outcome):
 )
 def test_revision_uses_evidence_and_respects_request_cap(draft, model, text, outcome):
     requests = model(
-        {"decision": "revise", "issues": [_ISSUE]},
+        {"coverage": [_ANSWERED, _MISSING_FROM_DRAFT]},
         {
             "claims": [{"text": text, "evidence_id": "P2", "quote": _SECOND}],
             "unanswered": [],
@@ -171,7 +195,10 @@ def test_revision_uses_evidence_and_respects_request_cap(draft, model, text, out
         "gemini-review-model",
         DEFAULT_MODEL,
     ]
+    assert [request["timeout_seconds"] for request in requests] == [20, 12]
+    assert [step.timeout_seconds for step in result.requests] == [20, 12]
     assert requests[1]["payload"]["review"]["issues"] == [_ISSUE]
+    assert result.assessment.coverage[1].status == "missing_from_draft"
     assert result.requests[1].estimated_cost_usd is not None
     assert result.original_claims == draft.synthesis.claims
     if outcome == "revised":
@@ -186,7 +213,7 @@ def test_cli_keeps_draft_when_the_revision_times_out(
     draft, model, tmp_path, monkeypatch, capsys
 ):
     requests = model(
-        {"decision": "revise", "issues": [_ISSUE]},
+        {"coverage": [_ANSWERED, _MISSING_FROM_DRAFT]},
         GeminiRequestError("Gemini request timed out."),
     )
     path = tmp_path / "draft.json"
@@ -203,6 +230,55 @@ def test_cli_keeps_draft_when_the_revision_times_out(
     assert result["assessment"]["decision"] == "revise"
     assert len(requests) == 2
     assert path.read_text(encoding="utf-8") == saved
+
+
+def test_reviewer_cannot_count_a_fact_only_in_a_supporting_quote(draft, model):
+    text = f"{_FIRST} {_SECOND}"
+    draft.results[0].result.passages[0].text = text
+    draft.synthesis.claims[0].quote = text
+    model({"coverage": [{**_ANSWERED, "draft_quote": _SECOND}]})
+
+    result = _review(draft)
+
+    assert result.outcome == "review_failed"
+    assert result.assessment is None
+    assert result.notes == [
+        "An answered detail lacked support in the draft or calculations."
+    ]
+
+
+def test_coverage_can_reference_a_saved_calculation(draft, model):
+    draft.metric_changes = [
+        MetricChange(
+            metric="operating_cash_flow",
+            unit="USD",
+            earlier_end=date(2024, 9, 30),
+            earlier_value=100,
+            later_end=date(2025, 9, 30),
+            later_value=120,
+            absolute_change=20,
+            earlier_evidence_ids=["earlier-fact"],
+            later_evidence_ids=["later-fact"],
+        )
+    ]
+    requests = model(
+        {
+            "coverage": [
+                _ANSWERED,
+                {
+                    **_ANSWERED,
+                    "requested_part": "Change in operating cash flow",
+                    "evidence_ids": ["C1"],
+                    "draft_quote": "",
+                },
+            ]
+        }
+    )
+
+    result = _review(draft)
+
+    assert result.outcome == "accepted"
+    assert requests[0]["payload"]["calculations"][0]["id"] == "C1"
 
 
 def test_script_only_investigation_is_rejected_without_a_model_call(draft, model):

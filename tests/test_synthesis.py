@@ -5,10 +5,12 @@ import httpx
 import pytest
 
 from malamo.evidence import FilingAnswer, FilingPassage
+from malamo.gemini import request_json
 from malamo.synthesis import (
     DEFAULT_MODEL,
     MAX_OUTPUT_TOKENS,
     PROMPT_VERSION,
+    SynthesisResponse,
     add_gemini_synthesis,
 )
 
@@ -103,6 +105,29 @@ def test_structured_sdk_request_returns_verified_claim(answer):
     assert answer.claims[0].evidence_id == "P4"
     assert answer.usage.prompt_version == PROMPT_VERSION
     assert answer.usage.total_tokens == 214
+
+
+def test_custom_timeout_reaches_the_gemini_transport():
+    pytest.importorskip("google.genai")
+    timeouts = []
+
+    def handler(request):
+        timeouts.append(request.extensions["timeout"]["read"])
+        return _model_response([])
+
+    request_json(
+        "test-key",
+        DEFAULT_MODEL,
+        instructions="Return an empty answer.",
+        payload={},
+        schema=SynthesisResponse,
+        prompt_version=PROMPT_VERSION,
+        max_output_tokens=MAX_OUTPUT_TOKENS,
+        transport=httpx.MockTransport(handler),
+        timeout_seconds=20,
+    )
+
+    assert timeouts == [20]
 
 
 def test_summary_preserves_supported_claim_and_marks_open_part_partial(answer):

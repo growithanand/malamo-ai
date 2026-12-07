@@ -394,11 +394,12 @@ uv run --locked --env-file .env --extra gemini --extra adk python -m scripts.eva
   --case adobe-firefly-capabilities --case cisco-security-splunk-comparison \
   --case fedex-operating-income-drivers --case lowes-operating-cash-flow-drivers \
   --case fedex-current-stock-price --case lowes-ceiling-fan-installation-price \
-  --max-gemini-requests 8 --output reports/adk-first-run
+  --review-timeout 12 --max-gemini-requests 8 --output reports/adk-first-run
 
 uv run --locked --env-file .env --extra gemini --extra adk python -m scripts.evaluate_reviews run \
   --cases evals/cases/investigation-unseen.json --reports evals/fixtures/adk-review \
-  --case coca-cola-concentrates-and-finished-products --max-gemini-requests 2 \
+  --case coca-cola-concentrates-and-finished-products --review-timeout 12 \
+  --max-gemini-requests 2 \
   --output reports/adk-partial-draft
 ```
 
@@ -429,7 +430,7 @@ uv run --locked --env-file .env --extra gemini python scripts/evaluate_investiga
 
 uv run --locked --env-file .env --extra gemini --extra adk python -m scripts.evaluate_reviews run \
   --cases evals/cases/adk-review-holdout.json --reports evals/fixtures/adk-review-holdout \
-  --output reports/adk-holdout-replay --max-gemini-requests 2
+  --output reports/adk-holdout-replay --review-timeout 12 --max-gemini-requests 2
 ```
 
 Add `--retry-503` and set `--max-gemini-requests 24` on a follow-up baseline run to exercise the summary retry across all eight questions. The run records the number of attempts and reports the measured token cost separately when an attempt returns no usage.
@@ -452,11 +453,11 @@ Replay the paired comparison from the saved rerun drafts with `GEMINI_MODEL=gemi
 ```sh
 uv run --locked --env-file .env --extra gemini --extra adk python -m scripts.evaluate_reviews run \
   --cases evals/cases/adk-review-holdout.json --reports evals/fixtures/adk-review-holdout-retry \
-  --model gemini-4-hydrogen --max-gemini-requests 12 --output reports/adk-rerun-hydrogen
+  --model gemini-4-hydrogen --review-timeout 12 --max-gemini-requests 12 --output reports/adk-rerun-hydrogen
 
 uv run --locked --env-file .env --extra gemini --extra adk python -m scripts.evaluate_reviews run \
   --cases evals/cases/adk-review-holdout.json --reports evals/fixtures/adk-review-holdout-retry \
-  --model gemini-3.8-flash --max-gemini-requests 12 --output reports/adk-rerun-flash
+  --model gemini-3.8-flash --review-timeout 12 --max-gemini-requests 12 --output reports/adk-rerun-flash
 ```
 
 ### Can review catch and repair omissions?
@@ -483,7 +484,8 @@ For the live comparison, set `GEMINI_MODEL=gemini-4-hydrogen` for the reviser in
 ```sh
 uv run --locked --env-file .env --extra gemini --extra adk python -m scripts.evaluate_reviews run \
   --cases reports/adk-omissions-inputs/cases.json --reports reports/adk-omissions-inputs/reports \
-  --model gemini-4-hydrogen --max-gemini-requests 26 --output reports/adk-omissions-hydrogen
+  --model gemini-4-hydrogen --review-timeout 12 --max-gemini-requests 26 \
+  --output reports/adk-omissions-hydrogen
 ```
 
 #### Live comparison results
@@ -507,3 +509,39 @@ Flash's review route produced verified repairs for both Visa omissions, Oracle's
 The Flash assessment identified the missing multicloud risk disclosure in the evidence-gap case, and the workflow preserved the partial answer. The Hydrogen assessment failed format validation, and the workflow also preserved the partial answer. Four requests in each run returned no usage estimate. The cost estimates apply Google's standard paid text rates to reported input, output, and thinking tokens, including Hydrogen revisions in the Flash run. [Hydrogen pricing](https://aistudio.google.com/docs/pricing#gemini-4-hydrogen) · [Flash pricing](https://aistudio.google.com/docs/pricing#gemini-3.8-flash)
 
 Flash is the stronger repair candidate in this run. Both reviewers found the same number of omissions, and both missed the subtler Oracle risk. A follow-up should check coverage of each requested detail and measure whether that improves detection under the same request cap.
+
+#### Question coverage replay
+
+The reviewer now records a check for each requested detail in the existing review call. An answered detail must include wording from a draft claim or a reference to a saved calculation. A fix needs supporting filing excerpts, and an evidence gap keeps the answer partial. The app uses those checks to choose whether to accept, revise, or stop at the evidence gap.
+
+Flash reviewed the same 13 report inputs with Hydrogen as reviser. The three Oracle multicloud cases ran first. Flash identified the omitted risk of customers reducing additional Oracle purchases, and the rewrite restored it from `P182`. The evidence-gap version stayed partial without a rewrite. The correct Oracle draft stayed available when its review timed out. A separate retry of that control also timed out. [Frozen source and previous scores](../evals/results/adk-review-omissions.json) · [Coverage checks and replay scores](../evals/results/adk-review-coverage.json)
+
+| Metric | Original Flash review | Review with coverage checks |
+| --- | ---: | ---: |
+| Correct drafts accepted | 3/6 | 2/6 |
+| Correct-answer regressions | 0/6 | 0/6 |
+| Omissions identified | 4/6 | 4/6 |
+| Verified repairs | 4/6 | 4/6 |
+| Incomplete drafts accepted | 1 | 0 |
+| Evidence gap identified without a rewrite | 1/1 | 1/1 |
+| Timeouts in the scored run | 4 | 5 |
+| Median time added | 11.95 s | 9.50 s |
+
+The coverage replay used 17 requests in the scored run and one in the diagnostic retry. The scored requests with reported usage cost an estimated $0.0501 at the same standard rates used in the original comparison. The new check repaired Oracle's omission. Both Starbucks omissions remained open after an invalid review and a timeout. The full-suite repair score stayed at 4/6, so the browser trial remains pending.
+
+#### Reviewer deadline replay
+
+The rerun gave Flash 20 seconds to complete each review. Hydrogen had the same 12-second deadline for rewrites. The run used identical report inputs, prompts, model assignments, and case order. Each request records its configured deadline. [Replay results and request traces](../evals/results/adk-review-deadline.json)
+
+| Metric | 12-second review | 20-second review |
+| --- | ---: | ---: |
+| Correct drafts accepted | 2/6 | 4/6 |
+| Verified repairs | 4/6 | 5/6 |
+| Incomplete drafts accepted | 0 | 0 |
+| Review timeouts | 5 | 3 |
+| Invalid assessments | 1 | 0 |
+| Median time added | 9.50 s | 11.49 s |
+
+Three assessments took 14.7 to 14.9 seconds in the reviewer stage. Two led to verified repairs, restoring Visa's litigation offset and the operating costs and capital investments borne by Starbucks licensees. The Open Banking omission still timed out. The evidence-gap case stayed partial, and all six correct drafts were preserved.
+
+The run used 18 requests, with an estimated $0.0652 in token costs for the 15 responses that reported usage. The comparison covers one live run at each deadline. Provider response times varied across both runs. The benchmark runner accepts `--review-timeout 12` to replay the earlier setting and `--review-timeout 20` to replay the longer setting. [Standard paid text rates](https://aistudio.google.com/docs/pricing#gemini-3.8-flash)
