@@ -125,6 +125,33 @@ def test_summary_preserves_supported_claim_and_marks_open_part_partial(answer):
     assert answer.notes == [f"Unanswered: {gap}"]
 
 
+def test_complete_contiguous_support_can_exceed_the_previous_length_limits(answer):
+    pytest.importorskip("google.genai")
+    quote = (
+        "Cash receipts improved across the enterprise software portfolio as customers renewed subscription "
+        "agreements, expanded deployments to additional teams, and purchased more support and analytics. "
+        "New customers also adopted products in larger numbers as the company expanded sales coverage "
+        "and improved integration with common enterprise applications. The filing also attributes better "
+        "customer retention to improved onboarding and support after implementation."
+    )
+    text = (
+        "Renewals, wider deployments, and purchases of support and analytics helped increase cash receipts. "
+        "The company also reported more new customers after expanding sales coverage and improving integrations, "
+        "with better onboarding and support after implementation helping the company retain customers across the enterprise software portfolio."
+    )
+    assert len(quote) > 400 and len(text) > 300
+    answer.passages[0].text = quote
+    transport = httpx.MockTransport(
+        lambda _: _model_response([{"text": text, "evidence_id": "P4", "quote": quote}])
+    )
+
+    assert (
+        add_gemini_synthesis(answer, "test-key", DEFAULT_MODEL, transport=transport)
+        == "written"
+    )
+    assert answer.claims[0].quote == quote
+
+
 @pytest.mark.parametrize(
     ("claim_text", "evidence_id", "quote", "reason"),
     [

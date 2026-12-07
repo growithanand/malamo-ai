@@ -17,7 +17,7 @@ METRIC_PATTERNS = {
 }
 CAUSE_QUESTION = re.compile(
     r"\b(?:why|drivers?|drove|driven|caus\w*|due to|led to|"
-    r"what(?: (?:one|two|three|four|five|main|key|\d+))? factors)\b",
+    r"what(?: (?:one|two|three|four|five|\d+))?(?: (?:main|key|primary))? factors)\b",
     re.I,
 )
 _ATTRIBUTION = re.compile(

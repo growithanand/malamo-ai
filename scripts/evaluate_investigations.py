@@ -2,6 +2,7 @@ import argparse
 import hashlib
 import json
 import os
+from collections import Counter
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from pathlib import Path
@@ -11,7 +12,13 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from malamo.evaluation import ExpectedMetricChange, ExpectedPassage, check_evidence
+from malamo.evaluation import (
+    ExpectedMetricChange,
+    ExpectedPassage,
+    ReleaseCaseKind,
+    check_evidence,
+    gemini_first_run,
+)
 from malamo.evidence import Investigation
 from malamo.gemini import DEFAULT_MODEL
 from malamo.investigation import investigate
@@ -31,7 +38,7 @@ type Planner = Literal["rules", "gemini", "both"]
 class ReleaseCase(BaseModel):
     id: str = Field(pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
     company: str
-    kind: Literal["figures", "commentary", "comparison", "mixed", "missing"]
+    kind: ReleaseCaseKind
     question: str
     expected: str
     sources: list[str]
@@ -93,6 +100,19 @@ def _run_planner(
             expected_changes=case.metric_changes,
             expect_no_passages=case.expect_no_passages,
         )
+        evidence_passed = all(check.matched for check in checks) if checks else None
+        summary_evidence_passed = None
+        if summary and summary.evidence_ids is not None and case.passages:
+            summary_evidence_passed = all(
+                check.matched
+                for check in check_evidence(
+                    restored,
+                    expected_passages=case.passages,
+                    expected_changes=[],
+                    expect_no_passages=False,
+                    passage_ids=set(summary.evidence_ids),
+                )
+            )
         if trace and trace.attempted:
             request_costs.append(trace.estimated_cost_usd)
         if summary:
@@ -100,6 +120,7 @@ def _run_planner(
         results.append(
             {
                 "case_id": case.id,
+                "kind": case.kind,
                 "saved_report_id": report_id,
                 "planner_used": report.planner,
                 "status": report.status,
@@ -107,8 +128,15 @@ def _run_planner(
                 "tool_focuses": [step.focus for step in report.results],
                 "elapsed_ms": elapsed_ms,
                 "evidence": [check.model_dump() for check in checks],
-                "evidence_passed": all(check.matched for check in checks)
-                if checks
+                "evidence_passed": evidence_passed,
+                "summary_evidence_passed": summary_evidence_passed,
+                "gemini_first_run": gemini_first_run(
+                    case.kind,
+                    restored,
+                    evidence_passed,
+                    synthesis_evidence_passed=summary_evidence_passed,
+                )
+                if model
                 else None,
                 "planning": trace.model_dump(mode="json") if trace else None,
                 "planning_tokens": report.planning_usage.total_tokens
@@ -149,6 +177,12 @@ def _run_planner(
         "known_estimated_cost_usd": str(known_cost),
         "requests_without_cost_estimate": unknown_cost_requests,
     }
+    if model:
+        outcomes = Counter(case["gemini_first_run"] for case in results)
+        totals["gemini_first_run"] = {
+            "ready_for_review": outcomes["ready_for_review"],
+            "by_outcome": dict(sorted(outcomes.items())),
+        }
     result = {
         "started_at": started_at.isoformat(),
         "planner": planner,

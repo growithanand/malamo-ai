@@ -1,0 +1,41 @@
+{
+  "cik": "0001048911",
+  "name": "FEDEX CORP",
+  "sic": "4513",
+  "stateOfIncorporation": "DE",
+  "tickers": [
+    "FDX"
+  ],
+  "exchanges": [
+    "NYSE"
+  ],
+  "filings": {
+    "recent": {
+      "form": [
+        "10-K",
+        "10-K",
+        "10-K"
+      ],
+      "filingDate": [
+        "2025-07-21",
+        "2024-07-15",
+        "2023-07-17"
+      ],
+      "reportDate": [
+        "2025-05-31",
+        "2024-05-31",
+        "2023-05-31"
+      ],
+      "accessionNumber": [
+        "0001048911-25-000011",
+        "0000950170-24-083577",
+        "0000950170-23-033201"
+      ],
+      "primaryDocument": [
+        "fdx-20250531.htm",
+        "fdx-20240531.htm",
+        "fdx-20230531.htm"
+      ]
+    }
+  }
+}

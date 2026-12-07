@@ -1,0 +1,41 @@
+{
+  "cik": "0000796343",
+  "name": "ADOBE INC.",
+  "sic": "7372",
+  "stateOfIncorporation": "DE",
+  "tickers": [
+    "ADBE"
+  ],
+  "exchanges": [
+    "Nasdaq"
+  ],
+  "filings": {
+    "recent": {
+      "form": [
+        "10-K",
+        "10-K",
+        "10-K"
+      ],
+      "filingDate": [
+        "2025-01-13",
+        "2024-01-17",
+        "2023-01-17"
+      ],
+      "reportDate": [
+        "2024-11-29",
+        "2023-12-01",
+        "2022-12-02"
+      ],
+      "accessionNumber": [
+        "0000796343-25-000004",
+        "0000796343-24-000006",
+        "0000796343-23-000007"
+      ],
+      "primaryDocument": [
+        "adbe-20241129.htm",
+        "adbe-20231201.htm",
+        "adbe-20221202.htm"
+      ]
+    }
+  }
+}

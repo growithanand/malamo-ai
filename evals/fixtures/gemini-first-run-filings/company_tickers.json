@@ -1,0 +1,22 @@
+{
+  "0": {
+    "cik_str": 858877,
+    "ticker": "CSCO",
+    "title": "CISCO SYSTEMS, INC."
+  },
+  "1": {
+    "cik_str": 60667,
+    "ticker": "LOW",
+    "title": "LOWES COMPANIES INC"
+  },
+  "2": {
+    "cik_str": 796343,
+    "ticker": "ADBE",
+    "title": "ADOBE INC."
+  },
+  "3": {
+    "cik_str": 1048911,
+    "ticker": "FDX",
+    "title": "FEDEX CORP"
+  }
+}

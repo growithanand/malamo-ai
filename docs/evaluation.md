@@ -331,3 +331,39 @@ The paired rerun used the original six questions and the same frozen files. Both
 Oracle passed issuer lookup after the app checked the latest eligible 10-K cover page for an incorporation field tied to Oracle’s SEC identifier. The filing search also read Oracle’s fiscal-year tag through the nested markup. Visa’s international transaction revenue question used the filing search and omitted the company-wide calculation. Starbucks’ cash-flow explanation kept the adjacent sentences together, including both drivers and both offsets.
 
 The paired run still rejected the Visa and Starbucks model summaries. Their reports passed review using the verified calculations and the cited management explanations. On a targeted rerun with the same excerpts and saved plans, Gemini wrote both summaries with verified citations. The final prompt gives the model the calculated question as context and asks it to write only the remaining explanation. The citation check accepts the same offset from a second excerpt in the same filing. The paired run and four targeted synthesis requests cost an estimated **$0.077**. These measurements cover known regression cases. [Targeted synthesis results](../evals/results/release-holdout.json)
+
+## First-run Gemini benchmark
+
+The holdout contains 12 questions on Adobe, Cisco, FedEx, and Lowe’s, four issuers outside the earlier evaluation sets. It uses eight full Form 10-Ks and SEC Company Facts available by December 31, 2025. The answer key records the required facts, fiscal periods, and filing passages. Both workflows use the same frozen inputs. [Questions and answer key](../evals/cases/gemini-first-run.json) · [Frozen source manifest](../evals/fixtures/gemini-first-run-filings/manifest.json)
+
+For a Gemini first-run pass, the model’s plan must be accepted and the report must pass the evidence checks. Factual reports must have complete status. An explanation, comparison, or mixed question also needs a written summary with validated citations. A figures-only question can use verified Python calculations. An unavailable-data question must stay unanswered, with a reason supported by the report. The human review checks that each report answers every requested part and preserves the scope of each claim. The runner records which cases qualify for review, along with planning fallbacks, citation failures, elapsed time, and model cost.
+
+| Question type | Reviewed Gemini first-run passes |
+| --- | ---: |
+| Reported figures | 2/2 |
+| Management commentary | 0/3 |
+| Filing comparisons | 1/3 |
+| Figures plus explanation | 1/2 |
+| Unavailable data | 1/2 |
+| **Total** | **5/12** |
+
+Gemini retrieved the expected evidence in **11/12** cases. Eight cases qualified for human review and five passed. The full answer review, which also credits correct content in a report marked partial, passed **6/12** for Gemini and **4/12** for local rules. Gemini used **17 requests**, with a median report time of **4.79 seconds** and estimated cost of **$0.080**. [Per-question outcomes](../evals/results/gemini-first-run.json)
+
+- The planner fell back to local rules on Adobe Digital Media, Cisco Observability, and the FedEx postal contract. All three reports attached consolidated revenue to narrower questions.
+- The Adobe Firefly comparison cited general statements about commercial safety and integration. The question asked for product capabilities described in each filing. Cisco’s comparison omitted the earlier report’s growth figure excluding Splunk.
+- The FedEx operating-income report supplied the requested change and all three drivers. Its financial brief kept the overall status partial. The separate current-stock-price question returned an unrelated brief without explaining that a current quote requires market data.
+
+```sh
+uv run --locked --env-file .env --extra gemini python scripts/evaluate_investigations.py --planner both --max-gemini-requests 24 --cases evals/cases/gemini-first-run.json --fixture-dir evals/fixtures/gemini-first-run-filings --output reports/gemini-first-run
+```
+
+### Regression rerun
+
+After the fixes, the full Gemini rerun improved from **5/12 to 11/12** reviewed passes on the same questions. Evidence coverage rose from **11/12 to 12/12**, and planning fallbacks fell from **three to zero**. All three management questions kept their business scope and used filing search. Both unavailable-data questions received an explanation of the evidence gap. [Per-question rerun and model traces](../evals/results/gemini-first-run.json)
+
+- Comparisons send up to four selected excerpts per filing. The report records the excerpt IDs sent to Gemini, and the evaluator checks whether the expected passages reached the model. The Cisco comparison now includes growth excluding Splunk in the earlier year.
+- Report status follows the verified figures the question requested. The FedEx operating-income report now marks its supported figure and explanation complete. The same rule marks the existing Caterpillar operating-cash-flow case complete.
+- Two intermediate summaries failed the response schema on length. Claim text now allows up to 450 characters, and an exact quote can span a full extracted passage. The quote and numeric checks still apply.
+- The full rerun missed Adobe’s named 2023 Firefly features in the written comparison even though the required excerpts reached Gemini. A targeted retest after prioritizing feature disclosures passed with cited examples from both years.
+
+The full rerun used 20 Gemini requests, took a median of **6.26 seconds** per report, and cost an estimated **$0.106**. The repair runs and diagnostics together cost an estimated **$0.252**. These results verify changes against known cases.

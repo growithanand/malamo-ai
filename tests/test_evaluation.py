@@ -11,7 +11,13 @@ import httpx
 import pytest
 
 from malamo.cli import main
-from malamo.evaluation import EvaluationError, evaluate
+from malamo.evaluation import EvaluationError, evaluate, gemini_first_run
+from malamo.evidence import (
+    Investigation,
+    InvestigationClaim,
+    InvestigationSynthesis,
+    PlanningTrace,
+)
 from malamo.gemini import DEFAULT_MODEL
 from malamo.investigation import investigate
 from malamo.report_history import load_report
@@ -88,6 +94,57 @@ def test_release_runner_grades_and_reopens_a_historical_answer_offline(
     assert report.metric_changes[0].absolute_change == 3_890_000_000
     assert result["totals"]["gemini_request_attempts"] == 0
     assert result["totals"]["estimated_cost_usd"] == "0"
+
+
+@pytest.mark.parametrize(
+    ("kind", "plan", "status", "summary", "evidence", "expected"),
+    [
+        ("figures", "gemini", "complete", None, True, "ready_for_review"),
+        ("mixed", "gemini", "complete", "written", True, "ready_for_review"),
+        ("mixed", "gemini", "complete", None, True, "summary_unavailable"),
+        (
+            "commentary",
+            "gemini",
+            "partial",
+            "written_with_gaps",
+            True,
+            "summary_unavailable",
+        ),
+        ("comparison", "gemini", "partial", "written", True, "incomplete_report"),
+        ("mixed", "fallback", "complete", "written", True, "planning_fallback"),
+        ("figures", None, "failed", None, False, "no_gemini_plan"),
+        ("figures", "gemini", "complete", None, False, "evidence_check_failed"),
+        ("missing", "gemini", "partial", None, True, "ready_for_review"),
+        ("missing", "gemini", "partial", "written", True, "unexpected_answer"),
+    ],
+)
+def test_gemini_first_run_gate_distinguishes_model_answers_from_fallbacks(
+    kind, plan, status, summary, evidence, expected
+):
+    report = Investigation(
+        company_query="MSFT",
+        question="What changed in the filing?",
+        as_of=date(2025, 11, 1),
+        mode="offline",
+        status=status,
+        planning_trace=PlanningTrace(outcome=plan) if plan else None,
+    )
+    if summary:
+        claim = InvestigationClaim(
+            text="Operating cash flow increased.",
+            evidence_id="P1",
+            quote="Operating cash flow increased.",
+            url="https://www.sec.gov/",
+        )
+        report.synthesis = InvestigationSynthesis(
+            outcome=summary, elapsed_ms=0, claims=[claim]
+        )
+    assert gemini_first_run(kind, report, evidence) == expected
+    if kind == "mixed" and expected == "ready_for_review":
+        assert (
+            gemini_first_run(kind, report, evidence, synthesis_evidence_passed=False)
+            == "summary_input_gap"
+        )
 
 
 def test_paired_release_rejects_an_underfunded_request_budget_before_running(

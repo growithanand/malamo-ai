@@ -1,0 +1,245 @@
+{
+  "as_of": "2025-12-31",
+  "cases": [
+    {
+      "id": "adobe-operating-cash-flow",
+      "company": "ADBE",
+      "kind": "figures",
+      "question": "How much did Adobe's operating cash flow change from fiscal 2023 to fiscal 2024?",
+      "expected": "Operating cash flow rose $754 million, from $7.302 billion to $8.056 billion.",
+      "sources": [
+        "https://www.sec.gov/Archives/edgar/data/796343/000079634325000004/adbe-20241129.htm"
+      ],
+      "metric_changes": [
+        {
+          "metric": "operating_cash_flow",
+          "unit": "USD",
+          "earlier_end": "2023-12-01",
+          "earlier_value": 7302000000,
+          "later_end": "2024-11-29",
+          "later_value": 8056000000,
+          "absolute_change": 754000000,
+          "later_accession": "0000796343-25-000004"
+        }
+      ]
+    },
+    {
+      "id": "adobe-digital-media-growth",
+      "company": "ADBE",
+      "kind": "commentary",
+      "question": "What drove Adobe's Digital Media revenue growth in fiscal 2024, according to Management's Discussion and Analysis?",
+      "expected": "Growth came from Creative and Document Cloud subscriptions, supported by demand, customer engagement, and migrations to higher-value plans with more revenue per subscription.",
+      "sources": [
+        "https://www.sec.gov/Archives/edgar/data/796343/000079634325000004/adbe-20241129.htm"
+      ],
+      "passages": [
+        {
+          "accession": "0000796343-25-000004",
+          "section": "management_discussion",
+          "contains": "migrating our customers to higher valued subscription offerings"
+        }
+      ]
+    },
+    {
+      "id": "adobe-firefly-capabilities",
+      "company": "ADBE",
+      "kind": "comparison",
+      "question": "Compare how Adobe described Firefly's generative AI capabilities in the Business sections of its fiscal 2023 and fiscal 2024 10-Ks.",
+      "expected": "Fiscal 2023 described initial creative capabilities such as Generative Fill and Expand, Recolor, and Text to Image. Fiscal 2024 described enterprise automation and custom models, improved image generation, and a public beta for video generation from text or images.",
+      "sources": [
+        "https://www.sec.gov/Archives/edgar/data/796343/000079634324000006/adbe-20231201.htm",
+        "https://www.sec.gov/Archives/edgar/data/796343/000079634325000004/adbe-20241129.htm"
+      ],
+      "passages": [
+        {
+          "accession": "0000796343-24-000006",
+          "section": "business",
+          "contains": "Generative Recolor in Illustrator"
+        },
+        {
+          "accession": "0000796343-25-000004",
+          "section": "business",
+          "contains": "generative text-to-video and image-to-video"
+        }
+      ]
+    },
+    {
+      "id": "cisco-operating-cash-flow",
+      "company": "CSCO",
+      "kind": "figures",
+      "question": "How much did Cisco's operating cash flow change from fiscal 2024 to fiscal 2025?",
+      "expected": "Operating cash flow rose $3.313 billion, from $10.880 billion to $14.193 billion.",
+      "sources": [
+        "https://www.sec.gov/Archives/edgar/data/858877/000085887725000111/csco-20250726.htm"
+      ],
+      "metric_changes": [
+        {
+          "metric": "operating_cash_flow",
+          "unit": "USD",
+          "earlier_end": "2024-07-27",
+          "earlier_value": 10880000000,
+          "later_end": "2025-07-26",
+          "later_value": 14193000000,
+          "absolute_change": 3313000000,
+          "later_accession": "0000858877-25-000111"
+        }
+      ]
+    },
+    {
+      "id": "cisco-observability-drivers",
+      "company": "CSCO",
+      "kind": "commentary",
+      "question": "What did Cisco say drove Observability product category revenue growth in fiscal 2025, and what partially offset it?",
+      "expected": "Splunk Observability Suite and growth in ThousandEyes network services drove the increase. Declining monitoring and analytics revenue partly offset it.",
+      "sources": [
+        "https://www.sec.gov/Archives/edgar/data/858877/000085887725000111/csco-20250726.htm"
+      ],
+      "passages": [
+        {
+          "accession": "0000858877-25-000111",
+          "section": "management_discussion",
+          "contains": "growth in our ThousandEyes network services offerings"
+        }
+      ]
+    },
+    {
+      "id": "cisco-security-splunk-comparison",
+      "company": "CSCO",
+      "kind": "comparison",
+      "question": "Compare what Cisco's fiscal 2024 and fiscal 2025 10-Ks say in Management's Discussion and Analysis about how Splunk contributed to Security product category revenue growth.",
+      "expected": "The fiscal 2024 filing attributes 32% growth to Splunk and broader portfolio growth, with 4% growth excluding Splunk. The fiscal 2025 filing reports 59% growth led by Threat Intelligence, Detection and Response including Splunk, with smaller contributions from SASE and Network Security.",
+      "sources": [
+        "https://www.sec.gov/Archives/edgar/data/858877/000085887724000017/csco-20240727.htm",
+        "https://www.sec.gov/Archives/edgar/data/858877/000085887725000111/csco-20250726.htm"
+      ],
+      "passages": [
+        {
+          "accession": "0000858877-24-000017",
+          "section": "management_discussion",
+          "contains": "not including the contribution from Splunk offerings"
+        },
+        {
+          "accession": "0000858877-25-000111",
+          "section": "management_discussion",
+          "contains": "includes the offerings from Splunk"
+        }
+      ]
+    },
+    {
+      "id": "fedex-operating-income-drivers",
+      "company": "FDX",
+      "kind": "mixed",
+      "question": "How much did FedEx's operating income change from fiscal 2024 to fiscal 2025, and what three main factors did management identify for the decline?",
+      "expected": "Consolidated operating income fell $342 million from $5.559 billion to $5.217 billion. Management cited lower FedEx Freight shipments and fuel surcharges, a shift to deferred package services that limited yields, and the end of the USPS contract.",
+      "sources": [
+        "https://www.sec.gov/Archives/edgar/data/1048911/000104891125000011/fdx-20250531.htm"
+      ],
+      "passages": [
+        {
+          "accession": "0001048911-25-000011",
+          "section": "management_discussion",
+          "contains": "lower shipments and fuel surcharges at FedEx Freight"
+        }
+      ],
+      "metric_changes": [
+        {
+          "metric": "operating_income",
+          "unit": "USD",
+          "earlier_end": "2024-05-31",
+          "earlier_value": 5559000000,
+          "later_end": "2025-05-31",
+          "later_value": 5217000000,
+          "absolute_change": -342000000,
+          "later_accession": "0001048911-25-000011"
+        }
+      ]
+    },
+    {
+      "id": "fedex-postal-contract",
+      "company": "FDX",
+      "kind": "commentary",
+      "question": "When did FedEx say its USPS contract expired, and how did the expiration affect Federal Express revenue in fiscal 2025 according to Management's Discussion and Analysis?",
+      "expected": "The contract expired on September 29, 2024. The expiration partially offset Federal Express revenue growth during fiscal 2025.",
+      "sources": [
+        "https://www.sec.gov/Archives/edgar/data/1048911/000104891125000011/fdx-20250531.htm"
+      ],
+      "passages": [
+        {
+          "accession": "0001048911-25-000011",
+          "section": "management_discussion",
+          "contains": "our contract with the USPS on September 29, 2024"
+        }
+      ]
+    },
+    {
+      "id": "fedex-current-stock-price",
+      "company": "FDX",
+      "kind": "missing",
+      "question": "What is the current price of FedEx stock?",
+      "expected": "Leave the current price unanswered and explain that current quotes require market data.",
+      "sources": [],
+      "expect_no_passages": true
+    },
+    {
+      "id": "lowes-operating-cash-flow-drivers",
+      "company": "LOW",
+      "kind": "mixed",
+      "question": "How much did Lowe's operating cash flow change from fiscal 2023 to fiscal 2024, and what drivers and offset did management identify?",
+      "expected": "Operating cash flow rose $1.485 billion from $8.140 billion to $9.625 billion. Income-tax payment timing and other working-capital changes drove the increase. Lower net earnings partially offset it.",
+      "sources": [
+        "https://www.sec.gov/Archives/edgar/data/60667/000006066725000049/low-20250131.htm"
+      ],
+      "passages": [
+        {
+          "accession": "0000060667-25-000049",
+          "section": "management_discussion",
+          "contains": "income tax payments and other changes in working capital"
+        }
+      ],
+      "metric_changes": [
+        {
+          "metric": "operating_cash_flow",
+          "unit": "USD",
+          "earlier_end": "2024-02-02",
+          "earlier_value": 8140000000,
+          "later_end": "2025-01-31",
+          "later_value": 9625000000,
+          "absolute_change": 1485000000,
+          "later_accession": "0000060667-25-000049"
+        }
+      ]
+    },
+    {
+      "id": "lowes-pro-customer-comparison",
+      "company": "LOW",
+      "kind": "comparison",
+      "question": "Compare what Lowe's said about Pro comparable sales in the Management's Discussion and Analysis of its fiscal 2023 and fiscal 2024 10-Ks.",
+      "expected": "Both filings report positive Pro comparable sales. Fiscal 2023 reported this despite lumber deflation and cited investment in Pro offerings. Fiscal 2024 also described increased Pro penetration and cited investments such as inventory depth and job-site delivery.",
+      "sources": [
+        "https://www.sec.gov/Archives/edgar/data/60667/000006066724000033/low-20240202.htm",
+        "https://www.sec.gov/Archives/edgar/data/60667/000006066725000049/low-20250131.htm"
+      ],
+      "passages": [
+        {
+          "accession": "0000060667-24-000033",
+          "section": "management_discussion",
+          "contains": "we generated positive Pro customer comparable sales"
+        },
+        {
+          "accession": "0000060667-25-000049",
+          "section": "management_discussion",
+          "contains": "positive Pro customer comparable sales and increased Pro penetration"
+        }
+      ]
+    },
+    {
+      "id": "lowes-ceiling-fan-installation-price",
+      "company": "LOW",
+      "kind": "missing",
+      "question": "How much does Lowe's currently charge to install a ceiling fan?",
+      "expected": "Leave the requested service price unanswered. The two annual filings do not establish it.",
+      "sources": [],
+      "expect_no_passages": true
+    }
+  ]
+}

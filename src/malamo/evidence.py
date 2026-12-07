@@ -80,6 +80,9 @@ class FinancialReport(BaseModel):
     notes: list[str] = Field(default_factory=list)
 
 
+MAX_PASSAGE_LENGTH = 760
+
+
 class FilingPassage(BaseModel):
     id: str
     section: FilingSection
@@ -88,9 +91,9 @@ class FilingPassage(BaseModel):
 
 
 class CitedClaim(BaseModel):
-    text: str = Field(min_length=8, max_length=300)
+    text: str = Field(min_length=8, max_length=450)
     evidence_id: str
-    quote: str = Field(min_length=12, max_length=400)
+    quote: str = Field(min_length=12, max_length=MAX_PASSAGE_LENGTH)
 
 
 class ModelUsage(BaseModel):
@@ -224,6 +227,7 @@ class InvestigationSynthesis(BaseModel):
     outcome: SynthesisOutcome
     elapsed_ms: float
     claims: list[InvestigationClaim]
+    evidence_ids: list[str] | None = None
     usage: ModelUsage | None = None
     estimated_cost_usd: Decimal | None = None
 

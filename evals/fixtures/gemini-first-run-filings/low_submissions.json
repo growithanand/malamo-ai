@@ -1,0 +1,41 @@
+{
+  "cik": "0000060667",
+  "name": "LOWES COMPANIES INC",
+  "sic": "5211",
+  "stateOfIncorporation": "NC",
+  "tickers": [
+    "LOW"
+  ],
+  "exchanges": [
+    "NYSE"
+  ],
+  "filings": {
+    "recent": {
+      "form": [
+        "10-K",
+        "10-K",
+        "10-K"
+      ],
+      "filingDate": [
+        "2025-03-24",
+        "2024-03-25",
+        "2023-03-27"
+      ],
+      "reportDate": [
+        "2025-01-31",
+        "2024-02-02",
+        "2023-02-03"
+      ],
+      "accessionNumber": [
+        "0000060667-25-000049",
+        "0000060667-24-000033",
+        "0000060667-23-000034"
+      ],
+      "primaryDocument": [
+        "low-20250131.htm",
+        "low-20240202.htm",
+        "low-20230203.htm"
+      ]
+    }
+  }
+}

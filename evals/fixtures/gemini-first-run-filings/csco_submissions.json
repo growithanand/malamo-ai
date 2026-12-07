@@ -1,0 +1,41 @@
+{
+  "cik": "0000858877",
+  "name": "CISCO SYSTEMS, INC.",
+  "sic": "3576",
+  "stateOfIncorporation": "DE",
+  "tickers": [
+    "CSCO"
+  ],
+  "exchanges": [
+    "Nasdaq"
+  ],
+  "filings": {
+    "recent": {
+      "form": [
+        "10-K",
+        "10-K",
+        "10-K"
+      ],
+      "filingDate": [
+        "2025-09-03",
+        "2024-09-05",
+        "2023-09-07"
+      ],
+      "reportDate": [
+        "2025-07-26",
+        "2024-07-27",
+        "2023-07-29"
+      ],
+      "accessionNumber": [
+        "0000858877-25-000111",
+        "0000858877-24-000017",
+        "0000858877-23-000023"
+      ],
+      "primaryDocument": [
+        "csco-20250726.htm",
+        "csco-20240727.htm",
+        "csco-20230729.htm"
+      ]
+    }
+  }
+}

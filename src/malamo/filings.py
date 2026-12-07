@@ -8,7 +8,7 @@ from urllib.parse import quote, unquote
 
 from bs4 import BeautifulSoup, Tag
 
-from malamo.evidence import FilingPassage, FilingSection, Issuer
+from malamo.evidence import MAX_PASSAGE_LENGTH, FilingPassage, FilingSection, Issuer
 from malamo.sec import MAX_FILING_BYTES, RawDocument, SecError, filing_dei_facts
 
 SECTION_LABELS: dict[FilingSection, str] = {
@@ -30,7 +30,6 @@ _BLOCK_NAMES = ("div", "p", "li", "h1", "h2", "h3", "h4", "h5", "h6")
 _BULLET = re.compile(r"^(?:[•●▪◦‣‧]|[-–]\s)\s*")
 _HIDDEN_STYLE = re.compile(r"(?:display\s*:\s*none|visibility\s*:\s*hidden)\b", re.I)
 _MAX_ITEM_HEADING_LENGTH = 220
-_PASSAGE_LENGTH = 760
 MAX_PASSAGES = 4
 _STOP_WORDS = set(
     "about after along also and any are can could did does for from had has have how its "
@@ -90,6 +89,13 @@ _PERCENT_QUESTION = re.compile(
     re.I,
 )
 _PERCENT_DISCLOSURE = re.compile(r"\d\s*(?:%|percent\b)", re.I)
+_CAPABILITY_COMPARISON = re.compile(
+    r"\b(?:compar\w*|contrast\w*|evolv\w*|differ\w*)\b[^?]{0,180}\b(?:capabilities|features|functionality)\b",
+    re.I,
+)
+_INTRODUCED_FEATURES = re.compile(
+    r"\b(?:introduced|launched|added|expanded .{1,100}with the launch)\b", re.I
+)
 _FINANCING = re.compile(r"\b(?:fund(?:s|ed|ing)?|financ(?:e|es|ed|ing))\b", re.I)
 _FINANCING_SOURCES = {
     "cash on hand": re.compile(r"\bcash on hand\b", re.I),
@@ -120,6 +126,8 @@ _PRICE_QUESTION = re.compile(
 )
 _MARKET_QUOTE = re.compile(
     r"\b(?:current|live|latest|today['’]s|real[- ]time)\s+(?:stock|share)\s+(?:price|quote)\b"
+    r"|\b(?:current|live|latest|today['’]s|real[- ]time)\s+(?:price|quote)\s+(?:of|for)\s+"
+    r"[^?]{1,70}\b(?:stock|shares?)\s*\??$"
     r"|\b(?:stock|share)\s+(?:price|quote)\b[^?]{0,70}\b(?:today|right now|currently)\b"
     r"|\b(?:what(?:['’]s| is)|how much is)\b[^?]{0,70}\btrading at\b"
     r"|\bwhat(?:['’]s| is)\b[^?]{0,70}\b(?:stock|share)\s+(?:price|quote)\s*\??$",
@@ -293,12 +301,12 @@ def _narrative_blocks(soup: BeautifulSoup) -> Iterator[tuple[Tag, str]]:
 
 
 def _chunks(text: str) -> Iterator[str]:
-    while len(text) > _PASSAGE_LENGTH:
-        window = text[:_PASSAGE_LENGTH]
+    while len(text) > MAX_PASSAGE_LENGTH:
+        window = text[:MAX_PASSAGE_LENGTH]
         split = max(window.rfind(punctuation + " ") + 1 for punctuation in ".!?")
-        if split < _PASSAGE_LENGTH // 2:
+        if split < MAX_PASSAGE_LENGTH // 2:
             split = window.rfind(" ")
-        split = _PASSAGE_LENGTH if split <= 0 else split
+        split = MAX_PASSAGE_LENGTH if split <= 0 else split
         yield text[:split].strip()
         text = text[split:].strip()
     if text:
@@ -431,6 +439,10 @@ def requested_sections(question: str) -> set[FilingSection]:
     }
 
 
+def compares_capabilities(question: str) -> bool:
+    return bool(_CAPABILITY_COMPARISON.search(question))
+
+
 def requested_fiscal_years(question: str) -> set[int]:
     return {
         int(year)
@@ -512,6 +524,7 @@ def rank_passages(
     intent = original_question or question
     financing = bool(_FINANCING.search(intent))
     asks_percentage = bool(_PERCENT_QUESTION.search(intent))
+    capability_comparison = compares_capabilities(intent)
     if financing:
         query |= {"fund", "financ"}
     if topic:
@@ -549,6 +562,8 @@ def rank_passages(
             and _PERCENT_DISCLOSURE.search(passage.text)
         ):
             score += 5
+        if capability_comparison and _INTRODUCED_FEATURES.search(passage.text):
+            score += 4
         if topic:
             score += 1 + len(terms & _TOPIC_TERMS[topic])
         if topic == "business" and _BUSINESS_OVERVIEW.search(passage.text.casefold()):

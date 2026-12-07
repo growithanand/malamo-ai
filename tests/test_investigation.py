@@ -22,6 +22,13 @@ FULL_FILINGS = ROOT / "evals" / "fixtures" / "full-filings"
 UNSEEN_FILINGS = ROOT / "evals" / "fixtures" / "unseen-filings"
 INVESTOR_FILINGS = ROOT / "evals" / "fixtures" / "investor-filings"
 RELEASE_FILINGS = ROOT / "evals" / "fixtures" / "release-filings"
+FIRST_RUN_FILINGS = ROOT / "evals" / "fixtures" / "gemini-first-run-filings"
+FIRST_RUN_CASES = {
+    case["id"]: case
+    for case in json.loads((ROOT / "evals/cases/gemini-first-run.json").read_bytes())[
+        "cases"
+    ]
+}
 CASES = json.loads((ROOT / "evals/cases/investigations.json").read_bytes())
 AS_OF = date.fromisoformat(CASES["as_of"])
 MIXED = CASES["cases"][-1]
@@ -137,6 +144,21 @@ def test_oracle_filing_search_reads_the_tagged_year_inside_markup():
     assert any(
         "renewed their related cloud contracts" in p.text for p in step.result.passages
     )
+
+
+def test_investigation_status_uses_requested_figures_and_explanation():
+    case = FIRST_RUN_CASES["fedex-operating-income-drivers"]
+    source = FixtureSecSource(FIRST_RUN_FILINGS)
+    report = investigate(
+        case["company"], case["question"], source, source.manifest.as_of, "offline"
+    )
+
+    assert report.results[0].result.status == "partial"
+    assert report.status == "complete"
+    [change] = report.metric_changes
+    assert change.absolute_change == -342_000_000
+    [explanation] = report.metric_explanations
+    assert "lower shipments and fuel surcharges at FedEx Freight" in explanation.quote
 
 
 @pytest.mark.parametrize(
@@ -438,6 +460,90 @@ def _model_response(steps=None, **output):
             },
         },
     )
+
+
+@pytest.mark.parametrize(
+    "case_id",
+    [
+        "adobe-digital-media-growth",
+        "cisco-observability-drivers",
+        "fedex-postal-contract",
+    ],
+)
+def test_gemini_keeps_filing_search_for_dated_business_commentary(case_id):
+    pytest.importorskip("google.genai")
+    case = FIRST_RUN_CASES[case_id]
+
+    def reply(request):
+        return _model_response([{"tool": "ask", "focus": case["question"]}])
+
+    source = FixtureSecSource(FIRST_RUN_FILINGS)
+    report = investigate(
+        case["company"],
+        case["question"],
+        source,
+        source.manifest.as_of,
+        "offline",
+        model=DEFAULT_MODEL,
+        api_key="test-key",
+        transport=httpx.MockTransport(reply),
+        allow_gemini_with_fixtures=True,
+    )
+
+    assert report.planner == "gemini" and report.planning_trace.outcome == "gemini"
+    assert report.metric_changes == []
+    [step] = report.results
+    assert step.tool == "ask"
+    [expected] = case["passages"]
+    assert step.result.filing.accession == expected["accession"]
+    assert any(expected["contains"] in p.text for p in step.result.passages)
+
+
+@pytest.mark.parametrize(
+    "case_id", ["adobe-firefly-capabilities", "cisco-security-splunk-comparison"]
+)
+def test_comparison_synthesis_receives_required_passages_from_both_filings(case_id):
+    pytest.importorskip("google.genai")
+    case = FIRST_RUN_CASES[case_id]
+    sent = []
+
+    def reply(request):
+        body = json.loads(request.content)
+        prompt = json.loads(body["input"])
+        if "excerpts" not in prompt:
+            return _model_response([{"tool": "compare", "focus": case["question"]}])
+        sent.extend(excerpt["id"] for excerpt in prompt["excerpts"])
+        claims = []
+        for expected in case["passages"]:
+            quote = expected["contains"]
+            support = next(
+                excerpt for excerpt in prompt["excerpts"] if quote in excerpt["text"]
+            )
+            claims.append({"text": quote, "quote": quote, "evidence_id": support["id"]})
+        if case_id == "adobe-firefly-capabilities":
+            assert (
+                "state named features or concrete actions" in body["system_instruction"]
+            )
+            assert {claim["evidence_id"] for claim in claims} <= set(sent[:4])
+        return _model_response(claims=claims, unanswered=[])
+
+    source = FixtureSecSource(FIRST_RUN_FILINGS)
+    report = investigate(
+        case["company"],
+        case["question"],
+        source,
+        source.manifest.as_of,
+        "offline",
+        model=DEFAULT_MODEL,
+        api_key="test-key",
+        transport=httpx.MockTransport(reply),
+        allow_gemini_with_fixtures=True,
+        synthesize=True,
+    )
+
+    assert report.synthesis.outcome == "written"
+    assert report.synthesis.evidence_ids == sent
+    assert len(sent) == 8
 
 
 @pytest.mark.parametrize("tool", ["ask", "research"])

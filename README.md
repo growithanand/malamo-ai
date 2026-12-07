@@ -21,6 +21,8 @@ Each saved report was checked against an answer key written before the first run
 
 On a later benchmark across six new issuers, the Gemini workflow delivered **19/23** complete, supported answers or appropriate evidence gaps. The local workflow delivered **11/23** and retrieved the expected evidence in all 23 scored cases. Both workflows used the same frozen filings. [Paired investor benchmark](docs/evaluation.md#investor-question-release-benchmark)
 
+A stricter benchmark on four additional issuers scored **5/12** for Gemini on the first run. Fixes to planning, evidence selection, and report status brought the same cases to **11/12** in a full rerun, with the expected evidence in **12/12** and zero planning fallbacks. The remaining Adobe comparison passed a separate live retest. [First-run rubric and regression results](docs/evaluation.md#first-run-gemini-benchmark)
+
 ## Open the demo without an API key
 
 From the repository root, install the locked dependencies and launch the offline workspace.

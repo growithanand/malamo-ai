@@ -158,6 +158,7 @@ def test_financial_brief_alone_does_not_establish_a_service_price():
     "question",
     [
         "What is the exact current stock price of UPS?",
+        "What is the current price of UPS stock?",
         "What's the UPS share price?",
         "What's UPS trading at today?",
     ],

@@ -31,6 +31,9 @@ from malamo.investigation import investigate
 from malamo.sec import FixtureSecSource
 
 PlannerName = Literal["fixed", "rules", "gemini", "gemini_replay"]
+type ReleaseCaseKind = Literal[
+    "figures", "commentary", "comparison", "mixed", "missing"
+]
 DERIVED_INPUTS = {
     "free_cash_flow": ((0, "operating_cash_flow"), (0, "capital_expenditure")),
     "operating_margin": ((0, "operating_income"), (0, "revenue")),
@@ -299,8 +302,13 @@ def check_evidence(
     expected_passages: list[ExpectedPassage],
     expected_changes: list[ExpectedMetricChange],
     expect_no_passages: bool,
+    passage_ids: set[str] | None = None,
 ) -> list[EvidenceCheck]:
-    passages = list(_filed_passages(report))
+    passages = [
+        (filing, passage)
+        for filing, passage in _filed_passages(report)
+        if passage_ids is None or passage.id in passage_ids
+    ]
     checks = [
         EvidenceCheck(
             label=f"{expected.section} passage in {expected.accession}",
@@ -323,6 +331,43 @@ def check_evidence(
             )
         )
     return checks
+
+
+def gemini_first_run(
+    kind: ReleaseCaseKind,
+    report: Investigation,
+    evidence_passed: bool | None,
+    *,
+    synthesis_evidence_passed: bool | None = None,
+) -> str:
+    """Check whether an answer qualifies for human review as a Gemini first-run pass."""
+    plan = report.planning_trace.outcome if report.planning_trace else None
+    if plan == "fallback":
+        return "planning_fallback"
+    if plan != "gemini":
+        return "no_gemini_plan"
+    if evidence_passed is not True:
+        return "evidence_check_failed"
+    summary = report.synthesis
+    if kind == "missing":
+        if (
+            report.status == "partial"
+            and not report.metric_changes
+            and not (summary and summary.claims)
+            and not any(
+                isinstance(step.result, FinancialReport) and step.result.fiscal_years
+                for step in report.results
+            )
+        ):
+            return "ready_for_review"
+        return "unexpected_answer"
+    if kind in {"commentary", "comparison", "mixed"} and not (
+        summary and summary.outcome == "written" and summary.claims
+    ):
+        return "summary_unavailable"
+    if synthesis_evidence_passed is False:
+        return "summary_input_gap"
+    return "ready_for_review" if report.status == "complete" else "incomplete_report"
 
 
 def _score(

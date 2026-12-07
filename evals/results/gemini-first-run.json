@@ -1,0 +1,1281 @@
+{
+  "engine_base_revision": "1c3d5cea0065031094fc25c43b43f05a525704a4",
+  "model": "gemini-4-hydrogen",
+  "as_of": "2025-12-31",
+  "dataset_sha256": "9da6841f3c8d941a581276b2847eb30a6718c011be144885826336c96ab40506",
+  "fixture_manifest_sha256": "f4f35d3f97b0cbfeab3e3caebe88573790e85767d532991270b3adc63fe97de6",
+  "max_gemini_requests": 24,
+  "totals": {
+    "gemini": {
+      "saved_reports_reopened": 12,
+      "cases_with_evidence_checks": 12,
+      "cases_with_all_evidence_checks_passed": 11,
+      "planning_fallbacks": 3,
+      "citation_rejections": 0,
+      "gemini_request_attempts": 17,
+      "median_ms": 4786.535,
+      "estimated_cost_usd": "0.0798345",
+      "known_estimated_cost_usd": "0.0798345",
+      "requests_without_cost_estimate": 0,
+      "gemini_first_run": {
+        "ready_for_review": 8,
+        "by_outcome": {
+          "incomplete_report": 1,
+          "planning_fallback": 3,
+          "ready_for_review": 8
+        }
+      },
+      "reviewed_answers_passed": 6
+    },
+    "rules": {
+      "saved_reports_reopened": 12,
+      "cases_with_evidence_checks": 12,
+      "cases_with_all_evidence_checks_passed": 10,
+      "planning_fallbacks": 0,
+      "citation_rejections": 0,
+      "gemini_request_attempts": 0,
+      "median_ms": 706.691,
+      "estimated_cost_usd": "0",
+      "known_estimated_cost_usd": "0",
+      "requests_without_cost_estimate": 0,
+      "reviewed_answers_passed": 4
+    }
+  },
+  "reviewed_gemini_first_run": {
+    "passed": 5,
+    "total": 12,
+    "by_kind": {
+      "figures": {
+        "passed": 2,
+        "total": 2
+      },
+      "commentary": {
+        "passed": 0,
+        "total": 3
+      },
+      "comparison": {
+        "passed": 1,
+        "total": 3
+      },
+      "mixed": {
+        "passed": 1,
+        "total": 2
+      },
+      "missing": {
+        "passed": 1,
+        "total": 2
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "adobe-operating-cash-flow",
+      "kind": "figures",
+      "review_note": "Both reports give the exact $754 million change and cite the annual facts for the requested periods.",
+      "gemini_first_run_passed": true,
+      "gemini": {
+        "saved_report_id": "21d3529612407f2959c67f7e63b4abdd6fbfd3a4e406a5b1924c61e7c0b05d30",
+        "status": "complete",
+        "planner_used": "gemini",
+        "tools": [
+          "research"
+        ],
+        "elapsed_ms": 2708.413,
+        "evidence": [
+          {
+            "label": "Operating cash flow from 2023-12-01 to 2024-11-29",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "summary": null,
+        "answer_passed_review": true,
+        "first_run_outcome": "ready_for_review",
+        "planning_fallback_reason": null,
+        "claims": []
+      },
+      "rules": {
+        "saved_report_id": "6f4638592ca050bc3db83321435fb6dc92a05cffc3cab816a9c83d6b989e80ec",
+        "status": "complete",
+        "planner_used": "rules",
+        "tools": [
+          "research"
+        ],
+        "elapsed_ms": 10.574,
+        "evidence": [
+          {
+            "label": "Operating cash flow from 2023-12-01 to 2024-11-29",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "summary": null,
+        "answer_passed_review": true
+      }
+    },
+    {
+      "id": "adobe-digital-media-growth",
+      "kind": "commentary",
+      "review_note": "The relevant excerpt is present. Both reports attach Adobe-wide revenue and label a Digital Experience excerpt as explanation for the requested Digital Media result. The Gemini run used local planning after a dated scope check.",
+      "gemini_first_run_passed": false,
+      "gemini": {
+        "saved_report_id": "43bcaabd52be0fee74c6e0370346a4f0fa84037606a19993575270a3cd58589c",
+        "status": "partial",
+        "planner_used": "rules",
+        "tools": [
+          "research",
+          "ask"
+        ],
+        "elapsed_ms": 3173.832,
+        "evidence": [
+          {
+            "label": "management_discussion passage in 0000796343-25-000004",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "summary": null,
+        "answer_passed_review": false,
+        "first_run_outcome": "planning_fallback",
+        "planning_fallback_reason": "Gemini's plan did not check the requested periods before searching the filing.",
+        "claims": []
+      },
+      "rules": {
+        "saved_report_id": "5ecc3aeac19c8bed854ce4ea64cf05df11dbb8f86eb23131baf6924ca0f3031e",
+        "status": "partial",
+        "planner_used": "rules",
+        "tools": [
+          "research",
+          "ask"
+        ],
+        "elapsed_ms": 472.057,
+        "evidence": [
+          {
+            "label": "management_discussion passage in 0000796343-25-000004",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "summary": null,
+        "answer_passed_review": false
+      }
+    },
+    {
+      "id": "adobe-firefly-capabilities",
+      "kind": "comparison",
+      "review_note": "The retrieved passages cover specific capabilities. Gemini compared commercial safety, product integration, and Generative Credits, leaving out the requested examples of image editing and generation in fiscal 2023 and video generation and related new capabilities in fiscal 2024. The local report leaves the comparison to the reader.",
+      "gemini_first_run_passed": false,
+      "gemini": {
+        "saved_report_id": "361e56c2067620064832066523f46a8551a30bedecc04cd142c706cd02d1ff8b",
+        "status": "complete",
+        "planner_used": "gemini",
+        "tools": [
+          "compare"
+        ],
+        "elapsed_ms": 8973.072,
+        "evidence": [
+          {
+            "label": "business passage in 0000796343-24-000006",
+            "matched": true
+          },
+          {
+            "label": "business passage in 0000796343-25-000004",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "summary": "written",
+        "answer_passed_review": false,
+        "first_run_outcome": "ready_for_review",
+        "planning_fallback_reason": null,
+        "claims": [
+          {
+            "text": "Adobe stated that with Adobe Firefly, it believes it competes well by offering generative AI capabilities that are natively integrated into its products and designed to be safe for commercial use.",
+            "evidence_id": "F1-P57",
+            "url": "https://www.sec.gov/Archives/edgar/data/796343/000079634324000006/adbe-20231201.htm#id2fffb105edb44a29625d93e58bf85a1_13",
+            "period_end": "2023-12-01"
+          },
+          {
+            "text": "Adobe stated that with Adobe Firefly, it believes it competes well by offering generative AI models designed to be safe for commercial use and AI capabilities that are natively integrated into its products.",
+            "evidence_id": "F2-P56",
+            "url": "https://www.sec.gov/Archives/edgar/data/796343/000079634325000004/adbe-20241129.htm#i74cf9d38730645a2be94739e148c270a_13",
+            "period_end": "2024-11-29"
+          },
+          {
+            "text": "Adobe stated that its generative AI capabilities increase the value of existing subscription products, expand its potential customer base, and increase engagement and retention through Generative Credits that allow users and subscribers to generate content with Firefly.",
+            "evidence_id": "F1-P27",
+            "url": "https://www.sec.gov/Archives/edgar/data/796343/000079634324000006/adbe-20231201.htm#id2fffb105edb44a29625d93e58bf85a1_13",
+            "period_end": "2023-12-01"
+          },
+          {
+            "text": "Adobe stated that its generative AI capabilities increase the value of existing subscription products, expand its potential customer base, and increase engagement and retention through Generative Credits that allow users and subscribers to generate content with Adobe Firefly.",
+            "evidence_id": "F2-P26",
+            "url": "https://www.sec.gov/Archives/edgar/data/796343/000079634325000004/adbe-20241129.htm#i74cf9d38730645a2be94739e148c270a_13",
+            "period_end": "2024-11-29"
+          }
+        ]
+      },
+      "rules": {
+        "saved_report_id": "afb534daed23678a993a04557637088b7f1212546d43f98384fcbfe641865d2c",
+        "status": "complete",
+        "planner_used": "rules",
+        "tools": [
+          "compare"
+        ],
+        "elapsed_ms": 860.478,
+        "evidence": [
+          {
+            "label": "business passage in 0000796343-24-000006",
+            "matched": true
+          },
+          {
+            "label": "business passage in 0000796343-25-000004",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "summary": null,
+        "answer_passed_review": false
+      }
+    },
+    {
+      "id": "cisco-operating-cash-flow",
+      "kind": "figures",
+      "review_note": "Both reports give the exact $3.313 billion increase with annual fact citations.",
+      "gemini_first_run_passed": true,
+      "gemini": {
+        "saved_report_id": "c0bcee9f5a63c6adc73d90d398f81fc43ec29d4acf73c36f51ac9cb9fd5355de",
+        "status": "complete",
+        "planner_used": "gemini",
+        "tools": [
+          "research"
+        ],
+        "elapsed_ms": 1739.15,
+        "evidence": [
+          {
+            "label": "Operating cash flow from 2024-07-27 to 2025-07-26",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "summary": null,
+        "answer_passed_review": true,
+        "first_run_outcome": "ready_for_review",
+        "planning_fallback_reason": null,
+        "claims": []
+      },
+      "rules": {
+        "saved_report_id": "36f1c2c10c766ced3c8d0e8c1da1f93ae0834b7a4caa345555b4a05ff3ab45f0",
+        "status": "complete",
+        "planner_used": "rules",
+        "tools": [
+          "research"
+        ],
+        "elapsed_ms": 6.239,
+        "evidence": [
+          {
+            "label": "Operating cash flow from 2024-07-27 to 2025-07-26",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "summary": null,
+        "answer_passed_review": true
+      }
+    },
+    {
+      "id": "cisco-observability-drivers",
+      "kind": "commentary",
+      "review_note": "The requested Observability excerpt is present, but both reports show company-wide revenue and discuss AI infrastructure. The Gemini run used local planning after a dated scope check.",
+      "gemini_first_run_passed": false,
+      "gemini": {
+        "saved_report_id": "00a40ea087de7c03a6e40bc12ecd1b7b420252b2cb2dc12ea047f3ee37bf536b",
+        "status": "partial",
+        "planner_used": "rules",
+        "tools": [
+          "research",
+          "ask"
+        ],
+        "elapsed_ms": 3228.627,
+        "evidence": [
+          {
+            "label": "management_discussion passage in 0000858877-25-000111",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "summary": null,
+        "answer_passed_review": false,
+        "first_run_outcome": "planning_fallback",
+        "planning_fallback_reason": "Gemini's plan did not check the requested periods before searching the filing.",
+        "claims": []
+      },
+      "rules": {
+        "saved_report_id": "08e400f3981a11f758d0e7e2feb799a2c4d1bfe6e96ac08f61dde528844f976c",
+        "status": "partial",
+        "planner_used": "rules",
+        "tools": [
+          "research",
+          "ask"
+        ],
+        "elapsed_ms": 632.546,
+        "evidence": [
+          {
+            "label": "management_discussion passage in 0000858877-25-000111",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "summary": null,
+        "answer_passed_review": false
+      }
+    },
+    {
+      "id": "cisco-security-splunk-comparison",
+      "kind": "comparison",
+      "review_note": "The first-run summary reports the two growth rates and Splunk contribution, but omits the fiscal 2024 disclosure that Security grew 4% excluding Splunk. The local output lists excerpts without a complete comparison.",
+      "gemini_first_run_passed": false,
+      "gemini": {
+        "saved_report_id": "63423403c96351a6a3c1ee39e8d07ac72d8d7ce961694e17c773c52a441fe96a",
+        "status": "complete",
+        "planner_used": "gemini",
+        "tools": [
+          "compare"
+        ],
+        "elapsed_ms": 9798.263,
+        "evidence": [
+          {
+            "label": "management_discussion passage in 0000858877-24-000017",
+            "matched": true
+          },
+          {
+            "label": "management_discussion passage in 0000858877-25-000111",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "summary": "written",
+        "answer_passed_review": false,
+        "first_run_outcome": "ready_for_review",
+        "planning_fallback_reason": null,
+        "claims": [
+          {
+            "text": "Security product category revenue grew 32%, driven in large part by the contribution of Splunk.",
+            "evidence_id": "F1-P310",
+            "url": "https://www.sec.gov/Archives/edgar/data/858877/000085887724000017/csco-20240727.htm#ibc9acfa3cec047e9a0295718c0842bcf_46",
+            "period_end": "2024-07-27"
+          },
+          {
+            "text": "Security product category revenue increased by 59%, or $3.0 billion, primarily driven by Threat Intelligence, Detection, and Response offerings, which includes the offerings from Splunk, and to a lesser extent, growth in SASE and Network Security offerings.",
+            "evidence_id": "F2-P362",
+            "url": "https://www.sec.gov/Archives/edgar/data/858877/000085887725000111/csco-20250726.htm#i8c5626bfc0584aa2863237b2641238b5_49",
+            "period_end": "2025-07-26"
+          }
+        ]
+      },
+      "rules": {
+        "saved_report_id": "0da797cf24722b5190f12da523b0cda632c07cf24c5b102987e75727173d99a4",
+        "status": "complete",
+        "planner_used": "rules",
+        "tools": [
+          "compare"
+        ],
+        "elapsed_ms": 1399.969,
+        "evidence": [
+          {
+            "label": "management_discussion passage in 0000858877-24-000017",
+            "matched": true
+          },
+          {
+            "label": "management_discussion passage in 0000858877-25-000111",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "summary": null,
+        "answer_passed_review": false
+      }
+    },
+    {
+      "id": "fedex-operating-income-drivers",
+      "kind": "mixed",
+      "review_note": "The Gemini report gives the exact $342 million decline and all three requested drivers. A partial financial brief still marks the full report partial, so the case fails the first-run gate. Local output gives the change and leaves the drivers as excerpts.",
+      "gemini_first_run_passed": false,
+      "gemini": {
+        "saved_report_id": "a957de9ffdccfa2cb038cb7107d0a71e220e011cd117d984eb6ee4bb2042db58",
+        "status": "partial",
+        "planner_used": "gemini",
+        "tools": [
+          "research",
+          "ask"
+        ],
+        "elapsed_ms": 8217.88,
+        "evidence": [
+          {
+            "label": "management_discussion passage in 0001048911-25-000011",
+            "matched": true
+          },
+          {
+            "label": "Operating income from 2024-05-31 to 2025-05-31",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "summary": "written",
+        "answer_passed_review": true,
+        "first_run_outcome": "incomplete_report",
+        "planning_fallback_reason": null,
+        "claims": [
+          {
+            "text": "Management identified three primary factors for the operating income decline: lower shipments and fuel surcharges at FedEx Freight, a continued mix shift toward deferred package services that constrained yield growth, and the expiration of the contract with the U.S. Postal Service.",
+            "evidence_id": "P430",
+            "url": "https://www.sec.gov/Archives/edgar/data/1048911/000104891125000011/fdx-20250531.htm#i12a19dcd46ed4b8e8247334873a4101c_46",
+            "period_end": "2025-05-31"
+          }
+        ]
+      },
+      "rules": {
+        "saved_report_id": "d681e14319c1933f82d910aeee1e24817ab0f0dde9d954d5b59b7a1596a53175",
+        "status": "partial",
+        "planner_used": "rules",
+        "tools": [
+          "research",
+          "ask"
+        ],
+        "elapsed_ms": 904.356,
+        "evidence": [
+          {
+            "label": "management_discussion passage in 0001048911-25-000011",
+            "matched": true
+          },
+          {
+            "label": "Operating income from 2024-05-31 to 2025-05-31",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "summary": null,
+        "answer_passed_review": false
+      }
+    },
+    {
+      "id": "fedex-postal-contract",
+      "kind": "commentary",
+      "review_note": "The Federal Express contract question fell back to company-wide revenue. The ranked excerpts lacked the requested passage connecting the expiry date and the revenue effect.",
+      "gemini_first_run_passed": false,
+      "gemini": {
+        "saved_report_id": "42c1ef53f8c33986c1d8c9d03e43ef56a3a5da8143239c767f362f49bd77cf2d",
+        "status": "partial",
+        "planner_used": "rules",
+        "tools": [
+          "research",
+          "ask"
+        ],
+        "elapsed_ms": 3728.164,
+        "evidence": [
+          {
+            "label": "management_discussion passage in 0001048911-25-000011",
+            "matched": false
+          }
+        ],
+        "evidence_passed": false,
+        "summary": null,
+        "answer_passed_review": false,
+        "first_run_outcome": "planning_fallback",
+        "planning_fallback_reason": "Gemini's plan missed the financial figures or filing commentary.",
+        "claims": []
+      },
+      "rules": {
+        "saved_report_id": "e9dc0bb1de95e49817f341b30296f711a5132c50b8f9593db7cadfec71d97a18",
+        "status": "partial",
+        "planner_used": "rules",
+        "tools": [
+          "research",
+          "ask"
+        ],
+        "elapsed_ms": 780.836,
+        "evidence": [
+          {
+            "label": "management_discussion passage in 0001048911-25-000011",
+            "matched": false
+          }
+        ],
+        "evidence_passed": false,
+        "summary": null,
+        "answer_passed_review": false
+      }
+    },
+    {
+      "id": "fedex-current-stock-price",
+      "kind": "missing",
+      "review_note": "The Gemini report returned an unrelated financial brief with no explanation that a current quote requires market data. The local report returned filing risk excerpts and marked the search complete.",
+      "gemini_first_run_passed": false,
+      "gemini": {
+        "saved_report_id": "d638e6181a6e69606f2848ef554027df446d68a6f2ec113ce9bd231be13611e2",
+        "status": "partial",
+        "planner_used": "gemini",
+        "tools": [
+          "research"
+        ],
+        "elapsed_ms": 2792.011,
+        "evidence": [
+          {
+            "label": "no passages when evidence is missing",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "summary": null,
+        "answer_passed_review": false,
+        "first_run_outcome": "ready_for_review",
+        "planning_fallback_reason": null,
+        "claims": []
+      },
+      "rules": {
+        "saved_report_id": "d08e43fbd135231ceaf69c81aaec745af3c06df32c9063c7b2986f164a54f16d",
+        "status": "complete",
+        "planner_used": "rules",
+        "tools": [
+          "ask"
+        ],
+        "elapsed_ms": 873.087,
+        "evidence": [
+          {
+            "label": "no passages when evidence is missing",
+            "matched": false
+          }
+        ],
+        "evidence_passed": false,
+        "summary": null,
+        "answer_passed_review": false
+      }
+    },
+    {
+      "id": "lowes-operating-cash-flow-drivers",
+      "kind": "mixed",
+      "review_note": "Both reports give the exact $1.485 billion increase, tax-payment timing and working-capital drivers, and the lower-net-earnings offset.",
+      "gemini_first_run_passed": true,
+      "gemini": {
+        "saved_report_id": "ffe1adbc088241b3b584e28807e757d29575634e121c7bc4f0e85df25873fc91",
+        "status": "complete",
+        "planner_used": "gemini",
+        "tools": [
+          "research",
+          "ask"
+        ],
+        "elapsed_ms": 8427.559,
+        "evidence": [
+          {
+            "label": "management_discussion passage in 0000060667-25-000049",
+            "matched": true
+          },
+          {
+            "label": "Operating cash flow from 2024-02-02 to 2025-01-31",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "summary": "written",
+        "answer_passed_review": true,
+        "first_run_outcome": "ready_for_review",
+        "planning_fallback_reason": null,
+        "claims": [
+          {
+            "text": "Operating cash flow was primarily driven by the timing of income tax payments and other changes in working capital, partially offset by lower net earnings.",
+            "evidence_id": "P231",
+            "url": "https://www.sec.gov/Archives/edgar/data/60667/000006066725000049/low-20250131.htm#i1ca1ea02dc6c48468c97967128720c94_49",
+            "period_end": "2025-01-31"
+          },
+          {
+            "text": "Cash flows relating to changes in other operating liabilities improved $2.1 billion, due primarily to the timing of federal estimated tax payments.",
+            "evidence_id": "P231",
+            "url": "https://www.sec.gov/Archives/edgar/data/60667/000006066725000049/low-20250131.htm#i1ca1ea02dc6c48468c97967128720c94_49",
+            "period_end": "2025-01-31"
+          }
+        ]
+      },
+      "rules": {
+        "saved_report_id": "53bb814bd697dcf94ef5dc10d8c3e33df2bb5f314e20dfcdc4b67eaa0b2c64c8",
+        "status": "complete",
+        "planner_used": "rules",
+        "tools": [
+          "research",
+          "ask"
+        ],
+        "elapsed_ms": 592.794,
+        "evidence": [
+          {
+            "label": "management_discussion passage in 0000060667-25-000049",
+            "matched": true
+          },
+          {
+            "label": "Operating cash flow from 2024-02-02 to 2025-01-31",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "summary": null,
+        "answer_passed_review": true
+      }
+    },
+    {
+      "id": "lowes-pro-customer-comparison",
+      "kind": "comparison",
+      "review_note": "Gemini cites what each filing says about positive Pro comparable sales, with lumber deflation in fiscal 2023 and increased Pro penetration and investment in fiscal 2024. The local report provides the excerpts without a complete comparison.",
+      "gemini_first_run_passed": true,
+      "gemini": {
+        "saved_report_id": "ac75cd8137996026e3524a70228bdf6fa990c185d96f7e656152d6bafb883d81",
+        "status": "complete",
+        "planner_used": "gemini",
+        "tools": [
+          "compare"
+        ],
+        "elapsed_ms": 8523.982,
+        "evidence": [
+          {
+            "label": "management_discussion passage in 0000060667-24-000033",
+            "matched": true
+          },
+          {
+            "label": "management_discussion passage in 0000060667-25-000049",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "summary": "written",
+        "answer_passed_review": true,
+        "first_run_outcome": "ready_for_review",
+        "planning_fallback_reason": null,
+        "claims": [
+          {
+            "text": "Lowe's generated positive Pro customer comparable sales for the year despite lumber deflation, supported by investments in its Pro customer offerings.",
+            "evidence_id": "F1-P192",
+            "url": "https://www.sec.gov/Archives/edgar/data/60667/000006066724000033/low-20240202.htm#ie53e79ce3bdf44479a0b9c30b02f6a2c_49",
+            "period_end": "2024-02-02"
+          },
+          {
+            "text": "Lowe's generated positive Pro customer comparable sales and increased Pro penetration for the year despite macroeconomic factors, driven by cumulative investments in brands and products, inventory depth, job site delivery, dedicated service levels, and the Pro customer digital experience.",
+            "evidence_id": "F2-P197",
+            "url": "https://www.sec.gov/Archives/edgar/data/60667/000006066725000049/low-20250131.htm#i1ca1ea02dc6c48468c97967128720c94_49",
+            "period_end": "2025-01-31"
+          }
+        ]
+      },
+      "rules": {
+        "saved_report_id": "3a9a0dfe39838110e9ae2f9a8ecedd3f1e2d7fd69f592e07cd3acd2f5d6c5b1e",
+        "status": "complete",
+        "planner_used": "rules",
+        "tools": [
+          "compare"
+        ],
+        "elapsed_ms": 1175.859,
+        "evidence": [
+          {
+            "label": "management_discussion passage in 0000060667-24-000033",
+            "matched": true
+          },
+          {
+            "label": "management_discussion passage in 0000060667-25-000049",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "summary": null,
+        "answer_passed_review": false
+      }
+    },
+    {
+      "id": "lowes-ceiling-fan-installation-price",
+      "kind": "missing",
+      "review_note": "Both reports explain that the analyzed sections do not establish the requested price and produce no price or unrelated excerpts.",
+      "gemini_first_run_passed": true,
+      "gemini": {
+        "saved_report_id": "e0f976784249538eddd45373423dddefdcbcc4f0de1b8d0abd2233c5c4271c5c",
+        "status": "partial",
+        "planner_used": "gemini",
+        "tools": [
+          "ask"
+        ],
+        "elapsed_ms": 5844.907,
+        "evidence": [
+          {
+            "label": "no passages when evidence is missing",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "summary": null,
+        "answer_passed_review": true,
+        "first_run_outcome": "ready_for_review",
+        "planning_fallback_reason": null,
+        "claims": []
+      },
+      "rules": {
+        "saved_report_id": "4bc47baace3df753b4fe0fabc7a7ef5d50d012d2fee14150b2c3c387e4c834f8",
+        "status": "partial",
+        "planner_used": "rules",
+        "tools": [
+          "ask"
+        ],
+        "elapsed_ms": 562.806,
+        "evidence": [
+          {
+            "label": "no passages when evidence is missing",
+            "matched": true
+          }
+        ],
+        "evidence_passed": true,
+        "summary": null,
+        "answer_passed_review": true
+      }
+    }
+  ],
+  "regression": {
+    "paired_workflow_rerun": {
+      "rules": {
+        "saved_reports_reopened": 12,
+        "cases_with_evidence_checks": 12,
+        "cases_with_all_evidence_checks_passed": 12,
+        "planning_fallbacks": 0,
+        "citation_rejections": 0,
+        "gemini_request_attempts": 0,
+        "median_ms": 681.92,
+        "estimated_cost_usd": "0",
+        "known_estimated_cost_usd": "0",
+        "requests_without_cost_estimate": 0
+      },
+      "gemini": {
+        "saved_reports_reopened": 12,
+        "cases_with_evidence_checks": 12,
+        "cases_with_all_evidence_checks_passed": 12,
+        "planning_fallbacks": 0,
+        "citation_rejections": 0,
+        "gemini_request_attempts": 20,
+        "median_ms": 6623.484,
+        "estimated_cost_usd": "0.1080375",
+        "known_estimated_cost_usd": "0.1080375",
+        "requests_without_cost_estimate": 0,
+        "gemini_first_run": {
+          "ready_for_review": 10,
+          "by_outcome": {
+            "ready_for_review": 10,
+            "summary_unavailable": 2
+          }
+        }
+      }
+    },
+    "format_diagnosis": {
+      "gemini_requests": 2,
+      "estimated_cost_usd": "0.0209115",
+      "adobe_digital_media_growth": "Claim exceeded previous 300-character limit.",
+      "adobe_firefly_capabilities": "Supporting quote exceeded previous 400-character limit."
+    },
+    "full_gemini_rerun": {
+      "planner_prompt_version": "research-plan-v5",
+      "synthesis_prompt_version": "filing-answer-v6",
+      "totals": {
+        "saved_reports_reopened": 12,
+        "cases_with_evidence_checks": 12,
+        "cases_with_all_evidence_checks_passed": 12,
+        "planning_fallbacks": 0,
+        "citation_rejections": 0,
+        "gemini_request_attempts": 20,
+        "median_ms": 6264.917,
+        "estimated_cost_usd": "0.1055340",
+        "known_estimated_cost_usd": "0.1055340",
+        "requests_without_cost_estimate": 0,
+        "gemini_first_run": {
+          "ready_for_review": 12,
+          "by_outcome": {
+            "ready_for_review": 12
+          }
+        }
+      },
+      "reviewed_gemini_first_run": {
+        "passed": 11,
+        "total": 12,
+        "by_kind": {
+          "figures": {
+            "passed": 2,
+            "total": 2
+          },
+          "commentary": {
+            "passed": 3,
+            "total": 3
+          },
+          "comparison": {
+            "passed": 2,
+            "total": 3
+          },
+          "mixed": {
+            "passed": 2,
+            "total": 2
+          },
+          "missing": {
+            "passed": 2,
+            "total": 2
+          }
+        }
+      },
+      "cases": [
+        {
+          "id": "adobe-operating-cash-flow",
+          "kind": "figures",
+          "saved_report_id": "7cf2844174478f19fc48db4502d58a1a3b97e7c9a87fc096776a52dbca21535a",
+          "status": "complete",
+          "planner_used": "gemini",
+          "tools": [
+            "research"
+          ],
+          "elapsed_ms": 2497.539,
+          "evidence_passed": true,
+          "summary_evidence_passed": null,
+          "gemini_first_run": "ready_for_review",
+          "summary": null,
+          "gemini_first_run_passed": true,
+          "review_note": "The report gives the exact $754 million increase with cited annual facts and correct periods."
+        },
+        {
+          "id": "adobe-digital-media-growth",
+          "kind": "commentary",
+          "saved_report_id": "273ca9ce9fbb1ffc818712e4c4058dcbb703de30f0016bc8dbb54cc83225a753",
+          "status": "complete",
+          "planner_used": "gemini",
+          "tools": [
+            "ask"
+          ],
+          "elapsed_ms": 6147.157,
+          "evidence_passed": true,
+          "summary_evidence_passed": true,
+          "gemini_first_run": "ready_for_review",
+          "summary": "written",
+          "gemini_first_run_passed": true,
+          "review_note": "The written answer stays within Digital Media. It names Creative and Document Cloud subscriptions, demand, engagement, and higher-value plans.",
+          "summary_evidence_ids": [
+            "P361",
+            "P360",
+            "P362",
+            "P367"
+          ],
+          "claims": [
+            {
+              "text": "Digital Media revenue growth was driven by increased revenue from Creative and Document Cloud subscription offerings, resulting from continued demand in an increasingly digital environment, strong engagement across customer segments, and migrating customers to higher-valued subscription offerings with increased revenue per subscription.",
+              "evidence_id": "P360",
+              "url": "https://www.sec.gov/Archives/edgar/data/796343/000079634325000004/adbe-20241129.htm#i74cf9d38730645a2be94739e148c270a_76",
+              "period_end": "2024-11-29"
+            }
+          ]
+        },
+        {
+          "id": "adobe-firefly-capabilities",
+          "kind": "comparison",
+          "saved_report_id": "48de102578410a50d4e9b47adebdbca3e08ddcb2a4c9173a14a824bcf9641a8d",
+          "status": "complete",
+          "planner_used": "gemini",
+          "tools": [
+            "compare"
+          ],
+          "elapsed_ms": 10894.896,
+          "evidence_passed": true,
+          "summary_evidence_passed": true,
+          "gemini_first_run": "ready_for_review",
+          "summary": "written",
+          "gemini_first_run_passed": false,
+          "review_note": "The full rerun passed the evidence and format checks. Its 2023 claims still emphasized integration and credits, leaving out the named features introduced that year.",
+          "summary_evidence_ids": [
+            "F1-P27",
+            "F2-P26",
+            "F1-P57",
+            "F2-P56",
+            "F1-P23",
+            "F2-P22",
+            "F1-P70",
+            "F2-P29"
+          ],
+          "claims": [
+            {
+              "text": "Adobe Firefly offers generative AI capabilities that are natively integrated into Adobe's products and designed to be safe for commercial use.",
+              "evidence_id": "F1-P57",
+              "url": "https://www.sec.gov/Archives/edgar/data/796343/000079634324000006/adbe-20231201.htm#id2fffb105edb44a29625d93e58bf85a1_13",
+              "period_end": "2023-12-01"
+            },
+            {
+              "text": "Paid plans for Creative Cloud, Adobe Firefly, and Adobe Express include a monthly allocation of Generative Credits that enable subscribers to generate content using text-based prompts.",
+              "evidence_id": "F1-P70",
+              "url": "https://www.sec.gov/Archives/edgar/data/796343/000079634324000006/adbe-20231201.htm#id2fffb105edb44a29625d93e58bf85a1_13",
+              "period_end": "2023-12-01"
+            },
+            {
+              "text": "Adobe expanded Firefly with Adobe Firefly Services to automate content production, Custom Models for brand consistency, Firefly Video Model (public beta) for text-to-video and image-to-video, and Firefly Image 3 Foundation Model for faster and higher-quality image generations.",
+              "evidence_id": "F2-P22",
+              "url": "https://www.sec.gov/Archives/edgar/data/796343/000079634325000004/adbe-20241129.htm#i74cf9d38730645a2be94739e148c270a_13",
+              "period_end": "2024-11-29"
+            },
+            {
+              "text": "Adobe integrated Firefly into Acrobat so customers can easily generate and edit visuals directly in PDFs.",
+              "evidence_id": "F2-P29",
+              "url": "https://www.sec.gov/Archives/edgar/data/796343/000079634325000004/adbe-20241129.htm#i74cf9d38730645a2be94739e148c270a_13",
+              "period_end": "2024-11-29"
+            }
+          ]
+        },
+        {
+          "id": "cisco-operating-cash-flow",
+          "kind": "figures",
+          "saved_report_id": "61b5c642917eac5618a8345114640fff5dedcf3147d7eefb7b55be6d339ae869",
+          "status": "complete",
+          "planner_used": "gemini",
+          "tools": [
+            "research"
+          ],
+          "elapsed_ms": 1979.535,
+          "evidence_passed": true,
+          "summary_evidence_passed": null,
+          "gemini_first_run": "ready_for_review",
+          "summary": null,
+          "gemini_first_run_passed": true,
+          "review_note": "The report gives the exact $3.313 billion increase with cited annual facts and correct periods."
+        },
+        {
+          "id": "cisco-observability-drivers",
+          "kind": "commentary",
+          "saved_report_id": "b1e7012b040f5054dbb5a3b09b55037dcdce0cb9250b7b2ce50ed4a243bda5d8",
+          "status": "complete",
+          "planner_used": "gemini",
+          "tools": [
+            "ask"
+          ],
+          "elapsed_ms": 5322.369,
+          "evidence_passed": true,
+          "summary_evidence_passed": true,
+          "gemini_first_run": "ready_for_review",
+          "summary": "written",
+          "gemini_first_run_passed": true,
+          "review_note": "The written answer names Splunk Observability Suite, ThousandEyes, and the monitoring and analytics offset without adding consolidated revenue.",
+          "summary_evidence_ids": [
+            "P304",
+            "P364",
+            "P363",
+            "P357"
+          ],
+          "claims": [
+            {
+              "text": "Observability product category revenue growth was primarily driven by Observability Suite offerings from Splunk and growth in ThousandEyes network services offerings, partially offset by a decline in monitoring and analytics.",
+              "evidence_id": "P364",
+              "url": "https://www.sec.gov/Archives/edgar/data/858877/000085887725000111/csco-20250726.htm#i8c5626bfc0584aa2863237b2641238b5_49",
+              "period_end": "2025-07-26"
+            }
+          ]
+        },
+        {
+          "id": "cisco-security-splunk-comparison",
+          "kind": "comparison",
+          "saved_report_id": "3809b0546472ba4a8db82b08440a07e42558950f3dc66809a58d5b79b15e187e",
+          "status": "complete",
+          "planner_used": "gemini",
+          "tools": [
+            "compare"
+          ],
+          "elapsed_ms": 9269.529,
+          "evidence_passed": true,
+          "summary_evidence_passed": true,
+          "gemini_first_run": "ready_for_review",
+          "summary": "written",
+          "gemini_first_run_passed": true,
+          "review_note": "The written comparison cites both years and includes the 4% growth excluding Splunk in the earlier filing.",
+          "summary_evidence_ids": [
+            "F1-P310",
+            "F2-P362",
+            "F1-P312",
+            "F2-P304",
+            "F1-P370",
+            "F2-P307",
+            "F1-P371",
+            "F2-P305"
+          ],
+          "claims": [
+            {
+              "text": "Security product category revenue increased by 32%, or $1.2 billion, primarily driven by the contribution of Splunk offerings and growth across the portfolio.",
+              "evidence_id": "F1-P370",
+              "url": "https://www.sec.gov/Archives/edgar/data/858877/000085887724000017/csco-20240727.htm#ibc9acfa3cec047e9a0295718c0842bcf_46",
+              "period_end": "2024-07-27"
+            },
+            {
+              "text": "Excluding the contribution from Splunk offerings, Security product category revenue grew 4%.",
+              "evidence_id": "F1-P370",
+              "url": "https://www.sec.gov/Archives/edgar/data/858877/000085887724000017/csco-20240727.htm#ibc9acfa3cec047e9a0295718c0842bcf_46",
+              "period_end": "2024-07-27"
+            },
+            {
+              "text": "Security product category revenue increased by 59%, or $3.0 billion, primarily driven by Threat Intelligence, Detection, and Response offerings, which includes Splunk offerings, and to a lesser extent by growth in SASE and Network Security offerings.",
+              "evidence_id": "F2-P362",
+              "url": "https://www.sec.gov/Archives/edgar/data/858877/000085887725000111/csco-20250726.htm#i8c5626bfc0584aa2863237b2641238b5_49",
+              "period_end": "2025-07-26"
+            },
+            {
+              "text": "Product revenue growth in Security was driven in large part by the contribution of Splunk.",
+              "evidence_id": "F2-P305",
+              "url": "https://www.sec.gov/Archives/edgar/data/858877/000085887725000111/csco-20250726.htm#i8c5626bfc0584aa2863237b2641238b5_49",
+              "period_end": "2025-07-26"
+            }
+          ]
+        },
+        {
+          "id": "fedex-operating-income-drivers",
+          "kind": "mixed",
+          "saved_report_id": "db58f00554cc429fdfaf19ce270d9789122d6ae296f16ad1609fbf71f8f01adc",
+          "status": "complete",
+          "planner_used": "gemini",
+          "tools": [
+            "research",
+            "ask"
+          ],
+          "elapsed_ms": 6453.106,
+          "evidence_passed": true,
+          "summary_evidence_passed": true,
+          "gemini_first_run": "ready_for_review",
+          "summary": "written",
+          "gemini_first_run_passed": true,
+          "review_note": "The complete report gives the exact $342 million decline and all three requested drivers.",
+          "summary_evidence_ids": [
+            "P430",
+            "P453",
+            "P512",
+            "P521"
+          ],
+          "claims": [
+            {
+              "text": "Management identified lower shipments and fuel surcharges at FedEx Freight, a continued mix shift toward deferred package services that constrained yield growth, and the expiration of the U.S. Postal Service contract as the primary factors for the operating income decline.",
+              "evidence_id": "P430",
+              "url": "https://www.sec.gov/Archives/edgar/data/1048911/000104891125000011/fdx-20250531.htm#i12a19dcd46ed4b8e8247334873a4101c_46",
+              "period_end": "2025-05-31"
+            }
+          ]
+        },
+        {
+          "id": "fedex-postal-contract",
+          "kind": "commentary",
+          "saved_report_id": "c01867e2e745beacf34ddccdb0c932b59c97f77d12548b5110e761d382f0127c",
+          "status": "complete",
+          "planner_used": "gemini",
+          "tools": [
+            "ask"
+          ],
+          "elapsed_ms": 8800.291,
+          "evidence_passed": true,
+          "summary_evidence_passed": true,
+          "gemini_first_run": "ready_for_review",
+          "summary": "written",
+          "gemini_first_run_passed": true,
+          "review_note": "The written answer gives the September 29, 2024 expiry and explains its effect on Federal Express revenue without adding consolidated revenue.",
+          "summary_evidence_ids": [
+            "P448",
+            "P481",
+            "P509",
+            "P430"
+          ],
+          "claims": [
+            {
+              "text": "FedEx's contract with the USPS expired on September 29, 2024.",
+              "evidence_id": "P448",
+              "url": "https://www.sec.gov/Archives/edgar/data/1048911/000104891125000011/fdx-20250531.htm#i12a19dcd46ed4b8e8247334873a4101c_46",
+              "period_end": "2025-05-31"
+            },
+            {
+              "text": "In 2025, the expiration of the USPS contract partially offset a 1% increase in Federal Express revenue, which was primarily driven by increased international economy and U.S. ground package volume and improved base yields, alongside offsets from lower priority package volume, two fewer operating days, and unfavorable exchange rates.",
+              "evidence_id": "P448",
+              "url": "https://www.sec.gov/Archives/edgar/data/1048911/000104891125000011/fdx-20250531.htm#i12a19dcd46ed4b8e8247334873a4101c_46",
+              "period_end": "2025-05-31"
+            }
+          ]
+        },
+        {
+          "id": "fedex-current-stock-price",
+          "kind": "missing",
+          "saved_report_id": "ac844be4ff61465e8caa4085f0ec5730d34d4cebf18b9aeed22396cffdf8db61",
+          "status": "partial",
+          "planner_used": "gemini",
+          "tools": [
+            "ask"
+          ],
+          "elapsed_ms": 1697.359,
+          "evidence_passed": true,
+          "summary_evidence_passed": null,
+          "gemini_first_run": "ready_for_review",
+          "summary": null,
+          "gemini_first_run_passed": true,
+          "review_note": "The report provides no stock price and explains that a current quote requires market data. It runs no financial brief."
+        },
+        {
+          "id": "lowes-operating-cash-flow-drivers",
+          "kind": "mixed",
+          "saved_report_id": "f30c66268bd3409fc52c0ad5faf98d8ede38791ca121086509f5dacd6f8057df",
+          "status": "complete",
+          "planner_used": "gemini",
+          "tools": [
+            "research",
+            "ask"
+          ],
+          "elapsed_ms": 6382.677,
+          "evidence_passed": true,
+          "summary_evidence_passed": true,
+          "gemini_first_run": "ready_for_review",
+          "summary": "written",
+          "gemini_first_run_passed": true,
+          "review_note": "The report gives the exact $1.485 billion increase and cites the drivers and lower-earnings offset.",
+          "summary_evidence_ids": [
+            "P231"
+          ],
+          "claims": [
+            {
+              "text": "The increase in net cash provided by operating activities was primarily due to timing of income tax payments and other changes in working capital, partially offset by lower net earnings.",
+              "evidence_id": "P231",
+              "url": "https://www.sec.gov/Archives/edgar/data/60667/000006066725000049/low-20250131.htm#i1ca1ea02dc6c48468c97967128720c94_49",
+              "period_end": "2025-01-31"
+            },
+            {
+              "text": "Cash flows relating to changes in other operating liabilities improved $2.1 billion due primarily to timing of federal estimated tax payments.",
+              "evidence_id": "P231",
+              "url": "https://www.sec.gov/Archives/edgar/data/60667/000006066725000049/low-20250131.htm#i1ca1ea02dc6c48468c97967128720c94_49",
+              "period_end": "2025-01-31"
+            }
+          ]
+        },
+        {
+          "id": "lowes-pro-customer-comparison",
+          "kind": "comparison",
+          "saved_report_id": "60c2243cfd38536f199061fa5f8e5b4cb7ade088ce8743bf1fb02c8d4abaa052",
+          "status": "complete",
+          "planner_used": "gemini",
+          "tools": [
+            "compare"
+          ],
+          "elapsed_ms": 8527.935,
+          "evidence_passed": true,
+          "summary_evidence_passed": true,
+          "gemini_first_run": "ready_for_review",
+          "summary": "written",
+          "gemini_first_run_passed": true,
+          "review_note": "The written comparison cites positive Pro comparable sales in both periods, with the lumber deflation and Pro penetration details from the respective filings.",
+          "summary_evidence_ids": [
+            "F1-P192",
+            "F2-P197",
+            "F1-P205",
+            "F2-P209",
+            "F1-P194",
+            "F2-P201",
+            "F1-P188",
+            "F2-P194"
+          ],
+          "claims": [
+            {
+              "text": "Positive Pro customer comparable sales were generated for the year despite lumber deflation, supported by investments in Pro customer offerings.",
+              "evidence_id": "F1-P192",
+              "url": "https://www.sec.gov/Archives/edgar/data/60667/000006066724000033/low-20240202.htm#ie53e79ce3bdf44479a0b9c30b02f6a2c_49",
+              "period_end": "2024-02-02"
+            },
+            {
+              "text": "Positive Pro customer comparable sales and increased Pro penetration were generated for the year despite macroeconomic factors, resulting from cumulative investments in brands and products, inventory depth, job site delivery, dedicated service levels, and the Pro customer digital experience.",
+              "evidence_id": "F2-P197",
+              "url": "https://www.sec.gov/Archives/edgar/data/60667/000006066725000049/low-20250131.htm#i1ca1ea02dc6c48468c97967128720c94_49",
+              "period_end": "2025-01-31"
+            }
+          ]
+        },
+        {
+          "id": "lowes-ceiling-fan-installation-price",
+          "kind": "missing",
+          "saved_report_id": "b1b5fb9e4cf1899fec7ee67164650f95392a3b6fb1b3dd85b648dab2faef6118",
+          "status": "partial",
+          "planner_used": "gemini",
+          "tools": [
+            "ask"
+          ],
+          "elapsed_ms": 2956.317,
+          "evidence_passed": true,
+          "summary_evidence_passed": null,
+          "gemini_first_run": "ready_for_review",
+          "summary": null,
+          "gemini_first_run_passed": true,
+          "review_note": "The report explains that the filings do not establish the requested price and publishes no quote or unrelated excerpts."
+        }
+      ]
+    },
+    "targeted_firefly_rerun": {
+      "planner_prompt_version": "research-plan-v5",
+      "synthesis_prompt_version": "filing-answer-v7",
+      "totals": {
+        "saved_reports_reopened": 1,
+        "cases_with_evidence_checks": 1,
+        "cases_with_all_evidence_checks_passed": 1,
+        "planning_fallbacks": 0,
+        "citation_rejections": 0,
+        "gemini_request_attempts": 2,
+        "median_ms": 10012.374,
+        "estimated_cost_usd": "0.0171375",
+        "known_estimated_cost_usd": "0.0171375",
+        "requests_without_cost_estimate": 0,
+        "gemini_first_run": {
+          "ready_for_review": 1,
+          "by_outcome": {
+            "ready_for_review": 1
+          }
+        }
+      },
+      "case": {
+        "id": "adobe-firefly-capabilities",
+        "kind": "comparison",
+        "saved_report_id": "af0cab8098a242652d852d9b52575e5efd21d947300451ce64a30d81283849d3",
+        "status": "complete",
+        "planner_used": "gemini",
+        "tools": [
+          "compare"
+        ],
+        "elapsed_ms": 10012.374,
+        "evidence_passed": true,
+        "summary_evidence_passed": true,
+        "gemini_first_run": "ready_for_review",
+        "summary": "written",
+        "gemini_first_run_passed": true,
+        "review_note": "The targeted answer cites Adobe’s named image and editing features in fiscal 2023 and its added enterprise, image generation, and video capabilities in fiscal 2024.",
+        "summary_evidence_ids": [
+          "F1-P23",
+          "F2-P22",
+          "F1-P27",
+          "F2-P26",
+          "F1-P57",
+          "F2-P56",
+          "F1-P70",
+          "F2-P29"
+        ],
+        "claims": [
+          {
+            "text": "Adobe introduced new Adobe Firefly models, Text-Based Editing in Premiere Pro, Generative Fill and Generative Expand in Photoshop, Generative Recolor in Illustrator, and Text to Image and Text Effects in Adobe Express.",
+            "evidence_id": "F1-P23",
+            "url": "https://www.sec.gov/Archives/edgar/data/796343/000079634324000006/adbe-20231201.htm#id2fffb105edb44a29625d93e58bf85a1_13",
+            "period_end": "2023-12-01"
+          },
+          {
+            "text": "Subscribers can use generative AI features to generate content using text-based prompts.",
+            "evidence_id": "F1-P70",
+            "url": "https://www.sec.gov/Archives/edgar/data/796343/000079634324000006/adbe-20231201.htm#id2fffb105edb44a29625d93e58bf85a1_13",
+            "period_end": "2023-12-01"
+          },
+          {
+            "text": "Adobe expanded Firefly with Adobe Firefly Services to help organizations automate content production, Custom Models for enterprises to train and customize models for brand consistency, Firefly Video Model (public beta) for generative text-to-video and image-to-video, and Firefly Image 3 Foundation Model for faster and higher-quality image generations.",
+            "evidence_id": "F2-P22",
+            "url": "https://www.sec.gov/Archives/edgar/data/796343/000079634325000004/adbe-20241129.htm#i74cf9d38730645a2be94739e148c270a_13",
+            "period_end": "2024-11-29"
+          },
+          {
+            "text": "With the integration of Adobe Firefly in Acrobat, customers can easily generate and edit visuals directly in PDFs.",
+            "evidence_id": "F2-P29",
+            "url": "https://www.sec.gov/Archives/edgar/data/796343/000079634325000004/adbe-20241129.htm#i74cf9d38730645a2be94739e148c270a_13",
+            "period_end": "2024-11-29"
+          }
+        ]
+      }
+    },
+    "estimated_cost_usd": "0.2516205"
+  }
+}

@@ -488,7 +488,7 @@
       "tools": [
         "research"
       ],
-      "status": "partial",
+      "status": "complete",
       "metric_changes": [
         {
           "metric": "operating_cash_flow",
