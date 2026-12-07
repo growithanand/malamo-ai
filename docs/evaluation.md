@@ -485,3 +485,25 @@ uv run --locked --env-file .env --extra gemini --extra adk python -m scripts.eva
   --cases reports/adk-omissions-inputs/cases.json --reports reports/adk-omissions-inputs/reports \
   --model gemini-4-hydrogen --max-gemini-requests 26 --output reports/adk-omissions-hydrogen
 ```
+
+#### Live comparison results
+
+The two reviewers received the same 13 report inputs. Hydrogen ran first and Flash second. Gemini 4 Hydrogen wrote every requested revision in both runs. The grades use the frozen rubric, the saved filing excerpts, and the published answer claims. [Per-case decisions, grades, citations, and request usage](../evals/results/adk-review-omissions.json)
+
+| Metric | Gemini 4 Hydrogen reviewer | Gemini 3.8 Flash reviewer |
+| --- | ---: | ---: |
+| Correct drafts accepted | 4/6 | 3/6 |
+| Correct drafts marked for revision | 0/6 | 0/6 |
+| Omissions identified with evidence for revision | 4/6 | 4/6 |
+| Omissions repaired with validated citations | 2/6 | 4/6 |
+| Evidence gap identified without a rewrite | 0/1 | 1/1 |
+| Review and revision timeouts | 4 | 4 |
+| Additional requests | 17 | 17 |
+| Median time added per input | 7.55 s | 11.95 s |
+| Estimated cost for responses with usage | $0.0987 | $0.0505 |
+
+Flash's review route produced verified repairs for both Visa omissions, Oracle's archive-storage omission, and Starbucks' pricing offset. Hydrogen's route produced verified repairs for Oracle's archive storage and the costs that Starbucks licensees bear. On Hydrogen's other two detected omissions, the Visa rewrite timed out and the Starbucks margin rewrite failed the verbatim quote check. Neither workflow changed a correct control. Both accepted the draft that omitted the risk of lower future Oracle purchases.
+
+The Flash assessment identified the missing multicloud risk disclosure in the evidence-gap case, and the workflow preserved the partial answer. The Hydrogen assessment failed format validation, and the workflow also preserved the partial answer. Four requests in each run returned no usage estimate. The cost estimates apply Google's standard paid text rates to reported input, output, and thinking tokens, including Hydrogen revisions in the Flash run. [Hydrogen pricing](https://aistudio.google.com/docs/pricing#gemini-4-hydrogen) · [Flash pricing](https://aistudio.google.com/docs/pricing#gemini-3.8-flash)
+
+Flash is the stronger repair candidate in this run. Both reviewers found the same number of omissions, and both missed the subtler Oracle risk. A follow-up should check coverage of each requested detail and measure whether that improves detection under the same request cap.
