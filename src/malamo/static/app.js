@@ -431,7 +431,7 @@ function download(filename, body, type) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-function resultActions(payload, saved) {
+function resultActions(payload, saved, onSaved) {
   const { kind, report, markdown } = payload;
   const actions = element("div", "result-actions");
   const ticker = (report.issuer?.ticker || report.ticker || "malamo").replace(/[^a-zA-Z0-9.-]/g, "-");
@@ -442,13 +442,14 @@ function resultActions(payload, saved) {
     save.disabled = true;
     feedback.textContent = "";
     try {
-      await fetchJSON("/api/reports", {
+      const { report_id } = await fetchJSON("/api/reports", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ kind, report }),
       });
       save.textContent = "Saved";
       feedback.textContent = "Added to saved reports.";
+      onSaved?.(report_id);
     } catch (error) {
       feedback.textContent = failure(error);
       save.disabled = false;
@@ -756,7 +757,157 @@ function renderComparison(report) {
   return section;
 }
 
-function renderFindings(payload, openTrace) {
+function reviewCitation(id, quote, url, periodEnd) {
+  const citation = element("details", "review-citation");
+  const period = periodEnd ? ` · 10-K for year ended ${dateText(periodEnd)}` : "";
+  citation.append(
+    element("summary", "", `${id}${period}`),
+    element("blockquote", "", quote),
+  );
+  appendLinks(citation, [[url, "Read in SEC filing"]]);
+  return citation;
+}
+
+function renderReviewResult(review, report, openTrace) {
+  const outcomes = {
+    accepted: ["complete", "Original accepted"],
+    revised: ["complete", "Revision proposed"],
+    partial: ["partial", "Coverage incomplete"],
+    review_failed: ["failed", "Review failed"],
+  };
+  const coverageLabels = {
+    answered: "Answered in original",
+    missing_from_draft: "Missing from original",
+    missing_from_evidence: "Missing from saved evidence",
+  };
+  const result = element("div", "review-result report-content");
+  const [tone, label] = outcomes[review.outcome];
+  const status = element("div", "review-status");
+  status.append(
+    element("span", `status-pill status-${tone}`, label),
+    element("span", "result-meta", "Original retained"),
+  );
+  result.append(status);
+
+  if (review.assessment?.decision === "revise" && review.claims?.length) {
+    const claims = element("ul", "review-list");
+    for (const claim of review.claims) {
+      const row = element("li");
+      row.append(
+        element("p", "", claim.text),
+        reviewCitation(claim.evidence_id, claim.quote, claim.url, claim.period_end),
+      );
+      claims.append(row);
+    }
+    const title = review.outcome === "partial" ? "Partial revision" : "Proposed revision";
+    result.append(element("h4", "review-subheading", title), claims);
+  }
+
+  const checks = review.assessment?.coverage || [];
+  if (checks.length) {
+    const excerpts = new Map();
+    for (const { result: step } of report.results) {
+      const filings = step.filing ? [step] : step.filings || [];
+      for (const { filing, passages } of filings) {
+        for (const passage of passages) excerpts.set(passage.id, { passage, filing });
+      }
+    }
+    const calculations = new Map(report.metric_changes.map((change, index) => [`C${index + 1}`, change]));
+    const coverage = element("ul", "review-list");
+    for (const check of checks) {
+      const row = element("li");
+      row.append(
+        element("strong", "", check.requested_part),
+        element("p", "result-meta", coverageLabels[check.status]),
+        element("p", "", check.detail),
+      );
+      for (const id of check.evidence_ids) {
+        const excerpt = excerpts.get(id);
+        const change = calculations.get(id);
+        if (excerpt) {
+          const { passage, filing } = excerpt;
+          row.append(reviewCitation(id, passage.text, passage.url, filing.period_end));
+        } else if (change) {
+          const title = `${id} · ${metricNames[change.metric] || change.metric}`;
+          row.append(openTrace
+            ? action(title, () => openTrace(change.metric, change.later_end))
+            : element("p", "result-meta", title));
+        }
+      }
+      coverage.append(row);
+    }
+    result.append(element("h4", "review-subheading", "Question coverage"), coverage);
+  }
+
+  if (review.notes.length) {
+    const notes = element("ul", "review-list");
+    for (const note of review.notes) notes.append(element("li", "", note));
+    result.append(element("h4", "review-subheading", "Review notes"), notes);
+  }
+  if (review.requests.length) {
+    const requests = review.requests.map(({ stage, model, elapsed_ms }) =>
+      `${stage === "revision" ? "Revision" : "Review"} · ${model} · ${(elapsed_ms / 1000).toFixed(1)} s`);
+    result.append(element("p", "result-meta", requests.join(" / ")));
+  }
+  return result;
+}
+
+function renderAnswerReview(payload, openTrace) {
+  const config = state.config;
+  const available = config?.review_configured && payload.review_eligible;
+  if (!available && !payload.review && !payload.review_load_error) return null;
+
+  const card = element("section", "result-card review-card");
+  const heading = element("h3", "section-title", "Answer review");
+  const toolbar = element("div", "review-toolbar");
+  const status = element("p", "result-meta");
+  const output = element("div", "review-output");
+  status.setAttribute("role", "status");
+  status.textContent = payload.review_load_error || "";
+  toolbar.append(heading);
+  card.append(toolbar);
+
+  let reportId = payload.report_id;
+  const detail = element("p", "result-meta");
+  function showReview(review) {
+    output.replaceChildren(renderReviewResult(review, payload.report, openTrace));
+  }
+  if (payload.review) showReview(payload.review);
+
+  const button = action(payload.review ? "Review again" : "Review this answer", async () => {
+    button.disabled = true;
+    status.textContent = "Reviewing the saved SEC evidence…";
+    try {
+      const { review, review_save_error } = await fetchJSON(
+        `/api/reports/${encodeURIComponent(reportId)}/review`,
+        { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" },
+      );
+      showReview(review);
+      status.textContent = review_save_error || "Review saved.";
+      button.textContent = "Review again";
+    } catch (error) {
+      status.textContent = failure(error);
+    } finally {
+      button.disabled = false;
+    }
+  });
+  function setReportId(id) {
+    reportId = id;
+    button.disabled = !reportId;
+    detail.textContent = reportId
+      ? `Checks saved SEC evidence using up to ${config.review_request_limit} Gemini requests.`
+      : "Save the investigation to enable review.";
+  }
+  if (available) {
+    setReportId(reportId);
+    toolbar.append(button);
+    card.append(detail);
+  }
+  card.append(status, output);
+  return { card, setReportId: available ? setReportId : null };
+}
+
+function renderFindings(payload, openTrace, reviewCard) {
   const { kind, report } = payload;
   const findings = element("div", "finding-grid");
   const reports = kind === "investigate"
@@ -775,6 +926,7 @@ function renderFindings(payload, openTrace) {
     section.append(element("h3", "section-title", "Gemini summary"), claims);
     findings.append(section);
   }
+  if (reviewCard) findings.append(reviewCard);
   if (report.metric_explanations?.length) {
     const financial = reports.find(([tool]) => tool === "research")?.[1];
     findings.append(renderInvestigationAnswer(report, financial));
@@ -1039,15 +1191,15 @@ function renderResult(payload, { saved = false, focus = false } = {}) {
   title.append(element("p", "result-meta", meta.join(" · ")), identity);
   if (report.question) title.append(element("p", "question-summary", report.question));
   if (payload.save_error) title.append(element("p", "result-meta", payload.save_error));
-  header.append(title, resultActions(payload, saved));
-
   const financial = kind === "research" ? report : report.results?.find((step) => step.tool === "research")?.result;
   const trace = financial?.fiscal_years?.length ? renderTrace(financial) : null;
   const openTrace = trace ? (metric, periodEnd) => {
     trace.selectFigure(metric, periodEnd);
     reportTabs.open("Trace figures");
   } : null;
-  const tabs = [["Findings", renderFindings(payload, openTrace)]];
+  const review = renderAnswerReview(payload, openTrace);
+  header.append(title, resultActions(payload, saved, review?.setReportId));
+  const tabs = [["Findings", renderFindings(payload, openTrace, review?.card)]];
   if (trace) tabs.push(["Trace figures", trace.section]);
   if (report.planning_trace) tabs.push(["Run details", renderRunDetails(report)]);
   tabs.push(["Sources", renderSources(report.sources)]);

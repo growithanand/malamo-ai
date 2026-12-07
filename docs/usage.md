@@ -22,6 +22,14 @@ Set `MALAMO_SEC_USER_AGENT` and `GEMINI_API_KEY` in your local `.env` file and l
 uv run --locked --env-file .env --extra web --extra gemini malamo-web
 ```
 
+Add the ADK extra to review a saved Gemini investigation in **Findings**.
+
+```sh
+uv run --locked --env-file .env --extra web --extra gemini --extra adk malamo-web
+```
+
+Select **Review this answer** to check which parts of the question the answer covers, which details the saved filings support, and where evidence is missing. When the evidence can address an omission, the workflow can propose a cited revision alongside the original. Reviews make up to two Gemini requests with the existing key. Set `GEMINI_REVIEW_MODEL` to override the Gemini 3.8 Flash reviewer. The reviser uses `GEMINI_MODEL` or the default research model. Saved reports reopen with the latest review and its evidence links.
+
 ## Command line quick start
 
 - `research` covers annual revenue, operating income, net income, operating cash flow, and cash capital expenditure. It calculates revenue growth, operating margin, and free cash flow in Python.

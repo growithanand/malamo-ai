@@ -12,6 +12,7 @@ from typing import Annotated, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 from starlette.applications import Starlette
+from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException
 from starlette.middleware import Middleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
@@ -42,10 +43,13 @@ from malamo.report import (
 from malamo.report_history import (
     ReportHistoryError,
     list_reports,
+    load_latest_review,
     load_report,
     save_report,
+    save_review,
 )
 from malamo.research import research
+from malamo.review import MAX_REVIEW_REQUESTS, ReviewError, gemini_draft, review_report
 from malamo.sec import (
     TICKERS_URL,
     FixtureSecSource,
@@ -61,6 +65,7 @@ type Event = dict[str, object]
 STATIC_DIR = Path(__file__).with_name("static")
 FIXTURE_DIR = Path("tests/fixtures/sec")
 REPORT_DATABASE = Path("reports/history.sqlite")
+DEFAULT_REVIEW_MODEL = "gemini-3.8-flash"
 REPORT_TYPES = {
     "research": FinancialReport,
     "ask": FilingAnswer,
@@ -104,6 +109,10 @@ class SaveRequest(BaseModel):
     report: dict[str, object]
 
 
+class ReviewRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
 def _gemini_configured() -> bool:
     return bool(
         os.environ.get("GEMINI_API_KEY", "").strip()
@@ -121,11 +130,14 @@ def _report_data(report: Report) -> dict[str, object]:
         markdown = render_comparison(report)
     else:
         markdown = render_investigation(report)
-    return {
+    data: dict[str, object] = {
         "kind": REPORT_KINDS[type(report)],
         "report": report.model_dump(mode="json"),
         "markdown": markdown,
     }
+    if isinstance(report, Investigation) and gemini_draft(report) is not None:
+        data["review_eligible"] = True
+    return data
 
 
 def _activity(progress: InvestigationProgress) -> Event:
@@ -225,7 +237,7 @@ async def _research_events(
             event: Event = {"type": "result", **_report_data(report)}
             if isinstance(report, Investigation):
                 try:
-                    save_report(report_database, report)
+                    event["report_id"] = save_report(report_database, report)
                     event["saved"] = True
                 except ReportHistoryError as exc:
                     event["save_error"] = str(exc)
@@ -273,6 +285,8 @@ def create_app(
     *,
     offline_only: bool = False,
 ) -> Starlette:
+    reviews_in_progress: set[str] = set()
+
     def config(_request: Request) -> JSONResponse:
         try:
             snapshot = FixtureSecSource(fixture_dir)
@@ -290,11 +304,14 @@ def create_app(
             }
         )
         user_agent = os.environ.get("MALAMO_SEC_USER_AGENT", "").strip()
+        gemini = not offline_only and _gemini_configured()
         return JSONResponse(
             {
                 "snapshot_date": snapshot.manifest.as_of.isoformat(),
                 "snapshot_tickers": tickers,
-                "gemini_configured": not offline_only and _gemini_configured(),
+                "gemini_configured": gemini,
+                "review_configured": gemini and find_spec("google.adk") is not None,
+                "review_request_limit": MAX_REVIEW_REQUESTS,
                 "live_configured": bool(
                     not offline_only
                     and user_agent
@@ -322,17 +339,73 @@ def create_app(
             raise HTTPException(503, str(exc)) from exc
         return JSONResponse([entry.model_dump(mode="json") for entry in entries])
 
-    def report_detail(request: Request) -> JSONResponse:
-        report_id = request.path_params["report_id"]
+    def saved_report(report_id: str) -> Report:
         if not re.fullmatch(r"[a-f0-9]{64}", report_id):
             raise HTTPException(404, "The selected report is unavailable.")
         try:
-            report = load_report(report_database, report_id)
+            return load_report(report_database, report_id)
         except ReportHistoryError as exc:
             raise HTTPException(404, str(exc)) from exc
-        return JSONResponse(_report_data(report))
 
-    def persist_report(payload: SaveRequest) -> None:
+    def report_detail(request: Request) -> JSONResponse:
+        report_id = request.path_params["report_id"]
+        report = saved_report(report_id)
+        data = {"report_id": report_id, **_report_data(report)}
+        if data.get("review_eligible"):
+            try:
+                review = load_latest_review(report_database, report_id)
+            except ReportHistoryError as exc:
+                data["review_load_error"] = str(exc)
+            else:
+                if review is not None:
+                    data["review"] = review.model_dump(mode="json")
+        return JSONResponse(data, headers={"Cache-Control": "no-store"})
+
+    def run_saved_review(report_id: str) -> dict[str, object]:
+        report = saved_report(report_id)
+        if not isinstance(report, Investigation) or gemini_draft(report) is None:
+            raise HTTPException(
+                422, "Review requires a saved investigation with a Gemini summary."
+            )
+        try:
+            review = review_report(
+                report,
+                api_key=os.environ.get("GEMINI_API_KEY", "").strip(),
+                review_model=os.environ.get("GEMINI_REVIEW_MODEL", "").strip()
+                or DEFAULT_REVIEW_MODEL,
+                revision_model=os.environ.get("GEMINI_MODEL", "").strip()
+                or DEFAULT_MODEL,
+            )
+        except ReviewError as exc:
+            raise HTTPException(422, str(exc)) from exc
+        data: dict[str, object] = {"review": review.model_dump(mode="json")}
+        try:
+            save_review(report_database, report_id, review)
+        except ReportHistoryError:
+            LOGGER.warning("Could not save result of review for %s", report_id)
+            data["review_save_error"] = "Could not save this review to report history."
+        return data
+
+    async def start_review(request: Request) -> JSONResponse:
+        await _read_body(request, ReviewRequest)
+        if offline_only:
+            raise HTTPException(
+                422, "Reviews are unavailable in the offline workspace."
+            )
+        if not _gemini_configured() or find_spec("google.adk") is None:
+            raise HTTPException(
+                503, "Install the ADK extra and configure GEMINI_API_KEY."
+            )
+        report_id = request.path_params["report_id"]
+        if report_id in reviews_in_progress:
+            raise HTTPException(409, "A review is already running for this report.")
+        reviews_in_progress.add(report_id)
+        try:
+            return JSONResponse(await run_in_threadpool(run_saved_review, report_id))
+        finally:
+            reviews_in_progress.discard(report_id)
+
+    def persist_report(payload: SaveRequest) -> str:
         report_type = REPORT_TYPES[payload.kind]
         try:
             if payload.report.keys() - report_type.model_fields.keys():
@@ -344,14 +417,14 @@ def create_app(
                 422, "Report data does not match the report type."
             ) from exc
         try:
-            save_report(report_database, report)
+            return save_report(report_database, report)
         except ReportHistoryError as exc:
             raise HTTPException(503, str(exc)) from exc
 
     async def save(request: Request) -> JSONResponse:
         payload = await _read_body(request, SaveRequest)
-        await asyncio.to_thread(persist_report, payload)
-        return JSONResponse({"status": "saved"})
+        report_id = await asyncio.to_thread(persist_report, payload)
+        return JSONResponse({"status": "saved", "report_id": report_id})
 
     async def error(_request: Request, exc: HTTPException) -> JSONResponse:
         return JSONResponse({"message": exc.detail}, status_code=exc.status_code)
@@ -363,6 +436,7 @@ def create_app(
             Route("/api/reports", report_index),
             Route("/api/reports", save, methods=["POST"]),
             Route("/api/reports/{report_id}", report_detail),
+            Route("/api/reports/{report_id}/review", start_review, methods=["POST"]),
             Mount("/", StaticFiles(directory=STATIC_DIR, html=True, check_dir=False)),
         ],
         middleware=[

@@ -5,6 +5,8 @@ from pathlib import Path
 import httpx
 import pytest
 
+from malamo.review import ReportReview
+
 TestClient = pytest.importorskip("starlette.testclient").TestClient
 web = pytest.importorskip("malamo.web")
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "sec"
@@ -24,6 +26,8 @@ def test_config_shows_the_local_snapshot(client):
         "snapshot_date": "2025-11-01",
         "snapshot_tickers": ["AAPL", "CAT", "COST", "MSFT"],
         "gemini_configured": False,
+        "review_configured": False,
+        "review_request_limit": 2,
         "live_configured": False,
         "offline_only": False,
     }
@@ -62,16 +66,19 @@ def test_research_uses_existing_reports_and_can_be_saved(client, workflow, quest
     else:
         assert client.get("/api/reports").json() == []
     for _ in range(2):
-        assert client.post("/api/reports", json=save_payload).json() == {
-            "status": "saved"
-        }
+        persisted = client.post("/api/reports", json=save_payload).json()
+        assert persisted["status"] == "saved"
     (saved,) = client.get("/api/reports").json()
     assert saved["kind"] == workflow
     assert saved["company"] == "AAPL"
+    assert persisted["report_id"] == saved["report_id"]
+    if workflow == "investigate":
+        assert result["report_id"] == saved["report_id"]
     assert client.get(f"/api/reports/{saved['report_id']}").json() == {
         "kind": workflow,
         "report": result["report"],
         "markdown": result["markdown"],
+        "report_id": saved["report_id"],
     }
 
 
@@ -260,6 +267,7 @@ def test_gemini_investigation_saves_the_plan_and_cited_summary(
     assert events[-2]["status"] == "summarizing"
     result = events[-1]
     assert result["saved"] is True
+    assert result.get("review_eligible", False) is valid_citation
     report = result["report"]
     assert report["status"] == ("complete" if valid_citation else "partial")
     assert report["planner"] == "gemini"
@@ -291,6 +299,91 @@ def test_gemini_investigation_saves_the_plan_and_cited_summary(
     assert len(requests) == expected_requests
 
 
+def test_saved_gemini_review_requires_opt_in_and_preserves_original(
+    client, monkeypatch
+):
+    draft_path = (
+        FIXTURES.parents[2]
+        / "evals/fixtures/adk-review-holdout-retry/oracle-cloud-infrastructure-offerings.json"
+    )
+    draft = web.Investigation.model_validate_json(draft_path.read_bytes())
+    payload = {"kind": "investigate", "report": draft.model_dump(mode="json")}
+    saved = client.post("/api/reports", json=payload).json()
+    url = f"/api/reports/{saved['report_id']}"
+    calls = []
+
+    def fake_review(report, **settings):
+        assert report == draft
+        calls.append(settings)
+        return ReportReview(
+            company=draft.company_query,
+            question=draft.question,
+            as_of=draft.as_of,
+            original_status=draft.status,
+            original_claims=draft.synthesis.claims,
+            original_notes=draft.notes,
+            evidence_ids=[claim.evidence_id for claim in draft.synthesis.claims],
+            outcome="accepted" if len(calls) == 1 else "review_failed",
+        )
+
+    monkeypatch.setattr(web, "review_report", fake_review)
+    original = client.get(url).json()
+    assert original["review_eligible"]
+    assert client.post(f"{url}/review", json={}).status_code == 503
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.delenv("GEMINI_MODEL", raising=False)
+    monkeypatch.delenv("GEMINI_REVIEW_MODEL", raising=False)
+    monkeypatch.setattr(web, "find_spec", lambda _: object())
+    assert client.get("/api/config").json()["review_configured"]
+    assert client.get(f"{url}/review").status_code == 404
+    assert client.post(f"{url}/review", data={"review": "yes"}).status_code == 415
+    assert client.post(f"{url}/review", json={"model": "override"}).status_code == 422
+    assert client.get(url).json() == original
+    assert not calls
+
+    response = client.post(f"{url}/review", json={})
+    assert response.status_code == 200
+    review = response.json()["review"]
+    assert review["outcome"] == "accepted"
+    assert client.get(url).json() == {**original, "review": review}
+    assert calls == [
+        {
+            "api_key": "test-key",
+            "review_model": "gemini-3.8-flash",
+            "revision_model": web.DEFAULT_MODEL,
+        }
+    ]
+
+    monkeypatch.setenv("GEMINI_REVIEW_MODEL", "review-override")
+    monkeypatch.setenv("GEMINI_MODEL", "revision-override")
+    latest = client.post(f"{url}/review", json={}).json()["review"]
+    assert latest["outcome"] == "review_failed"
+    assert calls[-1]["review_model"] == "review-override"
+    assert calls[-1]["revision_model"] == "revision-override"
+    assert client.get(url).json() == {**original, "review": latest}
+
+
+def test_review_rejects_missing_reports_and_local_answers(client, monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(web, "find_spec", lambda _: object())
+    monkeypatch.setattr(
+        web, "review_report", lambda *_, **__: pytest.fail("Called Gemini")
+    )
+    assert client.post(f"/api/reports/{'a' * 64}/review", json={}).status_code == 404
+    response = client.post(
+        "/api/research",
+        json={
+            "workflow": "investigate",
+            "company": "AAPL",
+            "question": "What does Apple sell?",
+        },
+    )
+    report_id = json.loads(list(response.iter_lines())[-1])["report_id"]
+    response = client.post(f"/api/reports/{report_id}/review", json={})
+    assert response.status_code == 422
+    assert "Gemini summary" in response.json()["message"]
+
+
 def test_offline_demo_has_no_live_research_even_with_configured_keys(
     tmp_path, monkeypatch
 ):
@@ -301,6 +394,10 @@ def test_offline_demo_has_no_live_research_even_with_configured_keys(
         config = client.get("/api/config").json()
         assert config["offline_only"]
         assert not config["live_configured"] and not config["gemini_configured"]
+        assert not config["review_configured"]
+        assert (
+            client.post(f"/api/reports/{'a' * 64}/review", json={}).status_code == 422
+        )
         response = client.post(
             "/api/research",
             json={

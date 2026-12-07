@@ -414,7 +414,19 @@ h1, h2, h3, p, blockquote { margin: 0; }
 .run-fallback { margin-top: 12px; color: #f5cd91; }
 .run-steps { margin-bottom: 0; }
 .run-steps li + li { margin-top: 8px; }
-.coverage-gap, .comparison-card, .analysis-notes, .investigation-answer { grid-column: 1 / -1; }
+.coverage-gap, .comparison-card, .analysis-notes, .investigation-answer, .review-card { grid-column: 1 / -1; }
+.review-toolbar, .review-status { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 12px; }
+.review-toolbar { justify-content: space-between; margin-bottom: 6px; }
+.review-toolbar .section-title { margin: 0; }
+.review-card > [role="status"]:not(:empty) { margin-top: 8px; }
+.review-output:not(:empty) { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--divider); }
+.review-result { display: grid; gap: 9px; }
+.review-subheading { margin: 5px 0 0; font-size: 15px; }
+.review-list { margin: 0; padding-inline-start: 20px; }
+.review-list li + li { margin-top: 10px; }
+.review-citation { margin-top: 5px; padding: 5px 9px; border-radius: 6px; background: var(--control); }
+.review-citation summary { color: var(--accent-strong); cursor: pointer; font-size: 13px; }
+.review-citation blockquote { margin-top: 5px; }
 .answer-item + .answer-item { margin-top: 12px; }
 .answer-item > .citation-row { margin-top: 5px; }
 .coverage-gap {

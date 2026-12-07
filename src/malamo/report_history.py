@@ -15,6 +15,7 @@ from malamo.evidence import (
     Investigation,
     Report,
 )
+from malamo.review import ReportReview
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS saved_reports (
@@ -23,6 +24,13 @@ CREATE TABLE IF NOT EXISTS saved_reports (
     company TEXT NOT NULL,
     question TEXT,
     saved_at TEXT NOT NULL,
+    payload TEXT NOT NULL
+)
+"""
+_REVIEW_SCHEMA = """
+CREATE TABLE IF NOT EXISTS saved_report_reviews (
+    review_id INTEGER PRIMARY KEY,
+    report_id TEXT NOT NULL REFERENCES saved_reports (report_id),
     payload TEXT NOT NULL
 )
 """
@@ -58,6 +66,7 @@ def _open_history(
         address = f"{path.resolve().as_uri()}?mode={mode}"
         with closing(sqlite3.connect(address, uri=True)) as connection, connection:
             connection.row_factory = sqlite3.Row
+            connection.execute("PRAGMA foreign_keys = ON")
             if writable:
                 connection.execute(_SCHEMA)
             yield connection
@@ -132,3 +141,40 @@ def load_report(path: Path, report_id: str) -> Report:
         return _REPORT_MODELS[row["kind"]].model_validate_json(row["payload"])
     except (KeyError, ValidationError) as exc:
         raise ReportHistoryError("The saved report is invalid or unsupported.") from exc
+
+
+def save_review(path: Path, report_id: str, review: ReportReview) -> None:
+    with _open_history(path, writable=True) as connection:
+        connection.execute(_REVIEW_SCHEMA)
+        connection.execute(
+            """
+            CREATE INDEX IF NOT EXISTS saved_report_reviews_by_report
+            ON saved_report_reviews (report_id, review_id)
+            """
+        )
+        connection.execute(
+            "INSERT INTO saved_report_reviews (report_id, payload) VALUES (?, ?)",
+            (report_id, review.model_dump_json()),
+        )
+
+
+def load_latest_review(path: Path, report_id: str) -> ReportReview | None:
+    with _open_history(path) as connection:
+        table = connection.execute(
+            "SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = 'saved_report_reviews'"
+        ).fetchone()
+        if table is None:
+            return None
+        row = connection.execute(
+            """
+            SELECT payload FROM saved_report_reviews WHERE report_id = ?
+            ORDER BY review_id DESC LIMIT 1
+            """,
+            (report_id,),
+        ).fetchone()
+    if row is None:
+        return None
+    try:
+        return ReportReview.model_validate_json(row["payload"])
+    except ValidationError as exc:
+        raise ReportHistoryError("The saved review is invalid or unsupported.") from exc
