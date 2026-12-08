@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "status": "annotated, requires independent review; not frozen; never run against any retriever",
+  "status": "frozen; never run against any retriever",
   "drafted_on": "2026-12-08",
   "as_of": "2025-11-01",
   "companies": {
@@ -16,7 +16,7 @@
       "category": "business_operations",
       "company": "JNJ",
       "question": "What reportable business segments does Johnson & Johnson describe, and what does each segment sell?",
-      "annotation_status": "annotated_requires_review",
+      "annotation_status": "reviewed",
       "passages": [],
       "fiscal_scope": [
         {
@@ -79,8 +79,7 @@
             }
           ]
         }
-      ],
-      "extraction_gaps": []
+      ]
     },
     {
       "id": "xom-segment-structure",
@@ -96,7 +95,7 @@
       "category": "business_operations",
       "company": "NKE",
       "question": "Through which sales channels does Nike sell its products to consumers?",
-      "annotation_status": "annotated_requires_review",
+      "annotation_status": "reviewed",
       "passages": [],
       "fiscal_scope": [
         {
@@ -145,7 +144,7 @@
               "accession": "0000320187-25-000047",
               "section": "business",
               "anchor": "id35d70b241da413a9a66c3df73f52382_13",
-              "contains": "sell our products to consumers through various digital platforms",
+              "contains": "sell our products to consumers through various digital platforms, as well as through the following number of retail stores",
               "passage_id": "P18",
               "also_matches": []
             },
@@ -153,21 +152,20 @@
               "accession": "0000320187-25-000047",
               "section": "business",
               "anchor": "id35d70b241da413a9a66c3df73f52382_13",
-              "contains": "direct to consumer businesses operate the following number of retail stores",
+              "contains": "digital commerce platforms in over 40 countries, our NIKE Direct and Converse direct to consumer businesses operate the following number of retail stores",
               "passage_id": "P21",
               "also_matches": []
             }
           ]
         }
-      ],
-      "extraction_gaps": []
+      ]
     },
     {
       "id": "dal-regional-carriers",
       "category": "business_operations",
       "company": "DAL",
       "question": "How does Delta use regional carriers to operate its flights?",
-      "annotation_status": "annotated_requires_review",
+      "annotation_status": "reviewed",
       "passages": [],
       "fiscal_scope": [
         {
@@ -222,15 +220,14 @@
             }
           ]
         }
-      ],
-      "extraction_gaps": []
+      ]
     },
     {
       "id": "lmt-segments-products",
       "category": "business_operations",
       "company": "LMT",
       "question": "Which business segments does Lockheed Martin report, and what kinds of products does each produce?",
-      "annotation_status": "annotated_requires_review",
+      "annotation_status": "reviewed",
       "passages": [],
       "fiscal_scope": [
         {
@@ -322,14 +319,23 @@
           ]
         }
       ],
-      "extraction_gaps": []
+      "coverage_ceiling": [
+        {
+          "accession": "0000936468-25-000009",
+          "required_groups": 5,
+          "min_passages": 5,
+          "k": 4,
+          "max_recall_at_k": 0.8
+        }
+      ],
+      "annotation_notes": "Coverage ceiling: the five required groups (segment list plus four segment descriptions) sit in five different passages, so at most 4 of 5 can be retrieved within the four-passage budget (recall@4 at most 0.8). Recorded rather than weakening the question."
     },
     {
       "id": "dal-jet-fuel-risk",
       "category": "financial_risk",
       "company": "DAL",
       "question": "What risks does Delta describe from changes in the price and availability of jet fuel?",
-      "annotation_status": "annotated_requires_review",
+      "annotation_status": "reviewed",
       "passages": [],
       "fiscal_scope": [
         {
@@ -343,8 +349,30 @@
       "annotation_method": "Read the relevant 10-K section from the unranked passage dump; extraction gaps confirmed against the full filing text.",
       "evidence": [
         {
-          "facet": "Results depend on volatile fuel prices",
+          "facet": "Results depend on fuel prices; increases could hurt results",
           "required": true,
+          "options": [
+            {
+              "accession": "0000027904-25-000004",
+              "section": "risk_factors",
+              "anchor": "ie6343caf72294276ab9a69e69bd23128_40",
+              "contains": "dependent on the price of aircraft fuel",
+              "passage_id": "P156",
+              "also_matches": []
+            },
+            {
+              "accession": "0000027904-25-000004",
+              "section": "risk_factors",
+              "anchor": "ie6343caf72294276ab9a69e69bd23128_40",
+              "contains": "Our results of operations are significantly impacted by changes in the price of aircraft fuel",
+              "passage_id": "P157",
+              "also_matches": []
+            }
+          ]
+        },
+        {
+          "facet": "Fuel is 19% of operating expense and prices are highly volatile",
+          "required": false,
           "options": [
             {
               "accession": "0000027904-25-000004",
@@ -352,14 +380,6 @@
               "anchor": "ie6343caf72294276ab9a69e69bd23128_40",
               "contains": "Fuel costs represented 19%, 21% and 24% of our operating expense",
               "passage_id": "P157",
-              "also_matches": []
-            },
-            {
-              "accession": "0000027904-25-000004",
-              "section": "risk_factors",
-              "anchor": "ie6343caf72294276ab9a69e69bd23128_40",
-              "contains": "dependent on the price of aircraft fuel",
-              "passage_id": "P156",
               "also_matches": []
             }
           ]
@@ -415,14 +435,14 @@
           ]
         }
       ],
-      "extraction_gaps": []
+      "annotation_notes": "Review split: qualitative fuel-price dependence (P156 or P157) is required; the 19% share of operating expense and the volatility detail are optional, since P156 does not state them."
     },
     {
       "id": "lmt-government-dependence-risk",
       "category": "financial_risk",
       "company": "LMT",
       "question": "What risks does Lockheed Martin describe from depending on U.S. government contracts?",
-      "annotation_status": "annotated_requires_review",
+      "annotation_status": "reviewed",
       "passages": [],
       "fiscal_scope": [
         {
@@ -436,8 +456,52 @@
       "annotation_method": "Read the relevant 10-K section from the unranked passage dump; extraction gaps confirmed against the full filing text.",
       "evidence": [
         {
-          "facet": "73% of 2024 sales from the U.S. Government",
+          "facet": "Heavy reliance on U.S. Government contracts; spending cuts could hurt the business",
           "required": true,
+          "options": [
+            {
+              "accession": "0000936468-25-000009",
+              "section": "risk_factors",
+              "anchor": "i2cf70e383d544adc91c1e4046733af99_16",
+              "contains": "We depend heavily on contracts with the U.S. Government",
+              "passage_id": "P77",
+              "also_matches": []
+            },
+            {
+              "accession": "0000936468-25-000009",
+              "section": "risk_factors",
+              "anchor": "i2cf70e383d544adc91c1e4046733af99_16",
+              "contains": "We expect to continue to derive most of our sales from work performed under U.S. Government contracts",
+              "passage_id": "P78",
+              "also_matches": []
+            }
+          ]
+        },
+        {
+          "facet": "Appropriation delays, shutdowns and continuing resolutions can disrupt funding",
+          "required": true,
+          "options": [
+            {
+              "accession": "0000936468-25-000009",
+              "section": "risk_factors",
+              "anchor": "i2cf70e383d544adc91c1e4046733af99_16",
+              "contains": "If appropriations are delayed or a government shutdown",
+              "passage_id": "P79",
+              "also_matches": []
+            },
+            {
+              "accession": "0000936468-25-000009",
+              "section": "risk_factors",
+              "anchor": "i2cf70e383d544adc91c1e4046733af99_16",
+              "contains": "the potential for U.S. Government shutdowns, the use of continuing resolutions",
+              "passage_id": "P78",
+              "also_matches": []
+            }
+          ]
+        },
+        {
+          "facet": "73% of 2024 net sales from the U.S. Government",
+          "required": false,
           "options": [
             {
               "accession": "0000936468-25-000009",
@@ -446,20 +510,12 @@
               "contains": "We derived 73% of our total consolidated net sales from the U.S. Government in 2024",
               "passage_id": "P78",
               "also_matches": []
-            },
-            {
-              "accession": "0000936468-25-000009",
-              "section": "risk_factors",
-              "anchor": "i2cf70e383d544adc91c1e4046733af99_16",
-              "contains": "We depend heavily on contracts with the U.S. Government",
-              "passage_id": "P77",
-              "also_matches": []
             }
           ]
         },
         {
-          "facet": "Dependence on appropriations and shutdown risk",
-          "required": true,
+          "facet": "Contracts depend on annual appropriations and are partially funded",
+          "required": false,
           "options": [
             {
               "accession": "0000936468-25-000009",
@@ -467,14 +523,6 @@
               "anchor": "i2cf70e383d544adc91c1e4046733af99_16",
               "contains": "conditioned upon the continuing availability of Congressional appropriations",
               "passage_id": "P80",
-              "also_matches": []
-            },
-            {
-              "accession": "0000936468-25-000009",
-              "section": "risk_factors",
-              "anchor": "i2cf70e383d544adc91c1e4046733af99_16",
-              "contains": "If appropriations are delayed or a government shutdown",
-              "passage_id": "P79",
               "also_matches": []
             }
           ]
@@ -494,14 +542,14 @@
           ]
         }
       ],
-      "extraction_gaps": []
+      "annotation_notes": "Review split: qualitative reliance (P77 or P78) is distinct from the precise 73% share, which is optional because the question asks about risks, not the percentage. P78 supports three groups; that counts as one relevant passage."
     },
     {
       "id": "nke-contract-manufacturing-risk",
       "category": "financial_risk",
       "company": "NKE",
       "question": "What does Nike say about the risks of relying on independent contract manufacturers outside the United States?",
-      "annotation_status": "annotated_requires_review",
+      "annotation_status": "reviewed",
       "passages": [],
       "fiscal_scope": [
         {
@@ -551,7 +599,7 @@
           ]
         },
         {
-          "facet": "Nearly all products made outside the U.S., exposing Nike to foreign risks",
+          "facet": "Nearly all footwear and apparel made outside the U.S., with the risks of doing business abroad",
           "required": true,
           "options": [
             {
@@ -561,7 +609,13 @@
               "contains": "Nearly all of our athletic footwear and apparel is manufactured outside of the United States",
               "passage_id": "P213",
               "also_matches": []
-            },
+            }
+          ]
+        },
+        {
+          "facet": "Currency exposure from manufacturing and selling abroad",
+          "required": false,
+          "options": [
             {
               "accession": "0000320187-25-000047",
               "section": "risk_factors",
@@ -572,15 +626,14 @@
             }
           ]
         }
-      ],
-      "extraction_gaps": []
+      ]
     },
     {
       "id": "jnj-talc-litigation-risk",
       "category": "financial_risk",
       "company": "JNJ",
       "question": "What risks does Johnson & Johnson describe in connection with talc litigation?",
-      "annotation_status": "annotated_requires_review",
+      "annotation_status": "reviewed",
       "passages": [],
       "fiscal_scope": [
         {
@@ -636,7 +689,6 @@
           ]
         }
       ],
-      "extraction_gaps": [],
       "annotation_notes": "Detailed talc proceedings are in Note 19 (Item 8), which MALAMO does not extract by design. This is a scope limit, not an extraction gap."
     },
     {
@@ -653,7 +705,7 @@
       "category": "management_explanation",
       "company": "NKE",
       "question": "What did management say drove the change in Nike's gross margin in fiscal 2025?",
-      "annotation_status": "annotated_requires_review",
+      "annotation_status": "reviewed",
       "passages": [],
       "fiscal_scope": [
         {
@@ -667,7 +719,7 @@
       "annotation_method": "Read the relevant 10-K section from the unranked passage dump; extraction gaps confirmed against the full filing text.",
       "evidence": [
         {
-          "facet": "Decreases: lower ASP from discounts and channel mix, obsolescence reserves",
+          "facet": "Decrease: lower NIKE Brand ASP from higher discounts and channel mix",
           "required": true,
           "options": [
             {
@@ -682,14 +734,36 @@
               "accession": "0000320187-25-000047",
               "section": "management_discussion",
               "anchor": "id35d70b241da413a9a66c3df73f52382_82",
-              "contains": "primarily due to higher discounts, changes in channel mix and higher inventory obsolescence reserves",
+              "contains": "primarily due to higher discounts, changes in channel mix",
               "passage_id": "P297",
               "also_matches": []
             }
           ]
         },
         {
-          "facet": "Offsets: lower product and logistics costs",
+          "facet": "Decrease: higher inventory obsolescence reserves",
+          "required": true,
+          "options": [
+            {
+              "accession": "0000320187-25-000047",
+              "section": "management_discussion",
+              "anchor": "id35d70b241da413a9a66c3df73f52382_82",
+              "contains": "including higher inventory obsolescence reserves",
+              "passage_id": "P332",
+              "also_matches": []
+            },
+            {
+              "accession": "0000320187-25-000047",
+              "section": "management_discussion",
+              "anchor": "id35d70b241da413a9a66c3df73f52382_82",
+              "contains": "channel mix and higher inventory obsolescence reserves",
+              "passage_id": "P297",
+              "also_matches": []
+            }
+          ]
+        },
+        {
+          "facet": "Offset: lower NIKE Brand product costs",
           "required": true,
           "options": [
             {
@@ -704,21 +778,49 @@
               "accession": "0000320187-25-000047",
               "section": "management_discussion",
               "anchor": "id35d70b241da413a9a66c3df73f52382_82",
-              "contains": "changes in channel mix and higher inventory obsolescence reserves, partially offset by lower product costs",
+              "contains": "channel mix and higher inventory obsolescence reserves, partially offset by lower product costs",
               "passage_id": "P297",
+              "also_matches": []
+            }
+          ]
+        },
+        {
+          "facet": "Offset: lower warehousing and logistics costs",
+          "required": false,
+          "options": [
+            {
+              "accession": "0000320187-25-000047",
+              "section": "management_discussion",
+              "anchor": "id35d70b241da413a9a66c3df73f52382_82",
+              "contains": "Lower warehousing and logistics costs",
+              "passage_id": "P334",
+              "also_matches": []
+            }
+          ]
+        },
+        {
+          "facet": "Decrease: Converse and foreign exchange",
+          "required": false,
+          "options": [
+            {
+              "accession": "0000320187-25-000047",
+              "section": "management_discussion",
+              "anchor": "id35d70b241da413a9a66c3df73f52382_82",
+              "contains": "Lower gross margin from Converse",
+              "passage_id": "P332",
               "also_matches": []
             }
           ]
         }
       ],
-      "extraction_gaps": []
+      "annotation_notes": "Review split: ASP (discounts and channel mix), obsolescence reserves and the product-cost offset are separate required groups. P297 summarises all three, so one passage can satisfy them; the product-cost phrase was lengthened so it no longer matches the segment EBIT passages P354 and P373, which describe segment margins, not consolidated gross margin."
     },
     {
       "id": "dal-operating-revenue-explanation",
       "category": "management_explanation",
       "company": "DAL",
       "question": "How did Delta's management explain the change in operating revenue in 2024?",
-      "annotation_status": "annotated_requires_review",
+      "annotation_status": "reviewed",
       "passages": [],
       "fiscal_scope": [
         {
@@ -732,7 +834,7 @@
       "annotation_method": "Read the relevant 10-K section from the unranked passage dump; extraction gaps confirmed against the full filing text.",
       "evidence": [
         {
-          "facet": "Revenue rose on a 6% capacity increase driven by demand and premium products",
+          "facet": "Revenue rose with a 6% capacity increase driven by demand",
           "required": true,
           "options": [
             {
@@ -741,6 +843,14 @@
               "anchor": "ie6343caf72294276ab9a69e69bd23128_88",
               "contains": "primarily due to a 6% increase in capacity driven by continued strength in demand",
               "passage_id": "P248",
+              "also_matches": []
+            },
+            {
+              "accession": "0000027904-25-000004",
+              "section": "management_discussion",
+              "anchor": "ie6343caf72294276ab9a69e69bd23128_88",
+              "contains": "related to a 6% increase in capacity resulting from continued strength in demand",
+              "passage_id": "P259",
               "also_matches": []
             }
           ]
@@ -758,16 +868,39 @@
               "also_matches": []
             }
           ]
+        },
+        {
+          "facet": "Unit revenue (TRASM) flat as revenue grew with capacity",
+          "required": false,
+          "options": [
+            {
+              "accession": "0000027904-25-000004",
+              "section": "management_discussion",
+              "anchor": "ie6343caf72294276ab9a69e69bd23128_88",
+              "contains": "remained flat as revenues increased at the same rate as capacity",
+              "passage_id": "P259",
+              "also_matches": []
+            }
+          ]
         }
       ],
-      "extraction_gaps": [
-        {
-          "accession": "0000027904-25-000004",
-          "facet": "Unit revenue stayed flat because revenue grew with capacity",
-          "raw_quote": "Total revenue per available seat mile (\"TRASM\") remained flat as revenues increased at the same rate as capacity",
-          "note": "Delta repeats the running header 'Item 7. MD&A - <subsection>' on every page. The parser treats the first one as an unrecognised item heading and drops the rest of Item 7 (Results of Operations, Liquidity, Glossary)."
-        }
-      ]
+      "historical_extraction_gaps": {
+        "note": "Recorded at annotation on 2026-12-08, before the parser fix. Kept as disclosure; not scored.",
+        "gaps": [
+          {
+            "accession": "0000027904-25-000004",
+            "facet": "Unit revenue stayed flat because revenue grew with capacity",
+            "raw_quote": "Total revenue per available seat mile (\"TRASM\") remained flat as revenues increased at the same rate as capacity",
+            "note": "Delta repeats the running header 'Item 7. MD&A - <subsection>' on every page. The parser treats the first one as an unrecognised item heading and drops the rest of Item 7 (Results of Operations, Liquidity, Glossary).",
+            "status": "resolved",
+            "resolved_by": "parser fix d5c084b (running MD&A page headers)",
+            "now_extracted_as": [
+              "P259"
+            ]
+          }
+        ]
+      },
+      "annotation_notes": "Updated after the parser fix (d5c084b): P259, the line-item explanation, is now an alternative for the capacity-driven increase, and the flat TRASM statement is optional."
     },
     {
       "id": "xom-upstream-earnings-explanation",
@@ -783,7 +916,7 @@
       "category": "revenue_cost_driver",
       "company": "JNJ",
       "question": "What drove sales growth in Johnson & Johnson's Innovative Medicine segment in 2024?",
-      "annotation_status": "annotated_requires_review",
+      "annotation_status": "reviewed",
       "passages": [],
       "fiscal_scope": [
         {
@@ -811,29 +944,21 @@
           ]
         },
         {
-          "facet": "Growth drivers: oncology share gains and launches",
+          "facet": "Oncology growth: DARZALEX, ERLEADA, CARVYKTI and launches (+17.7%)",
           "required": true,
           "options": [
             {
               "accession": "0000200406-25-000038",
               "section": "management_discussion",
               "anchor": "i4b4bd2fffa0147e7914e1841a5c21924_88",
-              "contains": "Strong sales of DARZALEX (daratumumab) were driven by continued share gains",
+              "contains": "Oncology products achieved sales of $20.8 billion in 2024, representing an increase of 17.7%",
               "passage_id": "P184",
-              "also_matches": []
-            },
-            {
-              "accession": "0000200406-25-000038",
-              "section": "management_discussion",
-              "anchor": "i4b4bd2fffa0147e7914e1841a5c21924_88",
-              "contains": "OPSUMIT (macitentan) and UPTRAVI (selexipag) was driven by market growth",
-              "passage_id": "P186",
               "also_matches": []
             }
           ]
         },
         {
-          "facet": "Offsets: biosimilars and COVID-19 vaccine decline",
+          "facet": "Offset: STELARA share loss to European biosimilars",
           "required": true,
           "options": [
             {
@@ -843,7 +968,13 @@
               "contains": "share loss primarily due to European biosimilar entrants",
               "passage_id": "P179",
               "also_matches": []
-            },
+            }
+          ]
+        },
+        {
+          "facet": "Offset: lower COVID-19 vaccine sales",
+          "required": true,
+          "options": [
             {
               "accession": "0000200406-25-000038",
               "section": "management_discussion",
@@ -856,6 +987,34 @@
               "accession": "0000200406-25-000038",
               "section": "management_discussion",
               "anchor": "i4b4bd2fffa0147e7914e1841a5c21924_88",
+              "contains": "the net impact of the Covid-19 Vaccine on the total Innovative Medicine",
+              "passage_id": "P177",
+              "also_matches": []
+            }
+          ]
+        },
+        {
+          "facet": "Pulmonary hypertension growth (+12.3%)",
+          "required": false,
+          "options": [
+            {
+              "accession": "0000200406-25-000038",
+              "section": "management_discussion",
+              "anchor": "i4b4bd2fffa0147e7914e1841a5c21924_88",
+              "contains": "Pulmonary Hypertension products sales were $4.3 billion, representing an increase of 12.3%",
+              "passage_id": "P186",
+              "also_matches": []
+            }
+          ]
+        },
+        {
+          "facet": "Offset: ZYTIGA loss of exclusivity and IMBRUVICA competition",
+          "required": false,
+          "options": [
+            {
+              "accession": "0000200406-25-000038",
+              "section": "management_discussion",
+              "anchor": "i4b4bd2fffa0147e7914e1841a5c21924_88",
               "contains": "ZYTIGA (abiraterone acetate) due to loss of exclusivity",
               "passage_id": "P185",
               "also_matches": []
@@ -863,14 +1022,14 @@
           ]
         }
       ],
-      "extraction_gaps": []
+      "annotation_notes": "Review split: oncology growth is required and pulmonary hypertension growth is optional; neither substitutes for the other. STELARA and COVID-19 vaccine offsets are separate required groups. P177 supports both the segment total and the COVID-19 offset."
     },
     {
       "id": "lmt-aeronautics-sales-drivers",
       "category": "revenue_cost_driver",
       "company": "LMT",
       "question": "What caused the change in Lockheed Martin's Aeronautics net sales in 2024?",
-      "annotation_status": "annotated_requires_review",
+      "annotation_status": "reviewed",
       "passages": [],
       "fiscal_scope": [
         {
@@ -884,7 +1043,7 @@
       "annotation_method": "Read the relevant 10-K section from the unranked passage dump; extraction gaps confirmed against the full filing text.",
       "evidence": [
         {
-          "facet": "Increase from F-35 and F-16 volume, partially offset",
+          "facet": "Increase: F-35 volume (+$1.0 billion)",
           "required": true,
           "options": [
             {
@@ -896,16 +1055,44 @@
               "also_matches": []
             }
           ]
+        },
+        {
+          "facet": "Increase: F-16 production ramp (+$210 million)",
+          "required": true,
+          "options": [
+            {
+              "accession": "0000936468-25-000009",
+              "section": "management_discussion",
+              "anchor": "i2cf70e383d544adc91c1e4046733af99_46",
+              "contains": "$210 million on the F-16 program due to the ramp up on production",
+              "passage_id": "P336",
+              "also_matches": []
+            }
+          ]
+        },
+        {
+          "facet": "Offset: classified program contract loss",
+          "required": true,
+          "options": [
+            {
+              "accession": "0000936468-25-000009",
+              "section": "management_discussion",
+              "anchor": "i2cf70e383d544adc91c1e4046733af99_46",
+              "contains": "classified programs primarily driven by the sales impact of recognizing losses on one contract",
+              "passage_id": "P337",
+              "also_matches": []
+            }
+          ]
         }
       ],
-      "extraction_gaps": []
+      "annotation_notes": "Review split: F-35 volume, the F-16 ramp and the classified-program offset (continued in P337) are separate required drivers."
     },
     {
       "id": "dal-labor-cost-drivers",
       "category": "revenue_cost_driver",
       "company": "DAL",
       "question": "What were the main drivers of the change in Delta's salaries, wages and benefits expense in 2024?",
-      "annotation_status": "annotated_requires_review",
+      "annotation_status": "reviewed",
       "passages": [],
       "fiscal_scope": [
         {
@@ -919,8 +1106,50 @@
       "annotation_method": "Read the relevant 10-K section from the unranked passage dump; extraction gaps confirmed against the full filing text.",
       "evidence": [
         {
-          "facet": "Higher wages drove employee costs (summary only)",
+          "facet": "Pay rate increases: 5% base pay, pilot raises, $19 minimum wage",
           "required": true,
+          "options": [
+            {
+              "accession": "0000027904-25-000004",
+              "section": "management_discussion",
+              "anchor": "ie6343caf72294276ab9a69e69bd23128_88",
+              "contains": "base pay increases for eligible employees of 5% effective June 1, 2024",
+              "passage_id": "P272",
+              "also_matches": []
+            }
+          ]
+        },
+        {
+          "facet": "CrowdStrike-related crew costs",
+          "required": true,
+          "options": [
+            {
+              "accession": "0000027904-25-000004",
+              "section": "management_discussion",
+              "anchor": "ie6343caf72294276ab9a69e69bd23128_88",
+              "contains": "additional crew-related costs resulting from the CrowdStrike-caused outage",
+              "passage_id": "P272",
+              "also_matches": []
+            }
+          ]
+        },
+        {
+          "facet": "Higher benefits: healthcare and travel passes",
+          "required": true,
+          "options": [
+            {
+              "accession": "0000027904-25-000004",
+              "section": "management_discussion",
+              "anchor": "ie6343caf72294276ab9a69e69bd23128_88",
+              "contains": "Employee benefits increased on higher healthcare expenses",
+              "passage_id": "P272",
+              "also_matches": []
+            }
+          ]
+        },
+        {
+          "facet": "Summary: higher employee-related costs from wages",
+          "required": false,
           "options": [
             {
               "accession": "0000027904-25-000004",
@@ -933,22 +1162,30 @@
           ]
         }
       ],
-      "extraction_gaps": [
-        {
-          "accession": "0000027904-25-000004",
-          "facet": "Specific drivers of salaries and related costs",
-          "raw_quote": "base pay increases for eligible employees of 5% effective June 1, 2024",
-          "note": "Delta repeats the running header 'Item 7. MD&A - <subsection>' on every page. The parser treats the first one as an unrecognised item heading and drops the rest of Item 7 (Results of Operations, Liquidity, Glossary)."
-        }
-      ],
-      "annotation_notes": "Only the MD&A overview sentence was extracted. The line-item explanation (5% base pay rise, pilot raises, $19 minimum wage, CrowdStrike crew costs) is in the dropped Results of Operations."
+      "historical_extraction_gaps": {
+        "note": "Recorded at annotation on 2026-12-08, before the parser fix. Kept as disclosure; not scored.",
+        "gaps": [
+          {
+            "accession": "0000027904-25-000004",
+            "facet": "Specific drivers of salaries and related costs",
+            "raw_quote": "base pay increases for eligible employees of 5% effective June 1, 2024",
+            "note": "Delta repeats the running header 'Item 7. MD&A - <subsection>' on every page. The parser treats the first one as an unrecognised item heading and drops the rest of Item 7 (Results of Operations, Liquidity, Glossary).",
+            "status": "resolved",
+            "resolved_by": "parser fix d5c084b (running MD&A page headers)",
+            "now_extracted_as": [
+              "P272"
+            ]
+          }
+        ]
+      },
+      "annotation_notes": "Updated after the parser fix (d5c084b): P272 carries the pay, CrowdStrike crew and benefit drivers as three required groups. P250 was removed as an alternative at review: it reports CrowdStrike crew costs within total operating expense, not salaries and related costs; it still supports the optional wage summary."
     },
     {
       "id": "nke-direct-versus-wholesale-paraphrase",
       "category": "terminology_paraphrase",
       "company": "NKE",
       "question": "How much of the sneaker maker's revenue comes from selling straight to shoppers rather than through retailers it does not own?",
-      "annotation_status": "annotated_requires_review",
+      "annotation_status": "reviewed",
       "passages": [],
       "fiscal_scope": [
         {
@@ -962,14 +1199,14 @@
       "annotation_method": "Read the relevant 10-K section from the unranked passage dump; extraction gaps confirmed against the full filing text.",
       "evidence": [
         {
-          "facet": "NIKE Direct revenue and share of NIKE Brand revenues",
+          "facet": "NIKE Direct revenue in dollars ($18.8 billion)",
           "required": true,
           "options": [
             {
               "accession": "0000320187-25-000047",
               "section": "management_discussion",
               "anchor": "id35d70b241da413a9a66c3df73f52382_82",
-              "contains": "represented approximately 42% of total NIKE Brand revenues for fiscal 2025",
+              "contains": "from $21.5 billion in fiscal 2024 to $18.8 billion in fiscal 2025",
               "passage_id": "P295",
               "also_matches": []
             },
@@ -979,6 +1216,20 @@
               "anchor": "id35d70b241da413a9a66c3df73f52382_82",
               "contains": "NIKE Direct revenues were $18.8 billion in fiscal 2025",
               "passage_id": "P331",
+              "also_matches": []
+            }
+          ]
+        },
+        {
+          "facet": "NIKE Direct share: about 42% of NIKE Brand revenues",
+          "required": true,
+          "options": [
+            {
+              "accession": "0000320187-25-000047",
+              "section": "management_discussion",
+              "anchor": "id35d70b241da413a9a66c3df73f52382_82",
+              "contains": "represented approximately 42% of total NIKE Brand revenues for fiscal 2025",
+              "passage_id": "P295",
               "also_matches": []
             }
           ]
@@ -1000,15 +1251,14 @@
           ]
         }
       ],
-      "extraction_gaps": [],
-      "annotation_notes": "Wholesale dollar revenue appears only in revenue tables, which the parser does not extract."
+      "annotation_notes": "The 42% share is of NIKE Brand revenues, not consolidated revenues, which also include Converse. No extracted passage states a consolidated share. Wholesale dollar revenue appears only in tables."
     },
     {
       "id": "lmt-backlog-paraphrase",
       "category": "terminology_paraphrase",
       "company": "LMT",
       "question": "How large is Lockheed Martin's pile of contracted work it has not yet delivered?",
-      "annotation_status": "annotated_requires_review",
+      "annotation_status": "reviewed",
       "passages": [],
       "fiscal_scope": [
         {
@@ -1049,8 +1299,7 @@
             }
           ]
         }
-      ],
-      "extraction_gaps": []
+      ]
     },
     {
       "id": "xom-identified-items-definition",
@@ -1066,7 +1315,7 @@
       "category": "terminology_paraphrase",
       "company": "DAL",
       "question": "What does Delta mean by total revenue per available seat mile, and how did it change in 2024?",
-      "annotation_status": "extraction_gap_requires_review",
+      "annotation_status": "reviewed",
       "passages": [],
       "fiscal_scope": [
         {
@@ -1078,29 +1327,71 @@
         }
       ],
       "annotation_method": "Read the relevant 10-K section from the unranked passage dump; extraction gaps confirmed against the full filing text.",
-      "evidence": [],
-      "extraction_gaps": [
+      "evidence": [
         {
-          "accession": "0000027904-25-000004",
           "facet": "Definition of TRASM",
-          "raw_quote": "TRASM - Total Revenue per ASM. The amount of total revenue earned per ASM during a reporting period.",
-          "note": "Delta repeats the running header 'Item 7. MD&A - <subsection>' on every page. The parser treats the first one as an unrecognised item heading and drops the rest of Item 7 (Results of Operations, Liquidity, Glossary)."
+          "required": true,
+          "options": [
+            {
+              "accession": "0000027904-25-000004",
+              "section": "management_discussion",
+              "anchor": "ie6343caf72294276ab9a69e69bd23128_88",
+              "contains": "TRASM - Total Revenue per ASM. The amount of total revenue earned per ASM",
+              "passage_id": "P392",
+              "also_matches": []
+            }
+          ]
         },
         {
-          "accession": "0000027904-25-000004",
-          "facet": "TRASM change in 2024",
-          "raw_quote": "Total revenue per available seat mile (\"TRASM\") remained flat as revenues increased at the same rate as capacity",
-          "note": "Delta repeats the running header 'Item 7. MD&A - <subsection>' on every page. The parser treats the first one as an unrecognised item heading and drops the rest of Item 7 (Results of Operations, Liquidity, Glossary)."
+          "facet": "TRASM change in 2024: flat",
+          "required": true,
+          "options": [
+            {
+              "accession": "0000027904-25-000004",
+              "section": "management_discussion",
+              "anchor": "ie6343caf72294276ab9a69e69bd23128_88",
+              "contains": "remained flat as revenues increased at the same rate as capacity",
+              "passage_id": "P259",
+              "also_matches": []
+            }
+          ]
         }
       ],
-      "annotation_notes": "Answerable from the filing, but no evidence survives extraction. Report as an extraction-gap case, not as a retrieval miss or a negative."
+      "historical_extraction_gaps": {
+        "note": "Recorded at annotation on 2026-12-08, before the parser fix. Kept as disclosure; not scored.",
+        "gaps": [
+          {
+            "accession": "0000027904-25-000004",
+            "facet": "Definition of TRASM",
+            "raw_quote": "TRASM - Total Revenue per ASM. The amount of total revenue earned per ASM during a reporting period.",
+            "note": "Delta repeats the running header 'Item 7. MD&A - <subsection>' on every page. The parser treats the first one as an unrecognised item heading and drops the rest of Item 7 (Results of Operations, Liquidity, Glossary).",
+            "status": "resolved",
+            "resolved_by": "parser fix d5c084b (running MD&A page headers)",
+            "now_extracted_as": [
+              "P392"
+            ]
+          },
+          {
+            "accession": "0000027904-25-000004",
+            "facet": "TRASM change in 2024",
+            "raw_quote": "Total revenue per available seat mile (\"TRASM\") remained flat as revenues increased at the same rate as capacity",
+            "note": "Delta repeats the running header 'Item 7. MD&A - <subsection>' on every page. The parser treats the first one as an unrecognised item heading and drops the rest of Item 7 (Results of Operations, Liquidity, Glossary).",
+            "status": "resolved",
+            "resolved_by": "parser fix d5c084b (running MD&A page headers)",
+            "now_extracted_as": [
+              "P259"
+            ]
+          }
+        ]
+      },
+      "annotation_notes": "The TRASM figures (21.37 vs 21.34 cents; adjusted 19.76 vs 20.10) appear only in tables, which are not extracted. The narrative answer (flat) is extractable; the numbers are not required."
     },
     {
       "id": "jnj-loss-of-exclusivity-paraphrase",
       "category": "terminology_paraphrase",
       "company": "JNJ",
       "question": "How exposed is J&J to cheaper copies of its big drugs once their patents run out?",
-      "annotation_status": "annotated_requires_review",
+      "annotation_status": "reviewed",
       "passages": [],
       "fiscal_scope": [
         {
@@ -1177,15 +1468,14 @@
             }
           ]
         }
-      ],
-      "extraction_gaps": []
+      ]
     },
     {
       "id": "nke-inventory-comparison",
       "category": "multi_evidence",
       "company": "NKE",
       "question": "Compare what Nike's fiscal 2024 and fiscal 2025 10-Ks say about inventory levels.",
-      "annotation_status": "annotated_requires_review",
+      "annotation_status": "reviewed",
       "passages": [],
       "fiscal_scope": [
         {
@@ -1216,14 +1506,6 @@
               "contains": "Inventories as of May 31, 2024 were $7.5 billion, a decrease of 11%",
               "passage_id": "P303",
               "also_matches": []
-            },
-            {
-              "accession": "0000320187-24-000044",
-              "section": "management_discussion",
-              "anchor": "i99ed084b8fd548c9b380a386a199251f_82",
-              "contains": "our inventory levels were healthy",
-              "passage_id": "P311",
-              "also_matches": []
             }
           ]
         },
@@ -1240,16 +1522,30 @@
               "also_matches": []
             }
           ]
+        },
+        {
+          "facet": "FY2024 10-K: inventory levels described as healthy",
+          "required": false,
+          "options": [
+            {
+              "accession": "0000320187-24-000044",
+              "section": "management_discussion",
+              "anchor": "i99ed084b8fd548c9b380a386a199251f_82",
+              "contains": "our inventory levels were healthy",
+              "passage_id": "P311",
+              "also_matches": []
+            }
+          ]
         }
       ],
-      "extraction_gaps": []
+      "annotation_notes": "Review split: the numerical inventory levels are required for each year; the qualitative 'healthy' description is optional and is not a substitute."
     },
     {
       "id": "lmt-f35-share-and-risk",
       "category": "multi_evidence",
       "company": "LMT",
       "question": "What share of Lockheed Martin's sales comes from the F-35 program, and what risks does the company tie to that program?",
-      "annotation_status": "annotated_requires_review",
+      "annotation_status": "reviewed",
       "passages": [],
       "fiscal_scope": [
         {
@@ -1285,17 +1581,9 @@
           ]
         },
         {
-          "facet": "Program risks",
+          "facet": "Risk: spending cuts or reduced or delayed orders",
           "required": true,
           "options": [
-            {
-              "accession": "0000936468-25-000009",
-              "section": "risk_factors",
-              "anchor": "i2cf70e383d544adc91c1e4046733af99_16",
-              "contains": "Challenges and risks associated with this program include supplier performance",
-              "passage_id": "P86",
-              "also_matches": []
-            },
             {
               "accession": "0000936468-25-000009",
               "section": "risk_factors",
@@ -1305,16 +1593,29 @@
               "also_matches": []
             }
           ]
+        },
+        {
+          "facet": "Risk: execution challenges (suppliers, software, funding, testing, costs)",
+          "required": true,
+          "options": [
+            {
+              "accession": "0000936468-25-000009",
+              "section": "risk_factors",
+              "anchor": "i2cf70e383d544adc91c1e4046733af99_16",
+              "contains": "Challenges and risks associated with this program include supplier performance",
+              "passage_id": "P86",
+              "also_matches": []
+            }
+          ]
         }
-      ],
-      "extraction_gaps": []
+      ]
     },
     {
       "id": "jnj-medtech-acquisitions-effect",
       "category": "multi_evidence",
       "company": "JNJ",
       "question": "Which MedTech acquisitions did Johnson & Johnson complete in 2024, and how did management say they affected MedTech sales?",
-      "annotation_status": "annotated_requires_review",
+      "annotation_status": "reviewed",
       "passages": [],
       "fiscal_scope": [
         {
@@ -1328,7 +1629,31 @@
       "annotation_method": "Read the relevant 10-K section from the unranked passage dump; extraction gaps confirmed against the full filing text.",
       "evidence": [
         {
-          "facet": "Shockwave acquisition and its effect on MedTech sales",
+          "facet": "Shockwave acquired on May 31, 2024",
+          "required": true,
+          "options": [
+            {
+              "accession": "0000200406-25-000038",
+              "section": "management_discussion",
+              "anchor": "i4b4bd2fffa0147e7914e1841a5c21924_88",
+              "contains": "includes sales from Shockwave Medical (Shockwave) acquired on May 31, 2024",
+              "passage_id": "P197",
+              "also_matches": []
+            },
+            {
+              "accession": "0000200406-25-000038",
+              "section": "management_discussion",
+              "anchor": "i4b4bd2fffa0147e7914e1841a5c21924_88",
+              "contains": "Shockwave acquisition which closed on May 31, 2024",
+              "passage_id": "P219",
+              "also_matches": [
+                "P249"
+              ]
+            }
+          ]
+        },
+        {
+          "facet": "Shockwave effect on MedTech sales (+1.5% from acquisitions)",
           "required": true,
           "options": [
             {
@@ -1338,19 +1663,11 @@
               "contains": "a positive 1.5% primarily related to the Shockwave acquisition",
               "passage_id": "P191",
               "also_matches": []
-            },
-            {
-              "accession": "0000200406-25-000038",
-              "section": "management_discussion",
-              "anchor": "i4b4bd2fffa0147e7914e1841a5c21924_88",
-              "contains": "includes sales from Shockwave Medical (Shockwave) acquired on May 31, 2024",
-              "passage_id": "P197",
-              "also_matches": []
             }
           ]
         },
         {
-          "facet": "V-Wave acquisition",
+          "facet": "V-Wave acquisition, reported as in-process R&D expense",
           "required": true,
           "options": [
             {
@@ -1372,15 +1689,14 @@
           ]
         }
       ],
-      "extraction_gaps": [],
-      "annotation_notes": "Management ties V-Wave to in-process R&D expense, not to sales. Acquisition dates for V-Wave are only in Note 18 (Item 8, out of scope)."
+      "annotation_notes": "Management states a sales effect only for Shockwave. V-Wave is described only through a $0.5 billion in-process R&D expense, not a sales effect. V-Wave's acquisition date is only in Note 18 (Item 8, outside the extracted scope)."
     },
     {
       "id": "dal-unsupported-seat-pitch",
       "category": "insufficient_evidence",
       "company": "DAL",
       "question": "What is the seat pitch of Delta One suites on Delta's Airbus A350 aircraft?",
-      "annotation_status": "annotated_requires_review",
+      "annotation_status": "reviewed",
       "expect_no_passages": true,
       "passages": [],
       "fiscal_scope": [
@@ -1400,7 +1716,7 @@
       "category": "insufficient_evidence",
       "company": "NKE",
       "question": "What is the retail price of the Nike Pegasus 41 running shoe in Japan?",
-      "annotation_status": "annotated_requires_review",
+      "annotation_status": "reviewed",
       "expect_no_passages": true,
       "passages": [],
       "fiscal_scope": [
@@ -1429,7 +1745,7 @@
       "category": "insufficient_evidence",
       "company": "LMT",
       "question": "Which Lockheed Martin engineers received the company's internal innovation award in 2024?",
-      "annotation_status": "annotated_requires_review",
+      "annotation_status": "reviewed",
       "expect_no_passages": true,
       "passages": [],
       "fiscal_scope": [
@@ -1449,5 +1765,7 @@
   "fixtures": "evals/fixtures/independent-retrieval-filings",
   "excluded_companies": {
     "XOM": "Excluded before annotation: the current SEC ticker index maps XOM to ExxonMobil Holdings Corp (CIK 2115436), a successor registrant with no original 10-K filed by 2025-11-01. MALAMO resolves tickers with the current index, so it cannot reach Exxon Mobil Corp's 10-Ks for this cutoff. The same lookup affects the live application."
-  }
+  },
+  "reviewed_on": "2026-12-09",
+  "frozen_on": "2026-12-09"
 }

@@ -1,0 +1,61 @@
+{
+  "frozen_on": "2026-12-09",
+  "status": "frozen; never run against any retriever",
+  "dataset": {
+    "path": "evals/proposed/independent-retrieval/questions.json",
+    "sha256": "3a9a87bace7c4323ca572c6ef42fa127a0759c49539445aac438d81465a18143"
+  },
+  "fixtures": {
+    "path": "evals/fixtures/independent-retrieval-filings",
+    "manifest_sha256": "67110d41c8b3f6279e3dcd016f7f1be9ba6ad0380636f959b272121b65064893",
+    "files": {
+      "company_tickers.json.gz": "c24587d718e02d882853091fd77def067cea12792bb6a5624f75c17ec9d6459b",
+      "dal-2023-12-31.htm.gz": "c6a8886530e1eb83190e6473e2bee43750f3e381413099d93f6083a84da11aaf",
+      "dal-2024-12-31.htm.gz": "8cd501fcfae440074e50f36711664ffa1b11383bf044e0604f14d2956963803f",
+      "dal_facts.json.gz": "2e54079e279adcfee9eb7608477fabee908d4751d180a66d891573cb8f68f736",
+      "dal_submissions.json.gz": "99e69d26ba660e5dc0694c522395b5d985555fe8b8db2d4e14fe545b1e3f600b",
+      "jnj-2023-12-31.htm.gz": "c461fa1d5faa0cabacfc00b1a76e8175e0dc7f85fb076744d916e03cf679c7f9",
+      "jnj-2024-12-29.htm.gz": "88cb4d22c6076083ee89ffe1400e3c039a54cda6c7a029f694df077a9c83df75",
+      "jnj_facts.json.gz": "6fe5f73ee48089c92f746abd3791fbf523ebfdb3bfe651bb057e460f3fc62409",
+      "jnj_submissions.json.gz": "fb7d81e4698d95e8f95ae3958d00046630ad656a833a764a028bbd84480e0134",
+      "lmt-2023-12-31.htm.gz": "28a14e5873a0ae64448513514b7217fe3bef9f1b92cc6c7ad8e5a1cbc0c5242e",
+      "lmt-2024-12-31.htm.gz": "f2106b006f2ca8b3b81de866954362968cf0eba6180829dd337b8501435f7e2b",
+      "lmt_facts.json.gz": "8cba132aada99b312a40fc8de02d62ed0ff14361c49f9512140e2f2a70d14556",
+      "lmt_submissions.json.gz": "4e674355772dbad6f4dcea0d3786caeaf19f4125456dd263e748cb82590cc11f",
+      "nke-2024-05-31.htm.gz": "a8047e3f65f42c4523cc16b044705fbb69bb21405afb666599aec57a89c423b2",
+      "nke-2025-05-31.htm.gz": "f1b849121b8e3ea9156b517395406ae33d4401246911e36cfb281019fe571f5d",
+      "nke_facts.json.gz": "b0d3192b20e0ed4b93e70e10ac1149de7cab63567833d0fcc8c5d3ade24c8a18",
+      "nke_submissions.json.gz": "cceac618fc9c7721de49c7ae0c4e158c5f316b0992ff6410ba987832f30ee131"
+    }
+  },
+  "counts": {
+    "active_cases": 23,
+    "answerable": 20,
+    "negative": 3,
+    "excluded_cases": 5,
+    "required_groups": 52,
+    "optional_groups": 20,
+    "options": 90,
+    "groups_with_alternatives": 18,
+    "open_extraction_gaps": 0,
+    "historical_extraction_gaps": 4,
+    "coverage_ceilings": [
+      {
+        "case": "lmt-segments-products",
+        "accession": "0000936468-25-000009",
+        "required_groups": 5,
+        "min_passages": 5,
+        "k": 4,
+        "max_recall_at_k": 0.8
+      }
+    ]
+  },
+  "excluded_companies": [
+    "XOM"
+  ],
+  "limitations": [
+    "Annotation was not blind: the annotator knew MALAMO's ranker code and development results, and the reviewer checked the annotator's groupings rather than annotating independently. No inter-annotator agreement was measured.",
+    "Three Delta cases depend on the running-header parser fix (d5c084b) found during annotation; their original extraction gaps are kept as historical disclosure.",
+    "Evidence only in tables or Item 8 is outside extraction scope and not required."
+  ]
+}
