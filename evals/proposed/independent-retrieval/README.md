@@ -1,6 +1,6 @@
 # Independent retrieval holdout (proposed)
 
-**Status: questions drafted, not annotated, not frozen, never run.** Nothing in this folder is ground truth yet, and no benchmark or test reads it.
+**Status: filings frozen and annotated (December 8, 2026), awaiting independent review. Not frozen as a benchmark, and never run against any retriever.** Exxon Mobil was excluded because its ticker now resolves to a successor registrant with no 10-K by the cutoff, leaving 23 active cases on four issuers. Review the cases in [annotation-review.md](annotation-review.md).
 
 The development benchmark informed every earlier fix to the keyword ranker, and the comparison with BM25 shows the effect: on the datasets those fixes were checked against, the keyword ranker scores at or near 1.0 recall@4, while on the earliest holdout it scores 0.25. A fair comparison of retrieval methods needs questions and annotations that no ranker has been tuned against. [ADR 0006](../../../docs/decisions/0006-retrieval-evaluation.md) · [ADR 0007](../../../docs/decisions/0007-bm25-retrieval.md)
 

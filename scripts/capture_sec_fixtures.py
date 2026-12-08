@@ -65,6 +65,14 @@ def capture(
         source = RecordingSource(live)
         for ticker in tickers:
             issuer, filings = locate_annual_filings(ticker, source, as_of, [])
+            if len(filings) < filings_per_issuer:
+                # The current ticker index can map a ticker to a successor
+                # registrant that had not filed a 10-K by the cutoff.
+                raise SecError(
+                    f"{ticker} resolves to {issuer.name} (CIK {issuer.cik}), which "
+                    f"has {len(filings)} original 10-K(s) filed by {as_of}; "
+                    f"{filings_per_issuer} required."
+                )
             prefix = issuer.ticker.lower()
             names[submissions_url(issuer.cik)] = f"{prefix}_submissions.json"
             facts = company_facts_url(issuer.cik)

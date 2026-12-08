@@ -1,0 +1,90 @@
+{
+  "as_of": "2025-11-01",
+  "documents": {
+    "https://www.sec.gov/files/company_tickers.json": {
+      "file": "company_tickers.json",
+      "retrieved_at": "2026-12-08T21:46:12.169136+00:00",
+      "sha256": "28df77f049ca1dc84b6d2d90cc7e3de9475d5429965ba9804f1c860bbd2cc1cc"
+    },
+    "https://www.sec.gov/Archives/edgar/data/27904/000002790424000003/dal-20231231.htm": {
+      "file": "dal-2023-12-31.htm",
+      "retrieved_at": "2026-12-08T21:46:15.637005+00:00",
+      "sha256": "4ede3a9974f1746914fa68358c48dae56abaaa9c472bbc6a96819e82185612b7"
+    },
+    "https://www.sec.gov/Archives/edgar/data/27904/000002790425000004/dal-20241231.htm": {
+      "file": "dal-2024-12-31.htm",
+      "retrieved_at": "2026-12-08T21:46:15.355887+00:00",
+      "sha256": "66c72d2cb9691a8153f57e77083a44a8c5ad09402b82f0af80ad0315c417e248"
+    },
+    "https://data.sec.gov/api/xbrl/companyfacts/CIK0000027904.json": {
+      "file": "dal_facts.json",
+      "retrieved_at": "2026-12-08T21:46:15.214350+00:00",
+      "sha256": "08a05d5964c562d66d720308669e646ae9c84b3cacb5b467c59b9db1947e04ba"
+    },
+    "https://data.sec.gov/submissions/CIK0000027904.json": {
+      "file": "dal_submissions.json",
+      "retrieved_at": "2026-12-08T21:46:14.870881+00:00",
+      "sha256": "0c925671122e7a248fd02b52cf79fe0c74e2acad285d3b93dacaba2c23dc126f"
+    },
+    "https://www.sec.gov/Archives/edgar/data/200406/000020040624000013/jnj-20231231.htm": {
+      "file": "jnj-2023-12-31.htm",
+      "retrieved_at": "2026-12-08T21:46:13.124007+00:00",
+      "sha256": "a4455999201988d9cf503024dc65226006c7577f5abb0846a52e7b45541066ea"
+    },
+    "https://www.sec.gov/Archives/edgar/data/200406/000020040625000038/jnj-20241229.htm": {
+      "file": "jnj-2024-12-29.htm",
+      "retrieved_at": "2026-12-08T21:46:12.991300+00:00",
+      "sha256": "633005fae8bc26a2c90000d940a40230ad048056205513a7fad14d347601266e"
+    },
+    "https://data.sec.gov/api/xbrl/companyfacts/CIK0000200406.json": {
+      "file": "jnj_facts.json",
+      "retrieved_at": "2026-12-08T21:46:12.655992+00:00",
+      "sha256": "9ce98e50414e9a6704eaf485e1868c2298c6ae36acc85a82c0a3737485303be7"
+    },
+    "https://data.sec.gov/submissions/CIK0000200406.json": {
+      "file": "jnj_submissions.json",
+      "retrieved_at": "2026-12-08T21:46:12.461327+00:00",
+      "sha256": "4ba2dd6346bf62808703ab471a05a3d739bed9738c0205c03d2e298a299c25d0"
+    },
+    "https://www.sec.gov/Archives/edgar/data/936468/000093646824000010/lmt-20231231.htm": {
+      "file": "lmt-2023-12-31.htm",
+      "retrieved_at": "2026-12-08T21:46:16.977402+00:00",
+      "sha256": "b8b738afbb04cffcc1b8a5b05cbbce76e0a9b45d4139b1867c2857276997fbec"
+    },
+    "https://www.sec.gov/Archives/edgar/data/936468/000093646825000009/lmt-20241231.htm": {
+      "file": "lmt-2024-12-31.htm",
+      "retrieved_at": "2026-12-08T21:46:16.697305+00:00",
+      "sha256": "0ace2fa8dc57c594c5a54189670692433d8310af83b39a823f7db6e5999b64fd"
+    },
+    "https://data.sec.gov/api/xbrl/companyfacts/CIK0000936468.json": {
+      "file": "lmt_facts.json",
+      "retrieved_at": "2026-12-08T21:46:16.386630+00:00",
+      "sha256": "4cb5d1418e5c1b20be5d26085998d96bf1eef45015395fa49df6bac2ac0ffad5"
+    },
+    "https://data.sec.gov/submissions/CIK0000936468.json": {
+      "file": "lmt_submissions.json",
+      "retrieved_at": "2026-12-08T21:46:15.769587+00:00",
+      "sha256": "f4c06c7ac18f76caaa48dccd96898ca7d4f07fc3ef2995c50393ff23b6618e3f"
+    },
+    "https://www.sec.gov/Archives/edgar/data/320187/000032018724000044/nke-20240531.htm": {
+      "file": "nke-2024-05-31.htm",
+      "retrieved_at": "2026-12-08T21:46:14.620994+00:00",
+      "sha256": "31b25b0d602ef010aa2f574449fd0fc2a56e241133c96175ee8823cf028e1cd9"
+    },
+    "https://www.sec.gov/Archives/edgar/data/320187/000032018725000047/nke-20250531.htm": {
+      "file": "nke-2025-05-31.htm",
+      "retrieved_at": "2026-12-08T21:46:14.360224+00:00",
+      "sha256": "74002cb85d37e548351a41c971c83fd45526a856a636c22d792977a38a75dcb6"
+    },
+    "https://data.sec.gov/api/xbrl/companyfacts/CIK0000320187.json": {
+      "file": "nke_facts.json",
+      "retrieved_at": "2026-12-08T21:46:14.169277+00:00",
+      "sha256": "d7aeceae21e6649e163d195729849349b27d909ab1a6eb4630a7c0c227acd890"
+    },
+    "https://data.sec.gov/submissions/CIK0000320187.json": {
+      "file": "nke_submissions.json",
+      "retrieved_at": "2026-12-08T21:46:13.766836+00:00",
+      "sha256": "b04f1f878ef553db517c79a32a980e9253ffcf49291103b091eaa87bfbbbfa5f"
+    }
+  }
+}

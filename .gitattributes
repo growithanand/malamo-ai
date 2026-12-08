@@ -24,3 +24,5 @@ evals/cases/research-holdout.json text eol=lf
 evals/cases/investigations.json text eol=lf
 evals/results/retrieval-baseline.json text eol=lf
 evals/results/retrieval-experiments/*.json text eol=lf
+evals/fixtures/independent-retrieval-filings/*.json text eol=lf
+evals/proposed/independent-retrieval/*.json text eol=lf

@@ -7,6 +7,8 @@ from pathlib import Path
 
 import pytest
 
+from malamo.evaluation import ExpectedPassage, passage_matches
+from malamo.filings import extract_passages
 from malamo.retrieval_eval import DEVELOPMENT_SUITE, RetrievalDataset
 from malamo.sec import FixtureSecSource, SecError
 
@@ -23,22 +25,83 @@ def load_script(name: str):
     return module
 
 
-def test_proposed_holdout_is_unannotated_and_outside_the_development_suite():
+def test_holdout_is_isolated_and_unreviewed():
     data = json.loads(PROPOSED.read_text(encoding="utf-8"))
     dataset = RetrievalDataset.model_validate(data)
+    # Scoring fields stay empty until review, so no harness can score the cases.
     assert all(not case.passages for case in dataset.cases)
-    assert {case["annotation_status"] for case in data["cases"]} == {
-        "requires_annotation",
-        "requires_absence_check",
+    negatives = [case for case in data["cases"] if "negative_justification" in case]
+    assert all(case["expect_no_passages"] for case in negatives)
+    statuses = {case["annotation_status"] for case in data["cases"]}
+    assert statuses == {
+        "annotated_requires_review",
+        "extraction_gap_requires_review",
+        "excluded",
     }
-    assert 20 <= len(dataset.cases) <= 30
-    assert len({case.company for case in dataset.cases}) == 5
-    assert all("proposed" not in spec.cases for spec in DEVELOPMENT_SUITE)
-    used = set()
+    active = [c for c in data["cases"] if c["annotation_status"] != "excluded"]
+    assert 20 <= len(active) <= 30
+    assert {c["company"] for c in active} == {"JNJ", "NKE", "DAL", "LMT"}
     for spec in DEVELOPMENT_SUITE:
+        assert "proposed" not in spec.cases
+        assert "independent-retrieval" not in spec.fixtures
         cases = json.loads((ROOT / spec.cases).read_text(encoding="utf-8"))["cases"]
-        used |= {case["company"].upper() for case in cases}
-    assert not used & {case.company for case in dataset.cases}
+        assert not {case["company"].upper() for case in cases} & {
+            "JNJ",
+            "NKE",
+            "DAL",
+            "LMT",
+        }
+
+
+def test_holdout_annotations_are_verbatim_in_the_frozen_filings():
+    data = json.loads(PROPOSED.read_text(encoding="utf-8"))
+    source = FixtureSecSource(ROOT / data["fixtures"])
+    by_file = {r.file: url for url, r in source.manifest.documents.items()}
+    passages, texts = {}, {}
+    for case in data["cases"]:
+        if case["annotation_status"] == "excluded":
+            assert case["exclusion_reason"]
+            continue
+        scope = {item["accession"]: item for item in case["fiscal_scope"]}
+        for item in scope.values():
+            url = by_file[item["file"]]
+            assert url == item["url"]
+            assert source.manifest.documents[url].sha256 == item["sha256"]
+            if url not in passages:
+                document = source.get_raw(url)
+                passages[url] = extract_passages(document)
+                texts[url] = document.content.decode("utf-8", "replace")
+        if "negative_justification" in case:
+            assert len(case["negative_justification"]) > 40
+            assert not case.get("evidence")
+            continue
+        assert case["evidence"] or case["extraction_gaps"]
+        for facet in case["evidence"]:
+            assert facet["options"]
+            for option in facet["options"]:
+                url = scope[option["accession"]]["url"]
+                expected = ExpectedPassage(
+                    accession=option["accession"],
+                    section=option["section"],
+                    anchor=option["anchor"],
+                    contains=option["contains"],
+                )
+                matches = [
+                    p.id
+                    for p in passages[url]
+                    if passage_matches(option["accession"], url, p, expected)
+                ]
+                assert option["passage_id"] in matches, (case["id"], option)
+                assert sorted(matches) == sorted(
+                    [option["passage_id"], *option["also_matches"]]
+                )
+        for gap in case.get("extraction_gaps", []):
+            url = scope[gap["accession"]]["url"]
+            assert not any(
+                gap["raw_quote"].casefold() in p.text.casefold() for p in passages[url]
+            )
+            words = gap["raw_quote"].split()[:4]
+            assert all(word in texts[url] for word in words)
 
 
 def test_capture_writes_a_verifiable_snapshot_without_the_network(
@@ -96,3 +159,16 @@ def test_passage_dump_lists_every_passage_in_document_order(tmp_path):
     numbers = [int(line.split()[1][1:]) for line in headings]
     assert numbers == list(range(1, len(numbers) + 1)) and len(numbers) > 100
     assert "· risk_factors · #" in text
+
+
+def test_capture_refuses_an_issuer_without_enough_filings(tmp_path, monkeypatch):
+    script = load_script("capture_sec_fixtures")
+
+    @contextmanager
+    def frozen_source(mode, fixture_dir):
+        yield FixtureSecSource(FULL_FILINGS)
+
+    monkeypatch.setattr(script, "open_source", frozen_source)
+    with pytest.raises(SecError, match=r"original 10-K\(s\) filed by 2025-11-01"):
+        script.capture(["HD"], date(2025, 11, 1), 50, tmp_path / "snapshot")
+    assert not (tmp_path / "snapshot").exists()
