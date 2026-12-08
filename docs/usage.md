@@ -8,9 +8,13 @@ Run this from the repository root, then open [the local workspace](http://127.0.
 uv run --locked --extra web malamo-web
 ```
 
-Enter a company and a question, or select **Try Microsoft example** to run a complete investigation against the offline SEC snapshot. **Research activity** shows the tools MALAMO selects and updates as each one runs. The findings link to the SEC filings and support Markdown and JSON downloads. Use **Research type** for a financial brief, a filing question, or a comparison of two annual filings.
+The browser opens in **Assistant**. Try a research example or browse **Saved reports**. From a report, select **Discuss with Assistant**, or **Save and discuss** for an unsaved result. The Assistant shows the selected company and filing cutoff. Use its suggested questions to see the saved answer, figures or SEC excerpts without making external requests. General financial education and company discovery are future capabilities.
 
-Financial briefs include an interactive annual trend for revenue, operating cash flow, and free cash flow. Select a reported figure to open **Trace figures** for its exact value and SEC sources. When an investigation finds what drove a financial change, **Findings** opens with the calculated change and a cited quote from management's discussion. Findings also shows compared excerpts under their filing dates and explains evidence gaps when an answer is partial. **Ask follow-up** starts a filing question with the current issuer, data source, and filing cutoff. Each follow-up makes zero Gemini requests.
+With Gemini configured, **Use Gemini to explain** enables up to one Gemini request per typed question with matching saved evidence. The Assistant sends the relevant saved figures and excerpts and at most three recent questions from the same chat. It checks citation IDs, quotes and numeric text before displaying an explanation. If the check or model call fails, the report evidence stays available. Chat history stays in the current page and clears when the report changes or the page reloads. The offline-only demo disables Gemini.
+
+Open **Research** to enter a company and a question, or select **Try Microsoft example** to run an investigation against the offline SEC snapshot. **Research activity** shows the tools MALAMO selects and updates as each one runs. The findings link to SEC filings and support Markdown and JSON downloads. Use **Research type** for a financial brief, a filing question, or a comparison of two annual filings.
+
+Financial briefs include an interactive annual trend for revenue, operating cash flow, and free cash flow. Select a reported figure to open **Trace figures** for its exact value and SEC sources. When an investigation finds what drove a financial change, **Findings** shows the calculated change and a cited management quote. Findings also shows compared excerpts under their filing dates and explains coverage gaps. Select **Search filings** from a report to run a new filing question with its issuer, data source, and cutoff. This separate search makes zero Gemini requests.
 
 Investigations save automatically to the local, Git-ignored `reports/history.sqlite` database. Use **Save report** for a financial brief, filing answer, or comparison. Reopen any report from **Saved reports** without making SEC or Gemini requests.
 
@@ -22,7 +26,7 @@ Set `MALAMO_SEC_USER_AGENT` and `GEMINI_API_KEY` in your local `.env` file and l
 uv run --locked --env-file .env --extra web --extra gemini malamo-web
 ```
 
-Add the ADK extra to review a saved Gemini investigation in **Findings**.
+Add the ADK extra to review a saved Gemini investigation in **Answer review**.
 
 ```sh
 uv run --locked --env-file .env --extra web --extra gemini --extra adk malamo-web

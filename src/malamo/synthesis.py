@@ -68,9 +68,13 @@ def _numeric_text(text: str) -> set[str]:
 
 
 def citation_issue(
-    claims: Sequence[CitedClaim], excerpts: Sequence[FilingPassage]
+    claims: Sequence[CitedClaim], excerpts: Sequence[FilingPassage] | Mapping[str, str]
 ) -> str | None:
-    passages = {passage.id: passage.text for passage in excerpts}
+    passages = (
+        excerpts
+        if isinstance(excerpts, Mapping)
+        else {passage.id: passage.text for passage in excerpts}
+    )
     for claim in claims:
         quote = " ".join(claim.quote.split())
         if not claim.text.strip():

@@ -5,11 +5,17 @@ from pathlib import Path
 import httpx
 import pytest
 
+from malamo import assistant
+from malamo.evidence import ModelUsage
+from malamo.gemini import GeminiReply, GeminiRequestError
 from malamo.review import ReportReview
 
 TestClient = pytest.importorskip("starlette.testclient").TestClient
 web = pytest.importorskip("malamo.web")
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "sec"
+UPS_REPORT = (
+    Path(__file__).resolve().parents[1] / "examples" / "ups-operating-cash-flow.json"
+)
 
 
 @pytest.fixture
@@ -31,6 +37,243 @@ def test_config_shows_the_local_snapshot(client):
         "live_configured": False,
         "offline_only": False,
     }
+
+
+@pytest.fixture
+def ups_context(client):
+    response = client.post(
+        "/api/reports",
+        json={
+            "kind": "investigate",
+            "report": json.loads(UPS_REPORT.read_text(encoding="utf-8")),
+        },
+    )
+    assert response.status_code == 200
+    return {"kind": "report", "report_id": response.json()["report_id"]}
+
+
+def test_unscoped_assistant_guides_without_research_or_gemini(client, monkeypatch):
+    def unexpected_call(*args, **kwargs):
+        pytest.fail("The unscoped Assistant must not access external services.")
+
+    monkeypatch.setattr(assistant, "request_json", unexpected_call)
+    monkeypatch.setattr(web, "open_source", unexpected_call)
+    response = client.post(
+        "/api/assistant", json={"question": "What is revenue?", "use_gemini": True}
+    )
+    assert response.status_code == 200
+    assert response.json() == {
+        "context": {"kind": "unscoped"},
+        "outcome": "needs_report",
+        "message": "Open a saved report or try a research example to ask about its findings.",
+        "evidence": [],
+        "claims": [],
+        "model_requests": 0,
+    }
+
+
+def test_assistant_reuses_stored_figures_and_filing_evidence(
+    client, ups_context, monkeypatch
+):
+    def unexpected_call(*args, **kwargs):
+        pytest.fail("Opening saved evidence must not start a search or provider call.")
+
+    monkeypatch.setattr(assistant, "request_json", unexpected_call)
+    monkeypatch.setattr(web, "open_source", unexpected_call)
+    report_url = f"/api/reports/{ups_context['report_id']}"
+    original = client.get(report_url).json()
+    overview = client.post(
+        "/api/assistant",
+        json={
+            "context": ups_context,
+            "question": "Summarize the findings",
+            "action": "overview",
+            "use_gemini": True,
+        },
+    ).json()
+    assert overview["context"]["issuer"]["ticker"] == "UPS"
+    assert overview["context"]["as_of"] == "2025-11-01"
+    assert overview["context"]["mode"] == "offline"
+    assert overview["claims"][0]["evidence_id"] == "filing:P331"
+    assert overview["model_requests"] == 0
+    assert overview["evidence"][0]["kind"] == "figure"
+    assert "-$116,000,000" in overview["evidence"][0]["text"]
+    assert all(
+        source["url"].startswith("https://www.sec.gov/")
+        for item in overview["evidence"]
+        for source in item["sources"]
+    )
+    follow_up = client.post(
+        "/api/assistant",
+        json={
+            "context": ups_context,
+            "question": "Why did it fall?",
+            "prior_questions": ["What changed in operating cash flow in 2024?"],
+        },
+    ).json()
+    assert follow_up["outcome"] == "saved_evidence"
+    assert follow_up["evidence"][0]["id"].startswith("change:operating_cash_flow:")
+    single_year = client.post(
+        "/api/assistant",
+        json={
+            "context": ups_context,
+            "question": "What was operating cash flow in 2024?",
+        },
+    ).json()
+    assert [
+        item["id"] for item in single_year["evidence"] if item["kind"] == "figure"
+    ] == ["figure:operating_cash_flow:2024-12-31"]
+    assert client.get(report_url).json() == original
+    assert len(client.get("/api/reports").json()) == 1
+
+
+def test_assistant_validates_report_context_and_history(client, ups_context):
+    url = "/api/assistant"
+    assert (
+        client.post(
+            url,
+            json={
+                "context": {**ups_context, "issuer": "AAPL"},
+                "question": "What changed?",
+            },
+        ).status_code
+        == 422
+    )
+    assert (
+        client.post(url, json={"context": ups_context, "question": "   "}).status_code
+        == 422
+    )
+    assert (
+        client.post(
+            url,
+            json={
+                "context": ups_context,
+                "question": "What changed?",
+                "prior_questions": ["A?"] * 4,
+            },
+        ).status_code
+        == 422
+    )
+    assert (
+        client.post(
+            url,
+            json={
+                "context": {**ups_context, "report_id": "0" * 64},
+                "question": "What changed?",
+            },
+        ).status_code
+        == 404
+    )
+
+
+@pytest.mark.parametrize(
+    "model_result",
+    ["supported", "invented_number", "bad_quote", "unknown_id", "timeout"],
+)
+def test_report_assistant_checks_claims_and_uses_one_request(
+    client, ups_context, monkeypatch, model_result
+):
+    calls = []
+
+    def explain(_key, model, **options):
+        calls.append(options)
+        if model_result == "timeout":
+            raise GeminiRequestError("Gemini request timed out.")
+        payload = options["payload"]
+        figure = next(
+            item for item in payload["evidence"] if item["id"].startswith("change:")
+        )
+        quote = "The change was -$116,000,000."
+        claim = "Operating cash flow changed by -$116,000,000."
+        return GeminiReply(
+            text=json.dumps(
+                {
+                    "claims": [
+                        {
+                            "text": claim
+                            if model_result != "invented_number"
+                            else "The change was $5.",
+                            "quote": quote
+                            if model_result != "bad_quote"
+                            else "The change was five dollars.",
+                            "evidence_id": figure["id"]
+                            if model_result != "unknown_id"
+                            else "unknown",
+                        }
+                    ],
+                    "unanswered": [],
+                }
+            ),
+            usage=ModelUsage(
+                model=model,
+                prompt_version=options["prompt_version"],
+                max_output_tokens=options["max_output_tokens"],
+                thinking_level="low",
+            ),
+        )
+
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(web, "_gemini_configured", lambda: True)
+    monkeypatch.setattr(assistant, "request_json", explain)
+    question = {
+        "context": ups_context,
+        "question": "How did operating cash flow change in 2024?",
+    }
+    assert client.post("/api/assistant", json=question).json()["model_requests"] == 0
+    result = client.post("/api/assistant", json={**question, "use_gemini": True}).json()
+    assert result["model_requests"] == 1
+    assert len(calls) == 1
+    assert not calls[0].get("retry_on_503", False)
+    assert len(calls[0]["payload"]["evidence"]) <= 8
+    assert "report_id" not in calls[0]["payload"]["context"]
+    if model_result == "supported":
+        assert result["outcome"] == "explained"
+        assert len(result["claims"]) == 1
+        assert len(result["evidence"]) == 1
+    else:
+        assert result["outcome"] == "saved_evidence"
+        assert result["claims"] == []
+        assert "-$116,000,000" in result["evidence"][0]["text"]
+
+
+def test_offline_demo_assistant_keeps_external_calls_disabled(tmp_path, monkeypatch):
+    def unexpected_call(*args, **kwargs):
+        pytest.fail("The offline demo must never call Gemini.")
+
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(web, "_gemini_configured", lambda: True)
+    monkeypatch.setattr(assistant, "request_json", unexpected_call)
+    app = web.create_app(FIXTURES, tmp_path / "offline.sqlite", offline_only=True)
+    with TestClient(app, base_url="http://127.0.0.1") as offline:
+        save = offline.post(
+            "/api/reports",
+            json={
+                "kind": "investigate",
+                "report": json.loads(UPS_REPORT.read_text(encoding="utf-8")),
+            },
+        ).json()
+        context = {"kind": "report", "report_id": save["report_id"]}
+        response = offline.post(
+            "/api/assistant",
+            json={
+                "context": context,
+                "question": "What was operating cash flow?",
+                "use_gemini": True,
+            },
+        ).json()
+        assert response["outcome"] == "saved_evidence"
+        assert response["model_requests"] == 0
+        missing = offline.post(
+            "/api/assistant",
+            json={
+                "context": context,
+                "question": "What is UPS's current stock price?",
+                "use_gemini": True,
+            },
+        ).json()
+        assert missing["outcome"] == "no_evidence"
+        assert missing["evidence"] == []
+        assert "market data" in missing["message"]
 
 
 @pytest.mark.parametrize(
@@ -80,6 +323,17 @@ def test_research_uses_existing_reports_and_can_be_saved(client, workflow, quest
         "markdown": result["markdown"],
         "report_id": saved["report_id"],
     }
+    overview = client.post(
+        "/api/assistant",
+        json={
+            "context": {"kind": "report", "report_id": saved["report_id"]},
+            "question": "Summarize the report.",
+        },
+    ).json()
+    assert overview["context"]["issuer"]["ticker"] == "AAPL"
+    assert overview["model_requests"] == 0
+    expected_kind = "figure" if workflow == "research" else "filing"
+    assert any(item["kind"] == expected_kind for item in overview["evidence"])
 
 
 def test_investigation_stream_tracks_both_steps(client):

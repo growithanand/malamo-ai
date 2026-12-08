@@ -1,6 +1,9 @@
 const byId = (id) => document.getElementById(id);
 const ui = Object.fromEntries([
-  "nav-research", "nav-library", "research-view", "library-view", "saved-list",
+  "nav-assistant", "nav-research", "nav-library", "research-view", "library-view", "saved-list",
+  "assistant-view", "assistant-start", "assistant-context", "assistant-prompts", "assistant-messages",
+  "assistant-form", "assistant-question", "assistant-gemini", "assistant-gemini-option",
+  "assistant-submit", "assistant-status", "assistant-library", "assistant-example",
   "research-form", "workflow", "company", "question", "question-field", "source",
   "cutoff", "gemini", "gemini-field", "gemini-note", "run-button", "activity", "form-error",
   "result", "result-content", "config-note", "announcement", "composer-heading",
@@ -77,7 +80,8 @@ const examples = {
     question: "How does Union Pacific define free cash flow in its latest 10-K?",
   },
 };
-const state = { config: null, busy: false, view: "research", followUp: null, libraryLoad: 0, useGemini: true, sourceChanged: false };
+const state = { config: null, busy: false, view: "assistant", followUp: null, libraryLoad: 0, useGemini: true, sourceChanged: false };
+const assistant = { context: { kind: "unscoped" }, questions: [], busy: false };
 const compactNumber = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 2 });
 const dateLabel = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: "UTC" });
 
@@ -172,15 +176,133 @@ function showError(message = "") {
 
 function switchView(view) {
   state.view = view;
-  for (const [name, button] of [["research", ui["nav-research"]], ["library", ui["nav-library"]]]) {
+  for (const [name, button] of [["assistant", ui["nav-assistant"]], ["research", ui["nav-research"]], ["library", ui["nav-library"]]]) {
     button.classList.toggle("active", name === view);
     if (name === view) button.setAttribute("aria-current", "page");
     else button.removeAttribute("aria-current");
   }
+  ui["assistant-view"].hidden = view !== "assistant";
   ui["research-view"].hidden = view !== "research";
   ui["library-view"].hidden = view !== "library";
-  ui["view-label"].textContent = view === "library" ? "Report library" : "Research workspace";
+  ui["view-label"].textContent = { assistant: "Assistant", research: "Research workspace", library: "Report library" }[view];
   if (view !== "library") state.libraryLoad++;
+}
+
+function syncAssistant() {
+  const scoped = assistant.context.kind === "report";
+  ui["assistant-start"].hidden = scoped;
+  ui["assistant-context"].hidden = !scoped;
+  ui["assistant-prompts"].hidden = !scoped;
+  ui["assistant-gemini-option"].hidden = !scoped || !state.config?.gemini_configured;
+  ui["assistant-submit"].disabled = assistant.busy;
+  ui["assistant-submit"].textContent = assistant.busy ? "Checking report…" : "Ask Assistant";
+  ui["assistant-form"].setAttribute("aria-busy", String(assistant.busy));
+  for (const button of ui["assistant-prompts"].querySelectorAll("button")) button.disabled = assistant.busy;
+}
+
+function openAssistant(payload = null) {
+  const reportId = payload?.report_id;
+  if (assistant.context.report_id !== reportId) {
+    assistant.context = reportId ? { kind: "report", report_id: reportId } : { kind: "unscoped" };
+    assistant.questions = [];
+    ui["assistant-messages"].replaceChildren();
+    ui["assistant-question"].value = "";
+    ui["assistant-gemini"].checked = false;
+    ui["assistant-status"].hidden = true;
+    ui["assistant-context"].replaceChildren();
+    if (reportId) {
+      const { report, kind } = payload;
+      const company = report.issuer?.name || report.ticker || report.company_query;
+      const identity = element("div", "assistant-context-copy");
+      identity.append(
+        element("h2", "section-title", company),
+        element("p", "result-meta", `${workflows[kind]} · Filings through ${dateText(report.as_of)}`),
+      );
+      if (report.question) identity.append(element("p", "question-summary", report.question));
+      const actions = element("div", "assistant-actions");
+      actions.append(
+        action("Open report", () => {
+          switchView("research");
+          renderReportActivity(payload);
+          renderResult(payload, { saved: true, focus: true });
+        }, "button-secondary button-compact"),
+        action("Clear context", () => openAssistant(), "button-quiet button-compact"),
+      );
+      ui["assistant-context"].append(identity, actions);
+    }
+  }
+  switchView("assistant");
+  syncAssistant();
+  ui["assistant-question"].focus();
+}
+
+function renderAssistantEvidence(item, quote = "") {
+  const card = element("details", "assistant-source");
+  card.append(
+    element("summary", "", item.label),
+    element(item.kind === "filing" ? "blockquote" : "p", "", quote || item.text),
+  );
+  appendLinks(card, item.sources.map(({ url, label }) => [url, label]));
+  return card;
+}
+
+function renderAssistantAnswer(answer) {
+  const item = element("article", "assistant-turn assistant-reply");
+  item.append(element("h3", "assistant-speaker", "MALAMO"), element("p", "", answer.message));
+  const evidence = new Map(answer.evidence.map((entry) => [entry.id, entry]));
+  const cited = new Set();
+  for (const claim of answer.claims) {
+    const source = evidence.get(claim.evidence_id);
+    if (!source) continue;
+    cited.add(source.id);
+    item.append(element("p", "assistant-claim", claim.text), renderAssistantEvidence(source, claim.quote));
+  }
+  for (const source of evidence.values()) {
+    if (cited.has(source.id)) continue;
+    const detail = renderAssistantEvidence(source);
+    if (source.kind === "figure") detail.open = true;
+    item.append(detail);
+  }
+  if (answer.model_requests) item.append(element("p", "result-meta", `Gemini requests: ${answer.model_requests}`));
+  return item;
+}
+
+async function askAssistant(question, intent = "question") {
+  const text = question.trim();
+  if (!text || assistant.busy) return;
+  const context = assistant.context;
+  const prior = assistant.questions.slice(-3);
+  const message = element("article", "assistant-turn assistant-user");
+  message.append(element("h3", "assistant-speaker", "You"), element("p", "", text));
+  ui["assistant-messages"].append(message);
+  if (intent === "question") ui["assistant-question"].value = "";
+  ui["assistant-status"].hidden = true;
+  assistant.busy = true;
+  syncAssistant();
+  try {
+    const answer = await fetchJSON("/api/assistant", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        context, question: text, action: intent, prior_questions: prior,
+        use_gemini: !ui["assistant-gemini-option"].hidden && ui["assistant-gemini"].checked,
+      }),
+    });
+    if (assistant.context !== context) return;
+    if (intent === "question") assistant.questions = [...prior, text].slice(-3);
+    const reply = renderAssistantAnswer(answer);
+    ui["assistant-messages"].append(reply);
+    if (state.view === "assistant") reply.scrollIntoView({ block: "nearest" });
+  } catch (error) {
+    if (assistant.context === context) {
+      ui["assistant-status"].textContent = failure(error);
+      ui["assistant-status"].hidden = false;
+      if (intent === "question" && !ui["assistant-question"].value) ui["assistant-question"].value = text;
+    }
+  } finally {
+    assistant.busy = false;
+    syncAssistant();
+  }
 }
 
 function localDate() {
@@ -474,9 +596,12 @@ function resultActions(payload, saved, onSaved) {
   const filename = `${ticker.toLowerCase()}-${kind}-${report.as_of}`;
   const feedback = element("p", "result-meta");
   const canFollowUp = Boolean(report.issuer);
+  let reportId = payload.report_id;
   feedback.setAttribute("role", "status");
-  const save = action(saved ? "Saved" : "Save report", async () => {
+  async function persist() {
+    if (reportId) return reportId;
     save.disabled = true;
+    discuss.disabled = true;
     feedback.textContent = "";
     try {
       const { report_id } = await fetchJSON("/api/reports", {
@@ -484,18 +609,28 @@ function resultActions(payload, saved, onSaved) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ kind, report }),
       });
+      reportId = report_id;
       save.textContent = "Saved";
+      discuss.textContent = "Discuss with Assistant";
       save.classList.remove("button-primary", "button-secondary");
       save.classList.add("button-quiet");
       feedback.textContent = "Added to saved reports.";
       onSaved?.(report_id);
+      return reportId;
     } catch (error) {
       feedback.textContent = failure(error);
       save.disabled = false;
+    } finally {
+      discuss.disabled = false;
     }
-  }, saved ? "button-quiet" : canFollowUp ? "button-secondary" : "button-primary");
+  }
+  const save = action(saved ? "Saved" : "Save report", persist, saved ? "button-quiet" : "button-secondary");
+  const discuss = action(reportId ? "Discuss with Assistant" : "Save and discuss", async () => {
+    const id = await persist();
+    if (id) openAssistant({ ...payload, report_id: id });
+  }, "button-primary");
   save.disabled = saved;
-  if (canFollowUp) actions.append(action("Ask follow-up", () => beginFollowUp(report), "button-primary"));
+  if (canFollowUp) actions.append(discuss, action("Search filings", () => beginFollowUp(report)));
   actions.append(save);
   actions.append(
     action("Download Markdown", () => download(`${filename}.md`, markdown, "text/markdown;charset=utf-8")),
@@ -1313,7 +1448,23 @@ async function showLibrary() {
 }
 
 ui["nav-research"].addEventListener("click", () => switchView("research"));
+ui["nav-assistant"].addEventListener("click", () => switchView("assistant"));
 ui["nav-library"].addEventListener("click", () => { void showLibrary(); });
+ui["assistant-library"].addEventListener("click", () => { void showLibrary(); });
+ui["assistant-example"].addEventListener("click", () => {
+  switchView("research");
+  ui.composer.open = true;
+  const example = document.querySelector("[data-example]:not([hidden])");
+  if (example) runExample(example.dataset.example);
+  else ui.company.focus();
+});
+ui["assistant-form"].addEventListener("submit", (event) => {
+  event.preventDefault();
+  void askAssistant(ui["assistant-question"].value);
+});
+for (const button of ui["assistant-prompts"].querySelectorAll("[data-assistant-action]")) {
+  button.addEventListener("click", () => void askAssistant(button.textContent, button.dataset.assistantAction));
+}
 ui["research-form"].addEventListener("submit", (event) => {
   event.preventDefault();
   void runResearch();
@@ -1348,4 +1499,9 @@ void fetchJSON("/api/config").then((config) => {
   } else {
     syncForm();
   }
-}).catch((error) => showError(failure(error)));
+  syncAssistant();
+}).catch((error) => {
+  showError(failure(error));
+  ui["assistant-status"].textContent = failure(error);
+  ui["assistant-status"].hidden = false;
+});

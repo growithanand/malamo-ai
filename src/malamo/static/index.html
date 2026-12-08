@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Investigate U.S. public companies using SEC filings and traceable financial figures.">
+  <meta name="description" content="Understand company research using SEC filings and traceable financial figures.">
   <meta name="theme-color" content="#0b0c0e">
-  <title>MALAMO | Research workspace</title>
+  <title>MALAMO | Company research</title>
   <link rel="icon" type="image/png" href="/assets/favicon.png">
-  <link rel="stylesheet" href="/styles.css?v=4">
-  <script src="/app.js?v=3" defer></script>
+  <link rel="stylesheet" href="/styles.css?v=5">
+  <script src="/app.js?v=4" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -19,7 +19,10 @@
         <span>MALAMO<span class="brand-period">.</span></span>
       </div>
       <nav class="navigation" aria-label="Workspace">
-        <button class="nav-button" id="nav-research" type="button" aria-current="page">
+        <button class="nav-button" id="nav-assistant" type="button" aria-current="page">
+          <span class="nav-icon icon-chat" aria-hidden="true"></span> Assistant
+        </button>
+        <button class="nav-button" id="nav-research" type="button">
           <span class="nav-icon icon-grid" aria-hidden="true"></span> Research
         </button>
         <button class="nav-button" id="nav-library" type="button">
@@ -33,10 +36,43 @@
     </aside>
     <main id="main-content" class="workspace" tabindex="-1">
       <div class="topbar">
-        <span class="topbar-title" id="view-label">Research workspace</span>
+        <span class="topbar-title" id="view-label">Assistant</span>
         <p class="connection" id="config-note" role="status">Loading workspace</p>
       </div>
-      <section id="research-view" aria-label="Research workspace">
+      <section id="assistant-view" class="assistant-view" aria-labelledby="assistant-heading">
+        <header class="page-heading">
+          <h1 id="assistant-heading">Research assistant</h1>
+          <p>Ask what a company reported, what changed, and where the numbers came from.</p>
+        </header>
+        <section id="assistant-start" class="card assistant-start" aria-labelledby="assistant-start-heading">
+          <h2 id="assistant-start-heading">Start with a report</h2>
+          <p>Open saved research or try an example. The Assistant uses the findings and sources already in that report.</p>
+          <div class="assistant-actions">
+            <button type="button" id="assistant-example" class="button button-primary">Try a research example</button>
+            <button type="button" id="assistant-library" class="button button-secondary">Browse saved reports</button>
+          </div>
+        </section>
+        <section id="assistant-context" class="card assistant-context" aria-label="Selected report" hidden></section>
+        <div id="assistant-prompts" class="assistant-actions" aria-label="Suggested questions" hidden>
+          <button type="button" class="button button-secondary button-compact" data-assistant-action="overview">Summarize the findings</button>
+          <button type="button" class="button button-secondary button-compact" data-assistant-action="figures">Show the figures</button>
+          <button type="button" class="button button-secondary button-compact" data-assistant-action="filings">Show the filing evidence</button>
+        </div>
+        <section id="assistant-messages" class="assistant-messages" aria-label="Conversation" role="log" aria-live="polite"></section>
+        <form id="assistant-form" class="card assistant-form">
+          <label for="assistant-question" class="field">Your question
+            <textarea id="assistant-question" rows="2" maxlength="600" required placeholder="What changed, and how do we know?"></textarea>
+          </label>
+          <div class="assistant-actions assistant-form-actions">
+            <label id="assistant-gemini-option" class="checkbox-field" hidden>
+              <input id="assistant-gemini" type="checkbox"> Use Gemini to explain (up to 1 request)
+            </label>
+            <button id="assistant-submit" type="submit" class="button button-primary">Ask Assistant</button>
+          </div>
+          <p id="assistant-status" class="result-meta" role="status" hidden></p>
+        </form>
+      </section>
+      <section id="research-view" aria-label="Research workspace" hidden>
         <header class="page-heading" id="research-heading">
           <h1>Equity research</h1>
           <p>Investigate U.S. companies with figures and evidence from SEC filings.</p>

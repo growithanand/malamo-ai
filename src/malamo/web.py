@@ -21,6 +21,7 @@ from starlette.responses import JSONResponse, StreamingResponse
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
+from malamo.assistant import AssistantRequest, ReportContextRef, answer_assistant
 from malamo.comparison import compare_filings
 from malamo.evidence import (
     FilingAnswer,
@@ -361,6 +362,33 @@ def create_app(
                     data["review"] = review.model_dump(mode="json")
         return JSONResponse(data, headers={"Cache-Control": "no-store"})
 
+    async def assistant_turn(request: Request) -> JSONResponse:
+        payload = await _read_body(request, AssistantRequest)
+        report = (
+            await run_in_threadpool(saved_report, payload.context.report_id)
+            if isinstance(payload.context, ReportContextRef)
+            else None
+        )
+        api_key = ""
+        if (
+            report is not None
+            and payload.use_gemini
+            and payload.action == "question"
+            and not offline_only
+            and _gemini_configured()
+        ):
+            api_key = os.environ.get("GEMINI_API_KEY", "").strip()
+        answer = await run_in_threadpool(
+            answer_assistant,
+            payload,
+            report,
+            api_key=api_key,
+            model=os.environ.get("GEMINI_MODEL", "").strip() or DEFAULT_MODEL,
+        )
+        return JSONResponse(
+            answer.model_dump(mode="json"), headers={"Cache-Control": "no-store"}
+        )
+
     def run_saved_review(report_id: str) -> dict[str, object]:
         report = saved_report(report_id)
         if not isinstance(report, Investigation) or gemini_draft(report) is None:
@@ -432,6 +460,7 @@ def create_app(
     return Starlette(
         routes=[
             Route("/api/config", config),
+            Route("/api/assistant", assistant_turn, methods=["POST"]),
             Route("/api/research", start_research, methods=["POST"]),
             Route("/api/reports", report_index),
             Route("/api/reports", save, methods=["POST"]),

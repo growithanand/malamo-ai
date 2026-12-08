@@ -120,6 +120,12 @@ blockquote { white-space: pre-line; }
 }
 .nav-button:focus-visible { outline-color: var(--accent); }
 .nav-icon { width: 14px; height: 14px; flex-shrink: 0; color: currentColor; }
+.icon-chat {
+  width: 13px;
+  height: 11px;
+  border: 1.5px solid currentColor;
+  border-radius: 3px 3px 3px 0;
+}
 .icon-grid {
   background: currentColor;
   clip-path: polygon(0 0, 45% 0, 45% 45%, 0 45%, 0 0, 55% 0, 100% 0, 100% 45%, 55% 45%, 55% 0,
@@ -557,6 +563,44 @@ blockquote { white-space: pre-line; }
 .library-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 11px 13px; }
 .library-copy { min-width: 0; overflow-wrap: anywhere; }
 .library-copy .section-title { margin-bottom: 3px; }
+
+.assistant-view { max-width: 760px; margin-inline: auto; }
+.assistant-start, .assistant-context, .assistant-form { margin-bottom: 12px; }
+.assistant-start h2, .assistant-context h2 { font-size: 15px; }
+.assistant-start p { margin: 4px 0 12px; color: var(--muted); }
+.assistant-context {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}
+.assistant-context-copy, .assistant-turn { min-width: 0; overflow-wrap: anywhere; }
+.assistant-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+.assistant-form-actions { justify-content: flex-end; margin-top: 9px; }
+.assistant-form-actions label { margin-right: auto; color: var(--muted); }
+.assistant-form > .result-meta { margin-top: 8px; color: var(--loss); }
+.assistant-messages { display: grid; gap: 10px; margin: 14px 0; }
+.assistant-messages:empty { margin: 0; }
+.assistant-turn {
+  border: 1px solid var(--divider);
+  border-radius: var(--radius);
+  padding: 11px 14px;
+}
+.assistant-user { justify-self: end; max-width: min(85%, 620px); background: var(--accent-bg); }
+.assistant-user p { white-space: pre-wrap; }
+.assistant-reply { background: var(--paper); }
+.assistant-speaker { color: var(--muted); font-size: 12px; font-weight: 650; margin-bottom: 4px; }
+.assistant-claim, .assistant-reply > .result-meta { margin-top: 8px; }
+.assistant-source {
+  margin-top: 6px;
+  border: 1px solid var(--divider);
+  border-radius: 6px;
+  padding: 6px 9px;
+  background: var(--control);
+}
+.assistant-source summary { font-size: 13px; font-weight: 650; }
+.assistant-source > :not(summary) { margin-top: 6px; }
 
 @media (max-width: 1100px) {
   .app-shell { grid-template-columns: 155px minmax(0, 1fr); }

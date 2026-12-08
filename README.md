@@ -32,7 +32,7 @@ uv sync --locked --extra gemini --extra web --extra mcp
 uv run --locked --offline --no-sync python scripts/portfolio_demo.py --serve
 ```
 
-Choose **Saved reports** and open the UPS investigation from the recorded Gemini run. **Run details** shows the model calls and timings. **Trace figures** links the cash-flow change to the reported amounts and the source 10-K. [Open the local workspace](http://127.0.0.1:8512) · [Demo and live rerun instructions](docs/demo.md)
+Choose **Saved reports** and open the UPS investigation from the recorded Gemini run. **Discuss with Assistant** opens a conversation grounded in that saved report. **Run details** shows the model calls and timings. **Trace figures** links the cash-flow change to the reported amounts and the source 10-K. [Open the local workspace](http://127.0.0.1:8512) · [Demo and live rerun instructions](docs/demo.md)
 
 ![MALAMO showing a Microsoft cash-flow investigation, the tools it ran, and a cited SEC excerpt](docs/images/workspace.jpg)
 
