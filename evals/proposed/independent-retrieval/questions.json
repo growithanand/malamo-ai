@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "status": "proposed: questions drafted, filings not yet captured, no relevance annotations",
+  "drafted_on": "2026-12-08",
+  "as_of": "2025-11-01",
+  "companies": {
+    "JNJ": "Johnson & Johnson: pharmaceuticals and medical devices, calendar fiscal year",
+    "XOM": "Exxon Mobil: integrated energy, calendar fiscal year",
+    "NKE": "NIKE: consumer products, fiscal year ends May 31",
+    "DAL": "Delta Air Lines: airline, calendar fiscal year",
+    "LMT": "Lockheed Martin: defense contractor, calendar fiscal year"
+  },
+  "filings": "The two latest original 10-Ks per company filed by as_of, selected by scripts/capture_sec_fixtures.py with the application's own filing selection.",
+  "cases": [
+    {"id": "jnj-reportable-segments", "category": "business_operations", "company": "JNJ", "question": "What reportable business segments does Johnson & Johnson describe, and what does each segment sell?", "annotation_status": "requires_annotation", "passages": []},
+    {"id": "xom-segment-structure", "category": "business_operations", "company": "XOM", "question": "How does ExxonMobil organize its businesses into segments?", "annotation_status": "requires_annotation", "passages": []},
+    {"id": "nke-sales-channels", "category": "business_operations", "company": "NKE", "question": "Through which sales channels does Nike sell its products to consumers?", "annotation_status": "requires_annotation", "passages": []},
+    {"id": "dal-regional-carriers", "category": "business_operations", "company": "DAL", "question": "How does Delta use regional carriers to operate its flights?", "annotation_status": "requires_annotation", "passages": []},
+    {"id": "lmt-segments-products", "category": "business_operations", "company": "LMT", "question": "Which business segments does Lockheed Martin report, and what kinds of products does each produce?", "annotation_status": "requires_annotation", "passages": []},
+
+    {"id": "dal-jet-fuel-risk", "category": "financial_risk", "company": "DAL", "question": "What risks does Delta describe from changes in the price and availability of jet fuel?", "annotation_status": "requires_annotation", "passages": []},
+    {"id": "lmt-government-dependence-risk", "category": "financial_risk", "company": "LMT", "question": "What risks does Lockheed Martin describe from depending on U.S. government contracts?", "annotation_status": "requires_annotation", "passages": []},
+    {"id": "nke-contract-manufacturing-risk", "category": "financial_risk", "company": "NKE", "question": "What does Nike say about the risks of relying on independent contract manufacturers outside the United States?", "annotation_status": "requires_annotation", "passages": []},
+    {"id": "jnj-talc-litigation-risk", "category": "financial_risk", "company": "JNJ", "question": "What risks does Johnson & Johnson describe in connection with talc litigation?", "annotation_status": "requires_annotation", "passages": []},
+    {"id": "xom-climate-regulation-risk", "category": "financial_risk", "company": "XOM", "question": "How does ExxonMobil describe the risk that climate-related regulation poses to its business?", "annotation_status": "requires_annotation", "passages": []},
+
+    {"id": "nke-gross-margin-explanation", "category": "management_explanation", "company": "NKE", "question": "What did management say drove the change in Nike's gross margin in fiscal 2025?", "annotation_status": "requires_annotation", "passages": []},
+    {"id": "dal-operating-revenue-explanation", "category": "management_explanation", "company": "DAL", "question": "How did Delta's management explain the change in operating revenue in 2024?", "annotation_status": "requires_annotation", "passages": []},
+    {"id": "xom-upstream-earnings-explanation", "category": "management_explanation", "company": "XOM", "question": "What factors did ExxonMobil cite for the change in Upstream earnings in 2024?", "annotation_status": "requires_annotation", "passages": []},
+
+    {"id": "jnj-innovative-medicine-sales-drivers", "category": "revenue_cost_driver", "company": "JNJ", "question": "What drove sales growth in Johnson & Johnson's Innovative Medicine segment in 2024?", "annotation_status": "requires_annotation", "passages": []},
+    {"id": "lmt-aeronautics-sales-drivers", "category": "revenue_cost_driver", "company": "LMT", "question": "What caused the change in Lockheed Martin's Aeronautics net sales in 2024?", "annotation_status": "requires_annotation", "passages": []},
+    {"id": "dal-labor-cost-drivers", "category": "revenue_cost_driver", "company": "DAL", "question": "What were the main drivers of the change in Delta's salaries, wages and benefits expense in 2024?", "annotation_status": "requires_annotation", "passages": []},
+
+    {"id": "nke-direct-versus-wholesale-paraphrase", "category": "terminology_paraphrase", "company": "NKE", "question": "How much of the sneaker maker's revenue comes from selling straight to shoppers rather than through retailers it does not own?", "annotation_status": "requires_annotation", "passages": []},
+    {"id": "lmt-backlog-paraphrase", "category": "terminology_paraphrase", "company": "LMT", "question": "How large is Lockheed Martin's pile of contracted work it has not yet delivered?", "annotation_status": "requires_annotation", "passages": []},
+    {"id": "xom-identified-items-definition", "category": "terminology_paraphrase", "company": "XOM", "question": "How does ExxonMobil define earnings excluding identified items?", "annotation_status": "requires_annotation", "passages": []},
+    {"id": "dal-unit-revenue-terminology", "category": "terminology_paraphrase", "company": "DAL", "question": "What does Delta mean by total revenue per available seat mile, and how did it change in 2024?", "annotation_status": "requires_annotation", "passages": []},
+    {"id": "jnj-loss-of-exclusivity-paraphrase", "category": "terminology_paraphrase", "company": "JNJ", "question": "How exposed is J&J to cheaper copies of its big drugs once their patents run out?", "annotation_status": "requires_annotation", "passages": []},
+
+    {"id": "nke-inventory-comparison", "category": "multi_evidence", "company": "NKE", "question": "Compare what Nike's fiscal 2024 and fiscal 2025 10-Ks say about inventory levels.", "annotation_status": "requires_annotation", "passages": []},
+    {"id": "lmt-f35-share-and-risk", "category": "multi_evidence", "company": "LMT", "question": "What share of Lockheed Martin's sales comes from the F-35 program, and what risks does the company tie to that program?", "annotation_status": "requires_annotation", "passages": []},
+    {"id": "jnj-medtech-acquisitions-effect", "category": "multi_evidence", "company": "JNJ", "question": "Which MedTech acquisitions did Johnson & Johnson complete in 2024, and how did management say they affected MedTech sales?", "annotation_status": "requires_annotation", "passages": []},
+
+    {"id": "dal-unsupported-seat-pitch", "category": "insufficient_evidence", "company": "DAL", "question": "What is the seat pitch of Delta One suites on Delta's Airbus A350 aircraft?", "annotation_status": "requires_absence_check", "expect_no_passages": true, "passages": []},
+    {"id": "nke-unsupported-shoe-price", "category": "insufficient_evidence", "company": "NKE", "question": "What is the retail price of the Nike Pegasus 41 running shoe in Japan?", "annotation_status": "requires_absence_check", "expect_no_passages": true, "passages": []},
+    {"id": "xom-unsupported-station-volume", "category": "insufficient_evidence", "company": "XOM", "question": "How many gallons of gasoline did ExxonMobil's single highest-volume service station sell in 2024?", "annotation_status": "requires_absence_check", "expect_no_passages": true, "passages": []},
+    {"id": "lmt-unsupported-employee-award", "category": "insufficient_evidence", "company": "LMT", "question": "Which Lockheed Martin engineers received the company's internal innovation award in 2024?", "annotation_status": "requires_absence_check", "expect_no_passages": true, "passages": []}
+  ]
+}
