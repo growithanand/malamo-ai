@@ -602,3 +602,9 @@ Of the 75 filing queries, 7 improved, 20 regressed and 48 were unchanged. All of
 The keyword ranker returned no passages for the 15 unanswerable questions. BM25 returned passages for 4 of them, and those reports were marked complete. Median ranking time was about 1.3 ms per case for both rankers, against a median of about 370 ms for HTML extraction.
 
 These are development results, and every dataset informed the keyword ranker's rules. `2026-12-08-bm25.json` and `2026-12-08-bm25-comparison.json` in `evals/results/retrieval-experiments/` preserve the run, and tests pin their hashes. The independent holdout proposed in [`evals/proposed/independent-retrieval/`](../evals/proposed/independent-retrieval/README.md) must be annotated, reviewed and frozen before the deciding comparison.
+
+### Running page headers in Item 7
+
+Annotating the independent holdout exposed an extraction defect. Delta Air Lines prints "Item 7. MD&A - Results of Operations" and similar running headers at the top of each page. The parser treated each one as an item heading with an unrecognised title and discarded the text that followed. Only 11 of Delta's FY2024 MD&A passages survived. A repeated heading for the item already in progress is now skipped, so the section and its citation anchor carry on. Headers for other items, such as "Item 7A", still end the section.
+
+Only Delta's two 10-Ks changed. Their MD&A grew from 11 to 148 passages (FY2024) and from 10 to 184 (FY2023), and every previously extracted passage kept its text, section, URL and ID. No development or test fixture changed, and the retrieval baseline check still passes. The holdout annotations recorded four Delta extraction gaps that are now extracted; they will be revised during annotation review. [Regression tests](../tests/test_extraction.py)

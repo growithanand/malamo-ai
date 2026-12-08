@@ -357,8 +357,15 @@ def extract_passages(document: RawDocument) -> list[FilingPassage]:
             else None
         )
         if heading:
-            section = _ITEMS.get(heading[1].upper())
-            if section != _section_title(heading[2]):
+            item = _ITEMS.get(heading[1].upper())
+            title = _section_title(heading[2])
+            if section is not None and item == section and title is None:
+                # A running page header such as "Item 7. MD&A - Results of
+                # Operations" repeats the current item; it is not a boundary.
+                # Keep the section and its citation anchor.
+                continue
+            section = item
+            if section != title:
                 section = None
             anchor = block.get("id") or (anchors.get(section) if section else None)
             section_url = document.source.url
