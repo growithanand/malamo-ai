@@ -2,8 +2,10 @@ const byId = (id) => document.getElementById(id);
 const ui = Object.fromEntries([
   "nav-assistant", "nav-research", "nav-library", "research-view", "library-view", "saved-list",
   "assistant-view", "assistant-start", "assistant-context", "assistant-prompts", "assistant-messages",
-  "assistant-form", "assistant-question", "assistant-gemini", "assistant-gemini-option",
+  "assistant-form", "assistant-question",
   "assistant-submit", "assistant-status", "assistant-library", "assistant-example",
+  "assistant-companies", "assistant-company-form", "assistant-company", "assistant-lookup-mode",
+  "assistant-lookup-option", "assistant-company-submit", "assistant-example-companies", "assistant-browse-companies",
   "research-form", "workflow", "company", "question", "question-field", "source",
   "cutoff", "gemini", "gemini-field", "gemini-note", "run-button", "activity", "form-error",
   "result", "result-content", "config-note", "announcement", "composer-heading",
@@ -30,6 +32,7 @@ const toolNames = {
 const toolMarks = { research: "↗", ask: "≡", compare: "⇄" };
 const statuses = {
   planning: "Planning",
+  reviewing: "Reviewing answer",
   summarizing: "Drafting summary",
   queued: "Queued",
   running: "Running",
@@ -80,8 +83,8 @@ const examples = {
     question: "How does Union Pacific define free cash flow in its latest 10-K?",
   },
 };
-const state = { config: null, busy: false, view: "assistant", followUp: null, libraryLoad: 0, useGemini: true, sourceChanged: false };
-const assistant = { context: { kind: "unscoped" }, questions: [], busy: false };
+const state = { config: null, busy: false, view: "assistant", followUp: null, exploreDraft: null, libraryLoad: 0, useGemini: true, sourceChanged: false };
+const assistant = { context: { kind: "unscoped" }, questions: [], history: [], topics: [], browse: null, performanceMeasure: null, busy: false };
 const compactNumber = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 2 });
 const dateLabel = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: "UTC" });
 
@@ -121,15 +124,16 @@ function amount(value, unit, { exact = false, delta = false } = {}) {
   return sign + (number.startsWith("-") ? "-$" + number.slice(1) : "$" + number);
 }
 
-function secLink(url, label) {
+function secLink(url, label, education = false) {
   let parsed;
   try {
     parsed = new URL(url);
   } catch {
     return null;
   }
-  if (parsed.protocol !== "https:" || parsed.username || parsed.password ||
-      !(parsed.hostname === "sec.gov" || parsed.hostname.endsWith(".sec.gov"))) return null;
+  const allowed = education ? ["www.sec.gov", "www.investor.gov"].includes(parsed.hostname)
+    : parsed.hostname === "sec.gov" || parsed.hostname.endsWith(".sec.gov");
+  if (parsed.protocol !== "https:" || parsed.username || parsed.password || !allowed) return null;
   const link = element("a", "source-link", `${label} ↗`);
   link.href = parsed.href;
   link.target = "_blank";
@@ -137,10 +141,10 @@ function secLink(url, label) {
   return link;
 }
 
-function appendLinks(container, items) {
+function appendLinks(container, items, education = false) {
   const links = element("div", "citation-row");
   for (const [url, label] of items) {
-    const link = secLink(url, label);
+    const link = secLink(url, label, education);
     if (link) links.append(link);
   }
   if (links.childElementCount) container.append(links);
@@ -184,78 +188,112 @@ function switchView(view) {
   ui["assistant-view"].hidden = view !== "assistant";
   ui["research-view"].hidden = view !== "research";
   ui["library-view"].hidden = view !== "library";
-  ui["view-label"].textContent = { assistant: "Assistant", research: "Research workspace", library: "Report library" }[view];
+  ui["view-label"].textContent = { assistant: "Explore", research: "Research workspace", library: "Report library" }[view];
   if (view !== "library") state.libraryLoad++;
+  syncConnection();
 }
 
 function syncAssistant() {
-  const scoped = assistant.context.kind === "report";
+  const scoped = assistant.context.kind !== "unscoped";
   ui["assistant-start"].hidden = scoped;
   ui["assistant-context"].hidden = !scoped;
-  ui["assistant-prompts"].hidden = !scoped;
-  ui["assistant-gemini-option"].hidden = !scoped || !state.config?.gemini_configured;
+  ui["assistant-prompts"].hidden = assistant.context.kind !== "report";
+  ui["assistant-lookup-option"].hidden = !state.config?.live_configured;
   ui["assistant-submit"].disabled = assistant.busy;
-  ui["assistant-submit"].textContent = assistant.busy ? "Checking report…" : "Ask Assistant";
+  ui["assistant-submit"].textContent = assistant.busy ? "Working…" : "Ask Assistant";
+  ui["assistant-company-submit"].disabled = assistant.busy;
   ui["assistant-form"].setAttribute("aria-busy", String(assistant.busy));
-  for (const button of ui["assistant-prompts"].querySelectorAll("button")) button.disabled = assistant.busy;
+  for (const button of ui["assistant-view"].querySelectorAll("[data-assistant-action], [data-learn-prompt], [data-company-example]")) {
+    button.disabled = assistant.busy;
+  }
+  syncConnection();
 }
 
-function openAssistant(payload = null) {
-  const reportId = payload?.report_id;
-  if (assistant.context.report_id !== reportId) {
-    assistant.context = reportId ? { kind: "report", report_id: reportId } : { kind: "unscoped" };
+function setAssistantContext(context, payload = null) {
+  const previous = assistant.context;
+  const next = context.kind === "report" ? { kind: "report", report_id: context.report_id }
+    : context.kind === "company" ? { kind: "company", ticker: context.ticker, mode: context.mode, as_of: context.as_of }
+    : { kind: "unscoped" };
+  if (JSON.stringify(previous) !== JSON.stringify(next)) {
+    assistant.context = next;
     assistant.questions = [];
-    ui["assistant-messages"].replaceChildren();
-    ui["assistant-question"].value = "";
-    ui["assistant-gemini"].checked = false;
+    assistant.history = [];
     ui["assistant-status"].hidden = true;
-    ui["assistant-context"].replaceChildren();
-    if (reportId) {
-      const { report, kind } = payload;
-      const company = report.issuer?.name || report.ticker || report.company_query;
-      const identity = element("div", "assistant-context-copy");
-      identity.append(
-        element("h2", "section-title", company),
-        element("p", "result-meta", `${workflows[kind]} · Filings through ${dateText(report.as_of)}`),
-      );
-      if (report.question) identity.append(element("p", "question-summary", report.question));
-      const actions = element("div", "assistant-actions");
+  }
+  ui["assistant-context"].replaceChildren();
+  if (context.kind !== "unscoped") {
+    const company = context.issuer?.name || payload?.report.ticker || payload?.report.company_query || "Saved research";
+    const identity = element("div", "assistant-context-copy");
+    const mode = context.mode === "live" ? "Live SEC" : "Offline snapshot";
+    identity.append(
+      element("h2", "section-title", company),
+      element("p", "result-meta", `${mode} · Filings through ${dateText(context.as_of)}`),
+    );
+    if (context.question) identity.append(element("p", "question-summary", context.question));
+    const actions = element("div", "assistant-actions");
+    if (payload) {
       actions.append(
         action("Open report", () => {
           switchView("research");
           renderReportActivity(payload);
           renderResult(payload, { saved: true, focus: true });
         }, "button-secondary button-compact"),
-        action("Clear context", () => openAssistant(), "button-quiet button-compact"),
       );
-      ui["assistant-context"].append(identity, actions);
     }
+    actions.append(action("Clear context", () => openAssistant(), "button-quiet button-compact"));
+    ui["assistant-context"].append(identity, actions);
   }
-  switchView("assistant");
   syncAssistant();
-  ui["assistant-question"].focus();
 }
 
-function renderAssistantEvidence(item, quote = "") {
+function openAssistant(payload = null, navigate = true) {
+  const context = payload?.report_id
+    ? { ...payload.report, kind: "report", report_id: payload.report_id }
+    : { kind: "unscoped" };
+  setAssistantContext(context, payload);
+  if (navigate) {
+    switchView("assistant");
+    ui["assistant-question"].focus();
+  }
+}
+
+function renderAssistantEvidence(item, quote = item.text) {
   const card = element("details", "assistant-source");
-  card.append(
-    element("summary", "", item.label),
-    element(item.kind === "filing" ? "blockquote" : "p", "", quote || item.text),
-  );
-  appendLinks(card, item.sources.map(({ url, label }) => [url, label]));
+  card.append(element("summary", "", item.label));
+  if (quote) card.append(element(item.kind === "filing" ? "blockquote" : "p", "", quote));
+  appendLinks(card, item.sources.map(({ url, label }) => [url, label]), item.kind === "education");
   return card;
 }
 
 function renderAssistantAnswer(answer) {
   const item = element("article", "assistant-turn assistant-reply");
-  item.append(element("h3", "assistant-speaker", "MALAMO"), element("p", "", answer.message));
+  item.append(element("h3", "assistant-speaker", "MALAMO"));
+  const { context } = answer;
+  if (context.issuer) {
+    item.append(element("p", "result-meta", `${context.issuer.ticker} · Filings through ${dateText(context.as_of)}`));
+  }
+  if (answer.response_mode === "error") {
+    item.append(element("p", "assistant-notice", answer.failure_kind === "provider" ? "Gemini service error" : "Answer verification failed"));
+  }
+  if (answer.message) item.append(element("p", "", answer.message));
+  if (answer.general_explanation) {
+    const section = element("div", "assistant-claim");
+    section.append(
+      element("h4", "assistant-speaker", "Gemini explanation · general knowledge"),
+      element("p", "", answer.general_explanation),
+    );
+    item.append(section);
+  }
   const evidence = new Map(answer.evidence.map((entry) => [entry.id, entry]));
   const cited = new Set();
   for (const claim of answer.claims) {
     const source = evidence.get(claim.evidence_id);
     if (!source) continue;
     cited.add(source.id);
-    item.append(element("p", "assistant-claim", claim.text), renderAssistantEvidence(source, claim.quote));
+    item.append(
+      element("p", "assistant-claim", claim.text),
+      renderAssistantEvidence(source, claim.quote === claim.text ? "" : claim.quote),
+    );
   }
   for (const source of evidence.values()) {
     if (cited.has(source.id)) continue;
@@ -263,17 +301,74 @@ function renderAssistantAnswer(answer) {
     if (source.kind === "figure") detail.open = true;
     item.append(detail);
   }
+  if (answer.hypothetical_example) {
+    const example = element("div", "assistant-hypothetical");
+    example.append(
+      element("h4", "", "Hypothetical example"),
+      element("p", "", answer.hypothetical_example),
+    );
+    item.append(example);
+  }
+  if (answer.companies.length) {
+    const list = element("div", "assistant-actions assistant-claim");
+    for (const company of answer.companies) {
+      list.append(action(`${company.name} (${company.ticker})`, () => {
+        void askAssistant(company.ticker, "company", answer.browse?.mode || ui["assistant-lookup-mode"].value);
+      }, "button-secondary button-compact"));
+    }
+    item.append(list);
+  }
+  if (answer.has_more_companies) {
+    item.append(action("Show more companies", () => {
+      void askAssistant("Show more companies", "company_more", answer.browse.mode);
+    }, "button-secondary button-compact"));
+  }
+  if (answer.outcome === "company_discovery") {
+    const list = element("div", "assistant-actions assistant-claim");
+    for (const [label, measure] of [["Check sales growth", "sales_growth"], ["Check profit growth", "profit_growth"], ["Find a company", null]]) {
+      list.append(action(label, () => {
+        assistant.performanceMeasure = measure;
+        ui["assistant-companies"].open = true;
+        ui["assistant-company"].focus();
+      }, "button-secondary button-compact"));
+    }
+    item.append(list);
+  }
+  if (answer.suggested_report_id) {
+    item.append(action("Discuss saved report", async () => {
+      try {
+        openAssistant(await fetchJSON(`/api/reports/${encodeURIComponent(answer.suggested_report_id)}`));
+      } catch (error) {
+        ui["assistant-status"].textContent = failure(error);
+        ui["assistant-status"].hidden = false;
+      }
+    }, "button-secondary button-compact"));
+  }
+  if (answer.proposal || (context.issuer && answer.research_question)) {
+    const proposal = answer.proposal || {
+      workflow: "investigate", issuer: context.issuer, question: answer.research_question,
+      mode: context.mode, as_of: context.as_of,
+    };
+    const suggestion = element("div", "assistant-suggestion");
+    suggestion.append(
+      element("p", "", proposal.question || "Review annual financial figures"),
+      action(proposal.workflow === "investigate" ? "Prepare investigation" : `Prepare ${workflows[proposal.workflow].toLowerCase()}`, () => {
+        prepareExploreResearch(proposal.issuer.ticker, proposal.question, proposal.mode, proposal.as_of, proposal.workflow);
+      }, "button-secondary button-compact"),
+    );
+    item.append(suggestion);
+  }
   if (answer.model_requests) item.append(element("p", "result-meta", `Gemini requests: ${answer.model_requests}`));
   return item;
 }
 
-async function askAssistant(question, intent = "question") {
+async function askAssistant(question, intent = "question", lookupMode = undefined, browse = assistant.browse) {
   const text = question.trim();
   if (!text || assistant.busy) return;
   const context = assistant.context;
   const prior = assistant.questions.slice(-3);
   const message = element("article", "assistant-turn assistant-user");
-  message.append(element("h3", "assistant-speaker", "You"), element("p", "", text));
+  message.append(element("h3", "assistant-speaker", "You"), element("p", "", intent === "company" ? `Explore ${text}` : text));
   ui["assistant-messages"].append(message);
   if (intent === "question") ui["assistant-question"].value = "";
   ui["assistant-status"].hidden = true;
@@ -284,12 +379,35 @@ async function askAssistant(question, intent = "question") {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        context, question: text, action: intent, prior_questions: prior,
-        use_gemini: !ui["assistant-gemini-option"].hidden && ui["assistant-gemini"].checked,
+        context, question: text, action: intent, prior_questions: prior, prior_topics: assistant.topics,
+        history: assistant.history, browse, performance_measure: assistant.performanceMeasure,
+        lookup_mode: lookupMode || (context.kind === "unscoped" ? ui["assistant-lookup-mode"].value : undefined),
       }),
     });
     if (assistant.context !== context) return;
-    if (intent === "question") assistant.questions = [...prior, text].slice(-3);
+    if (answer.response_mode === "error") {
+      const reply = renderAssistantAnswer(answer);
+      ui["assistant-messages"].append(reply);
+      if (intent === "question" && !ui["assistant-question"].value) ui["assistant-question"].value = text;
+      if (state.view === "assistant") reply.scrollIntoView({ block: "nearest" });
+      return;
+    }
+    if (answer.browse) assistant.browse = answer.browse;
+    if (answer.context.kind === "company") setAssistantContext(answer.context);
+    if ((intent === "question" || answer.browse) && assistant.context === context) {
+      assistant.questions = [...prior, text].slice(-3);
+      const summary = answer.general_explanation || answer.message || (answer.claims[0]?.text ?? "");
+      const displayed = answer.companies.map(({ name, ticker }) => `${name} (${ticker})`).join(", ");
+      assistant.history = [...assistant.history, { question: text, answer: [summary, displayed].filter(Boolean).join(" ").slice(0, 600) }].slice(-3);
+    }
+    if (answer.outcome === "company_discovery") assistant.performanceMeasure = answer.performance_measure;
+    if (answer.topic_ids?.length) assistant.topics = answer.topic_ids;
+    if (answer.outcome === "company_selected") {
+      assistant.performanceMeasure = null;
+      ui["assistant-companies"].open = false;
+      ui["assistant-company"].value = "";
+      if (state.view === "assistant") ui["assistant-question"].focus();
+    }
     const reply = renderAssistantAnswer(answer);
     ui["assistant-messages"].append(reply);
     if (state.view === "assistant") reply.scrollIntoView({ block: "nearest" });
@@ -297,6 +415,7 @@ async function askAssistant(question, intent = "question") {
     if (assistant.context === context) {
       ui["assistant-status"].textContent = failure(error);
       ui["assistant-status"].hidden = false;
+      if (intent === "company") ui["assistant-company"].focus();
       if (intent === "question" && !ui["assistant-question"].value) ui["assistant-question"].value = text;
     }
   } finally {
@@ -334,14 +453,19 @@ function syncForm(resetDate = false) {
     ui.cutoff.value = upperBound || "";
   }
 
-  const supportsGemini = ["investigate", "ask"].includes(ui.workflow.value) && !state.followUp && !state.config?.offline_only;
+  const supportsGemini = ["investigate", "ask"].includes(ui.workflow.value) && !state.config?.offline_only;
   ui["gemini-field"].hidden = !supportsGemini;
   ui.gemini.disabled = !supportsGemini || offline || !state.config?.gemini_configured;
   ui.gemini.checked = !ui.gemini.disabled && state.useGemini;
   ui["gemini-note"].textContent = offline || !state.config?.gemini_configured
     ? "Requires Live SEC and a Gemini API key."
-    : ui.workflow.value === "investigate" ? "Up to three API requests, including a summary retry if Gemini is unavailable." : "One API request when supporting excerpts are available.";
+    : ui.workflow.value === "investigate" ? "Gemini plans and writes the answer. Eligible drafts are reviewed automatically. Up to five requests in total." : "One API request when supporting excerpts are available.";
+  syncConnection();
+}
 
+function syncConnection() {
+  const offline = ui.source.value === "offline";
+  const upperBound = offline ? state.config?.snapshot_date : localDate();
   let label = offline ? "Offline snapshot" : "Live SEC";
   let mode = offline ? "offline" : "live";
   let detail = offline && upperBound ? `Filings through ${dateText(upperBound)}` : "";
@@ -349,8 +473,15 @@ function syncForm(resetDate = false) {
     label = "Live SEC setup needed";
     mode = "setup";
     detail = "Set MALAMO_SEC_USER_AGENT before using live SEC data.";
-  } else if (supportsGemini && !state.config?.gemini_configured) {
-    detail = "The local planner is ready. Configure Gemini to select the model planner.";
+  }
+  if (state.view === "assistant" && state.config) {
+    const gemini = state.config.gemini_configured;
+    label = state.config.offline_only ? "Offline demo" : gemini ? "Gemini active" : "Gemini unavailable";
+    mode = gemini ? "live" : state.config.offline_only ? "offline" : "setup";
+    detail = gemini
+      ? "Gemini answers conversational questions. Company facts require SEC evidence."
+      : state.config.offline_only ? "Local examples and saved SEC evidence."
+        : "Load your Gemini key for live Explore answers.";
   }
   ui["config-note"].textContent = label;
   ui["config-note"].dataset.mode = mode;
@@ -476,6 +607,29 @@ function setBusy(busy) {
   document.querySelectorAll("[data-example]").forEach((button) => { button.disabled = busy; });
 }
 
+function prepareExploreResearch(company, question, mode, cutoff, workflow = "investigate") {
+  if (state.busy) {
+    ui["assistant-status"].textContent = "Wait for the current investigation to finish.";
+    ui["assistant-status"].hidden = false;
+    return;
+  }
+  state.exploreDraft = assistant.context;
+  state.followUp = null;
+  state.sourceChanged = true;
+  ui.workflow.value = workflow;
+  ui.company.value = company;
+  ui.question.value = question;
+  ui.source.value = mode;
+  ui.cutoff.value = cutoff || "";
+  state.useGemini = Boolean(state.config?.gemini_configured);
+  syncForm();
+  switchView("research");
+  ui.composer.open = true;
+  showError();
+  (workflow === "research" ? ui.company : ui.question).focus();
+  announce("Review the company, question, and filing cutoff. Confirm to start research.");
+}
+
 async function runResearch() {
   if (state.busy || !ui["research-form"].reportValidity()) return;
   const payload = {
@@ -493,8 +647,8 @@ async function runResearch() {
   if (payload.workflow === "research") delete payload.question;
   if (state.followUp?.ticker === payload.company.toUpperCase() && payload.workflow === "ask") {
     payload.cik = state.followUp.cik;
-    payload.use_gemini = false;
   }
+  const exploreDraft = state.exploreDraft;
   showError();
   setBusy(true);
   ui["evidence-preview"].hidden = true;
@@ -506,7 +660,8 @@ async function runResearch() {
       if (event.type === "activity") {
         renderActivity({
           ...event,
-          message: event.status === "summarizing" ? "Gemini is drafting a summary from the retrieved excerpts."
+          message: event.status === "reviewing" ? "The reviewer is checking the draft against the evidence."
+            : event.status === "summarizing" ? "Gemini is drafting a summary from the retrieved excerpts."
             : event.status === "planning" ? "Resolving the company and choosing research tools." : "Retrieving SEC material.",
         });
       } else if (event.type === "result") {
@@ -516,8 +671,35 @@ async function runResearch() {
       }
     });
     if (!result) throw new Error("The research stream ended before a report was ready.");
+    if (exploreDraft && !result.report_id && result.kind !== "investigate" && result.report.issuer) {
+      try {
+        const { report_id } = await saveReportPayload(result);
+        result = { ...result, report_id, saved: true };
+      } catch (error) {
+        result.save_error = failure(error);
+      }
+    }
     renderReportActivity(result);
     renderResult(result, { saved: result.saved, focus: state.view === "research" });
+    if (exploreDraft && state.exploreDraft === exploreDraft) {
+      state.exploreDraft = null;
+      if (result.report_id && result.report.issuer && assistant.context === exploreDraft) {
+        openAssistant(result, state.view === "research");
+        const reply = element("article", "assistant-turn assistant-reply");
+        reply.append(
+          element("h3", "assistant-speaker", `${result.report.issuer.ticker} · ${workflows[result.kind]} · ${statuses[result.report.status]}`),
+          element("p", "", result.report.question || "Annual financial figures"),
+          element("p", "result-meta", `Report attached · Filings through ${dateText(result.report.as_of)}`),
+        );
+        if (result.review) {
+          reply.append(element("p", "result-meta", reviewOutcomes[result.review.outcome][1]));
+        }
+        if (result.research_fallback) {
+          reply.append(element("p", "assistant-notice", `Research fallback · ${result.research_fallback}`));
+        }
+        ui["assistant-messages"].append(reply);
+      }
+    }
     announce(`Research ${statuses[result.report.status]?.toLowerCase() || "finished"}.`);
   } catch (error) {
     const message = failure(error);
@@ -532,6 +714,7 @@ async function runResearch() {
 function runExample(name) {
   const example = Object.hasOwn(examples, name) ? examples[name] : null;
   if (!example || state.busy) return;
+  state.exploreDraft = null;
   state.followUp = null;
   ui.workflow.value = example.workflow;
   ui.company.value = example.company;
@@ -559,16 +742,22 @@ function showSnapshotExamples(tickers) {
   if (ui.company.value === ui.company.defaultValue) ui.company.value = company;
   ui.company.placeholder = company ? `e.g. ${company}` : "Company or ticker";
   ui.question.placeholder = first?.[1].question || "Ask about the company's filings";
+  ui["assistant-example-companies"].replaceChildren(...tickers.slice(0, 6).map((ticker) => {
+    const option = action(ticker, () => void askAssistant(ticker, "company", "offline"), "button-quiet button-compact");
+    option.dataset.companyExample = ticker;
+    return option;
+  }));
+  ui["assistant-example"].hidden = !first;
 }
 
 function beginFollowUp(report) {
   if (!report.issuer) return;
+  state.exploreDraft = null;
   state.followUp = report.issuer;
   ui.workflow.value = "ask";
   ui.company.value = report.issuer.ticker;
   ui.question.value = "";
   ui.source.value = report.mode;
-  ui.gemini.checked = false;
   ui.cutoff.value = report.as_of;
   syncForm();
   switchView("research");
@@ -589,6 +778,14 @@ function download(filename, body, type) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+function saveReportPayload({ kind, report }) {
+  return fetchJSON("/api/reports", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ kind, report }),
+  });
+}
+
 function resultActions(payload, saved, onSaved) {
   const { kind, report, markdown } = payload;
   const actions = element("div", "result-actions");
@@ -604,11 +801,7 @@ function resultActions(payload, saved, onSaved) {
     discuss.disabled = true;
     feedback.textContent = "";
     try {
-      const { report_id } = await fetchJSON("/api/reports", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ kind, report }),
-      });
+      const { report_id } = await saveReportPayload(payload);
       reportId = report_id;
       save.textContent = "Saved";
       discuss.textContent = "Discuss with Assistant";
@@ -943,20 +1136,22 @@ function reviewCitation(id, quote, url, periodEnd) {
   return citation;
 }
 
+const reviewOutcomes = {
+  accepted: ["complete", "Original accepted"],
+  revised: ["complete", "Revision proposed"],
+  partial: ["partial", "Coverage incomplete"],
+  review_failed: ["failed", "Review failed"],
+  skipped: ["partial", "Review skipped"],
+};
+
 function renderReviewResult(review, report, openTrace) {
-  const outcomes = {
-    accepted: ["complete", "Original accepted"],
-    revised: ["complete", "Revision proposed"],
-    partial: ["partial", "Coverage incomplete"],
-    review_failed: ["failed", "Review failed"],
-  };
   const coverageLabels = {
     answered: "Answered in original",
     missing_from_draft: "Missing from original",
     missing_from_evidence: "Missing from saved evidence",
   };
   const result = element("div", "review-result report-content");
-  const [tone, label] = outcomes[review.outcome];
+  const [tone, label] = reviewOutcomes[review.outcome];
   const status = element("div", "review-status");
   status.append(
     element("span", `status-pill status-${tone}`, label),
@@ -1029,7 +1224,8 @@ function renderReviewResult(review, report, openTrace) {
 
 function renderAnswerReview(payload, openTrace) {
   const config = state.config;
-  const available = config?.review_configured && payload.review_eligible;
+  const available = config?.review_configured && payload.review_eligible
+    && (!payload.review || payload.review.outcome === "review_failed");
   if (!available && !payload.review && !payload.review_load_error) return null;
 
   const card = element("section", "result-card review-card");
@@ -1038,7 +1234,7 @@ function renderAnswerReview(payload, openTrace) {
   const status = element("p", "result-meta");
   const output = element("div", "review-output");
   status.setAttribute("role", "status");
-  status.textContent = payload.review_load_error || "";
+  status.textContent = payload.review_save_error || payload.review_load_error || "";
   toolbar.append(heading);
   card.append(toolbar);
 
@@ -1049,7 +1245,7 @@ function renderAnswerReview(payload, openTrace) {
   }
   if (payload.review) showReview(payload.review);
 
-  const button = action(payload.review ? "Review again" : "Review this answer", async () => {
+  const button = action(payload.review ? "Retry review" : "Review saved answer", async () => {
     button.disabled = true;
     status.textContent = "Reviewing the saved SEC evidence…";
     try {
@@ -1059,7 +1255,7 @@ function renderAnswerReview(payload, openTrace) {
       );
       showReview(review);
       status.textContent = review_save_error || "Review saved.";
-      button.textContent = "Review again";
+      if (review.outcome !== "review_failed") button.remove();
     } catch (error) {
       status.textContent = failure(error);
     } finally {
@@ -1366,6 +1562,7 @@ function renderResult(payload, { saved = false, focus = false } = {}) {
   identity.append(heading, pill(report.status));
   title.append(element("p", "result-meta", meta.join(" · ")), identity);
   if (report.question) title.append(element("p", "question-summary", report.question));
+  if (payload.research_fallback) title.append(element("p", "assistant-notice", `Research fallback · ${payload.research_fallback}`));
   if (payload.save_error) title.append(element("p", "result-meta", payload.save_error));
   const financial = kind === "research" ? report : report.results?.find((step) => step.tool === "research")?.result;
   const trace = financial?.fiscal_years?.length ? renderTrace(financial) : null;
@@ -1452,12 +1649,23 @@ ui["nav-assistant"].addEventListener("click", () => switchView("assistant"));
 ui["nav-library"].addEventListener("click", () => { void showLibrary(); });
 ui["assistant-library"].addEventListener("click", () => { void showLibrary(); });
 ui["assistant-example"].addEventListener("click", () => {
-  switchView("research");
-  ui.composer.open = true;
-  const example = document.querySelector("[data-example]:not([hidden])");
-  if (example) runExample(example.dataset.example);
-  else ui.company.focus();
+  const button = document.querySelector("[data-example]:not([hidden])");
+  const example = examples[button?.dataset.example];
+  if (example) {
+    const live = state.config?.live_configured;
+    prepareExploreResearch(example.company, example.question, live ? "live" : "offline", live ? "" : state.config?.snapshot_date);
+  }
 });
+ui["assistant-company-form"].addEventListener("submit", (event) => {
+  event.preventDefault();
+  void askAssistant(ui["assistant-company"].value, "company_search", ui["assistant-lookup-mode"].value, null);
+});
+ui["assistant-browse-companies"].addEventListener("click", () => {
+  void askAssistant("Browse companies", "company_more", ui["assistant-lookup-mode"].value, null);
+});
+for (const button of ui["assistant-start"].querySelectorAll("[data-learn-prompt]")) {
+  button.addEventListener("click", () => void askAssistant(button.textContent));
+}
 ui["assistant-form"].addEventListener("submit", (event) => {
   event.preventDefault();
   void askAssistant(ui["assistant-question"].value);
@@ -1491,6 +1699,7 @@ document.querySelectorAll("[data-example]").forEach((button) => {
 syncForm();
 void fetchJSON("/api/config").then((config) => {
   state.config = config;
+  ui["assistant-lookup-mode"].value = config.live_configured ? "live" : "offline";
   showSnapshotExamples(config.snapshot_tickers ?? []);
   if (config.offline_only) ui.source.querySelector('[value="live"]').hidden = true;
   if (!state.busy && !state.sourceChanged && config.live_configured && config.gemini_configured) {

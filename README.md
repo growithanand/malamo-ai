@@ -40,10 +40,10 @@ The demo also includes a simulated Gemini timeout that switches to local plannin
 
 ## Run a live investigation
 
-With your Gemini API key and SEC contact set in `.env`, launch the workspace and enter a company and question. **Live SEC** and **Use Gemini** are selected when both are configured. An investigation uses one request to plan the search and up to one more to summarize the excerpts.
+With your Gemini API key and SEC contact set in `.env`, launch the workspace and ask a question in **Explore**. Gemini can clarify the question, look up the company, or prepare a research proposal. **Live SEC** and **Use Gemini** carry through to Research, and eligible drafts are reviewed automatically.
 
 ```sh
-uv run --locked --env-file .env --extra web --extra gemini malamo-web
+uv run --locked --env-file .env --extra web --extra gemini --extra adk malamo-web
 ```
 
 [CLI commands and setup](docs/usage.md) · [Roadmap](ROADMAP.md)

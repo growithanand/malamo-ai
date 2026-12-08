@@ -2,37 +2,23 @@
 
 ## Browser workspace
 
-Run this from the repository root, then open [the local workspace](http://127.0.0.1:8512).
-
-```sh
-uv run --locked --extra web malamo-web
-```
-
-The browser opens in **Assistant**. Try a research example or browse **Saved reports**. From a report, select **Discuss with Assistant**, or **Save and discuss** for an unsaved result. The Assistant shows the selected company and filing cutoff. Use its suggested questions to see the saved answer, figures or SEC excerpts without making external requests. General financial education and company discovery are future capabilities.
-
-With Gemini configured, **Use Gemini to explain** enables up to one Gemini request per typed question with matching saved evidence. The Assistant sends the relevant saved figures and excerpts and at most three recent questions from the same chat. It checks citation IDs, quotes and numeric text before displaying an explanation. If the check or model call fails, the report evidence stays available. Chat history stays in the current page and clears when the report changes or the page reloads. The offline-only demo disables Gemini.
-
-Open **Research** to enter a company and a question, or select **Try Microsoft example** to run an investigation against the offline SEC snapshot. **Research activity** shows the tools MALAMO selects and updates as each one runs. The findings link to SEC filings and support Markdown and JSON downloads. Use **Research type** for a financial brief, a filing question, or a comparison of two annual filings.
-
-Financial briefs include an interactive annual trend for revenue, operating cash flow, and free cash flow. Select a reported figure to open **Trace figures** for its exact value and SEC sources. When an investigation finds what drove a financial change, **Findings** shows the calculated change and a cited management quote. Findings also shows compared excerpts under their filing dates and explains coverage gaps. Select **Search filings** from a report to run a new filing question with its issuer, data source, and cutoff. This separate search makes zero Gemini requests.
-
-Investigations save automatically to the local, Git-ignored `reports/history.sqlite` database. Use **Save report** for a financial brief, filing answer, or comparison. Reopen any report from **Saved reports** without making SEC or Gemini requests.
-
-Open **Run details** on an investigation to see the planner, the time for each tool, and the requests, tokens, and estimated costs for planning and summarizing. If the provider returns no usage, the corresponding cost is shown as unavailable.
-
-Set `MALAMO_SEC_USER_AGENT` and `GEMINI_API_KEY` in your local `.env` file and launch with both extras. When both are configured, an investigation starts with **Live SEC** and **Use Gemini** selected. The form shows the request limit before you submit. Clear **Use Gemini** to run with local rules, or select **Offline snapshot** to use bundled data.
-
-```sh
-uv run --locked --env-file .env --extra web --extra gemini malamo-web
-```
-
-Add the ADK extra to review a saved Gemini investigation in **Answer review**.
+Set `GEMINI_API_KEY` and `MALAMO_SEC_USER_AGENT` in your local `.env`, then run this from the repository root. Open [the local workspace](http://127.0.0.1:8512).
 
 ```sh
 uv run --locked --env-file .env --extra web --extra gemini --extra adk malamo-web
 ```
 
-Select **Review this answer** to check which parts of the question the answer covers, which details the saved filings support, and where evidence is missing. When the evidence can address an omission, the workflow can propose a cited revision alongside the original. Reviews make up to two Gemini requests with the existing key. Set `GEMINI_REVIEW_MODEL` to override the Gemini 3.8 Flash reviewer. The reviser uses `GEMINI_MODEL` or the default research model. Saved reports reopen with the latest review and its evidence links.
+The browser opens in **Explore** with **Gemini active** when the key is configured. Ask a general question, browse example companies, or choose **Find a company** to search the SEC index by name or ticker. Explore uses Gemini 3.8 Flash by default. Override it with `GEMINI_EXPLORE_MODEL`. Explore can answer a general question from model knowledge, use a reviewed learning note, or retrieve evidence from a selected saved report. The interface labels general knowledge and hypothetical examples. Company claims require a valid quote or figure from the saved evidence. Live Explore reports provider and verification failures directly. The separate offline demo supplies scripted examples and saved evidence.
+
+Gemini can ask a clarifying question, select a company, or propose an existing Research workflow. **Prepare investigation** opens the research form for confirmation. With live SEC and Gemini configured, the form keeps Gemini enabled at the handoff. Verify the company, question, cutoff, and data source, then select **Run investigation**. The saved result returns to the conversation. Use **Open report** to see its complete research trace. From a saved report, **Discuss with Assistant** attaches it to Explore.
+
+Live investigations plan and write with Gemini by default. ADK automatically reviews eligible drafts against saved evidence. **Answer review** shows its outcome and any validated revision. The original remains available if review fails. Archive review and failure retries are available from the saved report. Set `GEMINI_REVIEW_MODEL` to override the Gemini 3.8 Flash reviewer. The reviser uses `GEMINI_MODEL` or the default research model.
+
+The Research Workspace also provides financial briefs, filing questions, and comparisons between two annual filings of the same issuer. Select a figure in a financial brief to see its calculation and filing evidence. Reports save in the local, Git-ignored `reports/history.sqlite` database and can be reopened or exported. Explore's recent conversation stays in the browser page. Switching a company or report resets the evidence scope. Reloading clears the conversation.
+
+An Explore turn uses one request to answer or select an action and can use one more after reading a saved report. A live investigation can use up to three Gemini requests for planning and writing, including a synthesis retry, plus two for review and revision. The local process caps requests at 60 by default. Set `--max-gemini-requests` to change the cap and inspect `/api/usage` to see actual attempts by stage. The app binds to loopback, keeps credentials server-side, and rejects cross-origin writes. Use the credential-free [offline demo](demo.md) to share the app. A shared live deployment needs user authentication and per-user quotas before enabling paid endpoints.
+
+**Browse or find a company** searches the SEC issuer index by name or ticker and shows up to six eligible companies at a time. Ask for more or use **Show more companies** to continue. The four snapshot companies are also available as starter examples. Explore can use a second Gemini request to draft an investigation question after verifying the selected issuer. The proposal still requires confirmation in Research.
 
 ## Command line quick start
 

@@ -11,7 +11,9 @@ uv sync --locked --extra gemini --extra web --extra mcp
 uv run --locked --offline --no-sync python scripts/portfolio_demo.py --serve
 ```
 
-Open the workspace and choose **Saved reports**. Open the **UPS** investigation to see the recorded answer. The **Research activity** panel shows the two tools Gemini chose. In **Findings**, follow the citation for management’s two explanations. Open **Trace figures** to check how the $116 million change was calculated, or **Run details** to see the model and tool timings. [Local workspace](http://127.0.0.1:8512) · [Markdown export](../examples/ups-operating-cash-flow.md) · [Report JSON](../examples/ups-operating-cash-flow.json)
+Start in **Explore** and try “Is profit the same as cash?” to see a source-backed learning note and a separate hypothetical example. Choose a company from the snapshot to prepare an investigation. Running it requires selecting **Run investigation** in Research. The saved result returns to Explore.
+
+Choose **Saved reports** and open the **UPS** investigation to see the recorded answer. The **Research activity** panel shows the two tools Gemini chose. In **Findings**, follow the citation for management’s two explanations. Open **Trace figures** to check how the $116 million change was calculated, or **Run details** to see the model and tool timings. [Local workspace](http://127.0.0.1:8512) · [Markdown export](../examples/ups-operating-cash-flow.md) · [Report JSON](../examples/ups-operating-cash-flow.json)
 
 Choose **Discuss with Assistant** from the UPS report, then select **Summarize the findings** or **Show the figures**. The Assistant uses the stored report and makes no live requests. To search the bundled annual filing for new evidence, return to the report and select **Search filings**. Try “What does UPS say about its domestic package business?” This search preserves the report’s cutoff. The Home Depot reports show a simulated Gemini timeout and a partial answer to a pricing question. **Try Home Depot example** runs a fresh investigation using local rules. Omit `--serve` to run the checks without starting the workspace.
 

@@ -7,8 +7,8 @@
   <meta name="theme-color" content="#0b0c0e">
   <title>MALAMO | Company research</title>
   <link rel="icon" type="image/png" href="/assets/favicon.png">
-  <link rel="stylesheet" href="/styles.css?v=5">
-  <script src="/app.js?v=4" defer></script>
+  <link rel="stylesheet" href="/styles.css?v=7">
+  <script src="/app.js?v=8" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -20,7 +20,7 @@
       </div>
       <nav class="navigation" aria-label="Workspace">
         <button class="nav-button" id="nav-assistant" type="button" aria-current="page">
-          <span class="nav-icon icon-chat" aria-hidden="true"></span> Assistant
+          <span class="nav-icon icon-chat" aria-hidden="true"></span> Explore
         </button>
         <button class="nav-button" id="nav-research" type="button">
           <span class="nav-icon icon-grid" aria-hidden="true"></span> Research
@@ -36,23 +36,49 @@
     </aside>
     <main id="main-content" class="workspace" tabindex="-1">
       <div class="topbar">
-        <span class="topbar-title" id="view-label">Assistant</span>
+        <span class="topbar-title" id="view-label">Explore</span>
         <p class="connection" id="config-note" role="status">Loading workspace</p>
       </div>
       <section id="assistant-view" class="assistant-view" aria-labelledby="assistant-heading">
         <header class="page-heading">
-          <h1 id="assistant-heading">Research assistant</h1>
-          <p>Ask what a company reported, what changed, and where the numbers came from.</p>
+          <h1 id="assistant-heading">Explore assistant</h1>
+          <p>Ask a financial question, find a company to explore, or discuss a saved report.</p>
         </header>
         <section id="assistant-start" class="card assistant-start" aria-labelledby="assistant-start-heading">
-          <h2 id="assistant-start-heading">Start with a report</h2>
-          <p>Open saved research or try an example. The Assistant uses the findings and sources already in that report.</p>
+          <h2 id="assistant-start-heading">Start with a question</h2>
+          <p>Learn how public companies work, discover companies to explore, and investigate them using evidence from SEC filings.</p>
           <div class="assistant-actions">
-            <button type="button" id="assistant-example" class="button button-primary">Try a research example</button>
-            <button type="button" id="assistant-library" class="button button-secondary">Browse saved reports</button>
+            <button type="button" class="button button-secondary button-compact" data-learn-prompt>Is profit the same as cash?</button>
+            <button type="button" class="button button-secondary button-compact" data-learn-prompt>What is an annual report?</button>
+          </div>
+          <div class="assistant-actions">
+            <button type="button" id="assistant-example" class="button button-quiet button-compact">Try a research example</button>
+            <button type="button" id="assistant-library" class="button button-quiet button-compact">Browse saved reports</button>
           </div>
         </section>
-        <section id="assistant-context" class="card assistant-context" aria-label="Selected report" hidden></section>
+        <section id="assistant-context" class="card assistant-context" aria-label="Research context" hidden></section>
+        <details id="assistant-companies" class="card assistant-companies">
+          <summary>Browse or find a company</summary>
+          <form id="assistant-company-form" class="assistant-company-form">
+            <label class="field" for="assistant-company">Company name or ticker
+              <input id="assistant-company" maxlength="160" placeholder="e.g. Microsoft" required>
+            </label>
+            <label class="field" for="assistant-lookup-mode" id="assistant-lookup-option" hidden>Data source
+              <select id="assistant-lookup-mode">
+                <option value="offline">Offline snapshot</option>
+                <option value="live">Live SEC</option>
+              </select>
+            </label>
+            <button id="assistant-company-submit" type="submit" class="button button-secondary">Search</button>
+          </form>
+          <div class="assistant-actions">
+            <button id="assistant-browse-companies" type="button" class="button button-secondary button-compact">Browse companies</button>
+          </div>
+          <details>
+            <summary>Starter examples</summary>
+            <div id="assistant-example-companies" class="assistant-actions"></div>
+          </details>
+        </details>
         <div id="assistant-prompts" class="assistant-actions" aria-label="Suggested questions" hidden>
           <button type="button" class="button button-secondary button-compact" data-assistant-action="overview">Summarize the findings</button>
           <button type="button" class="button button-secondary button-compact" data-assistant-action="figures">Show the figures</button>
@@ -61,12 +87,9 @@
         <section id="assistant-messages" class="assistant-messages" aria-label="Conversation" role="log" aria-live="polite"></section>
         <form id="assistant-form" class="card assistant-form">
           <label for="assistant-question" class="field">Your question
-            <textarea id="assistant-question" rows="2" maxlength="600" required placeholder="What changed, and how do we know?"></textarea>
+            <textarea id="assistant-question" rows="2" maxlength="600" required placeholder="Why can a profitable company run short of cash?"></textarea>
           </label>
           <div class="assistant-actions assistant-form-actions">
-            <label id="assistant-gemini-option" class="checkbox-field" hidden>
-              <input id="assistant-gemini" type="checkbox"> Use Gemini to explain (up to 1 request)
-            </label>
             <button id="assistant-submit" type="submit" class="button button-primary">Ask Assistant</button>
           </div>
           <p id="assistant-status" class="result-meta" role="status" hidden></p>

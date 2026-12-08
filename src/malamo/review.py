@@ -113,7 +113,7 @@ class ReportReview(BaseModel):
     original_claims: list[InvestigationClaim]
     original_notes: list[str]
     evidence_ids: list[str]
-    outcome: Literal["accepted", "revised", "partial", "review_failed"] = (
+    outcome: Literal["accepted", "revised", "partial", "review_failed", "skipped"] = (
         "review_failed"
     )
     assessment: ReviewDecision | None = None

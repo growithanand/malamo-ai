@@ -1,0 +1,376 @@
+{
+  "version": "1.0.0",
+  "reviewed_on": "2026-12-08",
+  "sources": {
+    "statements": {
+      "publisher": "SEC",
+      "title": "Beginners’ Guide to Financial Statement",
+      "url": "https://www.sec.gov/about/reports-publications/investorpubsbegfinstmtguide"
+    },
+    "cash": {
+      "publisher": "SEC",
+      "title": "What is a statement of cash flows?",
+      "url": "https://www.sec.gov/files/cash-flow-statement-bblocks.pdf#page=1"
+    },
+    "non-gaap": {
+      "publisher": "SEC",
+      "title": "Non-GAAP Financial Measures, Question 102.07",
+      "url": "https://www.sec.gov/rules-regulations/staff-guidance/corporation-finance-interpretations/non-gaap-financial-measures"
+    },
+    "stocks": {
+      "publisher": "Investor.gov",
+      "title": "Stocks",
+      "url": "https://www.investor.gov/introduction-investing/investing-basics/investment-products/stocks"
+    },
+    "size": {
+      "publisher": "Investor.gov",
+      "title": "Market Capitalization",
+      "url": "https://www.investor.gov/introduction-investing/investing-basics/glossary/market-capitalization"
+    },
+    "disclosures": {
+      "publisher": "Investor.gov",
+      "title": "How to Read a 10-K/10-Q",
+      "url": "https://www.investor.gov/introduction-investing/general-resources/news-alerts/alerts-bulletins/investor-bulletins/how-read"
+    },
+    "edgar": {
+      "publisher": "SEC",
+      "title": "Using EDGAR to Research Investments",
+      "url": "https://www.sec.gov/search-filings/edgar-search-assistance/using-edgar-research-investments"
+    },
+    "risk": {
+      "publisher": "Investor.gov",
+      "title": "Diversify Your Investments",
+      "url": "https://www.investor.gov/introduction-investing/investing-basics/save-and-invest/diversify-your-investments"
+    }
+  },
+  "topics": [
+    {
+      "id": "revenue-profit",
+      "title": "Revenue and profit",
+      "source": "statements",
+      "section": "Income Statements",
+      "aliases": [
+        "revenue",
+        "sales",
+        "net income",
+        "profit",
+        "earnings",
+        "top line",
+        "bottom line"
+      ],
+      "match_groups": [
+        [
+          "revenue",
+          "sales"
+        ],
+        [
+          "profit",
+          "earnings",
+          "net income",
+          "make money"
+        ]
+      ],
+      "explanation": "Revenue is the amount a business earns from selling goods or services before deducting its costs. Net income, often called profit, is what remains after expenses and taxes. Sales can rise while profit falls if expenses rise by more than sales.",
+      "example": "If sales go from $100 to $120 while expenses go from $70 to $100, profit falls from $30 to $20.",
+      "related": [
+        "operating-margin",
+        "profit-and-cash"
+      ],
+      "research_question": "How did revenue and net income change across the last two fiscal years?"
+    },
+    {
+      "id": "profit-and-cash",
+      "title": "Profit and cash flow",
+      "source": "cash",
+      "section": "Operating activities",
+      "aliases": [
+        "profit vs cash",
+        "cash and profit",
+        "profit the same as cash",
+        "cash and earnings",
+        "profit but no cash",
+        "paper profit",
+        "cash in the bank"
+      ],
+      "match_groups": [
+        [
+          "profit",
+          "net income",
+          "earnings",
+          "profitable"
+        ],
+        [
+          "cash",
+          "paid",
+          "payment",
+          "cash flow",
+          "cash balance"
+        ]
+      ],
+      "explanation": "Profit reflects earnings and expenses for a period. Operating cash flow reflects cash generated or used by the business’s operations. Timing differences and non-cash expenses can make the two move in different directions. A profitable period does not automatically increase the cash balance.",
+      "example": "A shop delivers an order and records $100 of revenue in March. The customer pays in April, so the cash arrives later.",
+      "related": [
+        "revenue-profit",
+        "operating-cash-flow"
+      ],
+      "research_question": "How did operating cash flow change across the last two fiscal years, and what did management say about it?"
+    },
+    {
+      "id": "financial-statements",
+      "title": "What the financial statements show",
+      "source": "statements",
+      "section": "The Basics",
+      "aliases": [
+        "financial statements",
+        "income statement",
+        "balance sheet",
+        "cash flow statement",
+        "profit and loss statement",
+        "what a company owns",
+        "what a company owes"
+      ],
+      "match_groups": [],
+      "explanation": "The balance sheet describes what a company owns and owes on a particular date. The income statement describes earnings and expenses over a period. The cash-flow statement tracks cash movements over that period. Each answers a different question.",
+      "example": null,
+      "related": [
+        "profit-and-cash",
+        "fiscal-periods"
+      ],
+      "research_question": "How did operating cash flow change across the last two fiscal years?"
+    },
+    {
+      "id": "operating-margin",
+      "title": "Operating margin",
+      "source": "statements",
+      "section": "Financial Statement Ratios and Calculations",
+      "aliases": [
+        "operating margin",
+        "operating profit margin",
+        "margin on sales",
+        "profit per dollar of sales",
+        "keeps from each dollar",
+        "percentage points"
+      ],
+      "match_groups": [],
+      "explanation": "Operating margin shows how much operating profit a company makes for each dollar of revenue. Divide operating income by revenue to calculate it. A change between two margin percentages is measured in percentage points. What counts as a high margin depends on the business and industry.",
+      "example": "If a shop earns $20 of operating income on $100 of sales, its operating margin is 20%. A rise to 25% is a gain of 5 percentage points.",
+      "related": [
+        "revenue-profit",
+        "fiscal-periods"
+      ],
+      "research_question": "How did operating margin change across the last two fiscal years?"
+    },
+    {
+      "id": "operating-cash-flow",
+      "title": "Operating cash flow",
+      "source": "cash",
+      "section": "Operating activities",
+      "aliases": [
+        "operating cash flow",
+        "cash from operations",
+        "cash from operating activities",
+        "cash from ordinary business",
+        "cash from day to day business",
+        "cash generated by the business",
+        "money coming in from the business"
+      ],
+      "match_groups": [],
+      "explanation": "Operating cash flow measures cash generated or used by a company’s main business during a period. It is one part of the cash-flow statement. Cash from borrowing and most purchases of long-term equipment appear in other parts of that statement.",
+      "example": null,
+      "related": [
+        "profit-and-cash",
+        "capital-expenditure"
+      ],
+      "research_question": "How did operating cash flow change across the last two fiscal years, and what did management say about it?"
+    },
+    {
+      "id": "capital-expenditure",
+      "title": "Capital expenditures",
+      "source": "cash",
+      "section": "Investing activities",
+      "aliases": [
+        "capital expenditure",
+        "capital expenditures",
+        "capex",
+        "capital spending",
+        "buying new equipment",
+        "spending on equipment",
+        "purchases of equipment",
+        "spending on factories"
+      ],
+      "match_groups": [],
+      "explanation": "Capital expenditures are spending on long-lived assets such as equipment or buildings. Cash paid for those purchases usually appears in investing activities. The purchase and the expense recognized in the income statement can occur at different times.",
+      "example": null,
+      "related": [
+        "operating-cash-flow",
+        "free-cash-flow"
+      ],
+      "research_question": "How did cash capital expenditure change across the last two fiscal years?"
+    },
+    {
+      "id": "free-cash-flow",
+      "title": "Free cash flow",
+      "source": "non-gaap",
+      "section": "Question 102.07",
+      "aliases": [
+        "free cash flow",
+        "fcf",
+        "cash left after equipment",
+        "cash left after buying equipment",
+        "money left after buying equipment",
+        "cash left over after spending",
+        "cash after capital spending"
+      ],
+      "match_groups": [],
+      "explanation": "A common way to calculate free cash flow, including MALAMO’s calculation, is operating cash flow minus cash capital spending. Companies can define the measure differently. Check the calculation before comparing two reported values. Free cash flow does not necessarily represent cash available for any purpose.",
+      "example": "If a shop generates $100 from operations and pays $30 for equipment, this calculation gives $70 of free cash flow.",
+      "related": [
+        "operating-cash-flow",
+        "capital-expenditure"
+      ],
+      "research_question": "How did free cash flow change across the last two fiscal years using operating cash flow minus cash capital expenditure?"
+    },
+    {
+      "id": "shares-and-dividends",
+      "title": "Shares and dividends",
+      "source": "stocks",
+      "section": "What are stocks?",
+      "aliases": [
+        "stock",
+        "stocks",
+        "share",
+        "shares",
+        "dividend",
+        "dividends",
+        "own a piece of a company",
+        "paid for owning stock",
+        "owning stock"
+      ],
+      "match_groups": [],
+      "explanation": "A share represents an ownership interest in a company. An investor can gain or lose as its market price changes. Some companies pay dividends to shareholders, but owning a stock does not guarantee a dividend or a profit.",
+      "example": null,
+      "related": [
+        "market-cap",
+        "investment-risk"
+      ],
+      "research_question": "What does the latest annual filing say about the company’s business and products?"
+    },
+    {
+      "id": "market-cap",
+      "title": "Share price and market capitalization",
+      "source": "size",
+      "section": "Market Capitalization",
+      "aliases": [
+        "market cap",
+        "market capitalization",
+        "market value of all shares",
+        "stock price means bigger",
+        "lower share price",
+        "cheaper stock",
+        "higher share price",
+        "cheap per share"
+      ],
+      "match_groups": [
+        [
+          "stock price",
+          "share price",
+          "price per share"
+        ],
+        [
+          "bigger",
+          "smaller",
+          "more valuable",
+          "size",
+          "cheap"
+        ]
+      ],
+      "explanation": "Market capitalization is a company’s share price multiplied by the number of shares outstanding. A lower price per share can still correspond to a larger market capitalization because the company can have more shares.",
+      "example": "A company with 100 shares at $2 has a market capitalization of $200. A company with 10 shares at $10 has a market capitalization of $100.",
+      "related": [
+        "shares-and-dividends"
+      ],
+      "research_question": null
+    },
+    {
+      "id": "sec-filings",
+      "title": "Annual reports and other SEC filings",
+      "source": "disclosures",
+      "additional_sources": ["edgar"],
+      "section": "How to Read a 10-K/10-Q",
+      "aliases": [
+        "10-k",
+        "10-q",
+        "8-k",
+        "annual report",
+        "quarterly report",
+        "sec filing",
+        "edgar",
+        "management discussion",
+        "md&a",
+        "risk factors",
+        "sec approval",
+        "certified by the sec"
+      ],
+      "match_groups": [],
+      "explanation": "Form 10-K covers a company’s fiscal year. It includes audited financial statements and sections on its business, risks, and management’s analysis. Form 10-Q provides quarterly reporting. Form 8-K discloses certain significant events. The company prepares its filings, and filing with the SEC does not mean the SEC endorses the company.",
+      "example": null,
+      "related": [
+        "fiscal-periods",
+        "investment-risk"
+      ],
+      "research_question": "What does management say about the company’s main business risks in its latest 10-K?"
+    },
+    {
+      "id": "fiscal-periods",
+      "title": "Fiscal years and comparable periods",
+      "source": "edgar",
+      "section": "Form 10-K and Form 10-Q",
+      "aliases": [
+        "fiscal year",
+        "financial year",
+        "fiscal period",
+        "calendar year",
+        "year over year",
+        "year-on-year",
+        "yoy",
+        "filing cutoff",
+        "as of date",
+        "compare years",
+        "reporting date",
+        "why does the year end"
+      ],
+      "match_groups": [],
+      "explanation": "A fiscal year is a company’s annual reporting period. Its end date can differ from December 31. Compare periods of the same kind. A filing cutoff is the latest date a document could have been filed to count in a MALAMO investigation.",
+      "example": "If a business closes its books in June, its annual report covers a period ending in June. A report published later was unavailable to a reader before its filing date.",
+      "related": [
+        "sec-filings",
+        "financial-statements"
+      ],
+      "research_question": "How did operating cash flow change across the last two fiscal years?"
+    },
+    {
+      "id": "investment-risk",
+      "title": "Risk and diversification",
+      "source": "risk",
+      "section": "Diversify Your Investments",
+      "aliases": [
+        "diversification",
+        "diversify",
+        "put all my money in one stock",
+        "one company too risky",
+        "spread my investments",
+        "guaranteed profit",
+        "guaranteed return",
+        "risk of investing"
+      ],
+      "match_groups": [],
+      "explanation": "Diversification spreads investments so a loss in any one holding has less impact. It cannot guarantee gains or prevent losses when markets fall. A single company’s filing helps explain risks to that business.",
+      "example": null,
+      "related": [
+        "shares-and-dividends",
+        "sec-filings"
+      ],
+      "research_question": "What risks does management disclose in the company’s latest 10-K?"
+    }
+  ]
+}

@@ -568,6 +568,17 @@ blockquote { white-space: pre-line; }
 .assistant-start, .assistant-context, .assistant-form { margin-bottom: 12px; }
 .assistant-start h2, .assistant-context h2 { font-size: 15px; }
 .assistant-start p { margin: 4px 0 12px; color: var(--muted); }
+.assistant-start .assistant-actions + .assistant-actions { margin-top: 5px; }
+.assistant-companies { margin-bottom: 12px; }
+.assistant-companies summary { font-weight: 650; }
+.assistant-company-form {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 4px;
+}
+.assistant-company-form > :first-child { flex: 1 1 180px; }
 .assistant-context {
   display: flex;
   justify-content: space-between;
@@ -592,6 +603,15 @@ blockquote { white-space: pre-line; }
 .assistant-reply { background: var(--paper); }
 .assistant-speaker { color: var(--muted); font-size: 12px; font-weight: 650; margin-bottom: 4px; }
 .assistant-claim, .assistant-reply > .result-meta { margin-top: 8px; }
+.assistant-notice { margin-bottom: 6px; color: var(--warning); font-size: 13px; }
+.assistant-hypothetical, .assistant-suggestion {
+  margin-top: 9px;
+  padding: 8px 10px;
+  border-inline-start: 2px solid var(--border-strong);
+  background: var(--control);
+}
+.assistant-hypothetical h4 { margin: 0 0 3px; font-size: 13px; }
+.assistant-suggestion .button { margin-top: 6px; }
 .assistant-source {
   margin-top: 6px;
   border: 1px solid var(--divider);

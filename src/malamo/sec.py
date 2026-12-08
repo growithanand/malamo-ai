@@ -17,7 +17,14 @@ from zlib import error as ZlibError
 
 import httpx
 from bs4 import BeautifulSoup, SoupStrainer, Tag
-from pydantic import AwareDatetime, BaseModel, Field, StrictInt, model_validator
+from pydantic import (
+    AwareDatetime,
+    BaseModel,
+    Field,
+    StrictInt,
+    ValidationError,
+    model_validator,
+)
 
 from malamo.evidence import Filing, Issuer, Mode, SourceRecord
 
@@ -298,6 +305,42 @@ def find_company(document: Document, query: str) -> tuple[str, int]:
         )
     entry = min(validated, key=lambda item: item.ticker)
     return entry.ticker, entry.cik_str
+
+
+def search_company_index(document: Document, query: str) -> list[Issuer]:
+    """Return unique indexed issuers in SEC order, prioritizing exact search matches."""
+    ticker_query = query.strip().upper().replace(".", "-")
+    name_query = _company_name(query)
+    exact: list[Issuer] = []
+    matches: list[Issuer] = []
+    for entry in document.data.values():
+        if not isinstance(entry, dict):
+            continue
+        ticker, title = entry.get("ticker"), entry.get("title")
+        if not isinstance(title, str) or not re.fullmatch(
+            r"[A-Z0-9][A-Z0-9.-]{0,19}", str(ticker)
+        ):
+            continue
+        name = _company_name(title) if query else ""
+        is_exact = bool(
+            query and (ticker == ticker_query or (name_query and name == name_query))
+        )
+        if query and not (
+            is_exact
+            or str(ticker).startswith(ticker_query)
+            or (name_query and name_query in name)
+        ):
+            continue
+        try:
+            row = _TickerEntry.model_validate(entry)
+            issuer = Issuer(ticker=row.ticker, cik=row.cik_str, name=title)
+        except ValidationError:
+            continue
+        (exact if is_exact else matches).append(issuer)
+    by_cik = {}
+    for issuer in [*exact, *matches]:
+        by_cik.setdefault(issuer.cik, issuer)
+    return list(by_cik.values())
 
 
 class _RecentFilings(BaseModel):

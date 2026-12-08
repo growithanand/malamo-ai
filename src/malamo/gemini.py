@@ -1,6 +1,10 @@
 import json
+from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
 from decimal import Decimal
+from threading import Lock
 from time import sleep
 
 import httpx
@@ -21,6 +25,46 @@ class GeminiRequestError(Exception):
     def __init__(self, message: str, *, attempts: int = 1):
         super().__init__(message)
         self.attempts = attempts
+
+
+class GeminiBudget:
+    """Track actual outbound requests for one local workspace process."""
+
+    def __init__(self, limit: int):
+        if limit < 0:
+            raise ValueError("The Gemini request budget cannot be negative.")
+        self.limit = limit
+        self._lock = Lock()
+        self._requests: list[dict[str, str]] = []
+
+    def take(self, model: str, stage: str, attempts: int) -> None:
+        with self._lock:
+            if len(self._requests) >= self.limit:
+                raise GeminiRequestError(
+                    "The workspace Gemini request budget is exhausted.",
+                    attempts=attempts,
+                )
+            self._requests.append({"model": model, "stage": stage})
+
+    def snapshot(self) -> dict[str, object]:
+        with self._lock:
+            return {
+                "limit": self.limit,
+                "attempted": len(self._requests),
+                "requests": self._requests.copy(),
+            }
+
+
+_budget: ContextVar[GeminiBudget | None] = ContextVar("gemini_budget", default=None)
+
+
+@contextmanager
+def gemini_budget(budget: GeminiBudget) -> Iterator[None]:
+    token = _budget.set(budget)
+    try:
+        yield
+    finally:
+        _budget.reset(token)
 
 
 @dataclass(frozen=True)
@@ -80,7 +124,10 @@ def request_json(
             with genai.Client(
                 api_key=api_key, enterprise=False, http_options=options
             ) as client:
-                for attempts in range(1, limit + 1):
+                for _ in range(limit):
+                    if budget := _budget.get():
+                        budget.take(model, prompt_version, attempts)
+                    attempts += 1
                     try:
                         reply = client.interactions.create(
                             model=model,
@@ -109,6 +156,8 @@ def request_json(
                     else:
                         break
     except Exception as exc:
+        if isinstance(exc, GeminiRequestError):
+            raise
         # Interactions and the other SDK endpoints expose different error classes.
         if isinstance(exc, httpx.TimeoutException) or isinstance(
             exc.__cause__, httpx.TimeoutException

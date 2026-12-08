@@ -1,11 +1,12 @@
 import json
-from contextlib import nullcontext
+from contextlib import contextmanager, nullcontext
+from dataclasses import replace
 from pathlib import Path
 
 import httpx
 import pytest
 
-from malamo import assistant
+from malamo import explore
 from malamo.evidence import ModelUsage
 from malamo.gemini import GeminiReply, GeminiRequestError
 from malamo.review import ReportReview
@@ -19,11 +20,28 @@ UPS_REPORT = (
 
 
 @pytest.fixture
-def client(tmp_path, monkeypatch):
+def make_client(tmp_path, monkeypatch):
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     monkeypatch.delenv("MALAMO_SEC_USER_AGENT", raising=False)
-    app = web.create_app(FIXTURES, tmp_path / "history.sqlite")
-    with TestClient(app, base_url="http://127.0.0.1") as client:
+
+    def create(*, offline_only=False):
+        app = web.create_app(
+            FIXTURES, tmp_path / "history.sqlite", offline_only=offline_only
+        )
+        return TestClient(app, base_url="http://127.0.0.1")
+
+    return create
+
+
+@pytest.fixture
+def client(make_client):
+    with make_client() as client:
+        yield client
+
+
+@pytest.fixture
+def offline_client(make_client):
+    with make_client(offline_only=True) as client:
         yield client
 
 
@@ -41,6 +59,10 @@ def test_config_shows_the_local_snapshot(client):
 
 @pytest.fixture
 def ups_context(client):
+    return save_ups_report(client)
+
+
+def save_ups_report(client):
     response = client.post(
         "/api/reports",
         json={
@@ -52,33 +74,765 @@ def ups_context(client):
     return {"kind": "report", "report_id": response.json()["report_id"]}
 
 
-def test_unscoped_assistant_guides_without_research_or_gemini(client, monkeypatch):
+def test_missing_gemini_refuses_live_explore_without_a_scripted_reply(
+    client, monkeypatch
+):
+    def unexpected_call(*args, **kwargs):
+        pytest.fail("A failed live turn must not use a scripted answer.")
+
+    monkeypatch.setattr(web, "answer_assistant", unexpected_call)
+    monkeypatch.setattr(explore, "request_json", unexpected_call)
+    response = client.post("/api/assistant", json={"question": "What is revenue?"})
+    assert response.status_code == 503
+    assert "Gemini is unavailable" in response.json()["message"]
+
+
+def test_offline_assistant_teaches_without_research_or_gemini(
+    offline_client, monkeypatch
+):
     def unexpected_call(*args, **kwargs):
         pytest.fail("The unscoped Assistant must not access external services.")
 
-    monkeypatch.setattr(assistant, "request_json", unexpected_call)
+    monkeypatch.setattr(explore, "request_json", unexpected_call)
     monkeypatch.setattr(web, "open_source", unexpected_call)
-    response = client.post(
+    response = offline_client.post(
         "/api/assistant", json={"question": "What is revenue?", "use_gemini": True}
     )
     assert response.status_code == 200
-    assert response.json() == {
-        "context": {"kind": "unscoped"},
-        "outcome": "needs_report",
-        "message": "Open a saved report or try a research example to ask about its findings.",
-        "evidence": [],
-        "claims": [],
-        "model_requests": 0,
+    answer = response.json()
+    assert answer["context"] == {"kind": "unscoped"}
+    assert answer["outcome"] == "education"
+    assert answer["response_mode"] == "offline"
+    assert answer["model_requests"] == 0
+    assert answer["education_version"] == "1.0.0"
+    assert answer["claims"][0]["evidence_id"] == "education:revenue-profit"
+    assert answer["evidence"][0]["sources"][0]["url"].startswith("https://www.sec.gov/")
+
+
+@pytest.mark.parametrize(
+    ("question", "expected", "point"),
+    [
+        (
+            "Can a profitable company run short of cash?",
+            "profit-and-cash",
+            "Timing differences",
+        ),
+        (
+            "If sales go up, does that mean earnings always rise?",
+            "revenue-profit",
+            "profit falls",
+        ),
+        (
+            "Does a lower share price make a business smaller?",
+            "market-cap",
+            "shares outstanding",
+        ),
+        (
+            "What is the money left after buying equipment?",
+            "free-cash-flow",
+            "define the measure differently",
+        ),
+        ("What does a quarterly report tell me?", "sec-filings", "Form 10-Q"),
+        (
+            "Why does its financial year end in June?",
+            "fiscal-periods",
+            "differ from December 31",
+        ),
+        (
+            "What happens if I put all my money in one stock?",
+            "investment-risk",
+            "cannot guarantee gains",
+        ),
+    ],
+)
+def test_explore_answers_beginner_paraphrases(
+    offline_client, question, expected, point
+):
+    answer = offline_client.post("/api/assistant", json={"question": question}).json()
+    assert answer["outcome"] == "education"
+    assert answer["topic_ids"][0] == expected
+    assert point in answer["claims"][0]["text"]
+    assert answer["model_requests"] == 0
+
+
+def test_explore_resolves_a_concept_follow_up_and_labels_hypothetical(offline_client):
+    original = offline_client.post(
+        "/api/assistant", json={"question": "Can a business have profit but no cash?"}
+    ).json()
+    example = offline_client.post(
+        "/api/assistant",
+        json={
+            "question": "Can you give me an example?",
+            "prior_topics": original["topic_ids"],
+        },
+    ).json()
+    assert example["topic_ids"][0] == "profit-and-cash"
+    assert "$100" in example["hypothetical_example"]
+    assert all("$100" not in claim["text"] for claim in example["claims"])
+    assert all(item["kind"] == "education" for item in example["evidence"])
+    assert all(
+        item["text"] != example["hypothetical_example"] for item in example["evidence"]
+    )
+    assert len(offline_client.get("/api/reports").json()) == 0
+
+
+def test_explore_default_answers_beyond_the_learning_library(client, monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(web, "_gemini_configured", lambda: True)
+
+    def explain(_key, model, **options):
+        assert options["payload"]["evidence"] == []
+        assert "eligible" in options["payload"]["workspace"]["scope"].lower()
+        return gemini_reply(
+            model,
+            options,
+            action="answer",
+            general_explanation=(
+                "Delta hedging adjusts exposure to small changes in the price of an underlying asset."
+            ),
+        )
+
+    monkeypatch.setattr(explore, "request_json", explain)
+    answer = client.post(
+        "/api/assistant",
+        json={"question": "Can you explain delta hedging?"},
+    ).json()
+    assert answer["outcome"] == "explained"
+    assert "Delta hedging" in answer["general_explanation"]
+    assert answer["response_mode"] == "gemini"
+    assert answer["claims"] == answer["evidence"] == []
+    assert answer["model_requests"] == 1
+
+
+def gemini_reply(model, options, **response):
+    return GeminiReply(
+        text=json.dumps(response),
+        usage=ModelUsage(
+            model=model,
+            prompt_version=options["prompt_version"],
+            max_output_tokens=options["max_output_tokens"],
+            thinking_level="low",
+        ),
+    )
+
+
+def test_gemini_lists_companies_and_uses_history_to_clarify_performance(
+    client, monkeypatch
+):
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(web, "_gemini_configured", lambda: True)
+    calls = []
+
+    def decide(_key, model, **options):
+        body = options["payload"]
+        calls.append(body)
+        if len(calls) == 1:
+            return gemini_reply(model, options, action="list_companies")
+        assert body["recent_turns"][0]["question"] == "Which companies can I explore?"
+        return gemini_reply(
+            model,
+            options,
+            action="clarify",
+            message="Which sales, profit or stock-return measure, period, and set of companies should we use? We can start with one company's annual sales growth.",
+        )
+
+    monkeypatch.setattr(explore, "request_json", decide)
+    listed = client.post(
+        "/api/assistant", json={"question": "Which companies can I explore?"}
+    ).json()
+    assert listed["response_mode"] == "gemini"
+    assert listed["model_requests"] == 1
+    assert {company["ticker"] for company in listed["companies"]} == {
+        "AAPL",
+        "CAT",
+        "COST",
+        "MSFT",
     }
+    answer = client.post(
+        "/api/assistant",
+        json={
+            "question": "Find me the companies that are performing the best",
+            "history": [
+                {
+                    "question": "Which companies can I explore?",
+                    "answer": listed["message"],
+                }
+            ],
+        },
+    ).json()
+    assert answer["response_mode"] == "gemini"
+    assert answer["outcome"] == "company_discovery"
+    assert answer["model_requests"] == 1
+    assert "period" in answer["message"] and "annual sales growth" in answer["message"]
+    assert answer["companies"] == []
+
+
+@pytest.mark.parametrize("needs_question", [False, True])
+def test_explore_browses_new_issuers_and_prepares_research(
+    client, monkeypatch, needs_question
+):
+    root = Path(__file__).resolve().parents[1]
+    sources = [
+        web.FixtureSecSource(path)
+        for path in [
+            FIXTURES,
+            root / "evals/fixtures/investor-filings",
+            root / "evals/fixtures/full-filings",
+        ]
+    ]
+    original_index = sources[0].get(web.TICKERS_URL)
+    entries = [
+        entry
+        for source in sources
+        for entry in source.get(web.TICKERS_URL).data.values()
+    ]
+
+    class FrozenSEC:
+        def get(self, url):
+            if url == web.TICKERS_URL:
+                return replace(
+                    original_index,
+                    data={str(i): entry for i, entry in enumerate(entries)},
+                )
+            return next(
+                source for source in sources if url in source.manifest.documents
+            ).get(url)
+
+    @contextmanager
+    def open_index(mode, fixture_dir):
+        yield FrozenSEC() if mode == "live" else sources[0]
+
+    monkeypatch.setattr(web, "open_source", open_index)
+    monkeypatch.setattr(web, "_live_sec_configured", lambda: True)
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(web, "_gemini_configured", lambda: True)
+    questions = [
+        "What companies can I explore?",
+        "Can you give me a broader list?",
+        "Show me another set of companies.",
+        "Select the first company in that list and prepare an investigation.",
+    ]
+    calls = []
+
+    def decide(_key, model, **options):
+        body = options["payload"]
+        calls.append(body)
+        turn = len(calls) - 1
+        if turn == 4:
+            assert needs_question
+            assert body["verified_company"] == last["companies"][0]
+            return gemini_reply(
+                model,
+                options,
+                question="How did operating cash flow change across the last two fiscal years?",
+            )
+        assert body["question"] == questions[turn]
+        assert [item["question"] for item in body["recent_turns"]] == questions[:turn]
+        if turn == 3:
+            assert body["company_browse"]["recent_tickers"] == [
+                company["ticker"] for company in last["companies"]
+            ]
+            return gemini_reply(
+                model,
+                options,
+                action="select_company" if needs_question else "prepare_research",
+                recent_company_number=1,
+                question=""
+                if needs_question
+                else "How did operating cash flow change across the last two fiscal years?",
+            )
+        return gemini_reply(model, options, action="list_companies")
+
+    monkeypatch.setattr(explore, "request_json", decide)
+    history = []
+    browse = None
+    seen = set()
+    for question in questions[:3]:
+        turn = client.post(
+            "/api/assistant",
+            json={
+                "question": question,
+                "history": history,
+                "browse": browse,
+            },
+        )
+        assert turn.status_code == 200
+        last = turn.json()
+        assert last["context"] == {"kind": "unscoped"}
+        assert last["outcome"] == "company_list"
+        assert last["model_requests"] == 1
+        batch = {company["cik"] for company in last["companies"]}
+        assert 1 <= len(batch) <= 6
+        assert not batch & seen
+        assert batch <= {entry["cik_str"] for entry in entries}
+        seen |= batch
+        browse = last["browse"]
+        assert set(browse["seen"]) == seen
+        history.append({"question": question, "answer": last["message"]})
+    proposal = client.post(
+        "/api/assistant",
+        json={
+            "question": questions[-1],
+            "history": history,
+            "browse": browse,
+        },
+    ).json()
+    assert proposal["proposal"]["issuer"] == last["companies"][0]
+    assert proposal["proposal"]["mode"] == "live"
+    assert proposal["model_requests"] == (2 if needs_question else 1)
+    assert len(calls) == (5 if needs_question else 4)
+    assert client.get("/api/reports").json() == []
+
+
+@pytest.mark.parametrize(
+    ("query", "ticker"), [("apple", "AAPL"), ("msft", "MSFT"), ("unlisted", None)]
+)
+def test_explicit_company_search_works_without_gemini(client, query, ticker):
+    answer = client.post(
+        "/api/assistant",
+        json={
+            "question": query,
+            "action": "company_search",
+        },
+    ).json()
+    assert [issuer["ticker"] for issuer in answer["companies"]] == (
+        [ticker] if ticker else []
+    )
+    assert answer["model_requests"] == 0
+    assert answer["has_more_companies"] is False
+
+
+@pytest.mark.parametrize("workflow", ["investigate", "ask", "compare", "research"])
+def test_ai_handoff_validates_proposal_without_running_research(
+    client, monkeypatch, workflow
+):
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setenv("MALAMO_SEC_USER_AGENT", "Test contact")
+    monkeypatch.setattr(web, "_gemini_configured", lambda: True)
+    monkeypatch.setattr(
+        web, "open_source", lambda _mode, path: nullcontext(web.FixtureSecSource(path))
+    )
+
+    def unexpected_call(*args, **kwargs):
+        pytest.fail("A proposal must wait for the user to confirm research.")
+
+    monkeypatch.setattr(web, "_run_research", unexpected_call)
+    monkeypatch.setattr(
+        explore,
+        "request_json",
+        lambda _key, model, **options: gemini_reply(
+            model,
+            options,
+            action="prepare_research",
+            company="Microsoft",
+            workflow=workflow,
+            question="How did operating cash flow change across the last two fiscal years?",
+        ),
+    )
+    proposed = client.post(
+        "/api/assistant",
+        json={"question": "Help me research Microsoft's cash generation"},
+    ).json()
+    assert proposed["response_mode"] == "gemini"
+    assert proposed["model_requests"] == 1
+    assert proposed["proposal"]["workflow"] == workflow
+    assert proposed["proposal"]["issuer"]["ticker"] == "MSFT"
+    assert proposed["proposal"]["mode"] == "live"
+    assert proposed["proposal"]["as_of"] == "2025-11-01"
+    assert client.get("/api/reports").json() == []
+
+
+def test_workspace_budget_blocks_transport_after_the_configured_cap(
+    tmp_path, monkeypatch
+):
+    pytest.importorskip("google.genai")
+    from malamo.gemini import request_json
+
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    wire_calls = []
+
+    def response(request):
+        wire_calls.append(request.url.path)
+        return httpx.Response(
+            200,
+            json={
+                "id": "test-explore",
+                "object": "interaction",
+                "status": "completed",
+                "model": "gemini-3.8-flash",
+                "steps": [
+                    {
+                        "type": "model_output",
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": '{"action":"answer","general_explanation":"Profit and cash can move differently."}',
+                            }
+                        ],
+                    }
+                ],
+            },
+        )
+
+    monkeypatch.setattr(
+        explore,
+        "request_json",
+        lambda *args, **kwargs: request_json(
+            *args,
+            **kwargs,
+            transport=httpx.MockTransport(response),
+        ),
+    )
+    app = web.create_app(FIXTURES, tmp_path / "capped.sqlite", max_gemini_requests=1)
+    with TestClient(app, base_url="http://127.0.0.1") as session:
+        rejected = session.post(
+            "/api/assistant",
+            json={"question": "What is profit?"},
+            headers={"Origin": "https://example.com"},
+        )
+        assert rejected.status_code == 403
+        first = session.post(
+            "/api/assistant", json={"question": "What is profit?"}
+        ).json()
+        second = session.post(
+            "/api/assistant", json={"question": "What is revenue?"}
+        ).json()
+        usage = session.get("/api/usage").json()
+    assert first["response_mode"] == "gemini"
+    assert second["response_mode"] == "error"
+    assert second["failure_kind"] == "provider"
+    assert second["model_requests"] == 0
+    assert "budget is exhausted" in second["message"]
+    assert second["claims"] == second["evidence"] == []
+    assert usage["attempted"] == usage["limit"] == len(wire_calls) == 1
+
+
+@pytest.mark.parametrize(
+    "behavior",
+    ["supported", "wrong_kind", "invented_number", "timeout", "invalid_json"],
+)
+def test_explore_uses_configured_flash_and_reports_provider_or_verification_errors(
+    client, monkeypatch, behavior
+):
+    calls = []
+
+    def synthesize(_key, model, **options):
+        calls.append((model, options))
+        if behavior == "timeout":
+            raise GeminiRequestError("Gemini request timed out.")
+        note = options["payload"]["evidence"][0]
+        claim = {
+            "text": "Cash and profit can differ."
+            if behavior != "invented_number"
+            else "Cash can be $300 lower.",
+            "evidence_id": note["id"],
+            "quote": "Timing differences and non-cash expenses can make the two move in different directions.",
+        }
+        return GeminiReply(
+            text="{"
+            if behavior == "invalid_json"
+            else json.dumps(
+                {
+                    "action": "answer",
+                    "claims": [{**claim, "evidence_id": "unprovided"}]
+                    if behavior == "wrong_kind"
+                    else [claim],
+                }
+            ),
+            usage=ModelUsage(
+                model=model,
+                prompt_version=options["prompt_version"],
+                max_output_tokens=options["max_output_tokens"],
+                thinking_level="low",
+            ),
+        )
+
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setenv("GEMINI_EXPLORE_MODEL", "test-flash")
+    monkeypatch.setattr(web, "_gemini_configured", lambda: True)
+    monkeypatch.setattr(explore, "request_json", synthesize)
+    answer = client.post(
+        "/api/assistant",
+        json={"question": "Is profit the same as cash?", "use_gemini": True},
+    ).json()
+    assert answer["model_requests"] == 1
+    assert len(calls) == 1
+    model, options = calls[0]
+    assert model == "test-flash"
+    assert options["max_output_tokens"] == 1400
+    assert not options.get("retry_on_503")
+    assert len(options["payload"]["evidence"]) <= 3
+    assert "$100" not in json.dumps(options["payload"]["evidence"])
+    if behavior == "supported":
+        assert "$100" in answer["hypothetical_example"]
+        assert answer["outcome"] == "explained"
+        assert answer["claims"][0]["text"] == "Cash and profit can differ."
+        assert answer["usage"]["model"] == "test-flash"
+    else:
+        assert answer["outcome"] == answer["response_mode"] == "error"
+        assert answer["failure_kind"] == (
+            "provider" if behavior == "timeout" else "verification"
+        )
+        assert answer["claims"] == answer["evidence"] == []
+        assert answer["hypothetical_example"] is None
+
+
+def test_explore_separates_company_evidence_and_respects_new_periods(offline_client):
+    client = offline_client
+    ups_context = save_ups_report(client)
+    mixed = client.post(
+        "/api/assistant",
+        json={
+            "context": ups_context,
+            "question": "What does operating cash flow mean, and what was operating cash flow in 2024?",
+        },
+    ).json()
+    assert mixed["claims"][0]["evidence_id"] == "education:operating-cash-flow"
+    assert any(
+        item["id"] == "figure:operating_cash_flow:2024-12-31"
+        for item in mixed["evidence"]
+    )
+    after_research = client.post(
+        "/api/assistant",
+        json={
+            "context": ups_context,
+            "question": "What does this mean?",
+            "prior_topics": ["market-cap"],
+        },
+    ).json()
+    assert after_research["outcome"] == "saved_evidence"
+    assert all(item["kind"] != "education" for item in after_research["evidence"])
+    assert any("-$116,000,000" in item["text"] for item in after_research["evidence"])
+    previous_period = client.post(
+        "/api/assistant",
+        json={
+            "context": ups_context,
+            "question": "What about 2023?",
+            "prior_questions": ["What was operating cash flow in 2024?"],
+        },
+    ).json()
+    assert previous_period["context"]["issuer"]["ticker"] == "UPS"
+    assert [
+        item["id"] for item in previous_period["evidence"] if item["kind"] == "figure"
+    ] == ["figure:operating_cash_flow:2023-12-31"]
+    for question in [
+        "What was operating cash flow in 2010?",
+        "What did management say about operating cash flow in 2010?",
+        "What was operating cash flow as of 2023-02-01?",
+        "What was operating cash flow in Q2 2024?",
+    ]:
+        answer = client.post(
+            "/api/assistant",
+            json={"context": ups_context, "question": question},
+        ).json()
+        assert answer["outcome"] == "no_evidence"
+        assert answer["claims"] == answer["evidence"] == []
+        assert answer["model_requests"] == 0
+
+
+def test_gemini_can_read_saved_management_evidence_from_a_short_follow_up(
+    client, ups_context, monkeypatch
+):
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(web, "_gemini_configured", lambda: True)
+    calls = []
+
+    def explain(_key, model, **options):
+        body = options["payload"]
+        calls.append(body)
+        if not body.get("tool_result"):
+            return gemini_reply(model, options, action="read_report")
+        passage = next(item for item in body["evidence"] if item["id"] == "filing:P331")
+        assert "401(k)" in passage["text"]
+        return gemini_reply(
+            model,
+            options,
+            action="answer",
+            claims=[
+                {
+                    "text": passage["text"][:150],
+                    "quote": passage["text"][:150],
+                    "evidence_id": passage["id"],
+                }
+            ],
+        )
+
+    monkeypatch.setattr(explore, "request_json", explain)
+    answer = client.post(
+        "/api/assistant",
+        json={
+            "context": ups_context,
+            "question": "Using this saved report, what did management say drove the change?",
+        },
+    ).json()
+    assert answer["response_mode"] == "gemini"
+    assert answer["model_requests"] == len(calls) == 2
+    assert answer["claims"][0]["evidence_id"] == "filing:P331"
+    assert answer["evidence"][0]["sources"][0]["url"].startswith("https://www.sec.gov/")
+
+
+@pytest.mark.parametrize("names_company", [False, True])
+def test_explore_models_mixed_questions_with_separate_evidence_kinds(
+    client, ups_context, monkeypatch, names_company
+):
+    calls = []
+
+    def explain(_key, model, **options):
+        calls.append(options)
+        if len(calls) == 1:
+            assert all(
+                item["kind"] == "education" for item in options["payload"]["evidence"]
+            )
+            return gemini_reply(model, options, action="read_report")
+        education = next(
+            item
+            for item in options["payload"]["evidence"]
+            if item["kind"] == "education"
+        )
+        figure = next(
+            item for item in options["payload"]["evidence"] if item["kind"] == "figure"
+        )
+        return GeminiReply(
+            text=json.dumps(
+                {
+                    "action": "answer",
+                    "general_explanation": "UPS generated cash from its main business."
+                    if names_company
+                    else None,
+                    "claims": [
+                        {
+                            "text": "It tracks cash from the main business.",
+                            "evidence_id": education["id"],
+                            "quote": "Operating cash flow measures cash generated or used by a company’s main business during a period.",
+                        },
+                        {
+                            "text": "Operating cash flow was $10,122,000,000.",
+                            "evidence_id": figure["id"],
+                            "quote": figure["text"],
+                        },
+                    ],
+                }
+            ),
+            usage=ModelUsage(
+                model=model,
+                prompt_version=options["prompt_version"],
+                max_output_tokens=options["max_output_tokens"],
+                thinking_level="low",
+            ),
+        )
+
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(web, "_gemini_configured", lambda: True)
+    monkeypatch.setattr(explore, "request_json", explain)
+    answer = client.post(
+        "/api/assistant",
+        json={
+            "context": ups_context,
+            "question": "What does operating cash flow mean, and what was operating cash flow in 2024?",
+            "use_gemini": True,
+        },
+    ).json()
+    assert answer["model_requests"] == len(calls) == 2
+    if names_company:
+        assert answer["outcome"] == answer["response_mode"] == "error"
+        assert answer["failure_kind"] == "verification"
+        assert answer["claims"] == answer["evidence"] == []
+    else:
+        assert answer["outcome"] == "explained"
+        assert {item["kind"] for item in answer["evidence"]} == {"education", "figure"}
+        assert {claim["evidence_id"].split(":")[0] for claim in answer["claims"]} == {
+            "education",
+            "figure",
+        }
+
+
+@pytest.mark.parametrize(
+    "switch", ["Switch to Apple", "What about Apple’s operating cash flow in 2024?"]
+)
+def test_explore_company_switch_does_not_reuse_prior_company_evidence(
+    client, ups_context, monkeypatch, switch
+):
+    def unexpected_call(*args, **kwargs):
+        pytest.fail("Selecting a company must not start research.")
+
+    def select(_key, model, **options):
+        assert not any(
+            item["kind"] in {"figure", "filing"}
+            for item in options["payload"]["evidence"]
+        )
+        return gemini_reply(model, options, action="select_company", company="Apple")
+
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(web, "_gemini_configured", lambda: True)
+    monkeypatch.setattr(explore, "request_json", select)
+    monkeypatch.setattr(web, "_run_research", unexpected_call)
+    answer = client.post(
+        "/api/assistant",
+        json={
+            "context": ups_context,
+            "question": switch,
+            "prior_questions": ["What was UPS’s operating cash flow in 2024?"],
+            "prior_topics": ["operating-cash-flow"],
+            "use_gemini": True,
+        },
+    ).json()
+    assert answer["outcome"] == "company_selected"
+    assert answer["context"]["issuer"]["ticker"] == "AAPL"
+    assert answer["context"]["as_of"] == "2025-11-01"
+    assert answer["claims"] == answer["evidence"] == []
+    assert answer["model_requests"] == 1
+    assert answer["proposal"] is None
+    assert len(client.get("/api/reports").json()) == 1
+
+
+def test_explore_company_lookup_prepares_then_uses_the_existing_investigation(
+    offline_client,
+):
+    client = offline_client
+    selected = client.post(
+        "/api/assistant",
+        json={
+            "question": "Can we look at Microsoft?",
+            "prior_topics": ["operating-cash-flow"],
+        },
+    ).json()
+    assert selected["outcome"] == "company_selected"
+    context = selected["context"]
+    assert context["issuer"]["cik"] == 789019
+    assert len(client.get("/api/reports").json()) == 0
+    result = client.post(
+        "/api/research",
+        json={
+            "workflow": "investigate",
+            "company": context["ticker"],
+            "question": selected["research_question"],
+            "mode": context["mode"],
+            "as_of": context["as_of"],
+        },
+    )
+    saved = json.loads(list(result.iter_lines())[-1])
+    assert saved["type"] == "result"
+    assert saved["saved"]
+    follow_up = client.post(
+        "/api/assistant",
+        json={
+            "context": {"kind": "report", "report_id": saved["report_id"]},
+            "question": "What was operating cash flow in 2024?",
+        },
+    ).json()
+    assert follow_up["outcome"] == "saved_evidence"
+    assert follow_up["context"]["issuer"]["ticker"] == "MSFT"
+    assert any("$118,548,000,000" in item["text"] for item in follow_up["evidence"])
 
 
 def test_assistant_reuses_stored_figures_and_filing_evidence(
     client, ups_context, monkeypatch
 ):
+
     def unexpected_call(*args, **kwargs):
         pytest.fail("Opening saved evidence must not start a search or provider call.")
 
-    monkeypatch.setattr(assistant, "request_json", unexpected_call)
+    monkeypatch.setattr(explore, "request_json", unexpected_call)
     monkeypatch.setattr(web, "open_source", unexpected_call)
     report_url = f"/api/reports/{ups_context['report_id']}"
     original = client.get(report_url).json()
@@ -94,6 +848,7 @@ def test_assistant_reuses_stored_figures_and_filing_evidence(
     assert overview["context"]["issuer"]["ticker"] == "UPS"
     assert overview["context"]["as_of"] == "2025-11-01"
     assert overview["context"]["mode"] == "offline"
+    assert overview["response_mode"] == "local"
     assert overview["claims"][0]["evidence_id"] == "filing:P331"
     assert overview["model_requests"] == 0
     assert overview["evidence"][0]["kind"] == "figure"
@@ -103,6 +858,13 @@ def test_assistant_reuses_stored_figures_and_filing_evidence(
         for item in overview["evidence"]
         for source in item["sources"]
     )
+    assert client.get(report_url).json() == original
+    assert len(client.get("/api/reports").json()) == 1
+
+
+def test_offline_report_follow_ups_reuse_saved_evidence(offline_client):
+    client = offline_client
+    ups_context = save_ups_report(client)
     follow_up = client.post(
         "/api/assistant",
         json={
@@ -112,6 +874,7 @@ def test_assistant_reuses_stored_figures_and_filing_evidence(
         },
     ).json()
     assert follow_up["outcome"] == "saved_evidence"
+    assert follow_up["response_mode"] == "offline"
     assert follow_up["evidence"][0]["id"].startswith("change:operating_cash_flow:")
     single_year = client.post(
         "/api/assistant",
@@ -123,11 +886,11 @@ def test_assistant_reuses_stored_figures_and_filing_evidence(
     assert [
         item["id"] for item in single_year["evidence"] if item["kind"] == "figure"
     ] == ["figure:operating_cash_flow:2024-12-31"]
-    assert client.get(report_url).json() == original
-    assert len(client.get("/api/reports").json()) == 1
 
 
-def test_assistant_validates_report_context_and_history(client, ups_context):
+def test_assistant_validates_report_context_and_history(offline_client):
+    client = offline_client
+    ups_context = save_ups_report(client)
     url = "/api/assistant"
     assert (
         client.post(
@@ -170,7 +933,7 @@ def test_assistant_validates_report_context_and_history(client, ups_context):
     "model_result",
     ["supported", "invented_number", "bad_quote", "unknown_id", "timeout"],
 )
-def test_report_assistant_checks_claims_and_uses_one_request(
+def test_report_assistant_checks_claims_and_uses_at_most_two_requests(
     client, ups_context, monkeypatch, model_result
 ):
     calls = []
@@ -179,6 +942,8 @@ def test_report_assistant_checks_claims_and_uses_one_request(
         calls.append(options)
         if model_result == "timeout":
             raise GeminiRequestError("Gemini request timed out.")
+        if len(calls) == 1:
+            return gemini_reply(model, options, action="read_report")
         payload = options["payload"]
         figure = next(
             item for item in payload["evidence"] if item["id"].startswith("change:")
@@ -188,6 +953,7 @@ def test_report_assistant_checks_claims_and_uses_one_request(
         return GeminiReply(
             text=json.dumps(
                 {
+                    "action": "answer",
                     "claims": [
                         {
                             "text": claim
@@ -201,7 +967,6 @@ def test_report_assistant_checks_claims_and_uses_one_request(
                             else "unknown",
                         }
                     ],
-                    "unanswered": [],
                 }
             ),
             usage=ModelUsage(
@@ -214,15 +979,23 @@ def test_report_assistant_checks_claims_and_uses_one_request(
 
     monkeypatch.setenv("GEMINI_API_KEY", "test-key")
     monkeypatch.setattr(web, "_gemini_configured", lambda: True)
-    monkeypatch.setattr(assistant, "request_json", explain)
+    monkeypatch.setattr(explore, "request_json", explain)
     question = {
         "context": ups_context,
         "question": "How did operating cash flow change in 2024?",
     }
-    assert client.post("/api/assistant", json=question).json()["model_requests"] == 0
+    assert (
+        client.post(
+            "/api/assistant", json={**question, "use_gemini": False}
+        ).status_code
+        == 422
+    )
     result = client.post("/api/assistant", json={**question, "use_gemini": True}).json()
-    assert result["model_requests"] == 1
-    assert len(calls) == 1
+    assert (
+        result["model_requests"]
+        == len(calls)
+        == (1 if model_result == "timeout" else 2)
+    )
     assert not calls[0].get("retry_on_503", False)
     assert len(calls[0]["payload"]["evidence"]) <= 8
     assert "report_id" not in calls[0]["payload"]["context"]
@@ -231,9 +1004,11 @@ def test_report_assistant_checks_claims_and_uses_one_request(
         assert len(result["claims"]) == 1
         assert len(result["evidence"]) == 1
     else:
-        assert result["outcome"] == "saved_evidence"
-        assert result["claims"] == []
-        assert "-$116,000,000" in result["evidence"][0]["text"]
+        assert result["outcome"] == result["response_mode"] == "error"
+        assert result["failure_kind"] == (
+            "provider" if model_result == "timeout" else "verification"
+        )
+        assert result["claims"] == result["evidence"] == []
 
 
 def test_offline_demo_assistant_keeps_external_calls_disabled(tmp_path, monkeypatch):
@@ -242,9 +1017,15 @@ def test_offline_demo_assistant_keeps_external_calls_disabled(tmp_path, monkeypa
 
     monkeypatch.setenv("GEMINI_API_KEY", "test-key")
     monkeypatch.setattr(web, "_gemini_configured", lambda: True)
-    monkeypatch.setattr(assistant, "request_json", unexpected_call)
+    monkeypatch.setattr(explore, "request_json", unexpected_call)
     app = web.create_app(FIXTURES, tmp_path / "offline.sqlite", offline_only=True)
     with TestClient(app, base_url="http://127.0.0.1") as offline:
+        lesson = offline.post(
+            "/api/assistant",
+            json={"question": "What is free cash flow?", "use_gemini": True},
+        ).json()
+        assert lesson["outcome"] == "education"
+        assert lesson["model_requests"] == 0
         save = offline.post(
             "/api/reports",
             json={
@@ -328,6 +1109,7 @@ def test_research_uses_existing_reports_and_can_be_saved(client, workflow, quest
         json={
             "context": {"kind": "report", "report_id": saved["report_id"]},
             "question": "Summarize the report.",
+            "action": "overview",
         },
     ).json()
     assert overview["context"]["issuer"]["ticker"] == "AAPL"
@@ -396,7 +1178,9 @@ def test_validation_rejects_unavailable_cutoffs_and_paid_offline_requests(client
     )
 
 
-def test_paid_request_requires_its_explicit_opt_in(client, monkeypatch):
+def test_live_research_defaults_to_gemini_and_keeps_explicit_fallback(
+    client, monkeypatch
+):
     calls = []
     monkeypatch.setenv("GEMINI_API_KEY", "test-key")
     monkeypatch.setattr(web, "_gemini_configured", lambda: True)
@@ -412,22 +1196,28 @@ def test_paid_request_requires_its_explicit_opt_in(client, monkeypatch):
         "mode": "live",
     }
     assert client.post("/api/research", json=request).status_code == 200
-    assert not calls
+    assert calls == [True]
     assert (
-        client.post("/api/research", json={**request, "use_gemini": True}).status_code
+        client.post("/api/research", json={**request, "use_gemini": False}).status_code
         == 200
     )
     assert calls == [True]
 
 
 @pytest.mark.parametrize(
-    ("valid_citation", "transient_503"),
-    [(True, False), (False, False), (True, True)],
+    ("valid_citation", "transient_503", "review_unavailable"),
+    [
+        (True, False, False),
+        (False, False, False),
+        (True, True, False),
+        (True, False, True),
+    ],
 )
 def test_gemini_investigation_saves_the_plan_and_cited_summary(
-    client, monkeypatch, valid_citation, transient_503
+    client, monkeypatch, valid_citation, transient_503, review_unavailable
 ):
     pytest.importorskip("google.genai")
+    pytest.importorskip("google.adk")
     monkeypatch.setenv("GEMINI_API_KEY", "test-key")
     monkeypatch.setattr(
         web, "open_source", lambda _mode, path: nullcontext(web.FixtureSecSource(path))
@@ -444,7 +1234,24 @@ def test_gemini_investigation_saves_the_plan_and_cited_summary(
         assert body["store"] is False
         prompt = json.loads(body["input"])
         requests.append(prompt)
-        if "excerpts" in prompt:
+        if "calculations" in prompt and "claims" in prompt:
+            if review_unavailable:
+                return httpx.Response(
+                    503, json={"error": {"message": "Unavailable", "code": 503}}
+                )
+            [claim] = prompt["claims"]
+            payload = {
+                "coverage": [
+                    {
+                        "requested_part": "Products sold by the company",
+                        "status": "answered",
+                        "detail": "The original answer lists the products described in the filing.",
+                        "evidence_ids": [claim["evidence_id"]],
+                        "draft_quote": claim["text"],
+                    }
+                ]
+            }
+        elif "excerpts" in prompt:
             if transient_503 and len(requests) == 2:
                 return httpx.Response(
                     503, json={"error": {"message": "Unavailable", "code": 503}}
@@ -502,6 +1309,14 @@ def test_gemini_investigation_saves_the_plan_and_cited_summary(
             *args, **kwargs, transport=httpx.MockTransport(reply)
         ),
     )
+    from malamo.gemini import request_json
+
+    monkeypatch.setattr(
+        "malamo.review.request_json",
+        lambda *args, **kwargs: request_json(
+            *args, **kwargs, transport=httpx.MockTransport(reply)
+        ),
+    )
     response = client.post(
         "/api/research",
         json={
@@ -509,16 +1324,15 @@ def test_gemini_investigation_saves_the_plan_and_cited_summary(
             "company": "Apple",
             "question": question,
             "mode": "live",
-            "use_gemini": True,
         },
     )
     events = [json.loads(line) for line in response.iter_lines()]
-    expected_requests = 3 if transient_503 else 2
+    expected_requests = 2 + transient_503 + valid_citation
     assert len(requests) == expected_requests
     if transient_503:
         assert requests[1] == requests[2]
     assert delays == ([1.0] if transient_503 else [])
-    assert events[-2]["status"] == "summarizing"
+    assert events[-2]["status"] == ("reviewing" if valid_citation else "summarizing")
     result = events[-1]
     assert result["saved"] is True
     assert result.get("review_eligible", False) is valid_citation
@@ -549,7 +1363,24 @@ def test_gemini_investigation_saves_the_plan_and_cited_summary(
         assert synthesis["claims"] == []
         assert quote in result["markdown"]
     [saved] = client.get("/api/reports").json()
-    assert client.get(f"/api/reports/{saved['report_id']}").json()["report"] == report
+    reopened = client.get(f"/api/reports/{saved['report_id']}").json()
+    assert reopened["report"] == report
+    assert reopened["review"] == result["review"]
+    expected_review = (
+        "skipped"
+        if not valid_citation
+        else "review_failed"
+        if review_unavailable
+        else "accepted"
+    )
+    assert reopened["review"]["outcome"] == expected_review
+    if review_unavailable:
+        assert any("503" in note for note in reopened["review"]["notes"])
+    usage = client.get("/api/usage").json()
+    assert usage["attempted"] == expected_requests
+    assert sum(
+        entry["stage"] == "report-review-v2" for entry in usage["requests"]
+    ) == int(valid_citation)
     assert len(requests) == expected_requests
 
 
