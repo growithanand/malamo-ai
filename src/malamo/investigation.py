@@ -720,17 +720,15 @@ def summary_gaps(
     return gaps
 
 
-def _write_summary(
+def summary_evidence(
     report: Investigation,
-    api_key: str,
-    model: str,
-    transport: httpx.BaseTransport | None,
-    on_synthesis: Callable[[], None] | None,
-    *,
-    retry_on_503: bool,
-) -> None:
+) -> tuple[list[FilingPassage], dict[str, Filing]]:
+    """Select the retrieved passages that the summary step would send to Gemini.
+
+    This step is deterministic and makes no model request.
+    """
     if asks_for_market_quote(report.question):
-        return
+        return [], {}
     dated_change = (
         not _filing_only_metric(report.question)
         and _financial_years(report.question)
@@ -751,6 +749,19 @@ def _write_summary(
         for passage in group
         if passage is not None
     ][:budget]
+    return passages, filings
+
+
+def _write_summary(
+    report: Investigation,
+    api_key: str,
+    model: str,
+    transport: httpx.BaseTransport | None,
+    on_synthesis: Callable[[], None] | None,
+    *,
+    retry_on_503: bool,
+) -> None:
+    passages, filings = summary_evidence(report)
     if not passages:
         return
     question = report.question

@@ -30,3 +30,4 @@ jobs:
       - run: uv run --locked --offline malamo investigate Apple "What does Apple sell?" --offline --checkpoint reports/ci.sqlite > investigation.md
       - run: uv run --locked --offline malamo resume reports/ci.sqlite --format json > resumed-investigation.json
       - run: uv run --locked --offline malamo evaluate --format json > evaluation.json
+      - run: uv run --locked --offline --no-sync python scripts/evaluate_retrieval.py --check evals/results/retrieval-baseline.json > retrieval.md

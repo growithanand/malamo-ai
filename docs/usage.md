@@ -142,6 +142,7 @@ uv run --locked --offline --extra gemini --extra ui --extra web --extra mcp pyte
 uv run --locked --offline ruff check .
 uv run --locked --offline ruff format --check .
 uv run --locked --offline malamo evaluate
+uv run --locked --offline python scripts/evaluate_retrieval.py --check evals/results/retrieval-baseline.json
 ```
 
 Use the expanded benchmark to compare local planning with a fixed workflow on the same SEC snapshot. The results include the cases each workflow missed. [Benchmark guide](evaluation.md#expanded-research-benchmark)

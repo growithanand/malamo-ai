@@ -1,4 +1,5 @@
 from datetime import date
+from time import perf_counter_ns
 
 from pydantic import ValidationError
 
@@ -22,6 +23,7 @@ from malamo.filings import (
     requested_fiscal_years,
     requested_sections,
 )
+from malamo.retrieval_trace import FilingRetrieval, active_trace
 from malamo.sec import (
     TICKERS_URL,
     RawDocument,
@@ -101,7 +103,23 @@ def review_filing(
         document = source.get_raw(filing.url)
     if document.source not in sources:
         sources.append(document.source)
+    started = perf_counter_ns()
     passages = extract_passages(document)
+    extraction_ns = perf_counter_ns() - started
+    trace = active_trace()
+    record = None
+    if trace is not None:
+        record = FilingRetrieval(
+            accession=filing.accession,
+            filing_url=filing.url,
+            period_end=filing.period_end,
+            question=question,
+            evidence_question=evidence_question,
+            passages=passages,
+            extraction_ns=extraction_ns,
+        )
+        trace.filings.append(record)
+        trace.current = record
     price_requested = asks_for_price(evidence_question)
     sections = requested_sections(evidence_question)
     candidates = (
@@ -120,8 +138,15 @@ def review_filing(
         if passage.section == "management_discussion"
         and any(attributed_sentence(passage.text, metric) for metric in metrics)
     }
+    if record is not None:
+        record.price_filter = price_requested
+        record.after_price_filter = [passage.id for passage in candidates]
+        record.requested_sections = sorted(sections)
+        record.preferred = sorted(preferred)
     if sections:
         candidates = [passage for passage in candidates if passage.section in sections]
+    if record is not None:
+        record.after_section_filter = [passage.id for passage in candidates]
     selected = rank_passages(
         candidates,
         question,
@@ -141,12 +166,19 @@ def review_filing(
             sections=sections,
             original_question=evidence_question,
         )
+        if record is not None and record.attempts:
+            record.attempts[-1].role = "retry"
         if not sections:
             retry_note = (
                 f"Retried the filing search using the local query “{retry_question}”."
             )
     if price_requested and not selected:
         selected = candidates[:MAX_PASSAGES]
+        if record is not None:
+            record.price_fallback = True
+    if record is not None and trace is not None:
+        record.selected = [passage.id for passage in selected]
+        trace.current = None
     if not passages:
         note = "The parser found no narrative passages in Items 1, 1A, or 7."
     elif price_requested and not selected:

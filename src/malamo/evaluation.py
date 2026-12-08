@@ -281,17 +281,26 @@ def _filed_passages(report: Investigation) -> Iterator[tuple[Filing, FilingPassa
                     yield review.filing, passage
 
 
+def passage_matches(
+    accession: str, filing_url: str, passage: FilingPassage, expected: ExpectedPassage
+) -> bool:
+    """Whether a retrieved passage satisfies one reviewed evidence annotation."""
+    return (
+        accession == expected.accession
+        and passage.section == expected.section
+        and expected.contains.casefold() in passage.text.casefold()
+        and passage.url.split("#", 1)[0] == filing_url
+        and (
+            expected.anchor is None or passage.url == f"{filing_url}#{expected.anchor}"
+        )
+    )
+
+
 def _matches_passage(
     passages: list[tuple[Filing, FilingPassage]], expected: ExpectedPassage
 ) -> bool:
     return any(
-        filing.accession == expected.accession
-        and passage.section == expected.section
-        and expected.contains.casefold() in passage.text.casefold()
-        and passage.url.split("#", 1)[0] == filing.url
-        and (
-            expected.anchor is None or passage.url == f"{filing.url}#{expected.anchor}"
-        )
+        passage_matches(filing.accession, filing.url, passage, expected)
         for filing, passage in passages
     )
 

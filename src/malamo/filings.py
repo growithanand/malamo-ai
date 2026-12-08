@@ -4,11 +4,18 @@ from collections import Counter
 from collections.abc import Iterator
 from decimal import Decimal
 from itertools import islice
+from time import perf_counter_ns
 from urllib.parse import quote, unquote
 
 from bs4 import BeautifulSoup, Tag
 
 from malamo.evidence import MAX_PASSAGE_LENGTH, FilingPassage, FilingSection, Issuer
+from malamo.retrieval_trace import (
+    ExclusionReason,
+    RankedPassage,
+    RankingAttempt,
+    current_filing,
+)
 from malamo.sec import MAX_FILING_BYTES, RawDocument, SecError, filing_dei_facts
 
 SECTION_LABELS: dict[FilingSection, str] = {
@@ -513,6 +520,12 @@ def rank_passages(
     sections: set[FilingSection] | None = None,
     original_question: str | None = None,
 ) -> list[FilingPassage]:
+    started = perf_counter_ns()
+    # Diagnostics are recorded only while an evaluation is tracing retrieval.
+    trace = current_filing()
+    excluded: dict[str, ExclusionReason] = {}
+    overlaps: dict[str, int] = {}
+    query_text = question
     question = question.casefold()
     topic = _broad_topic(question)
     sections = sections or requested_sections(question)
@@ -538,6 +551,7 @@ def rank_passages(
     corpus = []
     for passage in passages:
         if sections and passage.section not in sections:
+            excluded[passage.id] = "section_filter"
             continue
         terms = _terms(passage.text)
         if asks_cash_sources and _CASH_SOURCE_WORDING.search(passage.text):
@@ -550,7 +564,9 @@ def rank_passages(
     for passage, terms in corpus:
         overlap = terms & query
         priority = bool(preferred and passage.id in preferred)
+        overlaps[passage.id] = len(overlap)
         if not priority and topic is None and len(overlap) < minimum_overlap:
+            excluded[passage.id] = "overlap_cutoff"
             continue
         score = sum(
             math.log1p(len(corpus) / frequency[term]) for term in sorted(overlap)
@@ -582,5 +598,23 @@ def rank_passages(
             score -= 3
         if score > 0 or priority:
             ranked.append((priority, score, passage))
+        else:
+            excluded[passage.id] = "non_positive_score"
     ranked.sort(key=lambda item: (item[0], item[1]), reverse=True)
-    return [passage for _, _, passage in ranked[:MAX_PASSAGES]]
+    selected = [passage for _, _, passage in ranked[:MAX_PASSAGES]]
+    if trace is not None:
+        trace.attempts.append(
+            RankingAttempt(
+                query=query_text,
+                minimum_overlap=minimum_overlap,
+                sections=sorted(sections),
+                ranked=[
+                    RankedPassage(passage.id, score, overlaps[passage.id], priority)
+                    for priority, score, passage in ranked
+                ],
+                excluded=excluded,
+                selected=[passage.id for passage in selected],
+                elapsed_ns=perf_counter_ns() - started,
+            )
+        )
+    return selected

@@ -545,3 +545,34 @@ The rerun gave Flash 20 seconds to complete each review. Hydrogen had the same 1
 Three assessments took 14.7 to 14.9 seconds in the reviewer stage. Two led to verified repairs, restoring Visa's litigation offset and the operating costs and capital investments borne by Starbucks licensees. The Open Banking omission still timed out. The evidence-gap case stayed partial, and all six correct drafts were preserved.
 
 The run used 18 requests, with an estimated $0.0652 in token costs for the 15 responses that reported usage. The comparison covers one live run at each deadline. Provider response times varied across both runs. The benchmark runner accepts `--review-timeout 12` to replay the earlier setting and `--review-timeout 20` to replay the longer setting. [Standard paid text rates](https://aistudio.google.com/docs/pricing#gemini-3.8-flash)
+
+## Retrieval baseline
+
+This benchmark scores the filing search on its own. It runs the offline investigation path with the local rule planner and no model calls, records each filing search, and compares the four passages it returns with the reviewed passage annotations. It also follows each expected passage through the pipeline and records the first stage that lost it. [Per-case results and provenance](../evals/results/retrieval-baseline.json) · [Design decision](decisions/0006-retrieval-evaluation.md)
+
+```sh
+uv run --locked --offline python scripts/evaluate_retrieval.py
+uv run --locked --offline python scripts/evaluate_retrieval.py --check evals/results/retrieval-baseline.json
+```
+
+The suite combines the eight datasets that have passage annotations. All of them informed earlier fixes, so they serve as a development benchmark, not an unseen test. The five smoke cases in `investigations.json` repeat `research-benchmark.json` and are skipped as duplicates. Cases without passage annotations, such as figure-only questions, are skipped. That leaves 59 answerable questions with 83 annotations and 15 questions whose filings do not contain the answer.
+
+A filing query is one search of one annotated filing, so a comparison contributes two. Recall@4 is the share of a filing's distinct annotations found in its top four passages. Annotated precision@4 is the number of top-four passages that match an annotation, divided by four. MRR@4 averages the reciprocal rank of the first matching passage, with zero when none is in the top four. Each metric is averaged over filing queries. Micro recall pools all annotations. An annotation counts once however many passages match it, and a passage counts once however many annotations it satisfies.
+
+| December 8, 2026 run | Cases | Filing queries | Annotations found | Recall@4 | Micro recall@4 | Annotated precision@4 | MRR@4 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Full 10-K filings | 40 | 51 | 55/59 | 0.922 | 0.932 | 0.265 | 0.845 |
+| Full filings the plan searched | 40 | 49 | 55/57 | 0.959 | 0.965 | 0.276 | 0.879 |
+| Excerpt fixtures | 19 | 24 | 21/24 | 0.875 | 0.875 | 0.219 | 0.875 |
+
+The denominators differ by scope. Recall@4, precision and MRR average over filing queries. Micro recall divides annotations found by all annotations in scope. The seven missed annotations split as follows. Full filings lost four: two filings the plan never searched, one passage dropped by the overlap cutoff, and one ranked fifth. The searched-only scope removes the two unsearched filing queries and their two annotations, leaving the two retrieval misses. Excerpt fixtures lost three: one unsearched filing and two overlap-cutoff drops. Excerpt fixtures hold a few paragraphs per filing, so each search faces fewer competing passages. They are reported separately because full filings match production input. No controlled comparison has measured how the smaller corpus changes the scores.
+
+Seventy-six of the 83 annotations reached the passages the summary step would receive. Three were lost because the rule plan did not search the annotated filing. Two plans searched only the latest 10-K for a two-filing question, and one ran only the financial tool. Three were removed by the word-overlap cutoff before scoring, and one NVIDIA passage ranked fifth. No annotation was lost during extraction, pre-filtering, or downstream evidence selection.
+
+Six of the seven misses are in the two earliest holdouts. `research-holdout` scored 0.25 recall and `full-filing-holdout` scored 0.625. The datasets that later fixes were checked against all scored 0.889 or higher. This pattern is consistent with rules fitted to the cases they were revised against, although the two holdouts contain only 4 and 8 filing queries.
+
+Each answerable question marks one or two passages, so annotated precision is a lower bound. None of the 15 negative questions returned a passage. Ten ran a filing search, and the other five ended earlier because the question asked for a stock quote, an unavailable period, or an issuer outside the snapshot. Retrieval behaviour on these questions does not establish whether a final answer would be correct. No answer is generated, so the benchmark does not evaluate Gemini's citations.
+
+Median time per question was 729 ms, almost all of it HTML parsing (median 717 ms, p95 2,163 ms). Ranking took a median 2.3 ms. Latency varies by machine and is excluded from the CI regression check, which compares the metrics and every per-passage stage with the saved baseline.
+
+Two files hold results. `evals/results/retrieval-baseline.json` is the current baseline for the CI check and is replaced, with `--overwrite`, when an intended retrieval change lands. `evals/results/retrieval-experiments/2026-12-08-lexical-baseline.json` preserves this first run for later comparisons. The script refuses to overwrite files in that folder, and a test pins its hash. Each report identifies the code by an implementation fingerprint, a SHA-256 over the line-ending-normalised hashes of the retrieval source files. A commit cannot record its own hash, but the fingerprint can be recomputed from any checkout. Case files and fixture manifests are hashed the same way, and each manifest records the checksum of every frozen filing.
