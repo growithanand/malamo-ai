@@ -23,7 +23,12 @@ from pydantic import BaseModel, Field, ValidationError
 
 from malamo.evaluation import EvaluationError, ExpectedPassage, passage_matches
 from malamo.evidence import FilingPassage
-from malamo.filings import MAX_PASSAGES, extract_passages
+from malamo.filings import (
+    MAX_PASSAGES,
+    RetrievalMethod,
+    extract_passages,
+    use_retrieval_method,
+)
 from malamo.investigation import investigate, summary_evidence
 from malamo.questions import locate_annual_filings
 from malamo.retrieval_trace import FilingRetrieval, record_retrieval
@@ -54,6 +59,7 @@ STAGES: tuple[Stage, ...] = (
 )
 RETRIEVED_STAGES = {"downstream_selection", "selected_for_summary"}
 IMPLEMENTATION_FILES = (
+    "src/malamo/bm25.py",
     "src/malamo/filings.py",
     "src/malamo/questions.py",
     "src/malamo/comparison.py",
@@ -183,6 +189,8 @@ class FilingQueryScore(BaseModel):
     reciprocal_rank: float
     reciprocal_rank_full: float
     shared_matches: int = 0
+    # Added after the first baseline; absent (None) in reports written before it.
+    matched_at_1: int | None = None
 
 
 class NegativeOutcome(BaseModel):
@@ -226,6 +234,9 @@ class Metrics(BaseModel):
     mrr_at_k: float | None
     mrr_full: float | None
     hit_rate_at_k: float | None
+    # Added after the first baseline; absent (None) in reports written before it.
+    recall_at_1: float | None = None
+    complete_at_k: float | None = None
 
 
 class NegativeSummary(BaseModel):
@@ -278,6 +289,7 @@ class Implementation(BaseModel):
 class RetrievalReport(BaseModel):
     schema_version: Literal[1] = SCHEMA_VERSION
     label: str | None = None
+    retriever: RetrievalMethod = "keyword"
     k: int = K
     generated_at: datetime
     disclosures: list[str]
@@ -544,9 +556,10 @@ def evaluate_case(
     corpus: Corpus,
     as_of: date,
     source: FixtureSecSource,
+    retriever: RetrievalMethod = "keyword",
 ) -> CaseResult:
     started = perf_counter_ns()
-    with record_retrieval() as trace:
+    with record_retrieval() as trace, use_retrieval_method(retriever):
         report = investigate(case.company, case.question, source, as_of, "offline")
     total_ms = (perf_counter_ns() - started) / 1e6
     tools = [step.tool for step in report.results]
@@ -604,6 +617,7 @@ def evaluate_case(
                     precision=0.0,
                     reciprocal_rank=0.0,
                     reciprocal_rank_full=0.0,
+                    matched_at_1=0,
                 )
             )
             result.expected.extend(
@@ -620,15 +634,15 @@ def evaluate_case(
                 if attempt is not None
                 else None
             )
+            selected = [passages[passage_id] for passage_id in record.selected]
             matched, relevant, recall, precision, rr, rr_full, shared = (
                 score_filing_query(
-                    accession,
-                    record.filing_url,
-                    [passages[passage_id] for passage_id in record.selected],
-                    items,
-                    full_ranking=full,
+                    accession, record.filing_url, selected, items, full_ranking=full
                 )
             )
+            matched_at_1 = score_filing_query(
+                accession, record.filing_url, selected, items, k=1
+            )[0]
             result.filing_queries.append(
                 FilingQueryScore(
                     accession=accession,
@@ -643,6 +657,7 @@ def evaluate_case(
                     reciprocal_rank=round(rr, 6),
                     reciprocal_rank_full=round(rr_full, 6),
                     shared_matches=shared,
+                    matched_at_1=matched_at_1,
                 )
             )
         for item in items:
@@ -739,6 +754,8 @@ def summarize(cases: Sequence[CaseResult], *, searched_only: bool = False) -> Me
         mrr_at_k=mean([q.reciprocal_rank for q in queries]),
         mrr_full=mean([q.reciprocal_rank_full for q in queries]),
         hit_rate_at_k=mean([float(q.relevant_retrieved > 0) for q in queries]),
+        recall_at_1=mean([(q.matched_at_1 or 0) / q.expected for q in queries]),
+        complete_at_k=mean([float(q.matched == q.expected) for q in queries]),
     )
 
 
@@ -773,6 +790,7 @@ def evaluate_retrieval(
     *,
     case_ids: set[str] | None = None,
     label: str | None = None,
+    retriever: RetrievalMethod = "keyword",
 ) -> RetrievalReport:
     results: list[CaseResult] = []
     provenance = []
@@ -782,7 +800,9 @@ def evaluate_retrieval(
         for case, as_of in cases:
             if case_ids and case.id not in case_ids:
                 continue
-            results.append(evaluate_case(case, spec.name, spec.corpus, as_of, source))
+            results.append(
+                evaluate_case(case, spec.name, spec.corpus, as_of, source, retriever)
+            )
 
     negatives = [case.negative for case in results if case.negative is not None]
     timed = [case.latency for case in results]
@@ -802,6 +822,7 @@ def evaluate_retrieval(
     )
     return RetrievalReport(
         label=label,
+        retriever=retriever,
         generated_at=datetime.now(UTC),
         disclosures=list(DISCLOSURES),
         implementation=_implementation(root),
@@ -849,6 +870,13 @@ def evaluate_retrieval(
     )
 
 
+# Fields added after the first baseline stay out of the regression check, so a
+# saved baseline keeps its meaning. Recall@1 and completeness follow from the
+# per-query ranks and matches, which the check already compares.
+_ADDED_METRICS = {"recall_at_1", "complete_at_k"}
+_ADDED_CASE_FIELDS = {"latency": True, "filing_queries": {"__all__": {"matched_at_1"}}}
+
+
 def quality_view(report: RetrievalReport) -> dict[str, object]:
     """The deterministic part of a report, compared by the regression check."""
     return {
@@ -858,14 +886,15 @@ def quality_view(report: RetrievalReport) -> dict[str, object]:
             for item in report.datasets
         ],
         "metrics": {
-            name: value.model_dump(mode="json")
+            name: value.model_dump(mode="json", exclude=_ADDED_METRICS)
             for name, value in report.metrics.items()
         },
         "stages": report.stages,
         "query_paths": report.query_paths,
         "negatives": report.negatives.model_dump(mode="json"),
         "cases": [
-            case.model_dump(mode="json", exclude={"latency"}) for case in report.cases
+            case.model_dump(mode="json", exclude=_ADDED_CASE_FIELDS)
+            for case in report.cases
         ],
     }
 
@@ -890,7 +919,8 @@ def _format(value: float | None) -> str:
 
 def render_markdown(report: RetrievalReport) -> str:
     lines = [
-        f"# Retrieval evaluation: {report.label or 'unlabelled run'} (k={report.k})",
+        f"# Retrieval evaluation: {report.label or 'unlabelled run'} "
+        f"({report.retriever}, k={report.k})",
         "",
         "| Scope | Cases | Filing queries | Annotations found | Recall@4 "
         "| Micro recall@4 | Annotated precision@4 | MRR@4 | MRR (full ranking) "

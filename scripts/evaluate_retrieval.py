@@ -6,6 +6,7 @@ Examples:
       --output evals/results/retrieval-baseline.json
   uv run --locked --offline python scripts/evaluate_retrieval.py \
       --check evals/results/retrieval-baseline.json
+  uv run --locked --offline python scripts/evaluate_retrieval.py --retriever bm25
 """
 
 import argparse
@@ -13,6 +14,7 @@ import sys
 from pathlib import Path
 
 from malamo.evaluation import EvaluationError
+from malamo.filings import RETRIEVAL_METHODS
 from malamo.retrieval_eval import (
     DEVELOPMENT_SUITE,
     RetrievalReport,
@@ -42,6 +44,12 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--label", help="Name the run, such as the retriever tested.")
     parser.add_argument(
+        "--retriever",
+        choices=RETRIEVAL_METHODS,
+        default="keyword",
+        help="Passage ranker to evaluate. The application always uses keyword.",
+    )
+    parser.add_argument(
         "--check",
         type=Path,
         help="Fail if retrieval quality differs from this saved report.",
@@ -65,6 +73,7 @@ def main(argv: list[str] | None = None) -> int:
             specs,
             case_ids=set(args.case) if args.case else None,
             label=args.label,
+            retriever=args.retriever,
         )
     except EvaluationError as exc:
         print(exc, file=sys.stderr)

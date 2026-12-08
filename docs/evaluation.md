@@ -576,3 +576,29 @@ Each answerable question marks one or two passages, so annotated precision is a 
 Median time per question was 729 ms, almost all of it HTML parsing (median 717 ms, p95 2,163 ms). Ranking took a median 2.3 ms. Latency varies by machine and is excluded from the CI regression check, which compares the metrics and every per-passage stage with the saved baseline.
 
 Two files hold results. `evals/results/retrieval-baseline.json` is the current baseline for the CI check and is replaced, with `--overwrite`, when an intended retrieval change lands. `evals/results/retrieval-experiments/2026-12-08-lexical-baseline.json` preserves this first run for later comparisons. The script refuses to overwrite files in that folder, and a test pins its hash. Each report identifies the code by an implementation fingerprint, a SHA-256 over the line-ending-normalised hashes of the retrieval source files. A commit cannot record its own hash, but the fingerprint can be recomputed from any checkout. Case files and fixture manifests are hashed the same way, and each manifest records the checksum of every frozen filing.
+
+### BM25 comparison
+
+BM25 now runs as an experimental ranker beside the keyword ranker, under identical plans, candidate passages, tokens, annotations and a budget of four passages. The application still uses the keyword ranker. [Design decision](decisions/0007-bm25-retrieval.md) · [How BM25 works and what the results mean](retrieval-bm25.md)
+
+```sh
+uv run --locked --offline python scripts/compare_retrievers.py
+uv run --locked --offline python scripts/evaluate_retrieval.py --retriever bm25
+```
+
+The comparison script first checks that the keyword run reproduces `retrieval-baseline.json`. It then confirms that both runs made the same plans; the December 8 run had zero divergences.
+
+| December 8, 2026 run | Recall@1 | Recall@4 | Micro recall@4 | Annotated precision@4 | MRR@4 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Full filings, keyword | 0.784 | 0.922 | 0.932 | 0.265 | 0.845 |
+| Full filings, BM25 | 0.549 | 0.784 | 0.763 | 0.211 | 0.657 |
+| Full filings searched, keyword | 0.816 | 0.959 | 0.965 | 0.276 | 0.879 |
+| Full filings searched, BM25 | 0.571 | 0.816 | 0.789 | 0.219 | 0.684 |
+| Excerpt fixtures, keyword | 0.875 | 0.875 | 0.875 | 0.219 | 0.875 |
+| Excerpt fixtures, BM25 | 0.792 | 0.792 | 0.792 | 0.198 | 0.792 |
+
+Of the 75 filing queries, 7 improved, 20 regressed and 48 were unchanged. All of the expected evidence reached the summary in 52 of 59 answerable cases for the keyword ranker and in 43 for BM25. Ten regressions lost a passage the keyword ranker had promoted as an attributed management explanation. Four lost the broad-topic routing for questions such as "What does Apple sell?". Six were other ordering differences. Both improvements in `research-holdout` were passages the overlap cutoff had dropped, raising that set's recall@4 from 0.250 to 0.750.
+
+The keyword ranker returned no passages for the 15 unanswerable questions. BM25 returned passages for 4 of them, and those reports were marked complete. Median ranking time was about 1.3 ms per case for both rankers, against a median of about 370 ms for HTML extraction.
+
+These are development results, and every dataset informed the keyword ranker's rules. `2026-12-08-bm25.json` and `2026-12-08-bm25-comparison.json` in `evals/results/retrieval-experiments/` preserve the run, and tests pin their hashes. The independent holdout proposed in [`evals/proposed/independent-retrieval/`](../evals/proposed/independent-retrieval/README.md) must be annotated, reviewed and frozen before the deciding comparison.

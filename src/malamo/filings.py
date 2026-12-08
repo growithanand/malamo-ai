@@ -2,13 +2,17 @@ import math
 import re
 from collections import Counter
 from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from decimal import Decimal
 from itertools import islice
 from time import perf_counter_ns
+from typing import Literal, get_args
 from urllib.parse import quote, unquote
 
 from bs4 import BeautifulSoup, Tag
 
+from malamo.bm25 import Bm25Index
 from malamo.evidence import MAX_PASSAGE_LENGTH, FilingPassage, FilingSection, Issuer
 from malamo.retrieval_trace import (
     ExclusionReason,
@@ -38,6 +42,13 @@ _BULLET = re.compile(r"^(?:[•●▪◦‣‧]|[-–]\s)\s*")
 _HIDDEN_STYLE = re.compile(r"(?:display\s*:\s*none|visibility\s*:\s*hidden)\b", re.I)
 _MAX_ITEM_HEADING_LENGTH = 220
 MAX_PASSAGES = 4
+# "keyword" is the production ranker. "bm25" is an evaluation-only alternative
+# selected with use_retrieval_method(); nothing in the application selects it.
+type RetrievalMethod = Literal["keyword", "bm25"]
+RETRIEVAL_METHODS: tuple[RetrievalMethod, ...] = get_args(RetrievalMethod.__value__)
+_retrieval_method: ContextVar[RetrievalMethod] = ContextVar(
+    "retrieval_method", default="keyword"
+)
 _STOP_WORDS = set(
     "about after along also and any are can could did does for from had has have how its "
     "into more most other our say says show some than that the their them there these they "
@@ -383,6 +394,41 @@ def _terms(text: str) -> set[str]:
     }
 
 
+def _tokens(text: str) -> list[str]:
+    """The terms of ``_terms`` in document order, with repeats kept for BM25."""
+    return [
+        word[:-1]
+        if len(word) >= 5 and word.endswith("s") and not word.endswith("ss")
+        else word
+        for word in re.findall(r"[a-z0-9]{3,}", text.lower())
+        if word not in _STOP_WORDS
+    ]
+
+
+def _query_terms(question: str, issuer: Issuer) -> set[str]:
+    """Content terms of a question without fiscal periods, section names or issuer."""
+    content = _FISCAL_PERIOD.sub("", question.casefold())
+    for pattern in _SECTION_REFERENCES.values():
+        content = pattern.sub("", content)
+    return _terms(content) - _terms(f"{issuer.name} {issuer.ticker}")
+
+
+@contextmanager
+def use_retrieval_method(method: RetrievalMethod) -> Iterator[None]:
+    """Select the passage ranker for the current context, for evaluation."""
+    if method not in RETRIEVAL_METHODS:
+        raise ValueError(f"Unknown retrieval method: {method!r}.")
+    token = _retrieval_method.set(method)
+    try:
+        yield
+    finally:
+        _retrieval_method.reset(token)
+
+
+def retrieval_method() -> RetrievalMethod:
+    return _retrieval_method.get()
+
+
 def asks_for_price(question: str) -> bool:
     return bool(_PRICE_QUESTION.search(_FREE_CASH_FLOW.sub("", question)))
 
@@ -520,6 +566,8 @@ def rank_passages(
     sections: set[FilingSection] | None = None,
     original_question: str | None = None,
 ) -> list[FilingPassage]:
+    if _retrieval_method.get() == "bm25":
+        return rank_passages_bm25(passages, question, issuer, sections=sections)
     started = perf_counter_ns()
     # Diagnostics are recorded only while an evaluation is tracing retrieval.
     trace = current_filing()
@@ -531,10 +579,7 @@ def rank_passages(
     sections = sections or requested_sections(question)
     if not sections and topic:
         sections = {topic}
-    content_question = _FISCAL_PERIOD.sub("", question)
-    for pattern in _SECTION_REFERENCES.values():
-        content_question = pattern.sub("", content_question)
-    query = _terms(content_question) - _terms(f"{issuer.name} {issuer.ticker}")
+    query = _query_terms(question, issuer)
     intent = original_question or question
     financing = bool(_FINANCING.search(intent))
     asks_percentage = bool(_PERCENT_QUESTION.search(intent))
@@ -611,6 +656,65 @@ def rank_passages(
                 ranked=[
                     RankedPassage(passage.id, score, overlaps[passage.id], priority)
                     for priority, score, passage in ranked
+                ],
+                excluded=excluded,
+                selected=[passage.id for passage in selected],
+                elapsed_ns=perf_counter_ns() - started,
+            )
+        )
+    return selected
+
+
+def rank_passages_bm25(
+    passages: list[FilingPassage],
+    question: str,
+    issuer: Issuer,
+    *,
+    sections: set[FilingSection] | None = None,
+) -> list[FilingPassage]:
+    """Rank one filing's passages with Okapi BM25 for a controlled comparison.
+
+    It shares the keyword ranker's inputs: the same candidate passages, the same
+    tokeniser and stop words, the same query normalisation and any explicitly
+    requested 10-K sections. It deliberately omits the keyword ranker's tuned
+    rules: the word-overlap cutoff, the broad-topic section restriction,
+    priority for management's attributed explanations, and the phrase bonuses.
+    The corpus for IDF and average length is the candidate passages of this
+    one filing, as in the keyword ranker.
+    """
+    started = perf_counter_ns()
+    trace = current_filing()
+    sections = sections or requested_sections(question)
+    excluded: dict[str, ExclusionReason] = {}
+    corpus = []
+    for passage in passages:
+        if sections and passage.section not in sections:
+            excluded[passage.id] = "section_filter"
+        else:
+            corpus.append(passage)
+    query = _query_terms(question, issuer)
+    tokens = [_tokens(passage.text) for passage in corpus]
+    index = Bm25Index.build(tokens)
+    ranking = index.rank(query) if query else []
+    scored = {position for position, _ in ranking}
+    for position, passage in enumerate(corpus):
+        if position not in scored:
+            excluded[passage.id] = "non_positive_score"
+    selected = [corpus[position] for position, _ in ranking[:MAX_PASSAGES]]
+    if trace is not None:
+        trace.attempts.append(
+            RankingAttempt(
+                query=question,
+                minimum_overlap=0,
+                sections=sorted(sections),
+                ranked=[
+                    RankedPassage(
+                        corpus[position].id,
+                        score,
+                        len(query & set(tokens[position])),
+                        False,
+                    )
+                    for position, score in ranking
                 ],
                 excluded=excluded,
                 selected=[passage.id for passage in selected],
