@@ -17,12 +17,12 @@ from math import ceil
 from pathlib import Path
 from statistics import fmean, median
 from time import perf_counter_ns
-from typing import Literal
+from typing import Literal, Self
 
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, Field, ValidationError, model_validator
 
 from malamo.evaluation import EvaluationError, ExpectedPassage, passage_matches
-from malamo.evidence import FilingPassage
+from malamo.evidence import FilingPassage, FilingSection
 from malamo.filings import (
     MAX_PASSAGES,
     RetrievalMethod,
@@ -89,15 +89,69 @@ DISCLOSURES = (
 )
 
 
+class EvidenceOption(BaseModel):
+    """One passage that satisfies an evidence group.
+
+    The fields match ``ExpectedPassage``. ``section`` may be omitted only for an
+    extraction-gap quote, which can match wherever the parser places it.
+    """
+
+    accession: str
+    section: FilingSection | None = None
+    anchor: str | None = None
+    contains: str = Field(min_length=1)
+
+
+class EvidenceGroup(BaseModel):
+    """A fact the answer needs, satisfied by any one of its options.
+
+    Required groups count toward recall once each, however many equivalent
+    passages are retrieved. Optional groups are relevant but not needed: a
+    passage matching one counts toward precision but never toward recall.
+    """
+
+    facet: str | None = None
+    required: bool = True
+    options: list[EvidenceOption] = Field(min_length=1)
+    annotated_gap: bool = False
+
+    @model_validator(mode="after")
+    def options_share_a_filing(self) -> Self:
+        if len({option.accession for option in self.options}) != 1:
+            raise ValueError("Every option of an evidence group must cite one filing.")
+        return self
+
+
+class ExtractionGap(BaseModel):
+    """Required evidence that the parser did not extract when it was annotated."""
+
+    accession: str
+    facet: str | None = None
+    raw_quote: str = Field(min_length=1)
+
+
 class RetrievalCase(BaseModel):
-    """The fields that both evaluation dataset formats share."""
+    """The fields that both evaluation dataset formats share.
+
+    Older datasets list ``passages``: each one is a required group with a
+    single option. Newer datasets list ``evidence`` groups and any
+    ``extraction_gaps``, which count as required groups.
+    """
 
     id: str
     company: str
     question: str
     as_of: date | None = None
     passages: list[ExpectedPassage] = Field(default_factory=list)
+    evidence: list[EvidenceGroup] = Field(default_factory=list)
+    extraction_gaps: list[ExtractionGap] = Field(default_factory=list)
     expect_no_passages: bool = False
+
+    @model_validator(mode="after")
+    def one_annotation_format(self) -> Self:
+        if self.passages and (self.evidence or self.extraction_gaps):
+            raise ValueError("Use passages or evidence groups, not both.")
+        return self
 
 
 class RetrievalDataset(BaseModel):
@@ -167,13 +221,20 @@ DEVELOPMENT_SUITE = (
 
 
 class ExpectedOutcome(BaseModel):
+    """Where one evidence group was lost, reported for its furthest option."""
+
     accession: str
-    section: str
+    section: str | None
     contains: str
     stage: Stage
     detail: str | None = None
     best_rank: int | None = None
     matching_passage_ids: list[str] = Field(default_factory=list)
+    # Added with evidence groups; defaults describe a single required passage.
+    facet: str | None = None
+    required: bool = True
+    extractable: bool | None = None
+    annotated_gap: bool = False
 
 
 class FilingQueryScore(BaseModel):
@@ -191,6 +252,8 @@ class FilingQueryScore(BaseModel):
     shared_matches: int = 0
     # Added after the first baseline; absent (None) in reports written before it.
     matched_at_1: int | None = None
+    optional_expected: int = 0
+    optional_matched: int = 0
 
 
 class NegativeOutcome(BaseModel):
@@ -237,6 +300,16 @@ class Metrics(BaseModel):
     # Added after the first baseline; absent (None) in reports written before it.
     recall_at_1: float | None = None
     complete_at_k: float | None = None
+    # Extraction coverage, counted over required evidence groups. A group whose
+    # filing was never searched and could not be checked is "unknown".
+    required_groups: int | None = None
+    extractable_groups: int | None = None
+    extraction_unknown: int | None = None
+    extraction_coverage: float | None = None
+    retrieved_groups: int | None = None
+    recall_given_extractable: float | None = None
+    optional_groups: int | None = None
+    optional_retrieved: int | None = None
 
 
 class NegativeSummary(BaseModel):
@@ -344,6 +417,141 @@ def unique_annotations(passages: Iterable[ExpectedPassage]) -> list[ExpectedPass
     return unique
 
 
+def option_matches(
+    accession: str,
+    filing_url: str,
+    passage: FilingPassage,
+    option: ExpectedPassage | EvidenceOption,
+) -> bool:
+    """``passage_matches`` that also accepts an option without a section."""
+    if option.section is None:
+        return (
+            accession == option.accession
+            and option.contains.casefold() in passage.text.casefold()
+            and passage.url.split("#", 1)[0] == filing_url
+            and (
+                option.anchor is None or passage.url == f"{filing_url}#{option.anchor}"
+            )
+        )
+    return passage_matches(accession, filing_url, passage, option)
+
+
+def _group_key(group: EvidenceGroup) -> tuple[bool, frozenset[tuple]]:
+    return group.required, frozenset(
+        (o.accession, o.section, o.anchor, " ".join(o.contains.casefold().split()))
+        for o in group.options
+    )
+
+
+def evidence_groups(case: RetrievalCase) -> list[EvidenceGroup]:
+    """A case's evidence as groups, with repeated groups removed."""
+    if case.passages:
+        groups = [
+            EvidenceGroup(options=[EvidenceOption(**item.model_dump())])
+            for item in unique_annotations(case.passages)
+        ]
+    else:
+        groups = [
+            *case.evidence,
+            *(
+                EvidenceGroup(
+                    facet=gap.facet,
+                    options=[
+                        EvidenceOption(accession=gap.accession, contains=gap.raw_quote)
+                    ],
+                    annotated_gap=True,
+                )
+                for gap in case.extraction_gaps
+            ),
+        ]
+    unique: dict[tuple, EvidenceGroup] = {}
+    for group in groups:
+        unique.setdefault(_group_key(group), group)
+    return list(unique.values())
+
+
+@dataclass(frozen=True)
+class GroupScore:
+    required: int
+    matched: int
+    optional: int
+    optional_matched: int
+    relevant: int
+    recall: float
+    precision: float
+    reciprocal_rank: float
+    reciprocal_rank_full: float
+    shared: int
+
+
+def _hits(
+    accession: str,
+    filing_url: str,
+    passage: FilingPassage,
+    groups: Sequence[EvidenceGroup],
+) -> set[int]:
+    return {
+        index
+        for index, group in enumerate(groups)
+        if any(option_matches(accession, filing_url, passage, o) for o in group.options)
+    }
+
+
+def score_groups(
+    accession: str,
+    filing_url: str,
+    retrieved: Sequence[FilingPassage],
+    groups: Sequence[EvidenceGroup],
+    *,
+    full_ranking: Sequence[FilingPassage] | None = None,
+    k: int = K,
+) -> GroupScore:
+    """Score one filing search against evidence groups.
+
+    A required group counts once toward recall when any of its options is in
+    the top k, however many equivalent passages appear. A retrieved passage
+    counts once toward annotated precision if it matches any group, required
+    or optional. Reciprocal rank uses the first passage matching a required
+    group.
+    """
+    required = {i for i, group in enumerate(groups) if group.required}
+    top = list(retrieved)[:k]
+    matched: set[int] = set()
+    relevant = shared = 0
+    first_rank = None
+    for rank, passage in enumerate(top, start=1):
+        hits = _hits(accession, filing_url, passage, groups)
+        if hits:
+            relevant += 1
+            shared += len(hits) > 1
+            matched |= hits
+            if hits & required:
+                first_rank = first_rank or rank
+    full_rank = first_rank
+    if full_ranking is not None:
+        full_rank = next(
+            (
+                rank
+                for rank, passage in enumerate(full_ranking, start=1)
+                if _hits(accession, filing_url, passage, groups) & required
+            ),
+            None,
+        )
+    found = len(matched & required)
+    return GroupScore(
+        required=len(required),
+        matched=found,
+        optional=len(groups) - len(required),
+        optional_matched=len(matched - required),
+        relevant=relevant,
+        recall=found / len(required) if required else 0.0,
+        precision=relevant / k,
+        reciprocal_rank=1 / first_rank if first_rank else 0.0,
+        reciprocal_rank_full=1 / full_rank if full_rank else 0.0,
+        shared=shared,
+    )
+
+
 def score_filing_query(
     accession: str,
     filing_url: str,
@@ -353,53 +561,28 @@ def score_filing_query(
     full_ranking: Sequence[FilingPassage] | None = None,
     k: int = K,
 ) -> tuple[int, int, float, float, float, float, int]:
-    """Score one filing search.
+    """Score one filing search against single-passage annotations.
 
     Returns matched annotations, relevant retrieved passages, recall@k,
     annotated precision@k, reciprocal rank within k, reciprocal rank over the
     full ranking, and the number of retrieved passages that satisfy more than
-    one annotation. Each annotation counts once however many passages match it,
-    and each passage counts once however many annotations it satisfies.
+    one annotation. Each annotation is a required group with one option.
     """
-    expected = unique_annotations(expected)
-    top = list(retrieved)[:k]
-    matched = set()
-    relevant = 0
-    shared = 0
-    first_rank = None
-    for rank, passage in enumerate(top, start=1):
-        hits = {
-            index
-            for index, item in enumerate(expected)
-            if passage_matches(accession, filing_url, passage, item)
-        }
-        if hits:
-            relevant += 1
-            shared += len(hits) > 1
-            matched |= hits
-            first_rank = first_rank or rank
-    full_rank = first_rank
-    if full_ranking is not None:
-        full_rank = next(
-            (
-                rank
-                for rank, passage in enumerate(full_ranking, start=1)
-                if any(
-                    passage_matches(accession, filing_url, passage, item)
-                    for item in expected
-                )
-            ),
-            None,
-        )
-    recall = len(matched) / len(expected) if expected else 0.0
+    groups = [
+        EvidenceGroup(options=[EvidenceOption(**item.model_dump())])
+        for item in unique_annotations(expected)
+    ]
+    score = score_groups(
+        accession, filing_url, retrieved, groups, full_ranking=full_ranking, k=k
+    )
     return (
-        len(matched),
-        relevant,
-        recall,
-        relevant / k,
-        1 / first_rank if first_rank else 0.0,
-        1 / full_rank if full_rank else 0.0,
-        shared,
+        score.matched,
+        score.relevant,
+        score.recall,
+        score.precision,
+        score.reciprocal_rank,
+        score.reciprocal_rank_full,
+        score.shared,
     )
 
 
@@ -410,17 +593,19 @@ def _path(record: FilingRetrieval) -> QueryPath:
     return "retry" if attempt is not None and attempt.role == "retry" else "original"
 
 
-def _matching_ids(record: FilingRetrieval, expected: ExpectedPassage) -> list[str]:
+def _matching_ids(
+    record: FilingRetrieval, expected: ExpectedPassage | EvidenceOption
+) -> list[str]:
     return [
         passage.id
         for passage in record.passages
-        if passage_matches(record.accession, record.filing_url, passage, expected)
+        if option_matches(record.accession, record.filing_url, passage, expected)
     ]
 
 
 def attribute_stage(
     record: FilingRetrieval,
-    expected: ExpectedPassage,
+    expected: ExpectedPassage | EvidenceOption,
     summary_keys: set[tuple[str, str]],
     summary_accessions: set[str],
 ) -> ExpectedOutcome:
@@ -433,6 +618,7 @@ def attribute_stage(
             contains=expected.contains,
             stage=stage,
             detail=detail,
+            extractable=stage != "extraction",
             **values,
         )
 
@@ -508,7 +694,7 @@ def attribute_stage(
 
 
 def _not_searched(
-    expected: ExpectedPassage,
+    expected: ExpectedPassage | EvidenceOption,
     case: RetrievalCase,
     as_of: date,
     source: FixtureSecSource,
@@ -521,6 +707,7 @@ def _not_searched(
         if searched
         else " without a filing search."
     )
+    extractable = None
     try:
         _, filings = locate_annual_filings(case.company, source, as_of, [])
         filing = next(
@@ -531,7 +718,7 @@ def _not_searched(
         else:
             passages = extract_passages(source.get_raw(filing.url))
             extractable = any(
-                passage_matches(filing.accession, filing.url, passage, expected)
+                option_matches(filing.accession, filing.url, passage, expected)
                 for passage in passages
             )
             detail += (
@@ -547,6 +734,23 @@ def _not_searched(
         contains=expected.contains,
         stage="not_searched",
         detail=detail,
+        extractable=extractable,
+    )
+
+
+def _for_group(
+    group: EvidenceGroup, outcomes: list[ExpectedOutcome]
+) -> ExpectedOutcome:
+    """Report a group at the option that went furthest through the pipeline."""
+    best = max(outcomes, key=lambda outcome: STAGES.index(outcome.stage))
+    known = [o.extractable for o in outcomes if o.extractable is not None]
+    return best.model_copy(
+        update={
+            "facet": group.facet,
+            "required": group.required,
+            "annotated_gap": group.annotated_gap,
+            "extractable": any(known) if known else None,
+        }
     )
 
 
@@ -598,35 +802,44 @@ def evaluate_case(
         return result
 
     searched = sorted({record.accession for record in trace.filings})
-    expected = unique_annotations(case.passages)
-    by_accession: dict[str, list[ExpectedPassage]] = {}
-    for item in expected:
-        by_accession.setdefault(item.accession, []).append(item)
-    for accession, items in by_accession.items():
+    by_accession: dict[str, list[EvidenceGroup]] = {}
+    for group in evidence_groups(case):
+        by_accession.setdefault(group.options[0].accession, []).append(group)
+    for accession, groups in by_accession.items():
         records = [r for r in trace.filings if r.accession == accession]
+        required = sum(group.required for group in groups)
         if not records:
-            result.filing_queries.append(
-                FilingQueryScore(
-                    accession=accession,
-                    path="not_searched",
-                    expected=len(items),
-                    matched=0,
-                    retrieved=0,
-                    relevant_retrieved=0,
-                    recall=0.0,
-                    precision=0.0,
-                    reciprocal_rank=0.0,
-                    reciprocal_rank_full=0.0,
-                    matched_at_1=0,
+            if required:
+                result.filing_queries.append(
+                    FilingQueryScore(
+                        accession=accession,
+                        path="not_searched",
+                        expected=required,
+                        matched=0,
+                        retrieved=0,
+                        relevant_retrieved=0,
+                        recall=0.0,
+                        precision=0.0,
+                        reciprocal_rank=0.0,
+                        reciprocal_rank_full=0.0,
+                        matched_at_1=0,
+                        optional_expected=len(groups) - required,
+                    )
                 )
-            )
             result.expected.extend(
-                _not_searched(item, case, as_of, source, tools, searched)
-                for item in items
+                _for_group(
+                    group,
+                    [
+                        _not_searched(option, case, as_of, source, tools, searched)
+                        for option in group.options
+                    ],
+                )
+                for group in groups
             )
             continue
-        # A filing searched by two steps counts as two filing queries.
-        for record in records:
+        # A filing searched by two steps counts as two filing queries. A filing
+        # with only optional evidence adds no filing query, since it has no recall.
+        for record in records if required else []:
             passages = {passage.id: passage for passage in record.passages}
             attempt = record.final_attempt
             full = (
@@ -635,39 +848,42 @@ def evaluate_case(
                 else None
             )
             selected = [passages[passage_id] for passage_id in record.selected]
-            matched, relevant, recall, precision, rr, rr_full, shared = (
-                score_filing_query(
-                    accession, record.filing_url, selected, items, full_ranking=full
-                )
+            score = score_groups(
+                accession, record.filing_url, selected, groups, full_ranking=full
             )
-            matched_at_1 = score_filing_query(
-                accession, record.filing_url, selected, items, k=1
-            )[0]
+            at_1 = score_groups(accession, record.filing_url, selected, groups, k=1)
             result.filing_queries.append(
                 FilingQueryScore(
                     accession=accession,
                     path=_path(record),
                     queries=[a.query for a in record.attempts],
-                    expected=len(items),
-                    matched=matched,
+                    expected=score.required,
+                    matched=score.matched,
                     retrieved=len(record.selected),
-                    relevant_retrieved=relevant,
-                    recall=round(recall, 6),
-                    precision=round(precision, 6),
-                    reciprocal_rank=round(rr, 6),
-                    reciprocal_rank_full=round(rr_full, 6),
-                    shared_matches=shared,
-                    matched_at_1=matched_at_1,
+                    relevant_retrieved=score.relevant,
+                    recall=round(score.recall, 6),
+                    precision=round(score.precision, 6),
+                    reciprocal_rank=round(score.reciprocal_rank, 6),
+                    reciprocal_rank_full=round(score.reciprocal_rank_full, 6),
+                    shared_matches=score.shared,
+                    matched_at_1=at_1.matched,
+                    optional_expected=score.optional,
+                    optional_matched=score.optional_matched,
                 )
             )
-        for item in items:
-            outcomes = [
-                attribute_stage(record, item, summary_keys, summary_accessions)
-                for record in records
-            ]
-            # Keep the search that carried the passage furthest.
+        for group in groups:
+            # Keep the search and option that carried the group furthest.
             result.expected.append(
-                max(outcomes, key=lambda outcome: STAGES.index(outcome.stage))
+                _for_group(
+                    group,
+                    [
+                        attribute_stage(
+                            record, option, summary_keys, summary_accessions
+                        )
+                        for record in records
+                        for option in group.options
+                    ],
+                )
             )
     return result
 
@@ -694,7 +910,7 @@ def load_suite(
                 duplicates.append(f"{case.id} (repeats {seen[key]})")
                 continue
             seen[key] = f"{spec.name}:{case.id}"
-            if not case.passages and not case.expect_no_passages:
+            if not evidence_groups(case) and not case.expect_no_passages:
                 unannotated.append(case.id)
                 continue
             used.append((case, as_of))
@@ -724,10 +940,16 @@ def _percentile(values: list[float], percent: int) -> float | None:
 
 
 def summarize(cases: Sequence[CaseResult], *, searched_only: bool = False) -> Metrics:
-    """Macro-average over filing queries; micro recall pools all annotations.
+    """Macro-average over filing queries; micro recall pools all required groups.
 
     With searched_only, filing queries the plan never ran are left out, which
     separates retrieval quality from planning and filing-selection losses.
+
+    Extraction coverage is the share of required groups with at least one
+    option in the extracted passages, over the groups whose extraction could be
+    checked. Recall given extractable divides the required groups retrieved in
+    the top k by the extractable ones, so parser losses do not count against
+    the ranker.
     """
     answerable = [case for case in cases if case.kind == "answerable"]
     queries = [
@@ -737,6 +959,19 @@ def summarize(cases: Sequence[CaseResult], *, searched_only: bool = False) -> Me
         if not (searched_only and query.path == "not_searched")
     ]
     expected = sum(query.expected for query in queries)
+    outcomes = [
+        outcome
+        for case in answerable
+        for outcome in case.expected
+        if not (searched_only and outcome.stage == "not_searched")
+    ]
+    required = [o for o in outcomes if o.required]
+    extractable = sum(o.extractable is True for o in required)
+    unknown = sum(o.extractable is None for o in required)
+    retrieved = sum(o.stage in RETRIEVED_STAGES for o in required)
+
+    def ratio(numerator: int, denominator: int) -> float | None:
+        return round(numerator / denominator, 4) if denominator else None
 
     def mean(values: list[float]) -> float | None:
         return round(fmean(values), 4) if values else None
@@ -753,14 +988,26 @@ def summarize(cases: Sequence[CaseResult], *, searched_only: bool = False) -> Me
         precision_at_k=mean([q.precision for q in queries]),
         mrr_at_k=mean([q.reciprocal_rank for q in queries]),
         mrr_full=mean([q.reciprocal_rank_full for q in queries]),
-        hit_rate_at_k=mean([float(q.relevant_retrieved > 0) for q in queries]),
+        hit_rate_at_k=mean([float(q.matched > 0) for q in queries]),
         recall_at_1=mean([(q.matched_at_1 or 0) / q.expected for q in queries]),
         complete_at_k=mean([float(q.matched == q.expected) for q in queries]),
+        required_groups=len(required),
+        extractable_groups=extractable,
+        extraction_unknown=unknown,
+        extraction_coverage=ratio(extractable, len(required) - unknown),
+        retrieved_groups=retrieved,
+        recall_given_extractable=ratio(retrieved, extractable),
+        optional_groups=len(outcomes) - len(required),
+        optional_retrieved=sum(
+            o.stage in RETRIEVED_STAGES for o in outcomes if not o.required
+        ),
     )
 
 
 def _stage_counts(cases: Sequence[CaseResult]) -> dict[str, int]:
-    counts = Counter(outcome.stage for case in cases for outcome in case.expected)
+    counts = Counter(
+        outcome.stage for case in cases for outcome in case.expected if outcome.required
+    )
     return {stage: counts.get(stage, 0) for stage in STAGES}
 
 
@@ -873,8 +1120,25 @@ def evaluate_retrieval(
 # Fields added after the first baseline stay out of the regression check, so a
 # saved baseline keeps its meaning. Recall@1 and completeness follow from the
 # per-query ranks and matches, which the check already compares.
-_ADDED_METRICS = {"recall_at_1", "complete_at_k"}
-_ADDED_CASE_FIELDS = {"latency": True, "filing_queries": {"__all__": {"matched_at_1"}}}
+_ADDED_METRICS = {
+    "recall_at_1",
+    "complete_at_k",
+    "required_groups",
+    "extractable_groups",
+    "extraction_unknown",
+    "extraction_coverage",
+    "retrieved_groups",
+    "recall_given_extractable",
+    "optional_groups",
+    "optional_retrieved",
+}
+_ADDED_CASE_FIELDS = {
+    "latency": True,
+    "filing_queries": {
+        "__all__": {"matched_at_1", "optional_expected", "optional_matched"}
+    },
+    "expected": {"__all__": {"facet", "required", "extractable", "annotated_gap"}},
+}
 
 
 def quality_view(report: RetrievalReport) -> dict[str, object]:
@@ -936,6 +1200,28 @@ def render_markdown(report: RetrievalReport) -> str:
             f"{_format(item.mrr_at_k)} | {_format(item.mrr_full)} | "
             f"{_format(item.hit_rate_at_k)} |"
         )
+    lines += [
+        "",
+        "Evidence coverage over required groups (extraction checked separately "
+        "from ranking):",
+        "",
+        "| Scope | Required groups | Extraction unknown | Extractable "
+        "| Extraction coverage | Retrieved in top k | Recall given extractable "
+        "| Optional retrieved |",
+        "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+    ]
+    for name, item in report.metrics.items():
+        if item.required_groups is None:
+            continue
+        checked = item.required_groups - (item.extraction_unknown or 0)
+        lines.append(
+            f"| {name} | {item.required_groups} | {item.extraction_unknown} | "
+            f"{item.extractable_groups}/{checked} | "
+            f"{_format(item.extraction_coverage)} | "
+            f"{item.retrieved_groups}/{item.extractable_groups} | "
+            f"{_format(item.recall_given_extractable)} | "
+            f"{item.optional_retrieved}/{item.optional_groups} |"
+        )
     lines += ["", "| Stage | " + " | ".join(report.stages) + " |"]
     lines.append("| --- |" + " ---: |" * len(report.stages))
     for stage in STAGES:
@@ -963,7 +1249,7 @@ def render_markdown(report: RetrievalReport) -> str:
         (case, outcome)
         for case in report.cases
         for outcome in case.expected
-        if outcome.stage not in RETRIEVED_STAGES
+        if outcome.required and outcome.stage not in RETRIEVED_STAGES
     ]
     if misses:
         lines += [
