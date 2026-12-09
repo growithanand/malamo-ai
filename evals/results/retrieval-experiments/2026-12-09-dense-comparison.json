@@ -1,0 +1,2053 @@
+{
+  "executed_on": "2026-12-09",
+  "embedding": {
+    "provider": "gemini",
+    "model": "gemini-embedding-2",
+    "dimensions": 768,
+    "format": "prefix-v1",
+    "query_format": "task: search result | query: {question}",
+    "document_format": "title: {section label} | text: {passage}",
+    "similarity": "exact cosine of unit vectors",
+    "batch_size": 100,
+    "min_interval_seconds": 1.0,
+    "max_attempts": 3,
+    "timeout_seconds": 30
+  },
+  "budget": {
+    "max_requests": 150,
+    "max_tokens": 1200000,
+    "used_requests": 128,
+    "used_tokens": 876617
+  },
+  "usage": {
+    "requests": 128,
+    "attempts": 128,
+    "inputs": 7415,
+    "estimated_tokens": 876617,
+    "reported_tokens": 671563,
+    "cache_hits": 5169,
+    "price_per_million_tokens": "0.20",
+    "estimated_cost_usd": "0.134313"
+  },
+  "cache": {
+    "entries": 7411,
+    "bytes": 62837695
+  },
+  "smoke": {
+    "requests": 3,
+    "similarities": {
+      "query_passage_1": 0.5574,
+      "query_passage_2": 0.6782,
+      "passage_1_passage_2": 0.6903,
+      "batch_vs_reordered_min": 1.0,
+      "batch_vs_single": 1.0
+    },
+    "checks": {
+      "dimensions": true,
+      "distinct": true,
+      "order_preserved": true,
+      "batch_equals_single": true,
+      "cache_round_trip": true
+    }
+  },
+  "cold_wall_seconds": 226.76,
+  "warm_wall_seconds": 59.48,
+  "warm_cache_hits": 12577,
+  "warm_matches_cold": true,
+  "latency": {
+    "cold": {
+      "cases": 74,
+      "total_median_ms": 1451.18,
+      "total_p95_ms": 9270.629,
+      "extraction_median_ms": 374.692,
+      "extraction_p95_ms": 1292.041,
+      "ranking_median_ms": 1032.548,
+      "ranking_p95_ms": 8667.531
+    },
+    "warm": {
+      "cases": 74,
+      "total_median_ms": 502.768,
+      "total_p95_ms": 2690.429,
+      "extraction_median_ms": 399.422,
+      "extraction_p95_ms": 1162.294,
+      "ranking_median_ms": 41.667,
+      "ranking_p95_ms": 1641.293
+    }
+  },
+  "against_A": {
+    "schema_version": 1,
+    "generated_at": "2026-12-09T02:50:36.993475Z",
+    "k": 4,
+    "baseline_retriever": "keyword",
+    "candidate_retriever": "dense",
+    "baseline_fingerprint": "1bd6dd8b210bc869523be1bb2316a660e84fd53f26f12470c8a8b24fb8f12b45",
+    "candidate_fingerprint": "1bd6dd8b210bc869523be1bb2316a660e84fd53f26f12470c8a8b24fb8f12b45",
+    "dataset_hashes": {
+      "research-benchmark": "44856e2014cb2ffa7497d7b3d42767659b9541e7b55deec02baed135164cece1",
+      "investigations": "128a963081a4199efbbde4527131496ed2256488c794781a27e5f0939e877a4a",
+      "research-holdout": "87a5564572166276521b18864feb28ebac804d6163036bf1429b74b95afd31e6",
+      "full-filing-holdout": "91326161163725eac33733d742f1921ca15dd9531665d15ae07b84ccee83c95e",
+      "investor-release": "f740652ba6523b1f3f8c2e5170303cd3e593c5bc3f74406d0a100b945f24758a",
+      "gemini-first-run": "9da6841f3c8d941a581276b2847eb30a6718c011be144885826336c96ab40506",
+      "release-holdout": "702a72718023164949a798d7710221c00639010f45dde5d34ffde02752f1cd44",
+      "adk-review-holdout": "6424729d5812576707eb8fd90b62ee38994e1ddcc3c6f3217b257851396825de"
+    },
+    "plan_divergences": [],
+    "scopes": [
+      {
+        "scope": "all",
+        "filing_queries": 75,
+        "expected_passages": 83,
+        "baseline_found": 76,
+        "candidate_found": 78,
+        "recall_at_1": {
+          "baseline": 0.8133,
+          "candidate": 0.8733,
+          "delta": 0.06
+        },
+        "recall_at_k": {
+          "baseline": 0.9067,
+          "candidate": 0.9333,
+          "delta": 0.0266
+        },
+        "micro_recall_at_k": {
+          "baseline": 0.9157,
+          "candidate": 0.9398,
+          "delta": 0.0241
+        },
+        "precision_at_k": {
+          "baseline": 0.25,
+          "candidate": 0.2567,
+          "delta": 0.0067
+        },
+        "mrr_at_k": {
+          "baseline": 0.8544,
+          "candidate": 0.9044,
+          "delta": 0.05
+        },
+        "mrr_full": {
+          "baseline": 0.8571,
+          "candidate": 0.9098,
+          "delta": 0.0527
+        },
+        "hit_rate_at_k": {
+          "baseline": 0.9067,
+          "candidate": 0.9333,
+          "delta": 0.0266
+        },
+        "complete_at_k": {
+          "baseline": 0.9067,
+          "candidate": 0.9333,
+          "delta": 0.0266
+        }
+      },
+      {
+        "scope": "full_filings",
+        "filing_queries": 51,
+        "expected_passages": 59,
+        "baseline_found": 55,
+        "candidate_found": 55,
+        "recall_at_1": {
+          "baseline": 0.7843,
+          "candidate": 0.8333,
+          "delta": 0.049
+        },
+        "recall_at_k": {
+          "baseline": 0.9216,
+          "candidate": 0.9216,
+          "delta": 0.0
+        },
+        "micro_recall_at_k": {
+          "baseline": 0.9322,
+          "candidate": 0.9322,
+          "delta": 0.0
+        },
+        "precision_at_k": {
+          "baseline": 0.2647,
+          "candidate": 0.2647,
+          "delta": 0.0
+        },
+        "mrr_at_k": {
+          "baseline": 0.8448,
+          "candidate": 0.8791,
+          "delta": 0.0343
+        },
+        "mrr_full": {
+          "baseline": 0.8487,
+          "candidate": 0.8869,
+          "delta": 0.0382
+        },
+        "hit_rate_at_k": {
+          "baseline": 0.9216,
+          "candidate": 0.9216,
+          "delta": 0.0
+        },
+        "complete_at_k": {
+          "baseline": 0.9216,
+          "candidate": 0.9216,
+          "delta": 0.0
+        }
+      },
+      {
+        "scope": "full_filings_searched_only",
+        "filing_queries": 49,
+        "expected_passages": 57,
+        "baseline_found": 55,
+        "candidate_found": 55,
+        "recall_at_1": {
+          "baseline": 0.8163,
+          "candidate": 0.8673,
+          "delta": 0.051
+        },
+        "recall_at_k": {
+          "baseline": 0.9592,
+          "candidate": 0.9592,
+          "delta": 0.0
+        },
+        "micro_recall_at_k": {
+          "baseline": 0.9649,
+          "candidate": 0.9649,
+          "delta": 0.0
+        },
+        "precision_at_k": {
+          "baseline": 0.2755,
+          "candidate": 0.2755,
+          "delta": 0.0
+        },
+        "mrr_at_k": {
+          "baseline": 0.8793,
+          "candidate": 0.915,
+          "delta": 0.0357
+        },
+        "mrr_full": {
+          "baseline": 0.8833,
+          "candidate": 0.9231,
+          "delta": 0.0398
+        },
+        "hit_rate_at_k": {
+          "baseline": 0.9592,
+          "candidate": 0.9592,
+          "delta": 0.0
+        },
+        "complete_at_k": {
+          "baseline": 0.9592,
+          "candidate": 0.9592,
+          "delta": 0.0
+        }
+      },
+      {
+        "scope": "excerpt_fixtures",
+        "filing_queries": 24,
+        "expected_passages": 24,
+        "baseline_found": 21,
+        "candidate_found": 23,
+        "recall_at_1": {
+          "baseline": 0.875,
+          "candidate": 0.9583,
+          "delta": 0.0833
+        },
+        "recall_at_k": {
+          "baseline": 0.875,
+          "candidate": 0.9583,
+          "delta": 0.0833
+        },
+        "micro_recall_at_k": {
+          "baseline": 0.875,
+          "candidate": 0.9583,
+          "delta": 0.0833
+        },
+        "precision_at_k": {
+          "baseline": 0.2188,
+          "candidate": 0.2396,
+          "delta": 0.0208
+        },
+        "mrr_at_k": {
+          "baseline": 0.875,
+          "candidate": 0.9583,
+          "delta": 0.0833
+        },
+        "mrr_full": {
+          "baseline": 0.875,
+          "candidate": 0.9583,
+          "delta": 0.0833
+        },
+        "hit_rate_at_k": {
+          "baseline": 0.875,
+          "candidate": 0.9583,
+          "delta": 0.0833
+        },
+        "complete_at_k": {
+          "baseline": 0.875,
+          "candidate": 0.9583,
+          "delta": 0.0833
+        }
+      },
+      {
+        "scope": "research-benchmark",
+        "filing_queries": 20,
+        "expected_passages": 20,
+        "baseline_found": 20,
+        "candidate_found": 20,
+        "recall_at_1": {
+          "baseline": 1.0,
+          "candidate": 1.0,
+          "delta": 0.0
+        },
+        "recall_at_k": {
+          "baseline": 1.0,
+          "candidate": 1.0,
+          "delta": 0.0
+        },
+        "micro_recall_at_k": {
+          "baseline": 1.0,
+          "candidate": 1.0,
+          "delta": 0.0
+        },
+        "precision_at_k": {
+          "baseline": 0.25,
+          "candidate": 0.25,
+          "delta": 0.0
+        },
+        "mrr_at_k": {
+          "baseline": 1.0,
+          "candidate": 1.0,
+          "delta": 0.0
+        },
+        "mrr_full": {
+          "baseline": 1.0,
+          "candidate": 1.0,
+          "delta": 0.0
+        },
+        "hit_rate_at_k": {
+          "baseline": 1.0,
+          "candidate": 1.0,
+          "delta": 0.0
+        },
+        "complete_at_k": {
+          "baseline": 1.0,
+          "candidate": 1.0,
+          "delta": 0.0
+        }
+      },
+      {
+        "scope": "research-holdout",
+        "filing_queries": 4,
+        "expected_passages": 4,
+        "baseline_found": 1,
+        "candidate_found": 3,
+        "recall_at_1": {
+          "baseline": 0.25,
+          "candidate": 0.75,
+          "delta": 0.5
+        },
+        "recall_at_k": {
+          "baseline": 0.25,
+          "candidate": 0.75,
+          "delta": 0.5
+        },
+        "micro_recall_at_k": {
+          "baseline": 0.25,
+          "candidate": 0.75,
+          "delta": 0.5
+        },
+        "precision_at_k": {
+          "baseline": 0.0625,
+          "candidate": 0.1875,
+          "delta": 0.125
+        },
+        "mrr_at_k": {
+          "baseline": 0.25,
+          "candidate": 0.75,
+          "delta": 0.5
+        },
+        "mrr_full": {
+          "baseline": 0.25,
+          "candidate": 0.75,
+          "delta": 0.5
+        },
+        "hit_rate_at_k": {
+          "baseline": 0.25,
+          "candidate": 0.75,
+          "delta": 0.5
+        },
+        "complete_at_k": {
+          "baseline": 0.25,
+          "candidate": 0.75,
+          "delta": 0.5
+        }
+      },
+      {
+        "scope": "full-filing-holdout",
+        "filing_queries": 8,
+        "expected_passages": 8,
+        "baseline_found": 5,
+        "candidate_found": 7,
+        "recall_at_1": {
+          "baseline": 0.5,
+          "candidate": 0.625,
+          "delta": 0.125
+        },
+        "recall_at_k": {
+          "baseline": 0.625,
+          "candidate": 0.875,
+          "delta": 0.25
+        },
+        "micro_recall_at_k": {
+          "baseline": 0.625,
+          "candidate": 0.875,
+          "delta": 0.25
+        },
+        "precision_at_k": {
+          "baseline": 0.1562,
+          "candidate": 0.2188,
+          "delta": 0.0626
+        },
+        "mrr_at_k": {
+          "baseline": 0.5312,
+          "candidate": 0.75,
+          "delta": 0.2188
+        },
+        "mrr_full": {
+          "baseline": 0.5563,
+          "candidate": 0.75,
+          "delta": 0.1937
+        },
+        "hit_rate_at_k": {
+          "baseline": 0.625,
+          "candidate": 0.875,
+          "delta": 0.25
+        },
+        "complete_at_k": {
+          "baseline": 0.625,
+          "candidate": 0.875,
+          "delta": 0.25
+        }
+      },
+      {
+        "scope": "investor-release",
+        "filing_queries": 19,
+        "expected_passages": 25,
+        "baseline_found": 25,
+        "candidate_found": 23,
+        "recall_at_1": {
+          "baseline": 0.8947,
+          "candidate": 0.8421,
+          "delta": -0.0526
+        },
+        "recall_at_k": {
+          "baseline": 1.0,
+          "candidate": 0.8947,
+          "delta": -0.1053
+        },
+        "micro_recall_at_k": {
+          "baseline": 1.0,
+          "candidate": 0.92,
+          "delta": -0.08
+        },
+        "precision_at_k": {
+          "baseline": 0.2763,
+          "candidate": 0.25,
+          "delta": -0.0263
+        },
+        "mrr_at_k": {
+          "baseline": 0.9474,
+          "candidate": 0.8684,
+          "delta": -0.079
+        },
+        "mrr_full": {
+          "baseline": 0.9474,
+          "candidate": 0.8895,
+          "delta": -0.0579
+        },
+        "hit_rate_at_k": {
+          "baseline": 1.0,
+          "candidate": 0.8947,
+          "delta": -0.1053
+        },
+        "complete_at_k": {
+          "baseline": 1.0,
+          "candidate": 0.8947,
+          "delta": -0.1053
+        }
+      },
+      {
+        "scope": "gemini-first-run",
+        "filing_queries": 11,
+        "expected_passages": 11,
+        "baseline_found": 11,
+        "candidate_found": 11,
+        "recall_at_1": {
+          "baseline": 0.7273,
+          "candidate": 0.9091,
+          "delta": 0.1818
+        },
+        "recall_at_k": {
+          "baseline": 1.0,
+          "candidate": 1.0,
+          "delta": 0.0
+        },
+        "micro_recall_at_k": {
+          "baseline": 1.0,
+          "candidate": 1.0,
+          "delta": 0.0
+        },
+        "precision_at_k": {
+          "baseline": 0.2955,
+          "candidate": 0.2955,
+          "delta": 0.0
+        },
+        "mrr_at_k": {
+          "baseline": 0.8485,
+          "candidate": 0.9394,
+          "delta": 0.0909
+        },
+        "mrr_full": {
+          "baseline": 0.8485,
+          "candidate": 0.9394,
+          "delta": 0.0909
+        },
+        "hit_rate_at_k": {
+          "baseline": 1.0,
+          "candidate": 1.0,
+          "delta": 0.0
+        },
+        "complete_at_k": {
+          "baseline": 1.0,
+          "candidate": 1.0,
+          "delta": 0.0
+        }
+      },
+      {
+        "scope": "release-holdout",
+        "filing_queries": 4,
+        "expected_passages": 5,
+        "baseline_found": 5,
+        "candidate_found": 5,
+        "recall_at_1": {
+          "baseline": 1.0,
+          "candidate": 1.0,
+          "delta": 0.0
+        },
+        "recall_at_k": {
+          "baseline": 1.0,
+          "candidate": 1.0,
+          "delta": 0.0
+        },
+        "micro_recall_at_k": {
+          "baseline": 1.0,
+          "candidate": 1.0,
+          "delta": 0.0
+        },
+        "precision_at_k": {
+          "baseline": 0.3125,
+          "candidate": 0.375,
+          "delta": 0.0625
+        },
+        "mrr_at_k": {
+          "baseline": 1.0,
+          "candidate": 1.0,
+          "delta": 0.0
+        },
+        "mrr_full": {
+          "baseline": 1.0,
+          "candidate": 1.0,
+          "delta": 0.0
+        },
+        "hit_rate_at_k": {
+          "baseline": 1.0,
+          "candidate": 1.0,
+          "delta": 0.0
+        },
+        "complete_at_k": {
+          "baseline": 1.0,
+          "candidate": 1.0,
+          "delta": 0.0
+        }
+      },
+      {
+        "scope": "adk-review-holdout",
+        "filing_queries": 9,
+        "expected_passages": 10,
+        "baseline_found": 9,
+        "candidate_found": 9,
+        "recall_at_1": {
+          "baseline": 0.7778,
+          "candidate": 0.8333,
+          "delta": 0.0555
+        },
+        "recall_at_k": {
+          "baseline": 0.8889,
+          "candidate": 0.8889,
+          "delta": 0.0
+        },
+        "micro_recall_at_k": {
+          "baseline": 0.9,
+          "candidate": 0.9,
+          "delta": 0.0
+        },
+        "precision_at_k": {
+          "baseline": 0.2778,
+          "candidate": 0.25,
+          "delta": -0.0278
+        },
+        "mrr_at_k": {
+          "baseline": 0.8333,
+          "candidate": 0.8889,
+          "delta": 0.0556
+        },
+        "mrr_full": {
+          "baseline": 0.8333,
+          "candidate": 0.8889,
+          "delta": 0.0556
+        },
+        "hit_rate_at_k": {
+          "baseline": 0.8889,
+          "candidate": 0.8889,
+          "delta": 0.0
+        },
+        "complete_at_k": {
+          "baseline": 0.8889,
+          "candidate": 0.8889,
+          "delta": 0.0
+        }
+      }
+    ],
+    "case_completeness": {
+      "all": {
+        "cases": 59,
+        "baseline_complete": 52,
+        "candidate_complete": 54
+      },
+      "excerpt": {
+        "cases": 19,
+        "baseline_complete": 16,
+        "candidate_complete": 18
+      },
+      "research-benchmark": {
+        "cases": 16,
+        "baseline_complete": 16,
+        "candidate_complete": 16
+      },
+      "research-holdout": {
+        "cases": 3,
+        "baseline_complete": 0,
+        "candidate_complete": 2
+      },
+      "full": {
+        "cases": 40,
+        "baseline_complete": 36,
+        "candidate_complete": 36
+      },
+      "full-filing-holdout": {
+        "cases": 7,
+        "baseline_complete": 4,
+        "candidate_complete": 6
+      },
+      "investor-release": {
+        "cases": 15,
+        "baseline_complete": 15,
+        "candidate_complete": 13
+      },
+      "gemini-first-run": {
+        "cases": 8,
+        "baseline_complete": 8,
+        "candidate_complete": 8
+      },
+      "release-holdout": {
+        "cases": 4,
+        "baseline_complete": 4,
+        "candidate_complete": 4
+      },
+      "adk-review-holdout": {
+        "cases": 6,
+        "baseline_complete": 5,
+        "candidate_complete": 5
+      }
+    },
+    "stages": {
+      "keyword": {
+        "not_searched": 3,
+        "extraction": 0,
+        "pre_filter": 0,
+        "cutoff": 3,
+        "ranking": 1,
+        "downstream_selection": 0,
+        "selected_for_summary": 76
+      },
+      "dense": {
+        "not_searched": 3,
+        "extraction": 0,
+        "pre_filter": 0,
+        "cutoff": 0,
+        "ranking": 2,
+        "downstream_selection": 0,
+        "selected_for_summary": 78
+      }
+    },
+    "query_changes": {
+      "improved": 9,
+      "regressed": 3,
+      "unchanged": 63
+    },
+    "changed_queries": [
+      {
+        "dataset": "research-holdout",
+        "case_id": "apple-hardware-categories",
+        "accession": "0000320193-25-000079",
+        "occurrence": 0,
+        "question": "Does Apple's business description include tablets and wearables?",
+        "expected": 1,
+        "baseline_matched": 0,
+        "candidate_matched": 1,
+        "baseline_reciprocal_rank": 0.0,
+        "candidate_reciprocal_rank": 1.0,
+        "change": "improved"
+      },
+      {
+        "dataset": "research-holdout",
+        "case_id": "costco-warehouse-and-online-sales-at-cutoff",
+        "accession": "0000909832-24-000049",
+        "occurrence": 0,
+        "question": "Did Costco's business description mention both warehouses and e-commerce?",
+        "expected": 1,
+        "baseline_matched": 0,
+        "candidate_matched": 1,
+        "baseline_reciprocal_rank": 0.0,
+        "candidate_reciprocal_rank": 1.0,
+        "change": "improved"
+      },
+      {
+        "dataset": "full-filing-holdout",
+        "case_id": "nvidia-china-export-disclosures",
+        "accession": "0001045810-24-000029",
+        "occurrence": 0,
+        "question": "Compare what NVIDIA's last two 10-Ks said about export licensing requirements for chip shipments to China.",
+        "expected": 1,
+        "baseline_matched": 1,
+        "candidate_matched": 1,
+        "baseline_reciprocal_rank": 0.25,
+        "candidate_reciprocal_rank": 0.5,
+        "change": "improved"
+      },
+      {
+        "dataset": "full-filing-holdout",
+        "case_id": "nvidia-china-export-disclosures",
+        "accession": "0001045810-25-000023",
+        "occurrence": 0,
+        "question": "Compare what NVIDIA's last two 10-Ks said about export licensing requirements for chip shipments to China.",
+        "expected": 1,
+        "baseline_matched": 0,
+        "candidate_matched": 1,
+        "baseline_reciprocal_rank": 0.0,
+        "candidate_reciprocal_rank": 0.5,
+        "change": "improved"
+      },
+      {
+        "dataset": "full-filing-holdout",
+        "case_id": "home-depot-pro-customers-at-cutoff",
+        "accession": "0000354950-24-000062",
+        "occurrence": 0,
+        "question": "How did Home Depot describe the types of professionals it serves?",
+        "expected": 1,
+        "baseline_matched": 0,
+        "candidate_matched": 1,
+        "baseline_reciprocal_rank": 0.0,
+        "candidate_reciprocal_rank": 1.0,
+        "change": "improved"
+      },
+      {
+        "dataset": "investor-release",
+        "case_id": "pg-reportable-segments",
+        "accession": "0000080424-25-000076",
+        "occurrence": 0,
+        "question": "Which five reportable segments does Procter & Gamble list in the Business section of its fiscal 2025 10-K?",
+        "expected": 1,
+        "baseline_matched": 1,
+        "candidate_matched": 0,
+        "baseline_reciprocal_rank": 1.0,
+        "candidate_reciprocal_rank": 0.0,
+        "change": "regressed"
+      },
+      {
+        "dataset": "investor-release",
+        "case_id": "pg-net-earnings-explanation",
+        "accession": "0000080424-25-000076",
+        "occurrence": 0,
+        "question": "How much did net earnings attributable to Procter & Gamble change from fiscal 2024 to fiscal 2025, and what operating improvement and offset did management mention when explaining the rise in overall net earnings?",
+        "expected": 1,
+        "baseline_matched": 1,
+        "candidate_matched": 0,
+        "baseline_reciprocal_rank": 0.5,
+        "candidate_reciprocal_rank": 0.0,
+        "change": "regressed"
+      },
+      {
+        "dataset": "gemini-first-run",
+        "case_id": "adobe-digital-media-growth",
+        "accession": "0000796343-25-000004",
+        "occurrence": 0,
+        "question": "What drove Adobe's Digital Media revenue growth in fiscal 2024, according to Management's Discussion and Analysis?",
+        "expected": 1,
+        "baseline_matched": 1,
+        "candidate_matched": 1,
+        "baseline_reciprocal_rank": 0.5,
+        "candidate_reciprocal_rank": 1.0,
+        "change": "improved"
+      },
+      {
+        "dataset": "gemini-first-run",
+        "case_id": "cisco-observability-drivers",
+        "accession": "0000858877-25-000111",
+        "occurrence": 0,
+        "question": "What did Cisco say drove Observability product category revenue growth in fiscal 2025, and what partially offset it?",
+        "expected": 1,
+        "baseline_matched": 1,
+        "candidate_matched": 1,
+        "baseline_reciprocal_rank": 0.5,
+        "candidate_reciprocal_rank": 1.0,
+        "change": "improved"
+      },
+      {
+        "dataset": "gemini-first-run",
+        "case_id": "cisco-security-splunk-comparison",
+        "accession": "0000858877-24-000017",
+        "occurrence": 0,
+        "question": "Compare what Cisco's fiscal 2024 and fiscal 2025 10-Ks say in Management's Discussion and Analysis about how Splunk contributed to Security product category revenue growth.",
+        "expected": 1,
+        "baseline_matched": 1,
+        "candidate_matched": 1,
+        "baseline_reciprocal_rank": 0.333333,
+        "candidate_reciprocal_rank": 1.0,
+        "change": "improved"
+      },
+      {
+        "dataset": "gemini-first-run",
+        "case_id": "lowes-pro-customer-comparison",
+        "accession": "0000060667-24-000033",
+        "occurrence": 0,
+        "question": "Compare what Lowe's said about Pro comparable sales in the Management's Discussion and Analysis of its fiscal 2023 and fiscal 2024 10-Ks.",
+        "expected": 1,
+        "baseline_matched": 1,
+        "candidate_matched": 1,
+        "baseline_reciprocal_rank": 1.0,
+        "candidate_reciprocal_rank": 0.333333,
+        "change": "regressed"
+      },
+      {
+        "dataset": "adk-review-holdout",
+        "case_id": "oracle-multicloud-customer-and-business-risk",
+        "accession": "0000950170-25-087926",
+        "occurrence": 0,
+        "question": "According to the Risk Factors in Oracle's fiscal 2025 10-K, what benefits does its multicloud strategy aim to give customers, and what risks does Oracle say it creates for its own business?",
+        "expected": 2,
+        "baseline_matched": 2,
+        "candidate_matched": 2,
+        "baseline_reciprocal_rank": 0.5,
+        "candidate_reciprocal_rank": 1.0,
+        "change": "improved"
+      }
+    ],
+    "annotation_changes": [
+      {
+        "dataset": "research-holdout",
+        "case_id": "apple-hardware-categories",
+        "contains": "tablets, wearables and accessories",
+        "baseline_stage": "cutoff",
+        "candidate_stage": "selected_for_summary",
+        "baseline_rank": null,
+        "candidate_rank": 1
+      },
+      {
+        "dataset": "research-holdout",
+        "case_id": "costco-warehouse-and-online-sales-at-cutoff",
+        "contains": "membership warehouses and e-commerce sites",
+        "baseline_stage": "cutoff",
+        "candidate_stage": "selected_for_summary",
+        "baseline_rank": null,
+        "candidate_rank": 1
+      },
+      {
+        "dataset": "full-filing-holdout",
+        "case_id": "nvidia-china-export-disclosures",
+        "contains": "not received licenses to ship these restricted products to China",
+        "baseline_stage": "selected_for_summary",
+        "candidate_stage": "selected_for_summary",
+        "baseline_rank": 4,
+        "candidate_rank": 2
+      },
+      {
+        "dataset": "full-filing-holdout",
+        "case_id": "nvidia-china-export-disclosures",
+        "contains": "B200 are also subject to these requirements",
+        "baseline_stage": "ranking",
+        "candidate_stage": "selected_for_summary",
+        "baseline_rank": 5,
+        "candidate_rank": 2
+      },
+      {
+        "dataset": "full-filing-holdout",
+        "case_id": "home-depot-pro-customers-at-cutoff",
+        "contains": "maintenance professionals, handymen, property managers",
+        "baseline_stage": "cutoff",
+        "candidate_stage": "selected_for_summary",
+        "baseline_rank": null,
+        "candidate_rank": 1
+      },
+      {
+        "dataset": "investor-release",
+        "case_id": "pg-reportable-segments",
+        "contains": "Information about our reportable segments can be found in the MD&A and Note 2",
+        "baseline_stage": "selected_for_summary",
+        "candidate_stage": "ranking",
+        "baseline_rank": 1,
+        "candidate_rank": 5
+      },
+      {
+        "dataset": "investor-release",
+        "case_id": "pg-net-earnings-explanation",
+        "contains": "increase in operating income, partially offset by higher restructuring charges",
+        "baseline_stage": "selected_for_summary",
+        "candidate_stage": "ranking",
+        "baseline_rank": 2,
+        "candidate_rank": 5
+      },
+      {
+        "dataset": "gemini-first-run",
+        "case_id": "adobe-digital-media-growth",
+        "contains": "migrating our customers to higher valued subscription offerings",
+        "baseline_stage": "selected_for_summary",
+        "candidate_stage": "selected_for_summary",
+        "baseline_rank": 2,
+        "candidate_rank": 1
+      },
+      {
+        "dataset": "gemini-first-run",
+        "case_id": "cisco-observability-drivers",
+        "contains": "growth in our ThousandEyes network services offerings",
+        "baseline_stage": "selected_for_summary",
+        "candidate_stage": "selected_for_summary",
+        "baseline_rank": 2,
+        "candidate_rank": 1
+      },
+      {
+        "dataset": "gemini-first-run",
+        "case_id": "cisco-security-splunk-comparison",
+        "contains": "not including the contribution from Splunk offerings",
+        "baseline_stage": "selected_for_summary",
+        "candidate_stage": "selected_for_summary",
+        "baseline_rank": 3,
+        "candidate_rank": 1
+      },
+      {
+        "dataset": "gemini-first-run",
+        "case_id": "lowes-pro-customer-comparison",
+        "contains": "we generated positive Pro customer comparable sales",
+        "baseline_stage": "selected_for_summary",
+        "candidate_stage": "selected_for_summary",
+        "baseline_rank": 1,
+        "candidate_rank": 3
+      },
+      {
+        "dataset": "adk-review-holdout",
+        "case_id": "oracle-multicloud-customer-and-business-risk",
+        "contains": "optimizing cost, functionality and performance",
+        "baseline_stage": "selected_for_summary",
+        "candidate_stage": "selected_for_summary",
+        "baseline_rank": 2,
+        "candidate_rank": 1
+      },
+      {
+        "dataset": "adk-review-holdout",
+        "case_id": "oracle-multicloud-customer-and-business-risk",
+        "contains": "limit their purchases of additional Oracle products",
+        "baseline_stage": "selected_for_summary",
+        "candidate_stage": "selected_for_summary",
+        "baseline_rank": 3,
+        "candidate_rank": 2
+      }
+    ],
+    "negatives": {
+      "cases": 15,
+      "searched": 10,
+      "baseline_returned_passages": 0,
+      "candidate_returned_passages": 5,
+      "baseline_reported_complete": 0,
+      "candidate_reported_complete": 5,
+      "candidate_cases_with_passages": [
+        {
+          "dataset": "research-benchmark",
+          "case_id": "microsoft-unanswered",
+          "question": "Does Microsoft manufacture submarines?",
+          "retrieved_passages": 3,
+          "summary_passages": 3,
+          "report_status": "complete"
+        },
+        {
+          "dataset": "research-benchmark",
+          "case_id": "apple-unsupported-satellite-feature",
+          "question": "Which Apple personal computers support satellite messaging?",
+          "retrieved_passages": 3,
+          "summary_passages": 3,
+          "report_status": "complete"
+        },
+        {
+          "dataset": "research-holdout",
+          "case_id": "caterpillar-unsupported-fuel-cells",
+          "question": "Does Caterpillar say its mining equipment runs on hydrogen fuel cells?",
+          "retrieved_passages": 3,
+          "summary_passages": 3,
+          "report_status": "complete"
+        },
+        {
+          "dataset": "full-filing-holdout",
+          "case_id": "nvidia-unsupported-geforce-warranty",
+          "question": "Which NVIDIA GeForce GPUs come with a ten-year parts warranty?",
+          "retrieved_passages": 4,
+          "summary_passages": 4,
+          "report_status": "complete"
+        },
+        {
+          "dataset": "full-filing-holdout",
+          "case_id": "union-pacific-unsupported-locomotive-equipment",
+          "question": "Which Union Pacific freight locomotives come equipped with a heated windshield?",
+          "retrieved_passages": 4,
+          "summary_passages": 4,
+          "report_status": "complete"
+        }
+      ]
+    },
+    "latency": {
+      "keyword": {
+        "ranking_median_ms": 1.32,
+        "ranking_p95_ms": 11.356,
+        "retrieval_median_ms": 384.945,
+        "retrieval_p95_ms": 1241.681,
+        "total_median_ms": 392.712,
+        "total_p95_ms": 1641.032
+      },
+      "dense": {
+        "ranking_median_ms": 1032.548,
+        "ranking_p95_ms": 8667.531,
+        "retrieval_median_ms": 1252.264,
+        "retrieval_p95_ms": 9258.74,
+        "total_median_ms": 1451.18,
+        "total_p95_ms": 9270.629
+      }
+    },
+    "disclosures": [
+      "Development benchmark only. Every dataset informed the keyword ranker's rules, which configuration F also uses, so the comparison favours A and F.",
+      "Dense retrieval uses hosted Gemini embeddings with exact cosine similarity, the same candidate passages as plain BM25 and no relevance threshold.",
+      "All runs share plans, filings, extracted passages and the four-passage budget.",
+      "Annotated precision is a lower bound: unmarked passages can be relevant.",
+      "Ranking latency for dense retrieval includes embedding requests unless every vector came from the cache."
+    ]
+  },
+  "against_F": {
+    "schema_version": 1,
+    "generated_at": "2026-12-09T02:50:36.994214Z",
+    "k": 4,
+    "baseline_retriever": "bm25_rules_overlap_boosts",
+    "candidate_retriever": "dense",
+    "baseline_fingerprint": "1bd6dd8b210bc869523be1bb2316a660e84fd53f26f12470c8a8b24fb8f12b45",
+    "candidate_fingerprint": "1bd6dd8b210bc869523be1bb2316a660e84fd53f26f12470c8a8b24fb8f12b45",
+    "dataset_hashes": {
+      "research-benchmark": "44856e2014cb2ffa7497d7b3d42767659b9541e7b55deec02baed135164cece1",
+      "investigations": "128a963081a4199efbbde4527131496ed2256488c794781a27e5f0939e877a4a",
+      "research-holdout": "87a5564572166276521b18864feb28ebac804d6163036bf1429b74b95afd31e6",
+      "full-filing-holdout": "91326161163725eac33733d742f1921ca15dd9531665d15ae07b84ccee83c95e",
+      "investor-release": "f740652ba6523b1f3f8c2e5170303cd3e593c5bc3f74406d0a100b945f24758a",
+      "gemini-first-run": "9da6841f3c8d941a581276b2847eb30a6718c011be144885826336c96ab40506",
+      "release-holdout": "702a72718023164949a798d7710221c00639010f45dde5d34ffde02752f1cd44",
+      "adk-review-holdout": "6424729d5812576707eb8fd90b62ee38994e1ddcc3c6f3217b257851396825de"
+    },
+    "plan_divergences": [],
+    "scopes": [
+      {
+        "scope": "all",
+        "filing_queries": 75,
+        "expected_passages": 83,
+        "baseline_found": 77,
+        "candidate_found": 78,
+        "recall_at_1": {
+          "baseline": 0.7867,
+          "candidate": 0.8733,
+          "delta": 0.0866
+        },
+        "recall_at_k": {
+          "baseline": 0.92,
+          "candidate": 0.9333,
+          "delta": 0.0133
+        },
+        "micro_recall_at_k": {
+          "baseline": 0.9277,
+          "candidate": 0.9398,
+          "delta": 0.0121
+        },
+        "precision_at_k": {
+          "baseline": 0.2533,
+          "candidate": 0.2567,
+          "delta": 0.0034
+        },
+        "mrr_at_k": {
+          "baseline": 0.8533,
+          "candidate": 0.9044,
+          "delta": 0.0511
+        },
+        "mrr_full": {
+          "baseline": 0.8533,
+          "candidate": 0.9098,
+          "delta": 0.0565
+        },
+        "hit_rate_at_k": {
+          "baseline": 0.92,
+          "candidate": 0.9333,
+          "delta": 0.0133
+        },
+        "complete_at_k": {
+          "baseline": 0.92,
+          "candidate": 0.9333,
+          "delta": 0.0133
+        }
+      },
+      {
+        "scope": "full_filings",
+        "filing_queries": 51,
+        "expected_passages": 59,
+        "baseline_found": 56,
+        "candidate_found": 55,
+        "recall_at_1": {
+          "baseline": 0.7451,
+          "candidate": 0.8333,
+          "delta": 0.0882
+        },
+        "recall_at_k": {
+          "baseline": 0.9412,
+          "candidate": 0.9216,
+          "delta": -0.0196
+        },
+        "micro_recall_at_k": {
+          "baseline": 0.9492,
+          "candidate": 0.9322,
+          "delta": -0.017
+        },
+        "precision_at_k": {
+          "baseline": 0.2696,
+          "candidate": 0.2647,
+          "delta": -0.0049
+        },
+        "mrr_at_k": {
+          "baseline": 0.8431,
+          "candidate": 0.8791,
+          "delta": 0.036
+        },
+        "mrr_full": {
+          "baseline": 0.8431,
+          "candidate": 0.8869,
+          "delta": 0.0438
+        },
+        "hit_rate_at_k": {
+          "baseline": 0.9412,
+          "candidate": 0.9216,
+          "delta": -0.0196
+        },
+        "complete_at_k": {
+          "baseline": 0.9412,
+          "candidate": 0.9216,
+          "delta": -0.0196
+        }
+      },
+      {
+        "scope": "full_filings_searched_only",
+        "filing_queries": 49,
+        "expected_passages": 57,
+        "baseline_found": 56,
+        "candidate_found": 55,
+        "recall_at_1": {
+          "baseline": 0.7755,
+          "candidate": 0.8673,
+          "delta": 0.0918
+        },
+        "recall_at_k": {
+          "baseline": 0.9796,
+          "candidate": 0.9592,
+          "delta": -0.0204
+        },
+        "micro_recall_at_k": {
+          "baseline": 0.9825,
+          "candidate": 0.9649,
+          "delta": -0.0176
+        },
+        "precision_at_k": {
+          "baseline": 0.2806,
+          "candidate": 0.2755,
+          "delta": -0.0051
+        },
+        "mrr_at_k": {
+          "baseline": 0.8776,
+          "candidate": 0.915,
+          "delta": 0.0374
+        },
+        "mrr_full": {
+          "baseline": 0.8776,
+          "candidate": 0.9231,
+          "delta": 0.0455
+        },
+        "hit_rate_at_k": {
+          "baseline": 0.9796,
+          "candidate": 0.9592,
+          "delta": -0.0204
+        },
+        "complete_at_k": {
+          "baseline": 0.9796,
+          "candidate": 0.9592,
+          "delta": -0.0204
+        }
+      },
+      {
+        "scope": "excerpt_fixtures",
+        "filing_queries": 24,
+        "expected_passages": 24,
+        "baseline_found": 21,
+        "candidate_found": 23,
+        "recall_at_1": {
+          "baseline": 0.875,
+          "candidate": 0.9583,
+          "delta": 0.0833
+        },
+        "recall_at_k": {
+          "baseline": 0.875,
+          "candidate": 0.9583,
+          "delta": 0.0833
+        },
+        "micro_recall_at_k": {
+          "baseline": 0.875,
+          "candidate": 0.9583,
+          "delta": 0.0833
+        },
+        "precision_at_k": {
+          "baseline": 0.2188,
+          "candidate": 0.2396,
+          "delta": 0.0208
+        },
+        "mrr_at_k": {
+          "baseline": 0.875,
+          "candidate": 0.9583,
+          "delta": 0.0833
+        },
+        "mrr_full": {
+          "baseline": 0.875,
+          "candidate": 0.9583,
+          "delta": 0.0833
+        },
+        "hit_rate_at_k": {
+          "baseline": 0.875,
+          "candidate": 0.9583,
+          "delta": 0.0833
+        },
+        "complete_at_k": {
+          "baseline": 0.875,
+          "candidate": 0.9583,
+          "delta": 0.0833
+        }
+      },
+      {
+        "scope": "research-benchmark",
+        "filing_queries": 20,
+        "expected_passages": 20,
+        "baseline_found": 20,
+        "candidate_found": 20,
+        "recall_at_1": {
+          "baseline": 1.0,
+          "candidate": 1.0,
+          "delta": 0.0
+        },
+        "recall_at_k": {
+          "baseline": 1.0,
+          "candidate": 1.0,
+          "delta": 0.0
+        },
+        "micro_recall_at_k": {
+          "baseline": 1.0,
+          "candidate": 1.0,
+          "delta": 0.0
+        },
+        "precision_at_k": {
+          "baseline": 0.25,
+          "candidate": 0.25,
+          "delta": 0.0
+        },
+        "mrr_at_k": {
+          "baseline": 1.0,
+          "candidate": 1.0,
+          "delta": 0.0
+        },
+        "mrr_full": {
+          "baseline": 1.0,
+          "candidate": 1.0,
+          "delta": 0.0
+        },
+        "hit_rate_at_k": {
+          "baseline": 1.0,
+          "candidate": 1.0,
+          "delta": 0.0
+        },
+        "complete_at_k": {
+          "baseline": 1.0,
+          "candidate": 1.0,
+          "delta": 0.0
+        }
+      },
+      {
+        "scope": "research-holdout",
+        "filing_queries": 4,
+        "expected_passages": 4,
+        "baseline_found": 1,
+        "candidate_found": 3,
+        "recall_at_1": {
+          "baseline": 0.25,
+          "candidate": 0.75,
+          "delta": 0.5
+        },
+        "recall_at_k": {
+          "baseline": 0.25,
+          "candidate": 0.75,
+          "delta": 0.5
+        },
+        "micro_recall_at_k": {
+          "baseline": 0.25,
+          "candidate": 0.75,
+          "delta": 0.5
+        },
+        "precision_at_k": {
+          "baseline": 0.0625,
+          "candidate": 0.1875,
+          "delta": 0.125
+        },
+        "mrr_at_k": {
+          "baseline": 0.25,
+          "candidate": 0.75,
+          "delta": 0.5
+        },
+        "mrr_full": {
+          "baseline": 0.25,
+          "candidate": 0.75,
+          "delta": 0.5
+        },
+        "hit_rate_at_k": {
+          "baseline": 0.25,
+          "candidate": 0.75,
+          "delta": 0.5
+        },
+        "complete_at_k": {
+          "baseline": 0.25,
+          "candidate": 0.75,
+          "delta": 0.5
+        }
+      },
+      {
+        "scope": "full-filing-holdout",
+        "filing_queries": 8,
+        "expected_passages": 8,
+        "baseline_found": 6,
+        "candidate_found": 7,
+        "recall_at_1": {
+          "baseline": 0.5,
+          "candidate": 0.625,
+          "delta": 0.125
+        },
+        "recall_at_k": {
+          "baseline": 0.75,
+          "candidate": 0.875,
+          "delta": 0.125
+        },
+        "micro_recall_at_k": {
+          "baseline": 0.75,
+          "candidate": 0.875,
+          "delta": 0.125
+        },
+        "precision_at_k": {
+          "baseline": 0.1875,
+          "candidate": 0.2188,
+          "delta": 0.0313
+        },
+        "mrr_at_k": {
+          "baseline": 0.5833,
+          "candidate": 0.75,
+          "delta": 0.1667
+        },
+        "mrr_full": {
+          "baseline": 0.5833,
+          "candidate": 0.75,
+          "delta": 0.1667
+        },
+        "hit_rate_at_k": {
+          "baseline": 0.75,
+          "candidate": 0.875,
+          "delta": 0.125
+        },
+        "complete_at_k": {
+          "baseline": 0.75,
+          "candidate": 0.875,
+          "delta": 0.125
+        }
+      },
+      {
+        "scope": "investor-release",
+        "filing_queries": 19,
+        "expected_passages": 25,
+        "baseline_found": 25,
+        "candidate_found": 23,
+        "recall_at_1": {
+          "baseline": 0.8684,
+          "candidate": 0.8421,
+          "delta": -0.0263
+        },
+        "recall_at_k": {
+          "baseline": 1.0,
+          "candidate": 0.8947,
+          "delta": -0.1053
+        },
+        "micro_recall_at_k": {
+          "baseline": 1.0,
+          "candidate": 0.92,
+          "delta": -0.08
+        },
+        "precision_at_k": {
+          "baseline": 0.2763,
+          "candidate": 0.25,
+          "delta": -0.0263
+        },
+        "mrr_at_k": {
+          "baseline": 0.9386,
+          "candidate": 0.8684,
+          "delta": -0.0702
+        },
+        "mrr_full": {
+          "baseline": 0.9386,
+          "candidate": 0.8895,
+          "delta": -0.0491
+        },
+        "hit_rate_at_k": {
+          "baseline": 1.0,
+          "candidate": 0.8947,
+          "delta": -0.1053
+        },
+        "complete_at_k": {
+          "baseline": 1.0,
+          "candidate": 0.8947,
+          "delta": -0.1053
+        }
+      },
+      {
+        "scope": "gemini-first-run",
+        "filing_queries": 11,
+        "expected_passages": 11,
+        "baseline_found": 11,
+        "candidate_found": 11,
+        "recall_at_1": {
+          "baseline": 0.7273,
+          "candidate": 0.9091,
+          "delta": 0.1818
+        },
+        "recall_at_k": {
+          "baseline": 1.0,
+          "candidate": 1.0,
+          "delta": 0.0
+        },
+        "micro_recall_at_k": {
+          "baseline": 1.0,
+          "candidate": 1.0,
+          "delta": 0.0
+        },
+        "precision_at_k": {
+          "baseline": 0.2955,
+          "candidate": 0.2955,
+          "delta": 0.0
+        },
+        "mrr_at_k": {
+          "baseline": 0.8636,
+          "candidate": 0.9394,
+          "delta": 0.0758
+        },
+        "mrr_full": {
+          "baseline": 0.8636,
+          "candidate": 0.9394,
+          "delta": 0.0758
+        },
+        "hit_rate_at_k": {
+          "baseline": 1.0,
+          "candidate": 1.0,
+          "delta": 0.0
+        },
+        "complete_at_k": {
+          "baseline": 1.0,
+          "candidate": 1.0,
+          "delta": 0.0
+        }
+      },
+      {
+        "scope": "release-holdout",
+        "filing_queries": 4,
+        "expected_passages": 5,
+        "baseline_found": 5,
+        "candidate_found": 5,
+        "recall_at_1": {
+          "baseline": 0.75,
+          "candidate": 1.0,
+          "delta": 0.25
+        },
+        "recall_at_k": {
+          "baseline": 1.0,
+          "candidate": 1.0,
+          "delta": 0.0
+        },
+        "micro_recall_at_k": {
+          "baseline": 1.0,
+          "candidate": 1.0,
+          "delta": 0.0
+        },
+        "precision_at_k": {
+          "baseline": 0.375,
+          "candidate": 0.375,
+          "delta": 0.0
+        },
+        "mrr_at_k": {
+          "baseline": 0.875,
+          "candidate": 1.0,
+          "delta": 0.125
+        },
+        "mrr_full": {
+          "baseline": 0.875,
+          "candidate": 1.0,
+          "delta": 0.125
+        },
+        "hit_rate_at_k": {
+          "baseline": 1.0,
+          "candidate": 1.0,
+          "delta": 0.0
+        },
+        "complete_at_k": {
+          "baseline": 1.0,
+          "candidate": 1.0,
+          "delta": 0.0
+        }
+      },
+      {
+        "scope": "adk-review-holdout",
+        "filing_queries": 9,
+        "expected_passages": 10,
+        "baseline_found": 9,
+        "candidate_found": 9,
+        "recall_at_1": {
+          "baseline": 0.7222,
+          "candidate": 0.8333,
+          "delta": 0.1111
+        },
+        "recall_at_k": {
+          "baseline": 0.8889,
+          "candidate": 0.8889,
+          "delta": 0.0
+        },
+        "micro_recall_at_k": {
+          "baseline": 0.9,
+          "candidate": 0.9,
+          "delta": 0.0
+        },
+        "precision_at_k": {
+          "baseline": 0.25,
+          "candidate": 0.25,
+          "delta": 0.0
+        },
+        "mrr_at_k": {
+          "baseline": 0.8333,
+          "candidate": 0.8889,
+          "delta": 0.0556
+        },
+        "mrr_full": {
+          "baseline": 0.8333,
+          "candidate": 0.8889,
+          "delta": 0.0556
+        },
+        "hit_rate_at_k": {
+          "baseline": 0.8889,
+          "candidate": 0.8889,
+          "delta": 0.0
+        },
+        "complete_at_k": {
+          "baseline": 0.8889,
+          "candidate": 0.8889,
+          "delta": 0.0
+        }
+      }
+    ],
+    "case_completeness": {
+      "all": {
+        "cases": 59,
+        "baseline_complete": 53,
+        "candidate_complete": 54
+      },
+      "excerpt": {
+        "cases": 19,
+        "baseline_complete": 16,
+        "candidate_complete": 18
+      },
+      "research-benchmark": {
+        "cases": 16,
+        "baseline_complete": 16,
+        "candidate_complete": 16
+      },
+      "research-holdout": {
+        "cases": 3,
+        "baseline_complete": 0,
+        "candidate_complete": 2
+      },
+      "full": {
+        "cases": 40,
+        "baseline_complete": 37,
+        "candidate_complete": 36
+      },
+      "full-filing-holdout": {
+        "cases": 7,
+        "baseline_complete": 5,
+        "candidate_complete": 6
+      },
+      "investor-release": {
+        "cases": 15,
+        "baseline_complete": 15,
+        "candidate_complete": 13
+      },
+      "gemini-first-run": {
+        "cases": 8,
+        "baseline_complete": 8,
+        "candidate_complete": 8
+      },
+      "release-holdout": {
+        "cases": 4,
+        "baseline_complete": 4,
+        "candidate_complete": 4
+      },
+      "adk-review-holdout": {
+        "cases": 6,
+        "baseline_complete": 5,
+        "candidate_complete": 5
+      }
+    },
+    "stages": {
+      "bm25_rules_overlap_boosts": {
+        "not_searched": 3,
+        "extraction": 0,
+        "pre_filter": 0,
+        "cutoff": 3,
+        "ranking": 0,
+        "downstream_selection": 0,
+        "selected_for_summary": 77
+      },
+      "dense": {
+        "not_searched": 3,
+        "extraction": 0,
+        "pre_filter": 0,
+        "cutoff": 0,
+        "ranking": 2,
+        "downstream_selection": 0,
+        "selected_for_summary": 78
+      }
+    },
+    "query_changes": {
+      "improved": 10,
+      "regressed": 3,
+      "unchanged": 62
+    },
+    "changed_queries": [
+      {
+        "dataset": "research-holdout",
+        "case_id": "apple-hardware-categories",
+        "accession": "0000320193-25-000079",
+        "occurrence": 0,
+        "question": "Does Apple's business description include tablets and wearables?",
+        "expected": 1,
+        "baseline_matched": 0,
+        "candidate_matched": 1,
+        "baseline_reciprocal_rank": 0.0,
+        "candidate_reciprocal_rank": 1.0,
+        "change": "improved"
+      },
+      {
+        "dataset": "research-holdout",
+        "case_id": "costco-warehouse-and-online-sales-at-cutoff",
+        "accession": "0000909832-24-000049",
+        "occurrence": 0,
+        "question": "Did Costco's business description mention both warehouses and e-commerce?",
+        "expected": 1,
+        "baseline_matched": 0,
+        "candidate_matched": 1,
+        "baseline_reciprocal_rank": 0.0,
+        "candidate_reciprocal_rank": 1.0,
+        "change": "improved"
+      },
+      {
+        "dataset": "full-filing-holdout",
+        "case_id": "nvidia-china-export-disclosures",
+        "accession": "0001045810-24-000029",
+        "occurrence": 0,
+        "question": "Compare what NVIDIA's last two 10-Ks said about export licensing requirements for chip shipments to China.",
+        "expected": 1,
+        "baseline_matched": 1,
+        "candidate_matched": 1,
+        "baseline_reciprocal_rank": 0.333333,
+        "candidate_reciprocal_rank": 0.5,
+        "change": "improved"
+      },
+      {
+        "dataset": "full-filing-holdout",
+        "case_id": "nvidia-china-export-disclosures",
+        "accession": "0001045810-25-000023",
+        "occurrence": 0,
+        "question": "Compare what NVIDIA's last two 10-Ks said about export licensing requirements for chip shipments to China.",
+        "expected": 1,
+        "baseline_matched": 1,
+        "candidate_matched": 1,
+        "baseline_reciprocal_rank": 0.333333,
+        "candidate_reciprocal_rank": 0.5,
+        "change": "improved"
+      },
+      {
+        "dataset": "full-filing-holdout",
+        "case_id": "home-depot-pro-customers-at-cutoff",
+        "accession": "0000354950-24-000062",
+        "occurrence": 0,
+        "question": "How did Home Depot describe the types of professionals it serves?",
+        "expected": 1,
+        "baseline_matched": 0,
+        "candidate_matched": 1,
+        "baseline_reciprocal_rank": 0.0,
+        "candidate_reciprocal_rank": 1.0,
+        "change": "improved"
+      },
+      {
+        "dataset": "investor-release",
+        "case_id": "pg-reportable-segments",
+        "accession": "0000080424-25-000076",
+        "occurrence": 0,
+        "question": "Which five reportable segments does Procter & Gamble list in the Business section of its fiscal 2025 10-K?",
+        "expected": 1,
+        "baseline_matched": 1,
+        "candidate_matched": 0,
+        "baseline_reciprocal_rank": 1.0,
+        "candidate_reciprocal_rank": 0.0,
+        "change": "regressed"
+      },
+      {
+        "dataset": "investor-release",
+        "case_id": "pg-net-earnings-explanation",
+        "accession": "0000080424-25-000076",
+        "occurrence": 0,
+        "question": "How much did net earnings attributable to Procter & Gamble change from fiscal 2024 to fiscal 2025, and what operating improvement and offset did management mention when explaining the rise in overall net earnings?",
+        "expected": 1,
+        "baseline_matched": 1,
+        "candidate_matched": 0,
+        "baseline_reciprocal_rank": 0.333333,
+        "candidate_reciprocal_rank": 0.0,
+        "change": "regressed"
+      },
+      {
+        "dataset": "gemini-first-run",
+        "case_id": "adobe-digital-media-growth",
+        "accession": "0000796343-25-000004",
+        "occurrence": 0,
+        "question": "What drove Adobe's Digital Media revenue growth in fiscal 2024, according to Management's Discussion and Analysis?",
+        "expected": 1,
+        "baseline_matched": 1,
+        "candidate_matched": 1,
+        "baseline_reciprocal_rank": 0.5,
+        "candidate_reciprocal_rank": 1.0,
+        "change": "improved"
+      },
+      {
+        "dataset": "gemini-first-run",
+        "case_id": "fedex-operating-income-drivers",
+        "accession": "0001048911-25-000011",
+        "occurrence": 0,
+        "question": "How much did FedEx's operating income change from fiscal 2024 to fiscal 2025, and what three main factors did management identify for the decline?",
+        "expected": 1,
+        "baseline_matched": 1,
+        "candidate_matched": 1,
+        "baseline_reciprocal_rank": 0.5,
+        "candidate_reciprocal_rank": 1.0,
+        "change": "improved"
+      },
+      {
+        "dataset": "gemini-first-run",
+        "case_id": "fedex-postal-contract",
+        "accession": "0001048911-25-000011",
+        "occurrence": 0,
+        "question": "When did FedEx say its USPS contract expired, and how did the expiration affect Federal Express revenue in fiscal 2025 according to Management's Discussion and Analysis?",
+        "expected": 1,
+        "baseline_matched": 1,
+        "candidate_matched": 1,
+        "baseline_reciprocal_rank": 0.5,
+        "candidate_reciprocal_rank": 1.0,
+        "change": "improved"
+      },
+      {
+        "dataset": "gemini-first-run",
+        "case_id": "lowes-pro-customer-comparison",
+        "accession": "0000060667-24-000033",
+        "occurrence": 0,
+        "question": "Compare what Lowe's said about Pro comparable sales in the Management's Discussion and Analysis of its fiscal 2023 and fiscal 2024 10-Ks.",
+        "expected": 1,
+        "baseline_matched": 1,
+        "candidate_matched": 1,
+        "baseline_reciprocal_rank": 1.0,
+        "candidate_reciprocal_rank": 0.333333,
+        "change": "regressed"
+      },
+      {
+        "dataset": "release-holdout",
+        "case_id": "oracle-cloud-services-drivers",
+        "accession": "0000950170-25-087926",
+        "occurrence": 0,
+        "question": "What drove Oracle's fiscal 2025 cloud services revenue growth, according to Management's Discussion and Analysis?",
+        "expected": 1,
+        "baseline_matched": 1,
+        "candidate_matched": 1,
+        "baseline_reciprocal_rank": 0.5,
+        "candidate_reciprocal_rank": 1.0,
+        "change": "improved"
+      },
+      {
+        "dataset": "adk-review-holdout",
+        "case_id": "visa-value-added-service-portfolios",
+        "accession": "0001403161-25-000089",
+        "occurrence": 0,
+        "question": "How did Visa group its value-added services in the Business sections of its fiscal 2024 and fiscal 2025 10-Ks? Name the groups in each filing.",
+        "expected": 1,
+        "baseline_matched": 1,
+        "candidate_matched": 1,
+        "baseline_reciprocal_rank": 0.5,
+        "candidate_reciprocal_rank": 1.0,
+        "change": "improved"
+      }
+    ],
+    "annotation_changes": [
+      {
+        "dataset": "research-holdout",
+        "case_id": "apple-hardware-categories",
+        "contains": "tablets, wearables and accessories",
+        "baseline_stage": "cutoff",
+        "candidate_stage": "selected_for_summary",
+        "baseline_rank": null,
+        "candidate_rank": 1
+      },
+      {
+        "dataset": "research-holdout",
+        "case_id": "costco-warehouse-and-online-sales-at-cutoff",
+        "contains": "membership warehouses and e-commerce sites",
+        "baseline_stage": "cutoff",
+        "candidate_stage": "selected_for_summary",
+        "baseline_rank": null,
+        "candidate_rank": 1
+      },
+      {
+        "dataset": "full-filing-holdout",
+        "case_id": "nvidia-china-export-disclosures",
+        "contains": "not received licenses to ship these restricted products to China",
+        "baseline_stage": "selected_for_summary",
+        "candidate_stage": "selected_for_summary",
+        "baseline_rank": 3,
+        "candidate_rank": 2
+      },
+      {
+        "dataset": "full-filing-holdout",
+        "case_id": "nvidia-china-export-disclosures",
+        "contains": "B200 are also subject to these requirements",
+        "baseline_stage": "selected_for_summary",
+        "candidate_stage": "selected_for_summary",
+        "baseline_rank": 3,
+        "candidate_rank": 2
+      },
+      {
+        "dataset": "full-filing-holdout",
+        "case_id": "home-depot-pro-customers-at-cutoff",
+        "contains": "maintenance professionals, handymen, property managers",
+        "baseline_stage": "cutoff",
+        "candidate_stage": "selected_for_summary",
+        "baseline_rank": null,
+        "candidate_rank": 1
+      },
+      {
+        "dataset": "investor-release",
+        "case_id": "pg-reportable-segments",
+        "contains": "Information about our reportable segments can be found in the MD&A and Note 2",
+        "baseline_stage": "selected_for_summary",
+        "candidate_stage": "ranking",
+        "baseline_rank": 1,
+        "candidate_rank": 5
+      },
+      {
+        "dataset": "investor-release",
+        "case_id": "pg-net-earnings-explanation",
+        "contains": "increase in operating income, partially offset by higher restructuring charges",
+        "baseline_stage": "selected_for_summary",
+        "candidate_stage": "ranking",
+        "baseline_rank": 3,
+        "candidate_rank": 5
+      },
+      {
+        "dataset": "investor-release",
+        "case_id": "txn-segments-and-other",
+        "contains": "Our two reportable segments are Analog and Embedded Processing",
+        "baseline_stage": "selected_for_summary",
+        "candidate_stage": "selected_for_summary",
+        "baseline_rank": 2,
+        "candidate_rank": 1
+      },
+      {
+        "dataset": "gemini-first-run",
+        "case_id": "adobe-digital-media-growth",
+        "contains": "migrating our customers to higher valued subscription offerings",
+        "baseline_stage": "selected_for_summary",
+        "candidate_stage": "selected_for_summary",
+        "baseline_rank": 2,
+        "candidate_rank": 1
+      },
+      {
+        "dataset": "gemini-first-run",
+        "case_id": "fedex-operating-income-drivers",
+        "contains": "lower shipments and fuel surcharges at FedEx Freight",
+        "baseline_stage": "selected_for_summary",
+        "candidate_stage": "selected_for_summary",
+        "baseline_rank": 2,
+        "candidate_rank": 1
+      },
+      {
+        "dataset": "gemini-first-run",
+        "case_id": "fedex-postal-contract",
+        "contains": "our contract with the USPS on September 29, 2024",
+        "baseline_stage": "selected_for_summary",
+        "candidate_stage": "selected_for_summary",
+        "baseline_rank": 2,
+        "candidate_rank": 1
+      },
+      {
+        "dataset": "gemini-first-run",
+        "case_id": "lowes-pro-customer-comparison",
+        "contains": "we generated positive Pro customer comparable sales",
+        "baseline_stage": "selected_for_summary",
+        "candidate_stage": "selected_for_summary",
+        "baseline_rank": 1,
+        "candidate_rank": 3
+      },
+      {
+        "dataset": "release-holdout",
+        "case_id": "oracle-cloud-services-drivers",
+        "contains": "renewed their related cloud contracts",
+        "baseline_stage": "selected_for_summary",
+        "candidate_stage": "selected_for_summary",
+        "baseline_rank": 2,
+        "candidate_rank": 1
+      },
+      {
+        "dataset": "adk-review-holdout",
+        "case_id": "visa-value-added-service-portfolios",
+        "contains": "Risk and Security Solutions and Advisory and Other Services",
+        "baseline_stage": "selected_for_summary",
+        "candidate_stage": "selected_for_summary",
+        "baseline_rank": 2,
+        "candidate_rank": 1
+      },
+      {
+        "dataset": "adk-review-holdout",
+        "case_id": "oracle-multicloud-customer-and-business-risk",
+        "contains": "optimizing cost, functionality and performance",
+        "baseline_stage": "selected_for_summary",
+        "candidate_stage": "selected_for_summary",
+        "baseline_rank": 2,
+        "candidate_rank": 1
+      },
+      {
+        "dataset": "adk-review-holdout",
+        "case_id": "oracle-multicloud-customer-and-business-risk",
+        "contains": "limit their purchases of additional Oracle products",
+        "baseline_stage": "selected_for_summary",
+        "candidate_stage": "selected_for_summary",
+        "baseline_rank": 1,
+        "candidate_rank": 2
+      }
+    ],
+    "negatives": {
+      "cases": 15,
+      "searched": 10,
+      "baseline_returned_passages": 0,
+      "candidate_returned_passages": 5,
+      "baseline_reported_complete": 0,
+      "candidate_reported_complete": 5,
+      "candidate_cases_with_passages": [
+        {
+          "dataset": "research-benchmark",
+          "case_id": "microsoft-unanswered",
+          "question": "Does Microsoft manufacture submarines?",
+          "retrieved_passages": 3,
+          "summary_passages": 3,
+          "report_status": "complete"
+        },
+        {
+          "dataset": "research-benchmark",
+          "case_id": "apple-unsupported-satellite-feature",
+          "question": "Which Apple personal computers support satellite messaging?",
+          "retrieved_passages": 3,
+          "summary_passages": 3,
+          "report_status": "complete"
+        },
+        {
+          "dataset": "research-holdout",
+          "case_id": "caterpillar-unsupported-fuel-cells",
+          "question": "Does Caterpillar say its mining equipment runs on hydrogen fuel cells?",
+          "retrieved_passages": 3,
+          "summary_passages": 3,
+          "report_status": "complete"
+        },
+        {
+          "dataset": "full-filing-holdout",
+          "case_id": "nvidia-unsupported-geforce-warranty",
+          "question": "Which NVIDIA GeForce GPUs come with a ten-year parts warranty?",
+          "retrieved_passages": 4,
+          "summary_passages": 4,
+          "report_status": "complete"
+        },
+        {
+          "dataset": "full-filing-holdout",
+          "case_id": "union-pacific-unsupported-locomotive-equipment",
+          "question": "Which Union Pacific freight locomotives come equipped with a heated windshield?",
+          "retrieved_passages": 4,
+          "summary_passages": 4,
+          "report_status": "complete"
+        }
+      ]
+    },
+    "latency": {
+      "bm25_rules_overlap_boosts": {
+        "ranking_median_ms": 1.539,
+        "ranking_p95_ms": 10.223,
+        "retrieval_median_ms": 362.351,
+        "retrieval_p95_ms": 1325.083,
+        "total_median_ms": 372.399,
+        "total_p95_ms": 1644.223
+      },
+      "dense": {
+        "ranking_median_ms": 1032.548,
+        "ranking_p95_ms": 8667.531,
+        "retrieval_median_ms": 1252.264,
+        "retrieval_p95_ms": 9258.74,
+        "total_median_ms": 1451.18,
+        "total_p95_ms": 9270.629
+      }
+    },
+    "disclosures": [
+      "Development benchmark only. Every dataset informed the keyword ranker's rules, which configuration F also uses, so the comparison favours A and F.",
+      "Dense retrieval uses hosted Gemini embeddings with exact cosine similarity, the same candidate passages as plain BM25 and no relevance threshold.",
+      "All runs share plans, filings, extracted passages and the four-passage budget.",
+      "Annotated precision is a lower bound: unmarked passages can be relevant.",
+      "Ranking latency for dense retrieval includes embedding requests unless every vector came from the cache."
+    ]
+  }
+}

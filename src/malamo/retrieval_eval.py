@@ -60,6 +60,7 @@ STAGES: tuple[Stage, ...] = (
 RETRIEVED_STAGES = {"downstream_selection", "selected_for_summary"}
 IMPLEMENTATION_FILES = (
     "src/malamo/bm25.py",
+    "src/malamo/embeddings.py",
     "src/malamo/filings.py",
     "src/malamo/questions.py",
     "src/malamo/comparison.py",

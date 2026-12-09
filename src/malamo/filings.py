@@ -14,6 +14,7 @@ from urllib.parse import quote, unquote
 from bs4 import BeautifulSoup, Tag
 
 from malamo.bm25 import Bm25Index
+from malamo.embeddings import EmbeddingInput, cosine, current_embedder
 from malamo.evidence import MAX_PASSAGE_LENGTH, FilingPassage, FilingSection, Issuer
 from malamo.retrieval_trace import (
     ExclusionReason,
@@ -53,6 +54,7 @@ type RetrievalMethod = Literal[
     "bm25_overlap",
     "bm25_rules_overlap",
     "bm25_rules_overlap_boosts",
+    "dense",
 ]
 RETRIEVAL_METHODS: tuple[RetrievalMethod, ...] = get_args(RetrievalMethod.__value__)
 _retrieval_method: ContextVar[RetrievalMethod] = ContextVar(
@@ -681,6 +683,8 @@ def rank_passages(
     original_question: str | None = None,
 ) -> list[FilingPassage]:
     method = _retrieval_method.get()
+    if method == "dense":
+        return rank_passages_dense(passages, question, issuer, sections=sections)
     if method != "keyword":
         rules, overlap, boosts = _BM25_CONFIGURATIONS[method]
         return rank_passages_bm25(
@@ -846,6 +850,71 @@ def rank_passages_bm25(
                 ranked=[
                     RankedPassage(corpus[position].id, score, shared, priority)
                     for priority, score, position, shared in ranking
+                ],
+                excluded=excluded,
+                selected=[passage.id for passage in selected],
+                elapsed_ns=perf_counter_ns() - started,
+            )
+        )
+    return selected
+
+
+def rank_passages_dense(
+    passages: list[FilingPassage],
+    question: str,
+    issuer: Issuer,
+    *,
+    sections: set[FilingSection] | None = None,
+) -> list[FilingPassage]:
+    """Rank one filing's passages by exact cosine similarity of embeddings.
+
+    Evaluation-only. It receives the same candidate passages as plain BM25:
+    everything after the price filter, restricted only to explicitly requested
+    10-K sections, with none of the keyword ranker's rules. Each passage is
+    embedded on its own, with its section label as the title; the question is
+    embedded as written. There is no relevance threshold, so like plain BM25 it
+    always returns up to four passages when any candidate exists.
+    """
+    started = perf_counter_ns()
+    trace = current_filing()
+    sections = sections or requested_sections(question)
+    excluded: dict[str, ExclusionReason] = {}
+    corpus = []
+    for passage in passages:
+        if sections and passage.section not in sections:
+            excluded[passage.id] = "section_filter"
+        else:
+            corpus.append(passage)
+    ranking: list[tuple[float, int]] = []
+    if corpus:
+        embedder = current_embedder()
+        vectors = embedder.embed(
+            [EmbeddingInput("query", question)]
+            + [
+                EmbeddingInput(
+                    "document", passage.text, SECTION_LABELS[passage.section]
+                )
+                for passage in corpus
+            ]
+        )
+        query, documents = vectors[0], vectors[1:]
+        ranking = sorted(
+            (
+                (cosine(query, vector), position)
+                for position, vector in enumerate(documents)
+            ),
+            key=lambda item: (-item[0], item[1]),
+        )
+    selected = [corpus[position] for _, position in ranking[:MAX_PASSAGES]]
+    if trace is not None:
+        trace.attempts.append(
+            RankingAttempt(
+                query=question,
+                minimum_overlap=0,
+                sections=sorted(sections),
+                ranked=[
+                    RankedPassage(corpus[position].id, score, 0, False)
+                    for score, position in ranking
                 ],
                 excluded=excluded,
                 selected=[passage.id for passage in selected],

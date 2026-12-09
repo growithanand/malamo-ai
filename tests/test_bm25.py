@@ -192,7 +192,7 @@ def test_keyword_stays_the_default_and_the_selector_resets():
         assert retrieval_method() == "bm25"
         raise RuntimeError
     assert retrieval_method() == "keyword"
-    with pytest.raises(ValueError), use_retrieval_method("dense"):  # type: ignore[arg-type]
+    with pytest.raises(ValueError), use_retrieval_method("hybrid"):  # type: ignore[arg-type]
         pass
 
 
