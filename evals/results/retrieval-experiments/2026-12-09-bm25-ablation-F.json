@@ -1,0 +1,4931 @@
+{
+  "schema_version": 1,
+  "label": "ablation-F",
+  "retriever": "bm25_rules_overlap_boosts",
+  "k": 4,
+  "generated_at": "2026-12-09T00:15:13.769315Z",
+  "disclosures": [
+    "Development benchmark: every dataset here informed earlier fixes, so these results are not an unseen test.",
+    "Relevance annotations are incomplete. Most questions mark one or two passages, so an unmarked passage can still be relevant. Annotated precision is a lower bound and is best used to compare retrievers on the same cases.",
+    "Queries come from the local rule planner. Gemini plans can rewrite the filing query and are not measured here.",
+    "Retrieval only: no answer is generated, so citation accuracy and answer correctness are out of scope.",
+    "Excerpt fixtures hold a few verbatim paragraphs per filing, so each search faces far fewer competing passages than in a full 10-K. They are reported separately because full filings match production input. No controlled comparison has measured how the smaller corpus changes the scores.",
+    "Latency is wall-clock time on the machine that ran the benchmark and is excluded from the regression check."
+  ],
+  "implementation": {
+    "fingerprint": "ca937284ad49c95c8a9bfce2f4741a935e15740a855619aea0708444b58e9cbd",
+    "source_sha256": {
+      "src/malamo/bm25.py": "dd29a1a5b3b853c1e44513770c43f89d6f375ca646536d19154e8956bb0204db",
+      "src/malamo/filings.py": "5008e1af3a4d1f5efc23cf501f55cc1e56a65944832ff639f09a0acdf27eb45a",
+      "src/malamo/questions.py": "07eaf4ab5929b7cf23679b99238d79b99d313db785cd45405cd3258940895789",
+      "src/malamo/comparison.py": "7217a207cb3a6433879ed3b6d8c65c6813d06b55e121339ed7bcbc9d1bac19a1",
+      "src/malamo/investigation.py": "588f4a85b1a695a3e8750f389ba3aee68b92bfbbb17d4b2bfd719da1323e2de2",
+      "src/malamo/explanations.py": "9dfe806e043e54690c3f638a3de86090574f458e29ce60ea88d4576d80eca51f",
+      "src/malamo/retrieval_trace.py": "46b2ea044b3adbb4d502f821b839c71ea033c8f55f2d96e6047e58160722bc5c",
+      "src/malamo/retrieval_eval.py": "b4257c0337bd08d51d6a51fb08a973fd15d5bd0dec97a529524ce35c76af124e",
+      "src/malamo/evaluation.py": "46f6562c74c9ce8c8b9e2ddd8e560c787cadc7f289d405ec8cd63945f238371f",
+      "src/malamo/sec.py": "b3fb2b9996e262d3ecb4f939f773b5ef5dd4eed698fb398219ee200a54e123fd"
+    },
+    "python": "3.13.16",
+    "platform": "Windows-11"
+  },
+  "datasets": [
+    {
+      "name": "research-benchmark",
+      "cases_path": "evals/cases/research-benchmark.json",
+      "cases_sha256": "44856e2014cb2ffa7497d7b3d42767659b9541e7b55deec02baed135164cece1",
+      "fixtures_path": "tests/fixtures/sec",
+      "fixture_manifest_sha256": "e1714ec1c78d6d516518cc62914f860532182172f3e19be5f9837f2c61a091e1",
+      "corpus": "excerpt",
+      "as_of": "2025-11-01",
+      "cases_total": 26,
+      "answerable": 16,
+      "negative": 3,
+      "skipped_unannotated": [
+        "microsoft-reported-cash-flow",
+        "apple-sales-and-operating-income",
+        "apple-free-and-operating-cash-flow",
+        "microsoft-operating-margin",
+        "apple-net-income-before-2025-filing",
+        "costco-derived-free-cash-flow",
+        "caterpillar-reported-cash-flow"
+      ],
+      "skipped_duplicates": []
+    },
+    {
+      "name": "investigations",
+      "cases_path": "evals/cases/investigations.json",
+      "cases_sha256": "128a963081a4199efbbde4527131496ed2256488c794781a27e5f0939e877a4a",
+      "fixtures_path": "tests/fixtures/sec",
+      "fixture_manifest_sha256": "e1714ec1c78d6d516518cc62914f860532182172f3e19be5f9837f2c61a091e1",
+      "corpus": "excerpt",
+      "as_of": "2025-11-01",
+      "cases_total": 5,
+      "answerable": 0,
+      "negative": 0,
+      "skipped_unannotated": [],
+      "skipped_duplicates": [
+        "apple-business (repeats research-benchmark:apple-business)",
+        "apple-component-supply (repeats research-benchmark:apple-component-supply)",
+        "microsoft-reported-cash-flow (repeats research-benchmark:microsoft-reported-cash-flow)",
+        "microsoft-unanswered (repeats research-benchmark:microsoft-unanswered)",
+        "microsoft-cash-flow-and-explanation (repeats research-benchmark:microsoft-cash-flow-and-explanation)"
+      ]
+    },
+    {
+      "name": "research-holdout",
+      "cases_path": "evals/cases/research-holdout.json",
+      "cases_sha256": "87a5564572166276521b18864feb28ebac804d6163036bf1429b74b95afd31e6",
+      "fixtures_path": "tests/fixtures/sec",
+      "fixture_manifest_sha256": "e1714ec1c78d6d516518cc62914f860532182172f3e19be5f9837f2c61a091e1",
+      "corpus": "excerpt",
+      "as_of": "2025-11-01",
+      "cases_total": 6,
+      "answerable": 3,
+      "negative": 1,
+      "skipped_unannotated": [
+        "microsoft-capital-spending",
+        "apple-operating-income-and-missing-driver"
+      ],
+      "skipped_duplicates": []
+    },
+    {
+      "name": "full-filing-holdout",
+      "cases_path": "evals/cases/full-filing-holdout.json",
+      "cases_sha256": "91326161163725eac33733d742f1921ca15dd9531665d15ae07b84ccee83c95e",
+      "fixtures_path": "evals/fixtures/full-filings",
+      "fixture_manifest_sha256": "fb8f1e627985c7d018e579c214f2561869d1adf8b8b8729e5475655694336818",
+      "corpus": "full",
+      "as_of": "2025-11-01",
+      "cases_total": 12,
+      "answerable": 7,
+      "negative": 3,
+      "skipped_unannotated": [
+        "nvidia-revenue-growth-in-dollars",
+        "union-pacific-operating-cash"
+      ],
+      "skipped_duplicates": []
+    },
+    {
+      "name": "investor-release",
+      "cases_path": "evals/cases/investor-release.json",
+      "cases_sha256": "f740652ba6523b1f3f8c2e5170303cd3e593c5bc3f74406d0a100b945f24758a",
+      "fixtures_path": "evals/fixtures/investor-filings",
+      "fixture_manifest_sha256": "dfd71e30183c011434e63df03908e3d270191b3da8c2c7f0cf6783e06fa7aef5",
+      "corpus": "full",
+      "as_of": "2025-11-01",
+      "cases_total": 24,
+      "answerable": 15,
+      "negative": 3,
+      "skipped_unannotated": [
+        "deere-historical-cash-flow",
+        "netflix-operating-income",
+        "pg-operating-cash-flow",
+        "sherwin-net-sales",
+        "txn-capital-expenditures",
+        "wm-operating-revenue"
+      ],
+      "skipped_duplicates": []
+    },
+    {
+      "name": "gemini-first-run",
+      "cases_path": "evals/cases/gemini-first-run.json",
+      "cases_sha256": "9da6841f3c8d941a581276b2847eb30a6718c011be144885826336c96ab40506",
+      "fixtures_path": "evals/fixtures/gemini-first-run-filings",
+      "fixture_manifest_sha256": "f4f35d3f97b0cbfeab3e3caebe88573790e85767d532991270b3adc63fe97de6",
+      "corpus": "full",
+      "as_of": "2025-12-31",
+      "cases_total": 12,
+      "answerable": 8,
+      "negative": 2,
+      "skipped_unannotated": [
+        "adobe-operating-cash-flow",
+        "cisco-operating-cash-flow"
+      ],
+      "skipped_duplicates": []
+    },
+    {
+      "name": "release-holdout",
+      "cases_path": "evals/cases/release-holdout.json",
+      "cases_sha256": "702a72718023164949a798d7710221c00639010f45dde5d34ffde02752f1cd44",
+      "fixtures_path": "evals/fixtures/release-filings",
+      "fixture_manifest_sha256": "b9ac9398d0aa7ef34d739c874ce8ac1150f12665099b1489683466a62bb2fcaf",
+      "corpus": "full",
+      "as_of": "2025-12-31",
+      "cases_total": 6,
+      "answerable": 4,
+      "negative": 1,
+      "skipped_unannotated": [
+        "oracle-operating-cash-flow"
+      ],
+      "skipped_duplicates": []
+    },
+    {
+      "name": "adk-review-holdout",
+      "cases_path": "evals/cases/adk-review-holdout.json",
+      "cases_sha256": "6424729d5812576707eb8fd90b62ee38994e1ddcc3c6f3217b257851396825de",
+      "fixtures_path": "evals/fixtures/release-filings",
+      "fixture_manifest_sha256": "b9ac9398d0aa7ef34d739c874ce8ac1150f12665099b1489683466a62bb2fcaf",
+      "corpus": "full",
+      "as_of": "2025-12-31",
+      "cases_total": 8,
+      "answerable": 6,
+      "negative": 2,
+      "skipped_unannotated": [],
+      "skipped_duplicates": []
+    }
+  ],
+  "metrics": {
+    "all": {
+      "cases": 59,
+      "filing_queries": 75,
+      "expected_passages": 83,
+      "matched_passages": 77,
+      "recall_at_k": 0.92,
+      "micro_recall_at_k": 0.9277,
+      "precision_at_k": 0.2533,
+      "mrr_at_k": 0.8533,
+      "mrr_full": 0.8533,
+      "hit_rate_at_k": 0.92,
+      "recall_at_1": 0.7867,
+      "complete_at_k": 0.92,
+      "required_groups": 83,
+      "extractable_groups": 83,
+      "extraction_unknown": 0,
+      "extraction_coverage": 1.0,
+      "retrieved_groups": 77,
+      "recall_given_extractable": 0.9277,
+      "optional_groups": 0,
+      "optional_retrieved": 0
+    },
+    "full_filings": {
+      "cases": 40,
+      "filing_queries": 51,
+      "expected_passages": 59,
+      "matched_passages": 56,
+      "recall_at_k": 0.9412,
+      "micro_recall_at_k": 0.9492,
+      "precision_at_k": 0.2696,
+      "mrr_at_k": 0.8431,
+      "mrr_full": 0.8431,
+      "hit_rate_at_k": 0.9412,
+      "recall_at_1": 0.7451,
+      "complete_at_k": 0.9412,
+      "required_groups": 59,
+      "extractable_groups": 59,
+      "extraction_unknown": 0,
+      "extraction_coverage": 1.0,
+      "retrieved_groups": 56,
+      "recall_given_extractable": 0.9492,
+      "optional_groups": 0,
+      "optional_retrieved": 0
+    },
+    "excerpt_fixtures": {
+      "cases": 19,
+      "filing_queries": 24,
+      "expected_passages": 24,
+      "matched_passages": 21,
+      "recall_at_k": 0.875,
+      "micro_recall_at_k": 0.875,
+      "precision_at_k": 0.2188,
+      "mrr_at_k": 0.875,
+      "mrr_full": 0.875,
+      "hit_rate_at_k": 0.875,
+      "recall_at_1": 0.875,
+      "complete_at_k": 0.875,
+      "required_groups": 24,
+      "extractable_groups": 24,
+      "extraction_unknown": 0,
+      "extraction_coverage": 1.0,
+      "retrieved_groups": 21,
+      "recall_given_extractable": 0.875,
+      "optional_groups": 0,
+      "optional_retrieved": 0
+    },
+    "full_filings_searched_only": {
+      "cases": 40,
+      "filing_queries": 49,
+      "expected_passages": 57,
+      "matched_passages": 56,
+      "recall_at_k": 0.9796,
+      "micro_recall_at_k": 0.9825,
+      "precision_at_k": 0.2806,
+      "mrr_at_k": 0.8776,
+      "mrr_full": 0.8776,
+      "hit_rate_at_k": 0.9796,
+      "recall_at_1": 0.7755,
+      "complete_at_k": 0.9796,
+      "required_groups": 57,
+      "extractable_groups": 57,
+      "extraction_unknown": 0,
+      "extraction_coverage": 1.0,
+      "retrieved_groups": 56,
+      "recall_given_extractable": 0.9825,
+      "optional_groups": 0,
+      "optional_retrieved": 0
+    },
+    "research-benchmark": {
+      "cases": 16,
+      "filing_queries": 20,
+      "expected_passages": 20,
+      "matched_passages": 20,
+      "recall_at_k": 1.0,
+      "micro_recall_at_k": 1.0,
+      "precision_at_k": 0.25,
+      "mrr_at_k": 1.0,
+      "mrr_full": 1.0,
+      "hit_rate_at_k": 1.0,
+      "recall_at_1": 1.0,
+      "complete_at_k": 1.0,
+      "required_groups": 20,
+      "extractable_groups": 20,
+      "extraction_unknown": 0,
+      "extraction_coverage": 1.0,
+      "retrieved_groups": 20,
+      "recall_given_extractable": 1.0,
+      "optional_groups": 0,
+      "optional_retrieved": 0
+    },
+    "research-holdout": {
+      "cases": 3,
+      "filing_queries": 4,
+      "expected_passages": 4,
+      "matched_passages": 1,
+      "recall_at_k": 0.25,
+      "micro_recall_at_k": 0.25,
+      "precision_at_k": 0.0625,
+      "mrr_at_k": 0.25,
+      "mrr_full": 0.25,
+      "hit_rate_at_k": 0.25,
+      "recall_at_1": 0.25,
+      "complete_at_k": 0.25,
+      "required_groups": 4,
+      "extractable_groups": 4,
+      "extraction_unknown": 0,
+      "extraction_coverage": 1.0,
+      "retrieved_groups": 1,
+      "recall_given_extractable": 0.25,
+      "optional_groups": 0,
+      "optional_retrieved": 0
+    },
+    "full-filing-holdout": {
+      "cases": 7,
+      "filing_queries": 8,
+      "expected_passages": 8,
+      "matched_passages": 6,
+      "recall_at_k": 0.75,
+      "micro_recall_at_k": 0.75,
+      "precision_at_k": 0.1875,
+      "mrr_at_k": 0.5833,
+      "mrr_full": 0.5833,
+      "hit_rate_at_k": 0.75,
+      "recall_at_1": 0.5,
+      "complete_at_k": 0.75,
+      "required_groups": 8,
+      "extractable_groups": 8,
+      "extraction_unknown": 0,
+      "extraction_coverage": 1.0,
+      "retrieved_groups": 6,
+      "recall_given_extractable": 0.75,
+      "optional_groups": 0,
+      "optional_retrieved": 0
+    },
+    "investor-release": {
+      "cases": 15,
+      "filing_queries": 19,
+      "expected_passages": 25,
+      "matched_passages": 25,
+      "recall_at_k": 1.0,
+      "micro_recall_at_k": 1.0,
+      "precision_at_k": 0.2763,
+      "mrr_at_k": 0.9386,
+      "mrr_full": 0.9386,
+      "hit_rate_at_k": 1.0,
+      "recall_at_1": 0.8684,
+      "complete_at_k": 1.0,
+      "required_groups": 25,
+      "extractable_groups": 25,
+      "extraction_unknown": 0,
+      "extraction_coverage": 1.0,
+      "retrieved_groups": 25,
+      "recall_given_extractable": 1.0,
+      "optional_groups": 0,
+      "optional_retrieved": 0
+    },
+    "gemini-first-run": {
+      "cases": 8,
+      "filing_queries": 11,
+      "expected_passages": 11,
+      "matched_passages": 11,
+      "recall_at_k": 1.0,
+      "micro_recall_at_k": 1.0,
+      "precision_at_k": 0.2955,
+      "mrr_at_k": 0.8636,
+      "mrr_full": 0.8636,
+      "hit_rate_at_k": 1.0,
+      "recall_at_1": 0.7273,
+      "complete_at_k": 1.0,
+      "required_groups": 11,
+      "extractable_groups": 11,
+      "extraction_unknown": 0,
+      "extraction_coverage": 1.0,
+      "retrieved_groups": 11,
+      "recall_given_extractable": 1.0,
+      "optional_groups": 0,
+      "optional_retrieved": 0
+    },
+    "release-holdout": {
+      "cases": 4,
+      "filing_queries": 4,
+      "expected_passages": 5,
+      "matched_passages": 5,
+      "recall_at_k": 1.0,
+      "micro_recall_at_k": 1.0,
+      "precision_at_k": 0.375,
+      "mrr_at_k": 0.875,
+      "mrr_full": 0.875,
+      "hit_rate_at_k": 1.0,
+      "recall_at_1": 0.75,
+      "complete_at_k": 1.0,
+      "required_groups": 5,
+      "extractable_groups": 5,
+      "extraction_unknown": 0,
+      "extraction_coverage": 1.0,
+      "retrieved_groups": 5,
+      "recall_given_extractable": 1.0,
+      "optional_groups": 0,
+      "optional_retrieved": 0
+    },
+    "adk-review-holdout": {
+      "cases": 6,
+      "filing_queries": 9,
+      "expected_passages": 10,
+      "matched_passages": 9,
+      "recall_at_k": 0.8889,
+      "micro_recall_at_k": 0.9,
+      "precision_at_k": 0.25,
+      "mrr_at_k": 0.8333,
+      "mrr_full": 0.8333,
+      "hit_rate_at_k": 0.8889,
+      "recall_at_1": 0.7222,
+      "complete_at_k": 0.8889,
+      "required_groups": 10,
+      "extractable_groups": 10,
+      "extraction_unknown": 0,
+      "extraction_coverage": 1.0,
+      "retrieved_groups": 9,
+      "recall_given_extractable": 0.9,
+      "optional_groups": 0,
+      "optional_retrieved": 0
+    }
+  },
+  "stages": {
+    "all": {
+      "not_searched": 3,
+      "extraction": 0,
+      "pre_filter": 0,
+      "cutoff": 3,
+      "ranking": 0,
+      "downstream_selection": 0,
+      "selected_for_summary": 77
+    },
+    "full_filings": {
+      "not_searched": 2,
+      "extraction": 0,
+      "pre_filter": 0,
+      "cutoff": 1,
+      "ranking": 0,
+      "downstream_selection": 0,
+      "selected_for_summary": 56
+    },
+    "excerpt_fixtures": {
+      "not_searched": 1,
+      "extraction": 0,
+      "pre_filter": 0,
+      "cutoff": 2,
+      "ranking": 0,
+      "downstream_selection": 0,
+      "selected_for_summary": 21
+    }
+  },
+  "query_paths": {
+    "not_searched": 3,
+    "original": 72
+  },
+  "negatives": {
+    "cases": 15,
+    "searched": 10,
+    "returned_passages": 0,
+    "sent_to_summary": 0,
+    "reported_complete": 0
+  },
+  "latency": {
+    "cases": 74,
+    "total_median_ms": 375.457,
+    "total_p95_ms": 1644.2,
+    "extraction_median_ms": 363.443,
+    "extraction_p95_ms": 1177.631,
+    "ranking_median_ms": 1.482,
+    "ranking_p95_ms": 9.785
+  },
+  "cases": [
+    {
+      "dataset": "research-benchmark",
+      "corpus": "excerpt",
+      "case_id": "apple-business",
+      "company": "Apple",
+      "question": "What does Apple sell?",
+      "as_of": "2025-11-01",
+      "kind": "answerable",
+      "tools": [
+        "ask"
+      ],
+      "report_status": "complete",
+      "filing_queries": [
+        {
+          "accession": "0000320193-25-000079",
+          "path": "original",
+          "queries": [
+            "What does Apple sell?"
+          ],
+          "expected": 1,
+          "matched": 1,
+          "retrieved": 1,
+          "relevant_retrieved": 1,
+          "recall": 1.0,
+          "precision": 0.25,
+          "reciprocal_rank": 1.0,
+          "reciprocal_rank_full": 1.0,
+          "shared_matches": 0,
+          "matched_at_1": 1,
+          "optional_expected": 0,
+          "optional_matched": 0
+        }
+      ],
+      "expected": [
+        {
+          "accession": "0000320193-25-000079",
+          "section": "business",
+          "contains": "smartphones, personal computers",
+          "stage": "selected_for_summary",
+          "detail": null,
+          "best_rank": 1,
+          "matching_passage_ids": [
+            "P1"
+          ],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        }
+      ],
+      "negative": null,
+      "latency": {
+        "total_ms": 1.393,
+        "extraction_ms": 0.559,
+        "ranking_ms": 0.041
+      }
+    },
+    {
+      "dataset": "research-benchmark",
+      "corpus": "excerpt",
+      "case_id": "apple-component-supply",
+      "company": "Apple",
+      "question": "How did component supply risks change?",
+      "as_of": "2025-11-01",
+      "kind": "answerable",
+      "tools": [
+        "compare"
+      ],
+      "report_status": "complete",
+      "filing_queries": [
+        {
+          "accession": "0000320193-24-000123",
+          "path": "original",
+          "queries": [
+            "How did component supply risks change?"
+          ],
+          "expected": 1,
+          "matched": 1,
+          "retrieved": 1,
+          "relevant_retrieved": 1,
+          "recall": 1.0,
+          "precision": 0.25,
+          "reciprocal_rank": 1.0,
+          "reciprocal_rank_full": 1.0,
+          "shared_matches": 0,
+          "matched_at_1": 1,
+          "optional_expected": 0,
+          "optional_matched": 0
+        },
+        {
+          "accession": "0000320193-25-000079",
+          "path": "original",
+          "queries": [
+            "How did component supply risks change?"
+          ],
+          "expected": 1,
+          "matched": 1,
+          "retrieved": 1,
+          "relevant_retrieved": 1,
+          "recall": 1.0,
+          "precision": 0.25,
+          "reciprocal_rank": 1.0,
+          "reciprocal_rank_full": 1.0,
+          "shared_matches": 0,
+          "matched_at_1": 1,
+          "optional_expected": 0,
+          "optional_matched": 0
+        }
+      ],
+      "expected": [
+        {
+          "accession": "0000320193-24-000123",
+          "section": "risk_factors",
+          "contains": "significant supply and pricing risks",
+          "stage": "selected_for_summary",
+          "detail": null,
+          "best_rank": 1,
+          "matching_passage_ids": [
+            "P2"
+          ],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        },
+        {
+          "accession": "0000320193-25-000079",
+          "section": "risk_factors",
+          "contains": "significant supply and pricing risks",
+          "stage": "selected_for_summary",
+          "detail": null,
+          "best_rank": 1,
+          "matching_passage_ids": [
+            "P2"
+          ],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        }
+      ],
+      "negative": null,
+      "latency": {
+        "total_ms": 2.099,
+        "extraction_ms": 0.982,
+        "ranking_ms": 0.097
+      }
+    },
+    {
+      "dataset": "research-benchmark",
+      "corpus": "excerpt",
+      "case_id": "microsoft-unanswered",
+      "company": "MSFT",
+      "question": "Does Microsoft manufacture submarines?",
+      "as_of": "2025-11-01",
+      "kind": "negative",
+      "tools": [
+        "ask"
+      ],
+      "report_status": "partial",
+      "filing_queries": [],
+      "expected": [],
+      "negative": {
+        "searched_filings": 1,
+        "query_paths": [
+          "original"
+        ],
+        "retrieved_passages": 0,
+        "summary_passages": 0,
+        "report_status": "partial"
+      },
+      "latency": {
+        "total_ms": 1.288,
+        "extraction_ms": 0.472,
+        "ranking_ms": 0.039
+      }
+    },
+    {
+      "dataset": "research-benchmark",
+      "corpus": "excerpt",
+      "case_id": "microsoft-cash-flow-and-explanation",
+      "company": "Microsoft",
+      "question": "Did Microsoft's operating cash flow improve, and what did management say drove the change?",
+      "as_of": "2025-11-01",
+      "kind": "answerable",
+      "tools": [
+        "research",
+        "ask"
+      ],
+      "report_status": "partial",
+      "filing_queries": [
+        {
+          "accession": "0000950170-25-100235",
+          "path": "original",
+          "queries": [
+            "What drove the change in cash from operations?"
+          ],
+          "expected": 1,
+          "matched": 1,
+          "retrieved": 1,
+          "relevant_retrieved": 1,
+          "recall": 1.0,
+          "precision": 0.25,
+          "reciprocal_rank": 1.0,
+          "reciprocal_rank_full": 1.0,
+          "shared_matches": 0,
+          "matched_at_1": 1,
+          "optional_expected": 0,
+          "optional_matched": 0
+        }
+      ],
+      "expected": [
+        {
+          "accession": "0000950170-25-100235",
+          "section": "management_discussion",
+          "contains": "Cash from operations increased $17.6 billion",
+          "stage": "selected_for_summary",
+          "detail": null,
+          "best_rank": 1,
+          "matching_passage_ids": [
+            "P3"
+          ],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        }
+      ],
+      "negative": null,
+      "latency": {
+        "total_ms": 2.094,
+        "extraction_ms": 0.465,
+        "ranking_ms": 0.048
+      }
+    },
+    {
+      "dataset": "research-benchmark",
+      "corpus": "excerpt",
+      "case_id": "microsoft-business-segments",
+      "company": "Microsoft Corporation",
+      "question": "What are Microsoft's business segments?",
+      "as_of": "2025-11-01",
+      "kind": "answerable",
+      "tools": [
+        "ask"
+      ],
+      "report_status": "complete",
+      "filing_queries": [
+        {
+          "accession": "0000950170-25-100235",
+          "path": "original",
+          "queries": [
+            "What are Microsoft's business segments?"
+          ],
+          "expected": 1,
+          "matched": 1,
+          "retrieved": 1,
+          "relevant_retrieved": 1,
+          "recall": 1.0,
+          "precision": 0.25,
+          "reciprocal_rank": 1.0,
+          "reciprocal_rank_full": 1.0,
+          "shared_matches": 0,
+          "matched_at_1": 1,
+          "optional_expected": 0,
+          "optional_matched": 0
+        }
+      ],
+      "expected": [
+        {
+          "accession": "0000950170-25-100235",
+          "section": "business",
+          "contains": "Productivity and Business Processes, Intelligent Cloud, and More Personal Computing",
+          "stage": "selected_for_summary",
+          "detail": null,
+          "best_rank": 1,
+          "matching_passage_ids": [
+            "P1"
+          ],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        }
+      ],
+      "negative": null,
+      "latency": {
+        "total_ms": 1.265,
+        "extraction_ms": 0.447,
+        "ranking_ms": 0.038
+      }
+    },
+    {
+      "dataset": "research-benchmark",
+      "corpus": "excerpt",
+      "case_id": "apple-americas-sales-disclosure",
+      "company": "AAPL",
+      "question": "Did Apple report growth in Americas net sales in its latest annual filing?",
+      "as_of": "2025-11-01",
+      "kind": "answerable",
+      "tools": [
+        "ask"
+      ],
+      "report_status": "complete",
+      "filing_queries": [
+        {
+          "accession": "0000320193-25-000079",
+          "path": "original",
+          "queries": [
+            "Did Apple report growth in Americas net sales in its latest annual filing?"
+          ],
+          "expected": 1,
+          "matched": 1,
+          "retrieved": 1,
+          "relevant_retrieved": 1,
+          "recall": 1.0,
+          "precision": 0.25,
+          "reciprocal_rank": 1.0,
+          "reciprocal_rank_full": 1.0,
+          "shared_matches": 0,
+          "matched_at_1": 1,
+          "optional_expected": 0,
+          "optional_matched": 0
+        }
+      ],
+      "expected": [
+        {
+          "accession": "0000320193-25-000079",
+          "section": "management_discussion",
+          "contains": "Americas net sales increased during 2025 compared to 2024",
+          "stage": "selected_for_summary",
+          "detail": null,
+          "best_rank": 1,
+          "matching_passage_ids": [
+            "P3"
+          ],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        }
+      ],
+      "negative": null,
+      "latency": {
+        "total_ms": 1.278,
+        "extraction_ms": 0.431,
+        "ranking_ms": 0.05
+      }
+    },
+    {
+      "dataset": "research-benchmark",
+      "corpus": "excerpt",
+      "case_id": "microsoft-cash-flow-disclosure-comparison",
+      "company": "MSFT",
+      "question": "Compare what Microsoft's two most recent 10-Ks say about cash from operations.",
+      "as_of": "2025-11-01",
+      "kind": "answerable",
+      "tools": [
+        "compare"
+      ],
+      "report_status": "complete",
+      "filing_queries": [
+        {
+          "accession": "0000950170-24-087843",
+          "path": "original",
+          "queries": [
+            "Compare what Microsoft's two most recent 10-Ks say about cash from operations."
+          ],
+          "expected": 1,
+          "matched": 1,
+          "retrieved": 1,
+          "relevant_retrieved": 1,
+          "recall": 1.0,
+          "precision": 0.25,
+          "reciprocal_rank": 1.0,
+          "reciprocal_rank_full": 1.0,
+          "shared_matches": 0,
+          "matched_at_1": 1,
+          "optional_expected": 0,
+          "optional_matched": 0
+        },
+        {
+          "accession": "0000950170-25-100235",
+          "path": "original",
+          "queries": [
+            "Compare what Microsoft's two most recent 10-Ks say about cash from operations."
+          ],
+          "expected": 1,
+          "matched": 1,
+          "retrieved": 1,
+          "relevant_retrieved": 1,
+          "recall": 1.0,
+          "precision": 0.25,
+          "reciprocal_rank": 1.0,
+          "reciprocal_rank_full": 1.0,
+          "shared_matches": 0,
+          "matched_at_1": 1,
+          "optional_expected": 0,
+          "optional_matched": 0
+        }
+      ],
+      "expected": [
+        {
+          "accession": "0000950170-24-087843",
+          "section": "management_discussion",
+          "contains": "Cash from operations increased $31.0 billion",
+          "stage": "selected_for_summary",
+          "detail": null,
+          "best_rank": 1,
+          "matching_passage_ids": [
+            "P3"
+          ],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        },
+        {
+          "accession": "0000950170-25-100235",
+          "section": "management_discussion",
+          "contains": "Cash from operations increased $17.6 billion",
+          "stage": "selected_for_summary",
+          "detail": null,
+          "best_rank": 1,
+          "matching_passage_ids": [
+            "P3"
+          ],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        }
+      ],
+      "negative": null,
+      "latency": {
+        "total_ms": 2.099,
+        "extraction_ms": 0.883,
+        "ranking_ms": 0.105
+      }
+    },
+    {
+      "dataset": "research-benchmark",
+      "corpus": "excerpt",
+      "case_id": "apple-business-on-2024-filing-date",
+      "company": "AAPL",
+      "question": "What products and services did Apple describe in its latest eligible annual filing?",
+      "as_of": "2024-11-01",
+      "kind": "answerable",
+      "tools": [
+        "ask"
+      ],
+      "report_status": "complete",
+      "filing_queries": [
+        {
+          "accession": "0000320193-24-000123",
+          "path": "original",
+          "queries": [
+            "What products and services did Apple describe in its latest eligible annual filing?"
+          ],
+          "expected": 1,
+          "matched": 1,
+          "retrieved": 1,
+          "relevant_retrieved": 1,
+          "recall": 1.0,
+          "precision": 0.25,
+          "reciprocal_rank": 1.0,
+          "reciprocal_rank_full": 1.0,
+          "shared_matches": 0,
+          "matched_at_1": 1,
+          "optional_expected": 0,
+          "optional_matched": 0
+        }
+      ],
+      "expected": [
+        {
+          "accession": "0000320193-24-000123",
+          "section": "business",
+          "contains": "smartphones, personal computers, tablets, wearables and accessories",
+          "stage": "selected_for_summary",
+          "detail": null,
+          "best_rank": 1,
+          "matching_passage_ids": [
+            "P1"
+          ],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        }
+      ],
+      "negative": null,
+      "latency": {
+        "total_ms": 1.274,
+        "extraction_ms": 0.454,
+        "ranking_ms": 0.042
+      }
+    },
+    {
+      "dataset": "research-benchmark",
+      "corpus": "excerpt",
+      "case_id": "microsoft-risk-before-2025-filing",
+      "company": "MSFT",
+      "question": "How does Microsoft describe competition across its product markets?",
+      "as_of": "2025-07-29",
+      "kind": "answerable",
+      "tools": [
+        "ask"
+      ],
+      "report_status": "complete",
+      "filing_queries": [
+        {
+          "accession": "0000950170-24-087843",
+          "path": "original",
+          "queries": [
+            "How does Microsoft describe competition across its product markets?"
+          ],
+          "expected": 1,
+          "matched": 1,
+          "retrieved": 1,
+          "relevant_retrieved": 1,
+          "recall": 1.0,
+          "precision": 0.25,
+          "reciprocal_rank": 1.0,
+          "reciprocal_rank_full": 1.0,
+          "shared_matches": 0,
+          "matched_at_1": 1,
+          "optional_expected": 0,
+          "optional_matched": 0
+        }
+      ],
+      "expected": [
+        {
+          "accession": "0000950170-24-087843",
+          "section": "risk_factors",
+          "contains": "intense competition across all markets for our products",
+          "stage": "selected_for_summary",
+          "detail": null,
+          "best_rank": 1,
+          "matching_passage_ids": [
+            "P2"
+          ],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        }
+      ],
+      "negative": null,
+      "latency": {
+        "total_ms": 1.526,
+        "extraction_ms": 0.727,
+        "ranking_ms": 0.051
+      }
+    },
+    {
+      "dataset": "research-benchmark",
+      "corpus": "excerpt",
+      "case_id": "apple-comparison-missing-earlier-filing",
+      "company": "Apple",
+      "question": "How did component supply risks change between Apple's last two annual filings?",
+      "as_of": "2025-10-30",
+      "kind": "answerable",
+      "tools": [
+        "compare"
+      ],
+      "report_status": "partial",
+      "filing_queries": [
+        {
+          "accession": "0000320193-24-000123",
+          "path": "original",
+          "queries": [
+            "How did component supply risks change between Apple's last two annual filings?"
+          ],
+          "expected": 1,
+          "matched": 1,
+          "retrieved": 1,
+          "relevant_retrieved": 1,
+          "recall": 1.0,
+          "precision": 0.25,
+          "reciprocal_rank": 1.0,
+          "reciprocal_rank_full": 1.0,
+          "shared_matches": 0,
+          "matched_at_1": 1,
+          "optional_expected": 0,
+          "optional_matched": 0
+        }
+      ],
+      "expected": [
+        {
+          "accession": "0000320193-24-000123",
+          "section": "risk_factors",
+          "contains": "significant supply and pricing risks",
+          "stage": "selected_for_summary",
+          "detail": null,
+          "best_rank": 1,
+          "matching_passage_ids": [
+            "P2"
+          ],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        }
+      ],
+      "negative": null,
+      "latency": {
+        "total_ms": 1.311,
+        "extraction_ms": 0.443,
+        "ranking_ms": 0.052
+      }
+    },
+    {
+      "dataset": "research-benchmark",
+      "corpus": "excerpt",
+      "case_id": "apple-unsupported-satellite-feature",
+      "company": "Apple",
+      "question": "Which Apple personal computers support satellite messaging?",
+      "as_of": "2025-11-01",
+      "kind": "negative",
+      "tools": [
+        "ask"
+      ],
+      "report_status": "partial",
+      "filing_queries": [],
+      "expected": [],
+      "negative": {
+        "searched_filings": 1,
+        "query_paths": [
+          "original"
+        ],
+        "retrieved_passages": 0,
+        "summary_passages": 0,
+        "report_status": "partial"
+      },
+      "latency": {
+        "total_ms": 1.281,
+        "extraction_ms": 0.461,
+        "ranking_ms": 0.043
+      }
+    },
+    {
+      "dataset": "research-benchmark",
+      "corpus": "excerpt",
+      "case_id": "issuer-outside-offline-snapshot",
+      "company": "NVDA",
+      "question": "What products does NVIDIA sell?",
+      "as_of": "2025-11-01",
+      "kind": "negative",
+      "tools": [],
+      "report_status": "failed",
+      "filing_queries": [],
+      "expected": [],
+      "negative": {
+        "searched_filings": 0,
+        "query_paths": [],
+        "retrieved_passages": 0,
+        "summary_passages": 0,
+        "report_status": "failed"
+      },
+      "latency": {
+        "total_ms": 0.245,
+        "extraction_ms": 0.0,
+        "ranking_ms": 0.0
+      }
+    },
+    {
+      "dataset": "research-benchmark",
+      "corpus": "excerpt",
+      "case_id": "apple-total-and-regional-sales",
+      "company": "AAPL",
+      "question": "How did Apple's total net sales change, and what did management report about Americas net sales?",
+      "as_of": "2025-11-01",
+      "kind": "answerable",
+      "tools": [
+        "research",
+        "ask"
+      ],
+      "report_status": "complete",
+      "filing_queries": [
+        {
+          "accession": "0000320193-25-000079",
+          "path": "original",
+          "queries": [
+            "what did management report about Americas net sales?"
+          ],
+          "expected": 1,
+          "matched": 1,
+          "retrieved": 1,
+          "relevant_retrieved": 1,
+          "recall": 1.0,
+          "precision": 0.25,
+          "reciprocal_rank": 1.0,
+          "reciprocal_rank_full": 1.0,
+          "shared_matches": 0,
+          "matched_at_1": 1,
+          "optional_expected": 0,
+          "optional_matched": 0
+        }
+      ],
+      "expected": [
+        {
+          "accession": "0000320193-25-000079",
+          "section": "management_discussion",
+          "contains": "Americas net sales increased during 2025 compared to 2024",
+          "stage": "selected_for_summary",
+          "detail": null,
+          "best_rank": 1,
+          "matching_passage_ids": [
+            "P3"
+          ],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        }
+      ],
+      "negative": null,
+      "latency": {
+        "total_ms": 1.984,
+        "extraction_ms": 0.463,
+        "ranking_ms": 0.051
+      }
+    },
+    {
+      "dataset": "research-benchmark",
+      "corpus": "excerpt",
+      "case_id": "costco-business-model",
+      "company": "COST",
+      "question": "What does Costco sell?",
+      "as_of": "2025-11-01",
+      "kind": "answerable",
+      "tools": [
+        "ask"
+      ],
+      "report_status": "complete",
+      "filing_queries": [
+        {
+          "accession": "0000909832-25-000101",
+          "path": "original",
+          "queries": [
+            "What does Costco sell?"
+          ],
+          "expected": 1,
+          "matched": 1,
+          "retrieved": 1,
+          "relevant_retrieved": 1,
+          "recall": 1.0,
+          "precision": 0.25,
+          "reciprocal_rank": 1.0,
+          "reciprocal_rank_full": 1.0,
+          "shared_matches": 0,
+          "matched_at_1": 1,
+          "optional_expected": 0,
+          "optional_matched": 0
+        }
+      ],
+      "expected": [
+        {
+          "accession": "0000909832-25-000101",
+          "section": "business",
+          "contains": "membership warehouses and e-commerce sites",
+          "stage": "selected_for_summary",
+          "detail": null,
+          "best_rank": 1,
+          "matching_passage_ids": [
+            "P1"
+          ],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        }
+      ],
+      "negative": null,
+      "latency": {
+        "total_ms": 1.231,
+        "extraction_ms": 0.458,
+        "ranking_ms": 0.033
+      }
+    },
+    {
+      "dataset": "research-benchmark",
+      "corpus": "excerpt",
+      "case_id": "costco-distribution-risk-comparison",
+      "company": "COST",
+      "question": "Compare merchandise distribution disruptions in Costco's last two annual filings.",
+      "as_of": "2025-11-01",
+      "kind": "answerable",
+      "tools": [
+        "compare"
+      ],
+      "report_status": "complete",
+      "filing_queries": [
+        {
+          "accession": "0000909832-24-000049",
+          "path": "original",
+          "queries": [
+            "Compare merchandise distribution disruptions in Costco's last two annual filings."
+          ],
+          "expected": 1,
+          "matched": 1,
+          "retrieved": 1,
+          "relevant_retrieved": 1,
+          "recall": 1.0,
+          "precision": 0.25,
+          "reciprocal_rank": 1.0,
+          "reciprocal_rank_full": 1.0,
+          "shared_matches": 0,
+          "matched_at_1": 1,
+          "optional_expected": 0,
+          "optional_matched": 0
+        },
+        {
+          "accession": "0000909832-25-000101",
+          "path": "original",
+          "queries": [
+            "Compare merchandise distribution disruptions in Costco's last two annual filings."
+          ],
+          "expected": 1,
+          "matched": 1,
+          "retrieved": 1,
+          "relevant_retrieved": 1,
+          "recall": 1.0,
+          "precision": 0.25,
+          "reciprocal_rank": 1.0,
+          "reciprocal_rank_full": 1.0,
+          "shared_matches": 0,
+          "matched_at_1": 1,
+          "optional_expected": 0,
+          "optional_matched": 0
+        }
+      ],
+      "expected": [
+        {
+          "accession": "0000909832-24-000049",
+          "section": "risk_factors",
+          "contains": "Disruptions in merchandise distribution or processing",
+          "stage": "selected_for_summary",
+          "detail": null,
+          "best_rank": 1,
+          "matching_passage_ids": [
+            "P2"
+          ],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        },
+        {
+          "accession": "0000909832-25-000101",
+          "section": "risk_factors",
+          "contains": "Disruptions in merchandise distribution or processing",
+          "stage": "selected_for_summary",
+          "detail": null,
+          "best_rank": 1,
+          "matching_passage_ids": [
+            "P2"
+          ],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        }
+      ],
+      "negative": null,
+      "latency": {
+        "total_ms": 2.01,
+        "extraction_ms": 0.903,
+        "ranking_ms": 0.108
+      }
+    },
+    {
+      "dataset": "research-benchmark",
+      "corpus": "excerpt",
+      "case_id": "costco-cash-flow-with-management",
+      "company": "COST",
+      "question": "How did Costco's operating cash flow change, and what did management report about it?",
+      "as_of": "2025-11-01",
+      "kind": "answerable",
+      "tools": [
+        "research",
+        "ask"
+      ],
+      "report_status": "complete",
+      "filing_queries": [
+        {
+          "accession": "0000909832-25-000101",
+          "path": "original",
+          "queries": [
+            "What did management report about cash from operations?"
+          ],
+          "expected": 1,
+          "matched": 1,
+          "retrieved": 1,
+          "relevant_retrieved": 1,
+          "recall": 1.0,
+          "precision": 0.25,
+          "reciprocal_rank": 1.0,
+          "reciprocal_rank_full": 1.0,
+          "shared_matches": 0,
+          "matched_at_1": 1,
+          "optional_expected": 0,
+          "optional_matched": 0
+        }
+      ],
+      "expected": [
+        {
+          "accession": "0000909832-25-000101",
+          "section": "management_discussion",
+          "contains": "from net sales and membership fees",
+          "stage": "selected_for_summary",
+          "detail": null,
+          "best_rank": 1,
+          "matching_passage_ids": [
+            "P3"
+          ],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        }
+      ],
+      "negative": null,
+      "latency": {
+        "total_ms": 2.068,
+        "extraction_ms": 0.479,
+        "ranking_ms": 0.056
+      }
+    },
+    {
+      "dataset": "research-benchmark",
+      "corpus": "excerpt",
+      "case_id": "caterpillar-business-model",
+      "company": "CAT",
+      "question": "What does Caterpillar sell?",
+      "as_of": "2025-11-01",
+      "kind": "answerable",
+      "tools": [
+        "ask"
+      ],
+      "report_status": "complete",
+      "filing_queries": [
+        {
+          "accession": "0000018230-25-000008",
+          "path": "original",
+          "queries": [
+            "What does Caterpillar sell?"
+          ],
+          "expected": 1,
+          "matched": 1,
+          "retrieved": 1,
+          "relevant_retrieved": 1,
+          "recall": 1.0,
+          "precision": 0.25,
+          "reciprocal_rank": 1.0,
+          "reciprocal_rank_full": 1.0,
+          "shared_matches": 0,
+          "matched_at_1": 1,
+          "optional_expected": 0,
+          "optional_matched": 0
+        }
+      ],
+      "expected": [
+        {
+          "accession": "0000018230-25-000008",
+          "section": "business",
+          "contains": "construction and mining equipment",
+          "stage": "selected_for_summary",
+          "detail": null,
+          "best_rank": 1,
+          "matching_passage_ids": [
+            "P1"
+          ],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        }
+      ],
+      "negative": null,
+      "latency": {
+        "total_ms": 1.24,
+        "extraction_ms": 0.458,
+        "ranking_ms": 0.034
+      }
+    },
+    {
+      "dataset": "research-benchmark",
+      "corpus": "excerpt",
+      "case_id": "caterpillar-supply-chain-comparison",
+      "company": "CAT",
+      "question": "Compare Caterpillar's supply chain disruption disclosures in the last two annual filings.",
+      "as_of": "2025-11-01",
+      "kind": "answerable",
+      "tools": [
+        "compare"
+      ],
+      "report_status": "complete",
+      "filing_queries": [
+        {
+          "accession": "0000018230-24-000009",
+          "path": "original",
+          "queries": [
+            "Compare Caterpillar's supply chain disruption disclosures in the last two annual filings."
+          ],
+          "expected": 1,
+          "matched": 1,
+          "retrieved": 1,
+          "relevant_retrieved": 1,
+          "recall": 1.0,
+          "precision": 0.25,
+          "reciprocal_rank": 1.0,
+          "reciprocal_rank_full": 1.0,
+          "shared_matches": 0,
+          "matched_at_1": 1,
+          "optional_expected": 0,
+          "optional_matched": 0
+        },
+        {
+          "accession": "0000018230-25-000008",
+          "path": "original",
+          "queries": [
+            "Compare Caterpillar's supply chain disruption disclosures in the last two annual filings."
+          ],
+          "expected": 1,
+          "matched": 1,
+          "retrieved": 1,
+          "relevant_retrieved": 1,
+          "recall": 1.0,
+          "precision": 0.25,
+          "reciprocal_rank": 1.0,
+          "reciprocal_rank_full": 1.0,
+          "shared_matches": 0,
+          "matched_at_1": 1,
+          "optional_expected": 0,
+          "optional_matched": 0
+        }
+      ],
+      "expected": [
+        {
+          "accession": "0000018230-24-000009",
+          "section": "risk_factors",
+          "contains": "cause supply chain disruptions",
+          "stage": "selected_for_summary",
+          "detail": null,
+          "best_rank": 1,
+          "matching_passage_ids": [
+            "P2"
+          ],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        },
+        {
+          "accession": "0000018230-25-000008",
+          "section": "risk_factors",
+          "contains": "cause supply chain disruptions",
+          "stage": "selected_for_summary",
+          "detail": null,
+          "best_rank": 1,
+          "matching_passage_ids": [
+            "P2"
+          ],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        }
+      ],
+      "negative": null,
+      "latency": {
+        "total_ms": 2.035,
+        "extraction_ms": 0.918,
+        "ranking_ms": 0.11
+      }
+    },
+    {
+      "dataset": "research-benchmark",
+      "corpus": "excerpt",
+      "case_id": "costco-cash-sources-before-2025-filing",
+      "company": "COST",
+      "question": "What sources of cash does Costco describe in management's discussion?",
+      "as_of": "2025-10-07",
+      "kind": "answerable",
+      "tools": [
+        "ask"
+      ],
+      "report_status": "complete",
+      "filing_queries": [
+        {
+          "accession": "0000909832-24-000049",
+          "path": "original",
+          "queries": [
+            "What sources of cash does Costco describe in management's discussion?"
+          ],
+          "expected": 1,
+          "matched": 1,
+          "retrieved": 1,
+          "relevant_retrieved": 1,
+          "recall": 1.0,
+          "precision": 0.25,
+          "reciprocal_rank": 1.0,
+          "reciprocal_rank_full": 1.0,
+          "shared_matches": 0,
+          "matched_at_1": 1,
+          "optional_expected": 0,
+          "optional_matched": 0
+        }
+      ],
+      "expected": [
+        {
+          "accession": "0000909832-24-000049",
+          "section": "management_discussion",
+          "contains": "from net sales and membership fees",
+          "stage": "selected_for_summary",
+          "detail": null,
+          "best_rank": 1,
+          "matching_passage_ids": [
+            "P3"
+          ],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        }
+      ],
+      "negative": null,
+      "latency": {
+        "total_ms": 1.733,
+        "extraction_ms": 0.931,
+        "ranking_ms": 0.043
+      }
+    },
+    {
+      "dataset": "research-holdout",
+      "corpus": "excerpt",
+      "case_id": "apple-hardware-categories",
+      "company": "AAPL",
+      "question": "Does Apple's business description include tablets and wearables?",
+      "as_of": "2025-11-01",
+      "kind": "answerable",
+      "tools": [
+        "ask"
+      ],
+      "report_status": "partial",
+      "filing_queries": [
+        {
+          "accession": "0000320193-25-000079",
+          "path": "original",
+          "queries": [
+            "Does Apple's business description include tablets and wearables?"
+          ],
+          "expected": 1,
+          "matched": 0,
+          "retrieved": 0,
+          "relevant_retrieved": 0,
+          "recall": 0.0,
+          "precision": 0.0,
+          "reciprocal_rank": 0.0,
+          "reciprocal_rank_full": 0.0,
+          "shared_matches": 0,
+          "matched_at_1": 0,
+          "optional_expected": 0,
+          "optional_matched": 0
+        }
+      ],
+      "expected": [
+        {
+          "accession": "0000320193-25-000079",
+          "section": "business",
+          "contains": "tablets, wearables and accessories",
+          "stage": "cutoff",
+          "detail": "Shared fewer than 3 query terms",
+          "best_rank": null,
+          "matching_passage_ids": [
+            "P1"
+          ],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        }
+      ],
+      "negative": null,
+      "latency": {
+        "total_ms": 1.207,
+        "extraction_ms": 0.464,
+        "ranking_ms": 0.045
+      }
+    },
+    {
+      "dataset": "research-holdout",
+      "corpus": "excerpt",
+      "case_id": "costco-warehouse-and-online-sales-at-cutoff",
+      "company": "COST",
+      "question": "Did Costco's business description mention both warehouses and e-commerce?",
+      "as_of": "2025-10-07",
+      "kind": "answerable",
+      "tools": [
+        "ask"
+      ],
+      "report_status": "partial",
+      "filing_queries": [
+        {
+          "accession": "0000909832-24-000049",
+          "path": "original",
+          "queries": [
+            "Did Costco's business description mention both warehouses and e-commerce?"
+          ],
+          "expected": 1,
+          "matched": 0,
+          "retrieved": 0,
+          "relevant_retrieved": 0,
+          "recall": 0.0,
+          "precision": 0.0,
+          "reciprocal_rank": 0.0,
+          "reciprocal_rank_full": 0.0,
+          "shared_matches": 0,
+          "matched_at_1": 0,
+          "optional_expected": 0,
+          "optional_matched": 0
+        }
+      ],
+      "expected": [
+        {
+          "accession": "0000909832-24-000049",
+          "section": "business",
+          "contains": "membership warehouses and e-commerce sites",
+          "stage": "cutoff",
+          "detail": "Shared fewer than 3 query terms",
+          "best_rank": null,
+          "matching_passage_ids": [
+            "P1"
+          ],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        }
+      ],
+      "negative": null,
+      "latency": {
+        "total_ms": 1.286,
+        "extraction_ms": 0.488,
+        "ranking_ms": 0.046
+      }
+    },
+    {
+      "dataset": "research-holdout",
+      "corpus": "excerpt",
+      "case_id": "microsoft-competition-wording",
+      "company": "MSFT",
+      "question": "Was the wording about intense competition across product markets the same in Microsoft's two latest annual reports?",
+      "as_of": "2025-11-01",
+      "kind": "answerable",
+      "tools": [
+        "ask"
+      ],
+      "report_status": "complete",
+      "filing_queries": [
+        {
+          "accession": "0000950170-24-087843",
+          "path": "not_searched",
+          "queries": [],
+          "expected": 1,
+          "matched": 0,
+          "retrieved": 0,
+          "relevant_retrieved": 0,
+          "recall": 0.0,
+          "precision": 0.0,
+          "reciprocal_rank": 0.0,
+          "reciprocal_rank_full": 0.0,
+          "shared_matches": 0,
+          "matched_at_1": 0,
+          "optional_expected": 0,
+          "optional_matched": 0
+        },
+        {
+          "accession": "0000950170-25-100235",
+          "path": "original",
+          "queries": [
+            "Was the wording about intense competition across product markets the same in Microsoft's two latest annual reports?"
+          ],
+          "expected": 1,
+          "matched": 1,
+          "retrieved": 1,
+          "relevant_retrieved": 1,
+          "recall": 1.0,
+          "precision": 0.25,
+          "reciprocal_rank": 1.0,
+          "reciprocal_rank_full": 1.0,
+          "shared_matches": 0,
+          "matched_at_1": 1,
+          "optional_expected": 0,
+          "optional_matched": 0
+        }
+      ],
+      "expected": [
+        {
+          "accession": "0000950170-24-087843",
+          "section": "risk_factors",
+          "contains": "intense competition across all markets for our products",
+          "stage": "not_searched",
+          "detail": "The plan ran ask and searched 0000950170-25-100235 instead. The annotated text is extractable.",
+          "best_rank": null,
+          "matching_passage_ids": [],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        },
+        {
+          "accession": "0000950170-25-100235",
+          "section": "risk_factors",
+          "contains": "intense competition across all markets for our products",
+          "stage": "selected_for_summary",
+          "detail": null,
+          "best_rank": 1,
+          "matching_passage_ids": [
+            "P2"
+          ],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        }
+      ],
+      "negative": null,
+      "latency": {
+        "total_ms": 1.317,
+        "extraction_ms": 0.469,
+        "ranking_ms": 0.058
+      }
+    },
+    {
+      "dataset": "research-holdout",
+      "corpus": "excerpt",
+      "case_id": "caterpillar-unsupported-fuel-cells",
+      "company": "CAT",
+      "question": "Does Caterpillar say its mining equipment runs on hydrogen fuel cells?",
+      "as_of": "2025-11-01",
+      "kind": "negative",
+      "tools": [
+        "ask"
+      ],
+      "report_status": "partial",
+      "filing_queries": [],
+      "expected": [],
+      "negative": {
+        "searched_filings": 1,
+        "query_paths": [
+          "original"
+        ],
+        "retrieved_passages": 0,
+        "summary_passages": 0,
+        "report_status": "partial"
+      },
+      "latency": {
+        "total_ms": 1.232,
+        "extraction_ms": 0.452,
+        "ranking_ms": 0.047
+      }
+    },
+    {
+      "dataset": "full-filing-holdout",
+      "corpus": "full",
+      "case_id": "nvidia-wafer-foundries",
+      "company": "NVDA",
+      "question": "What does NVIDIA say about relying on TSMC and Samsung for wafer fabrication?",
+      "as_of": "2025-11-01",
+      "kind": "answerable",
+      "tools": [
+        "ask"
+      ],
+      "report_status": "complete",
+      "filing_queries": [
+        {
+          "accession": "0001045810-25-000023",
+          "path": "original",
+          "queries": [
+            "What does NVIDIA say about relying on TSMC and Samsung for wafer fabrication?"
+          ],
+          "expected": 1,
+          "matched": 1,
+          "retrieved": 1,
+          "relevant_retrieved": 1,
+          "recall": 1.0,
+          "precision": 0.25,
+          "reciprocal_rank": 1.0,
+          "reciprocal_rank_full": 1.0,
+          "shared_matches": 0,
+          "matched_at_1": 1,
+          "optional_expected": 0,
+          "optional_matched": 0
+        }
+      ],
+      "expected": [
+        {
+          "accession": "0001045810-25-000023",
+          "section": "business",
+          "contains": "to produce our semiconductor wafers",
+          "stage": "selected_for_summary",
+          "detail": null,
+          "best_rank": 1,
+          "matching_passage_ids": [
+            "P64"
+          ],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        }
+      ],
+      "negative": null,
+      "latency": {
+        "total_ms": 363.943,
+        "extraction_ms": 352.541,
+        "ranking_ms": 6.779
+      }
+    },
+    {
+      "dataset": "full-filing-holdout",
+      "corpus": "full",
+      "case_id": "nvidia-china-export-disclosures",
+      "company": "NVDA",
+      "question": "Compare what NVIDIA's last two 10-Ks said about export licensing requirements for chip shipments to China.",
+      "as_of": "2025-11-01",
+      "kind": "answerable",
+      "tools": [
+        "compare"
+      ],
+      "report_status": "complete",
+      "filing_queries": [
+        {
+          "accession": "0001045810-24-000029",
+          "path": "original",
+          "queries": [
+            "Compare what NVIDIA's last two 10-Ks said about export licensing requirements for chip shipments to China."
+          ],
+          "expected": 1,
+          "matched": 1,
+          "retrieved": 4,
+          "relevant_retrieved": 1,
+          "recall": 1.0,
+          "precision": 0.25,
+          "reciprocal_rank": 0.333333,
+          "reciprocal_rank_full": 0.333333,
+          "shared_matches": 0,
+          "matched_at_1": 0,
+          "optional_expected": 0,
+          "optional_matched": 0
+        },
+        {
+          "accession": "0001045810-25-000023",
+          "path": "original",
+          "queries": [
+            "Compare what NVIDIA's last two 10-Ks said about export licensing requirements for chip shipments to China."
+          ],
+          "expected": 1,
+          "matched": 1,
+          "retrieved": 4,
+          "relevant_retrieved": 1,
+          "recall": 1.0,
+          "precision": 0.25,
+          "reciprocal_rank": 0.333333,
+          "reciprocal_rank_full": 0.333333,
+          "shared_matches": 0,
+          "matched_at_1": 0,
+          "optional_expected": 0,
+          "optional_matched": 0
+        }
+      ],
+      "expected": [
+        {
+          "accession": "0001045810-24-000029",
+          "section": "risk_factors",
+          "contains": "not received licenses to ship these restricted products to China",
+          "stage": "selected_for_summary",
+          "detail": null,
+          "best_rank": 3,
+          "matching_passage_ids": [
+            "P293"
+          ],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        },
+        {
+          "accession": "0001045810-25-000023",
+          "section": "risk_factors",
+          "contains": "B200 are also subject to these requirements",
+          "stage": "selected_for_summary",
+          "detail": null,
+          "best_rank": 3,
+          "matching_passage_ids": [
+            "P307"
+          ],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        }
+      ],
+      "negative": null,
+      "latency": {
+        "total_ms": 687.432,
+        "extraction_ms": 662.273,
+        "ranking_ms": 14.764
+      }
+    },
+    {
+      "dataset": "full-filing-holdout",
+      "corpus": "full",
+      "case_id": "nvidia-unsupported-geforce-warranty",
+      "company": "NVDA",
+      "question": "Which NVIDIA GeForce GPUs come with a ten-year parts warranty?",
+      "as_of": "2025-11-01",
+      "kind": "negative",
+      "tools": [
+        "ask"
+      ],
+      "report_status": "partial",
+      "filing_queries": [],
+      "expected": [],
+      "negative": {
+        "searched_filings": 1,
+        "query_paths": [
+          "original"
+        ],
+        "retrieved_passages": 0,
+        "summary_passages": 0,
+        "report_status": "partial"
+      },
+      "latency": {
+        "total_ms": 371.175,
+        "extraction_ms": 359.616,
+        "ranking_ms": 6.754
+      }
+    },
+    {
+      "dataset": "full-filing-holdout",
+      "corpus": "full",
+      "case_id": "home-depot-cash-flow-and-working-capital",
+      "company": "HD",
+      "question": "How did Home Depot's operating cash flow change, and what did management say drove the change?",
+      "as_of": "2025-11-01",
+      "kind": "answerable",
+      "tools": [
+        "research",
+        "ask"
+      ],
+      "report_status": "complete",
+      "filing_queries": [
+        {
+          "accession": "0000354950-25-000085",
+          "path": "original",
+          "queries": [
+            "What drove the change in cash from operations?"
+          ],
+          "expected": 1,
+          "matched": 1,
+          "retrieved": 4,
+          "relevant_retrieved": 1,
+          "recall": 1.0,
+          "precision": 0.25,
+          "reciprocal_rank": 1.0,
+          "reciprocal_rank_full": 1.0,
+          "shared_matches": 0,
+          "matched_at_1": 1,
+          "optional_expected": 0,
+          "optional_matched": 0
+        }
+      ],
+      "expected": [
+        {
+          "accession": "0000354950-25-000085",
+          "section": "management_discussion",
+          "contains": "primarily due to changes in working capital",
+          "stage": "selected_for_summary",
+          "detail": null,
+          "best_rank": 1,
+          "matching_passage_ids": [
+            "P287"
+          ],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        }
+      ],
+      "negative": null,
+      "latency": {
+        "total_ms": 378.726,
+        "extraction_ms": 367.27,
+        "ranking_ms": 4.495
+      }
+    },
+    {
+      "dataset": "full-filing-holdout",
+      "corpus": "full",
+      "case_id": "home-depot-trades-served-by-srs",
+      "company": "HD",
+      "question": "Which professional trades does Home Depot say its SRS Distribution subsidiary serves?",
+      "as_of": "2025-11-01",
+      "kind": "answerable",
+      "tools": [
+        "ask"
+      ],
+      "report_status": "complete",
+      "filing_queries": [
+        {
+          "accession": "0000354950-25-000085",
+          "path": "original",
+          "queries": [
+            "Which professional trades does Home Depot say its SRS Distribution subsidiary serves?"
+          ],
+          "expected": 1,
+          "matched": 1,
+          "retrieved": 3,
+          "relevant_retrieved": 1,
+          "recall": 1.0,
+          "precision": 0.25,
+          "reciprocal_rank": 1.0,
+          "reciprocal_rank_full": 1.0,
+          "shared_matches": 0,
+          "matched_at_1": 1,
+          "optional_expected": 0,
+          "optional_matched": 0
+        }
+      ],
+      "expected": [
+        {
+          "accession": "0000354950-25-000085",
+          "section": "business",
+          "contains": "professional roofer, landscaper, and pool contractor",
+          "stage": "selected_for_summary",
+          "detail": null,
+          "best_rank": 1,
+          "matching_passage_ids": [
+            "P3"
+          ],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        }
+      ],
+      "negative": null,
+      "latency": {
+        "total_ms": 378.002,
+        "extraction_ms": 368.482,
+        "ranking_ms": 4.526
+      }
+    },
+    {
+      "dataset": "full-filing-holdout",
+      "corpus": "full",
+      "case_id": "home-depot-pro-customers-at-cutoff",
+      "company": "HD",
+      "question": "How did Home Depot describe the types of professionals it serves?",
+      "as_of": "2025-03-20",
+      "kind": "answerable",
+      "tools": [
+        "ask"
+      ],
+      "report_status": "complete",
+      "filing_queries": [
+        {
+          "accession": "0000354950-24-000062",
+          "path": "original",
+          "queries": [
+            "How did Home Depot describe the types of professionals it serves?"
+          ],
+          "expected": 1,
+          "matched": 0,
+          "retrieved": 3,
+          "relevant_retrieved": 0,
+          "recall": 0.0,
+          "precision": 0.0,
+          "reciprocal_rank": 0.0,
+          "reciprocal_rank_full": 0.0,
+          "shared_matches": 0,
+          "matched_at_1": 0,
+          "optional_expected": 0,
+          "optional_matched": 0
+        }
+      ],
+      "expected": [
+        {
+          "accession": "0000354950-24-000062",
+          "section": "business",
+          "contains": "maintenance professionals, handymen, property managers",
+          "stage": "cutoff",
+          "detail": "Shared fewer than 2 query terms",
+          "best_rank": null,
+          "matching_passage_ids": [
+            "P12"
+          ],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        }
+      ],
+      "negative": null,
+      "latency": {
+        "total_ms": 362.551,
+        "extraction_ms": 353.811,
+        "ranking_ms": 4.369
+      }
+    },
+    {
+      "dataset": "full-filing-holdout",
+      "corpus": "full",
+      "case_id": "home-depot-unsupported-installation-price",
+      "company": "HD",
+      "question": "How much free installation labor does Home Depot include with the purchase of an electric water heater?",
+      "as_of": "2025-11-01",
+      "kind": "negative",
+      "tools": [
+        "ask"
+      ],
+      "report_status": "partial",
+      "filing_queries": [],
+      "expected": [],
+      "negative": {
+        "searched_filings": 1,
+        "query_paths": [
+          "price_fallback"
+        ],
+        "retrieved_passages": 0,
+        "summary_passages": 0,
+        "report_status": "partial"
+      },
+      "latency": {
+        "total_ms": 372.912,
+        "extraction_ms": 359.268,
+        "ranking_ms": 0.045
+      }
+    },
+    {
+      "dataset": "full-filing-holdout",
+      "corpus": "full",
+      "case_id": "union-pacific-severe-weather",
+      "company": "UNP",
+      "question": "What disruption to its rail network does Union Pacific cite as a risk from severe weather?",
+      "as_of": "2025-11-01",
+      "kind": "answerable",
+      "tools": [
+        "ask"
+      ],
+      "report_status": "complete",
+      "filing_queries": [
+        {
+          "accession": "0000100885-25-000042",
+          "path": "original",
+          "queries": [
+            "What disruption to its rail network does Union Pacific cite as a risk from severe weather?"
+          ],
+          "expected": 1,
+          "matched": 1,
+          "retrieved": 1,
+          "relevant_retrieved": 1,
+          "recall": 1.0,
+          "precision": 0.25,
+          "reciprocal_rank": 1.0,
+          "reciprocal_rank_full": 1.0,
+          "shared_matches": 0,
+          "matched_at_1": 1,
+          "optional_expected": 0,
+          "optional_matched": 0
+        }
+      ],
+      "expected": [
+        {
+          "accession": "0000100885-25-000042",
+          "section": "risk_factors",
+          "contains": "Line outages and other interruptions caused by these conditions",
+          "stage": "selected_for_summary",
+          "detail": null,
+          "best_rank": 1,
+          "matching_passage_ids": [
+            "P81"
+          ],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        }
+      ],
+      "negative": null,
+      "latency": {
+        "total_ms": 351.278,
+        "extraction_ms": 342.77,
+        "ranking_ms": 3.812
+      }
+    },
+    {
+      "dataset": "full-filing-holdout",
+      "corpus": "full",
+      "case_id": "union-pacific-company-defined-free-cash-flow",
+      "company": "UNP",
+      "question": "How does Union Pacific define free cash flow in its latest annual filing?",
+      "as_of": "2025-11-01",
+      "kind": "answerable",
+      "tools": [
+        "research"
+      ],
+      "report_status": "complete",
+      "filing_queries": [
+        {
+          "accession": "0000100885-25-000042",
+          "path": "not_searched",
+          "queries": [],
+          "expected": 1,
+          "matched": 0,
+          "retrieved": 0,
+          "relevant_retrieved": 0,
+          "recall": 0.0,
+          "precision": 0.0,
+          "reciprocal_rank": 0.0,
+          "reciprocal_rank_full": 0.0,
+          "shared_matches": 0,
+          "matched_at_1": 0,
+          "optional_expected": 0,
+          "optional_matched": 0
+        }
+      ],
+      "expected": [
+        {
+          "accession": "0000100885-25-000042",
+          "section": "management_discussion",
+          "contains": "less cash used in investing activities and dividends paid",
+          "stage": "not_searched",
+          "detail": "The plan ran research without a filing search. The annotated text is extractable.",
+          "best_rank": null,
+          "matching_passage_ids": [],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        }
+      ],
+      "negative": null,
+      "latency": {
+        "total_ms": 1.759,
+        "extraction_ms": 0.0,
+        "ranking_ms": 0.0
+      }
+    },
+    {
+      "dataset": "full-filing-holdout",
+      "corpus": "full",
+      "case_id": "union-pacific-unsupported-locomotive-equipment",
+      "company": "UNP",
+      "question": "Which Union Pacific freight locomotives come equipped with a heated windshield?",
+      "as_of": "2025-11-01",
+      "kind": "negative",
+      "tools": [
+        "ask"
+      ],
+      "report_status": "partial",
+      "filing_queries": [],
+      "expected": [],
+      "negative": {
+        "searched_filings": 1,
+        "query_paths": [
+          "original"
+        ],
+        "retrieved_passages": 0,
+        "summary_passages": 0,
+        "report_status": "partial"
+      },
+      "latency": {
+        "total_ms": 340.781,
+        "extraction_ms": 331.673,
+        "ranking_ms": 4.314
+      }
+    },
+    {
+      "dataset": "investor-release",
+      "corpus": "full",
+      "case_id": "deere-reportable-businesses",
+      "company": "DE",
+      "question": "Which four business segments does Deere identify in its fiscal 2024 10-K?",
+      "as_of": "2025-11-01",
+      "kind": "answerable",
+      "tools": [
+        "ask"
+      ],
+      "report_status": "complete",
+      "filing_queries": [
+        {
+          "accession": "0001558370-24-016169",
+          "path": "original",
+          "queries": [
+            "Which four business segments does Deere identify in its fiscal 2024 10-K?"
+          ],
+          "expected": 1,
+          "matched": 1,
+          "retrieved": 4,
+          "relevant_retrieved": 1,
+          "recall": 1.0,
+          "precision": 0.25,
+          "reciprocal_rank": 1.0,
+          "reciprocal_rank_full": 1.0,
+          "shared_matches": 0,
+          "matched_at_1": 1,
+          "optional_expected": 0,
+          "optional_matched": 0
+        }
+      ],
+      "expected": [
+        {
+          "accession": "0001558370-24-016169",
+          "section": "business",
+          "contains": "small agriculture and turf (SAT), construction and forestry (CF), and financial services",
+          "stage": "selected_for_summary",
+          "detail": null,
+          "best_rank": 1,
+          "matching_passage_ids": [
+            "P4"
+          ],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        }
+      ],
+      "negative": null,
+      "latency": {
+        "total_ms": 2032.052,
+        "extraction_ms": 1595.539,
+        "ranking_ms": 2.229
+      }
+    },
+    {
+      "dataset": "investor-release",
+      "corpus": "full",
+      "case_id": "deere-labor-risk",
+      "company": "DE",
+      "question": "What is the earliest year Deere said some labor agreements expire, and which facilities could a work stoppage disrupt, according to its 2024 Risk Factors?",
+      "as_of": "2025-11-01",
+      "kind": "answerable",
+      "tools": [
+        "ask"
+      ],
+      "report_status": "complete",
+      "filing_queries": [
+        {
+          "accession": "0001558370-24-016169",
+          "path": "original",
+          "queries": [
+            "What is the earliest year Deere said some labor agreements expire, and which facilities could a work stoppage disrupt, according to its 2024 Risk Factors?"
+          ],
+          "expected": 2,
+          "matched": 2,
+          "retrieved": 4,
+          "relevant_retrieved": 1,
+          "recall": 1.0,
+          "precision": 0.25,
+          "reciprocal_rank": 1.0,
+          "reciprocal_rank_full": 1.0,
+          "shared_matches": 1,
+          "matched_at_1": 2,
+          "optional_expected": 0,
+          "optional_matched": 0
+        }
+      ],
+      "expected": [
+        {
+          "accession": "0001558370-24-016169",
+          "section": "risk_factors",
+          "contains": "Certain of our labor agreements expire as early as 2025.",
+          "stage": "selected_for_summary",
+          "detail": null,
+          "best_rank": 1,
+          "matching_passage_ids": [
+            "P182"
+          ],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        },
+        {
+          "accession": "0001558370-24-016169",
+          "section": "risk_factors",
+          "contains": "Disruptions to our manufacturing and parts-distribution facilities",
+          "stage": "selected_for_summary",
+          "detail": null,
+          "best_rank": 1,
+          "matching_passage_ids": [
+            "P182"
+          ],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        }
+      ],
+      "negative": null,
+      "latency": {
+        "total_ms": 1620.367,
+        "extraction_ms": 1599.559,
+        "ranking_ms": 2.001
+      }
+    },
+    {
+      "dataset": "investor-release",
+      "corpus": "full",
+      "case_id": "deere-unavailable-older-periods",
+      "company": "DE",
+      "question": "By how much did Deere’s operating cash flow change from fiscal 1998 to fiscal 1999?",
+      "as_of": "2025-11-01",
+      "kind": "negative",
+      "tools": [
+        "research"
+      ],
+      "report_status": "partial",
+      "filing_queries": [],
+      "expected": [],
+      "negative": {
+        "searched_filings": 0,
+        "query_paths": [],
+        "retrieved_passages": 0,
+        "summary_passages": 0,
+        "report_status": "partial"
+      },
+      "latency": {
+        "total_ms": 1.165,
+        "extraction_ms": 0.0,
+        "ranking_ms": 0.0
+      }
+    },
+    {
+      "dataset": "investor-release",
+      "corpus": "full",
+      "case_id": "netflix-paid-memberships",
+      "company": "NFLX",
+      "question": "Compare the headline paid membership counts in the Business sections of Netflix’s fiscal 2023 and fiscal 2024 10-Ks.",
+      "as_of": "2025-11-01",
+      "kind": "answerable",
+      "tools": [
+        "compare"
+      ],
+      "report_status": "complete",
+      "filing_queries": [
+        {
+          "accession": "0001065280-24-000030",
+          "path": "original",
+          "queries": [
+            "Compare the headline paid membership counts in the Business sections of Netflix’s fiscal 2023 and fiscal 2024 10-Ks."
+          ],
+          "expected": 1,
+          "matched": 1,
+          "retrieved": 1,
+          "relevant_retrieved": 1,
+          "recall": 1.0,
+          "precision": 0.25,
+          "reciprocal_rank": 1.0,
+          "reciprocal_rank_full": 1.0,
+          "shared_matches": 0,
+          "matched_at_1": 1,
+          "optional_expected": 0,
+          "optional_matched": 0
+        },
+        {
+          "accession": "0001065280-25-000044",
+          "path": "original",
+          "queries": [
+            "Compare the headline paid membership counts in the Business sections of Netflix’s fiscal 2023 and fiscal 2024 10-Ks."
+          ],
+          "expected": 1,
+          "matched": 1,
+          "retrieved": 1,
+          "relevant_retrieved": 1,
+          "recall": 1.0,
+          "precision": 0.25,
+          "reciprocal_rank": 1.0,
+          "reciprocal_rank_full": 1.0,
+          "shared_matches": 0,
+          "matched_at_1": 1,
+          "optional_expected": 0,
+          "optional_matched": 0
+        }
+      ],
+      "expected": [
+        {
+          "accession": "0001065280-24-000030",
+          "section": "business",
+          "contains": "over 260 million paid memberships",
+          "stage": "selected_for_summary",
+          "detail": null,
+          "best_rank": 1,
+          "matching_passage_ids": [
+            "P1"
+          ],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        },
+        {
+          "accession": "0001065280-25-000044",
+          "section": "business",
+          "contains": "approximately 302 million paid memberships",
+          "stage": "selected_for_summary",
+          "detail": null,
+          "best_rank": 1,
+          "matching_passage_ids": [
+            "P1"
+          ],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        }
+      ],
+      "negative": null,
+      "latency": {
+        "total_ms": 629.163,
+        "extraction_ms": 620.891,
+        "ranking_ms": 0.84
+      }
+    },
+    {
+      "dataset": "investor-release",
+      "corpus": "full",
+      "case_id": "netflix-content-licensing-risk",
+      "company": "NFLX",
+      "question": "According to its Risk Factors, what could happen to Netflix if rights holders stop licensing content on acceptable terms?",
+      "as_of": "2025-11-01",
+      "kind": "answerable",
+      "tools": [
+        "ask"
+      ],
+      "report_status": "complete",
+      "filing_queries": [
+        {
+          "accession": "0001065280-25-000044",
+          "path": "original",
+          "queries": [
+            "According to its Risk Factors, what could happen to Netflix if rights holders stop licensing content on acceptable terms?"
+          ],
+          "expected": 1,
+          "matched": 1,
+          "retrieved": 4,
+          "relevant_retrieved": 1,
+          "recall": 1.0,
+          "precision": 0.25,
+          "reciprocal_rank": 0.5,
+          "reciprocal_rank_full": 0.5,
+          "shared_matches": 0,
+          "matched_at_1": 0,
+          "optional_expected": 0,
+          "optional_matched": 0
+        }
+      ],
+      "expected": [
+        {
+          "accession": "0001065280-25-000044",
+          "section": "risk_factors",
+          "contains": "our ability to stream content to our members may be adversely affected and/or our costs could increase",
+          "stage": "selected_for_summary",
+          "detail": null,
+          "best_rank": 2,
+          "matching_passage_ids": [
+            "P84"
+          ],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        }
+      ],
+      "negative": null,
+      "latency": {
+        "total_ms": 364.601,
+        "extraction_ms": 357.596,
+        "ranking_ms": 2.633
+      }
+    },
+    {
+      "dataset": "investor-release",
+      "corpus": "full",
+      "case_id": "netflix-live-stock-quote",
+      "company": "NFLX",
+      "question": "What is Netflix’s current stock price?",
+      "as_of": "2025-11-01",
+      "kind": "negative",
+      "tools": [
+        "ask"
+      ],
+      "report_status": "partial",
+      "filing_queries": [],
+      "expected": [],
+      "negative": {
+        "searched_filings": 0,
+        "query_paths": [],
+        "retrieved_passages": 0,
+        "summary_passages": 0,
+        "report_status": "partial"
+      },
+      "latency": {
+        "total_ms": 1.096,
+        "extraction_ms": 0.0,
+        "ranking_ms": 0.0
+      }
+    },
+    {
+      "dataset": "investor-release",
+      "corpus": "full",
+      "case_id": "pg-reportable-segments",
+      "company": "PG",
+      "question": "Which five reportable segments does Procter & Gamble list in the Business section of its fiscal 2025 10-K?",
+      "as_of": "2025-11-01",
+      "kind": "answerable",
+      "tools": [
+        "ask"
+      ],
+      "report_status": "complete",
+      "filing_queries": [
+        {
+          "accession": "0000080424-25-000076",
+          "path": "original",
+          "queries": [
+            "Which five reportable segments does Procter & Gamble list in the Business section of its fiscal 2025 10-K?"
+          ],
+          "expected": 1,
+          "matched": 1,
+          "retrieved": 1,
+          "relevant_retrieved": 1,
+          "recall": 1.0,
+          "precision": 0.25,
+          "reciprocal_rank": 1.0,
+          "reciprocal_rank_full": 1.0,
+          "shared_matches": 0,
+          "matched_at_1": 1,
+          "optional_expected": 0,
+          "optional_matched": 0
+        }
+      ],
+      "expected": [
+        {
+          "accession": "0000080424-25-000076",
+          "section": "business",
+          "contains": "Information about our reportable segments can be found in the MD&A and Note 2",
+          "stage": "selected_for_summary",
+          "detail": null,
+          "best_rank": 1,
+          "matching_passage_ids": [
+            "P4"
+          ],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        }
+      ],
+      "negative": null,
+      "latency": {
+        "total_ms": 393.419,
+        "extraction_ms": 387.813,
+        "ranking_ms": 0.549
+      }
+    },
+    {
+      "dataset": "investor-release",
+      "corpus": "full",
+      "case_id": "pg-currency-risk",
+      "company": "PG",
+      "question": "What effects on sales and supply costs does Procter & Gamble identify from exchange-rate fluctuations in its 2025 Risk Factors?",
+      "as_of": "2025-11-01",
+      "kind": "answerable",
+      "tools": [
+        "ask"
+      ],
+      "report_status": "complete",
+      "filing_queries": [
+        {
+          "accession": "0000080424-25-000076",
+          "path": "original",
+          "queries": [
+            "What effects on sales and supply costs does Procter & Gamble identify from exchange-rate fluctuations in its 2025 Risk Factors?"
+          ],
+          "expected": 2,
+          "matched": 2,
+          "retrieved": 4,
+          "relevant_retrieved": 1,
+          "recall": 1.0,
+          "precision": 0.25,
+          "reciprocal_rank": 1.0,
+          "reciprocal_rank_full": 1.0,
+          "shared_matches": 1,
+          "matched_at_1": 2,
+          "optional_expected": 0,
+          "optional_matched": 0
+        }
+      ],
+      "expected": [
+        {
+          "accession": "0000080424-25-000076",
+          "section": "risk_factors",
+          "contains": "reduce the U.S. dollar value of sales, earnings and cash flows we receive from non-U.S. markets",
+          "stage": "selected_for_summary",
+          "detail": null,
+          "best_rank": 1,
+          "matching_passage_ids": [
+            "P37"
+          ],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        },
+        {
+          "accession": "0000080424-25-000076",
+          "section": "risk_factors",
+          "contains": "increase our supply costs (as measured in U.S. dollars)",
+          "stage": "selected_for_summary",
+          "detail": null,
+          "best_rank": 1,
+          "matching_passage_ids": [
+            "P37"
+          ],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        }
+      ],
+      "negative": null,
+      "latency": {
+        "total_ms": 396.612,
+        "extraction_ms": 389.964,
+        "ranking_ms": 1.433
+      }
+    },
+    {
+      "dataset": "investor-release",
+      "corpus": "full",
+      "case_id": "pg-net-earnings-explanation",
+      "company": "PG",
+      "question": "How much did net earnings attributable to Procter & Gamble change from fiscal 2024 to fiscal 2025, and what operating improvement and offset did management mention when explaining the rise in overall net earnings?",
+      "as_of": "2025-11-01",
+      "kind": "answerable",
+      "tools": [
+        "research",
+        "ask"
+      ],
+      "report_status": "complete",
+      "filing_queries": [
+        {
+          "accession": "0000080424-25-000076",
+          "path": "original",
+          "queries": [
+            "What did management report about net income?"
+          ],
+          "expected": 1,
+          "matched": 1,
+          "retrieved": 4,
+          "relevant_retrieved": 1,
+          "recall": 1.0,
+          "precision": 0.25,
+          "reciprocal_rank": 0.333333,
+          "reciprocal_rank_full": 0.333333,
+          "shared_matches": 0,
+          "matched_at_1": 0,
+          "optional_expected": 0,
+          "optional_matched": 0
+        }
+      ],
+      "expected": [
+        {
+          "accession": "0000080424-25-000076",
+          "section": "management_discussion",
+          "contains": "increase in operating income, partially offset by higher restructuring charges",
+          "stage": "selected_for_summary",
+          "detail": null,
+          "best_rank": 3,
+          "matching_passage_ids": [
+            "P170"
+          ],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        }
+      ],
+      "negative": null,
+      "latency": {
+        "total_ms": 427.778,
+        "extraction_ms": 416.906,
+        "ranking_ms": 4.729
+      }
+    },
+    {
+      "dataset": "investor-release",
+      "corpus": "full",
+      "case_id": "sherwin-paint-store-count",
+      "company": "SHW",
+      "question": "Compare the number of company-operated specialty paint stores in the Paint Stores Group in the Business sections of Sherwin-Williams’ fiscal 2023 and fiscal 2024 10-Ks.",
+      "as_of": "2025-11-01",
+      "kind": "answerable",
+      "tools": [
+        "compare"
+      ],
+      "report_status": "complete",
+      "filing_queries": [
+        {
+          "accession": "0000089800-24-000033",
+          "path": "original",
+          "queries": [
+            "Compare the number of company-operated specialty paint stores in the Paint Stores Group in the Business sections of Sherwin-Williams’ fiscal 2023 and fiscal 2024 10-Ks."
+          ],
+          "expected": 1,
+          "matched": 1,
+          "retrieved": 4,
+          "relevant_retrieved": 1,
+          "recall": 1.0,
+          "precision": 0.25,
+          "reciprocal_rank": 1.0,
+          "reciprocal_rank_full": 1.0,
+          "shared_matches": 0,
+          "matched_at_1": 1,
+          "optional_expected": 0,
+          "optional_matched": 0
+        },
+        {
+          "accession": "0000089800-25-000030",
+          "path": "original",
+          "queries": [
+            "Compare the number of company-operated specialty paint stores in the Paint Stores Group in the Business sections of Sherwin-Williams’ fiscal 2023 and fiscal 2024 10-Ks."
+          ],
+          "expected": 1,
+          "matched": 1,
+          "retrieved": 4,
+          "relevant_retrieved": 1,
+          "recall": 1.0,
+          "precision": 0.25,
+          "reciprocal_rank": 1.0,
+          "reciprocal_rank_full": 1.0,
+          "shared_matches": 0,
+          "matched_at_1": 1,
+          "optional_expected": 0,
+          "optional_matched": 0
+        }
+      ],
+      "expected": [
+        {
+          "accession": "0000089800-24-000033",
+          "section": "business",
+          "contains": "4,694 company-operated specialty paint stores",
+          "stage": "selected_for_summary",
+          "detail": null,
+          "best_rank": 1,
+          "matching_passage_ids": [
+            "P5"
+          ],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        },
+        {
+          "accession": "0000089800-25-000030",
+          "section": "business",
+          "contains": "4,773 company-operated specialty paint stores",
+          "stage": "selected_for_summary",
+          "detail": null,
+          "best_rank": 1,
+          "matching_passage_ids": [
+            "P5"
+          ],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        }
+      ],
+      "negative": null,
+      "latency": {
+        "total_ms": 952.976,
+        "extraction_ms": 937.865,
+        "ranking_ms": 1.925
+      }
+    },
+    {
+      "dataset": "investor-release",
+      "corpus": "full",
+      "case_id": "sherwin-input-cost-risk",
+      "company": "SHW",
+      "question": "What two ways does Sherwin-Williams say it might struggle to offset raw material and energy cost increases, according to its 2024 Risk Factors?",
+      "as_of": "2025-11-01",
+      "kind": "answerable",
+      "tools": [
+        "ask"
+      ],
+      "report_status": "complete",
+      "filing_queries": [
+        {
+          "accession": "0000089800-25-000030",
+          "path": "original",
+          "queries": [
+            "What two ways does Sherwin-Williams say it might struggle to offset raw material and energy cost increases, according to its 2024 Risk Factors?"
+          ],
+          "expected": 1,
+          "matched": 1,
+          "retrieved": 4,
+          "relevant_retrieved": 1,
+          "recall": 1.0,
+          "precision": 0.25,
+          "reciprocal_rank": 1.0,
+          "reciprocal_rank_full": 1.0,
+          "shared_matches": 0,
+          "matched_at_1": 1,
+          "optional_expected": 0,
+          "optional_matched": 0
+        }
+      ],
+      "expected": [
+        {
+          "accession": "0000089800-25-000030",
+          "section": "risk_factors",
+          "contains": "decreasing our operating costs or raising the prices of our products",
+          "stage": "selected_for_summary",
+          "detail": null,
+          "best_rank": 1,
+          "matching_passage_ids": [
+            "P75"
+          ],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        }
+      ],
+      "negative": null,
+      "latency": {
+        "total_ms": 470.646,
+        "extraction_ms": 462.213,
+        "ranking_ms": 2.415
+      }
+    },
+    {
+      "dataset": "investor-release",
+      "corpus": "full",
+      "case_id": "sherwin-emerald-retail-price",
+      "company": "SHW",
+      "question": "What exact retail price does Sherwin-Williams quote in its annual filing for a gallon of Emerald Interior Acrylic Latex Paint?",
+      "as_of": "2025-11-01",
+      "kind": "negative",
+      "tools": [
+        "ask"
+      ],
+      "report_status": "partial",
+      "filing_queries": [],
+      "expected": [],
+      "negative": {
+        "searched_filings": 1,
+        "query_paths": [
+          "price_fallback"
+        ],
+        "retrieved_passages": 0,
+        "summary_passages": 0,
+        "report_status": "partial"
+      },
+      "latency": {
+        "total_ms": 494.877,
+        "extraction_ms": 479.23,
+        "ranking_ms": 0.048
+      }
+    },
+    {
+      "dataset": "investor-release",
+      "corpus": "full",
+      "case_id": "txn-segments-and-other",
+      "company": "TXN",
+      "question": "Which two reportable segments does Texas Instruments name in the Business section of its 2024 10-K, and where does it report the remaining activities?",
+      "as_of": "2025-11-01",
+      "kind": "answerable",
+      "tools": [
+        "ask"
+      ],
+      "report_status": "complete",
+      "filing_queries": [
+        {
+          "accession": "0000097476-25-000007",
+          "path": "original",
+          "queries": [
+            "Which two reportable segments does Texas Instruments name in the Business section of its 2024 10-K, and where does it report the remaining activities?"
+          ],
+          "expected": 2,
+          "matched": 2,
+          "retrieved": 4,
+          "relevant_retrieved": 2,
+          "recall": 1.0,
+          "precision": 0.5,
+          "reciprocal_rank": 1.0,
+          "reciprocal_rank_full": 1.0,
+          "shared_matches": 1,
+          "matched_at_1": 1,
+          "optional_expected": 0,
+          "optional_matched": 0
+        }
+      ],
+      "expected": [
+        {
+          "accession": "0000097476-25-000007",
+          "section": "business",
+          "contains": "Our two reportable segments are Analog and Embedded Processing",
+          "stage": "selected_for_summary",
+          "detail": null,
+          "best_rank": 2,
+          "matching_passage_ids": [
+            "P1"
+          ],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        },
+        {
+          "accession": "0000097476-25-000007",
+          "section": "business",
+          "contains": "remaining business activities in Other",
+          "stage": "selected_for_summary",
+          "detail": null,
+          "best_rank": 1,
+          "matching_passage_ids": [
+            "P1",
+            "P24"
+          ],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        }
+      ],
+      "negative": null,
+      "latency": {
+        "total_ms": 341.889,
+        "extraction_ms": 336.532,
+        "ranking_ms": 0.793
+      }
+    },
+    {
+      "dataset": "investor-release",
+      "corpus": "full",
+      "case_id": "txn-inventory-cycle-disclosure",
+      "company": "TXN",
+      "question": "Compare what Texas Instruments says causes surplus inventory in the Business sections of its fiscal 2023 and fiscal 2024 10-Ks.",
+      "as_of": "2025-11-01",
+      "kind": "answerable",
+      "tools": [
+        "compare"
+      ],
+      "report_status": "complete",
+      "filing_queries": [
+        {
+          "accession": "0000097476-24-000007",
+          "path": "original",
+          "queries": [
+            "Compare what Texas Instruments says causes surplus inventory in the Business sections of its fiscal 2023 and fiscal 2024 10-Ks."
+          ],
+          "expected": 1,
+          "matched": 1,
+          "retrieved": 1,
+          "relevant_retrieved": 1,
+          "recall": 1.0,
+          "precision": 0.25,
+          "reciprocal_rank": 1.0,
+          "reciprocal_rank_full": 1.0,
+          "shared_matches": 0,
+          "matched_at_1": 1,
+          "optional_expected": 0,
+          "optional_matched": 0
+        },
+        {
+          "accession": "0000097476-25-000007",
+          "path": "original",
+          "queries": [
+            "Compare what Texas Instruments says causes surplus inventory in the Business sections of its fiscal 2023 and fiscal 2024 10-Ks."
+          ],
+          "expected": 1,
+          "matched": 1,
+          "retrieved": 1,
+          "relevant_retrieved": 1,
+          "recall": 1.0,
+          "precision": 0.25,
+          "reciprocal_rank": 1.0,
+          "reciprocal_rank_full": 1.0,
+          "shared_matches": 0,
+          "matched_at_1": 1,
+          "optional_expected": 0,
+          "optional_matched": 0
+        }
+      ],
+      "expected": [
+        {
+          "accession": "0000097476-24-000007",
+          "section": "business",
+          "contains": "surplus inventory caused by weakening demand and/or excess manufacturing capacity",
+          "stage": "selected_for_summary",
+          "detail": null,
+          "best_rank": 1,
+          "matching_passage_ids": [
+            "P29"
+          ],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        },
+        {
+          "accession": "0000097476-25-000007",
+          "section": "business",
+          "contains": "surplus inventory caused by weakening demand and/or excess manufacturing capacity",
+          "stage": "selected_for_summary",
+          "detail": null,
+          "best_rank": 1,
+          "matching_passage_ids": [
+            "P29"
+          ],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        }
+      ],
+      "negative": null,
+      "latency": {
+        "total_ms": 692.698,
+        "extraction_ms": 683.309,
+        "ranking_ms": 1.53
+      }
+    },
+    {
+      "dataset": "investor-release",
+      "corpus": "full",
+      "case_id": "txn-operating-cash-flow-drivers",
+      "company": "TXN",
+      "question": "How much did Texas Instruments’ operating cash flow change from 2023 to 2024, and what driver and offset did management cite?",
+      "as_of": "2025-11-01",
+      "kind": "answerable",
+      "tools": [
+        "research",
+        "ask"
+      ],
+      "report_status": "complete",
+      "filing_queries": [
+        {
+          "accession": "0000097476-25-000007",
+          "path": "original",
+          "queries": [
+            "What drove the change in cash from operations?"
+          ],
+          "expected": 1,
+          "matched": 1,
+          "retrieved": 4,
+          "relevant_retrieved": 1,
+          "recall": 1.0,
+          "precision": 0.25,
+          "reciprocal_rank": 1.0,
+          "reciprocal_rank_full": 1.0,
+          "shared_matches": 0,
+          "matched_at_1": 1,
+          "optional_expected": 0,
+          "optional_matched": 0
+        }
+      ],
+      "expected": [
+        {
+          "accession": "0000097476-25-000007",
+          "section": "management_discussion",
+          "contains": "lower net income, partially offset by lower cash used for working capital",
+          "stage": "selected_for_summary",
+          "detail": null,
+          "best_rank": 1,
+          "matching_passage_ids": [
+            "P162"
+          ],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        }
+      ],
+      "negative": null,
+      "latency": {
+        "total_ms": 348.46,
+        "extraction_ms": 340.783,
+        "ranking_ms": 2.068
+      }
+    },
+    {
+      "dataset": "investor-release",
+      "corpus": "full",
+      "case_id": "wm-solid-waste-landfills",
+      "company": "WM",
+      "question": "Compare the number of solid waste landfills Waste Management owned or operated, as reported in the Business sections of its fiscal 2023 and fiscal 2024 10-Ks.",
+      "as_of": "2025-11-01",
+      "kind": "answerable",
+      "tools": [
+        "compare"
+      ],
+      "report_status": "complete",
+      "filing_queries": [
+        {
+          "accession": "0001558370-24-001049",
+          "path": "original",
+          "queries": [
+            "Compare the number of solid waste landfills Waste Management owned or operated, as reported in the Business sections of its fiscal 2023 and fiscal 2024 10-Ks."
+          ],
+          "expected": 1,
+          "matched": 1,
+          "retrieved": 4,
+          "relevant_retrieved": 1,
+          "recall": 1.0,
+          "precision": 0.25,
+          "reciprocal_rank": 1.0,
+          "reciprocal_rank_full": 1.0,
+          "shared_matches": 0,
+          "matched_at_1": 1,
+          "optional_expected": 0,
+          "optional_matched": 0
+        },
+        {
+          "accession": "0001558370-25-001132",
+          "path": "original",
+          "queries": [
+            "Compare the number of solid waste landfills Waste Management owned or operated, as reported in the Business sections of its fiscal 2023 and fiscal 2024 10-Ks."
+          ],
+          "expected": 1,
+          "matched": 1,
+          "retrieved": 4,
+          "relevant_retrieved": 1,
+          "recall": 1.0,
+          "precision": 0.25,
+          "reciprocal_rank": 1.0,
+          "reciprocal_rank_full": 1.0,
+          "shared_matches": 0,
+          "matched_at_1": 1,
+          "optional_expected": 0,
+          "optional_matched": 0
+        }
+      ],
+      "expected": [
+        {
+          "accession": "0001558370-24-001049",
+          "section": "business",
+          "contains": "258 solid waste landfills",
+          "stage": "selected_for_summary",
+          "detail": null,
+          "best_rank": 1,
+          "matching_passage_ids": [
+            "P21"
+          ],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        },
+        {
+          "accession": "0001558370-25-001132",
+          "section": "business",
+          "contains": "257 solid waste landfills",
+          "stage": "selected_for_summary",
+          "detail": null,
+          "best_rank": 1,
+          "matching_passage_ids": [
+            "P23"
+          ],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        }
+      ],
+      "negative": null,
+      "latency": {
+        "total_ms": 1415.47,
+        "extraction_ms": 1390.003,
+        "ranking_ms": 5.999
+      }
+    },
+    {
+      "dataset": "investor-release",
+      "corpus": "full",
+      "case_id": "wm-operating-cash-flow-drivers",
+      "company": "WM",
+      "question": "How much did Waste Management’s operating cash flow change from 2023 to 2024, and which three positive drivers did management give?",
+      "as_of": "2025-11-01",
+      "kind": "answerable",
+      "tools": [
+        "research",
+        "ask"
+      ],
+      "report_status": "complete",
+      "filing_queries": [
+        {
+          "accession": "0001558370-25-001132",
+          "path": "original",
+          "queries": [
+            "What drove the change in cash from operations?"
+          ],
+          "expected": 3,
+          "matched": 3,
+          "retrieved": 4,
+          "relevant_retrieved": 2,
+          "recall": 1.0,
+          "precision": 0.5,
+          "reciprocal_rank": 1.0,
+          "reciprocal_rank_full": 1.0,
+          "shared_matches": 1,
+          "matched_at_1": 3,
+          "optional_expected": 0,
+          "optional_matched": 0
+        }
+      ],
+      "expected": [
+        {
+          "accession": "0001558370-25-001132",
+          "section": "management_discussion",
+          "contains": "higher earnings in our Collection and Disposal businesses",
+          "stage": "selected_for_summary",
+          "detail": null,
+          "best_rank": 1,
+          "matching_passage_ids": [
+            "P538"
+          ],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        },
+        {
+          "accession": "0001558370-25-001132",
+          "section": "management_discussion",
+          "contains": "favorable changes in working capital",
+          "stage": "selected_for_summary",
+          "detail": null,
+          "best_rank": 1,
+          "matching_passage_ids": [
+            "P538",
+            "P539"
+          ],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        },
+        {
+          "accession": "0001558370-25-001132",
+          "section": "management_discussion",
+          "contains": "lower annual incentive compensation payments",
+          "stage": "selected_for_summary",
+          "detail": null,
+          "best_rank": 1,
+          "matching_passage_ids": [
+            "P538"
+          ],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        }
+      ],
+      "negative": null,
+      "latency": {
+        "total_ms": 818.855,
+        "extraction_ms": 796.383,
+        "ranking_ms": 9.6
+      }
+    },
+    {
+      "dataset": "investor-release",
+      "corpus": "full",
+      "case_id": "wm-landfill-tipping-fees",
+      "company": "WM",
+      "question": "What does Waste Management mean by landfill tipping fees, and what factors does its Business section say affect those fees?",
+      "as_of": "2025-11-01",
+      "kind": "answerable",
+      "tools": [
+        "ask"
+      ],
+      "report_status": "complete",
+      "filing_queries": [
+        {
+          "accession": "0001558370-25-001132",
+          "path": "original",
+          "queries": [
+            "What does Waste Management mean by landfill tipping fees, and what factors does its Business section say affect those fees?"
+          ],
+          "expected": 2,
+          "matched": 2,
+          "retrieved": 4,
+          "relevant_retrieved": 1,
+          "recall": 1.0,
+          "precision": 0.25,
+          "reciprocal_rank": 1.0,
+          "reciprocal_rank_full": 1.0,
+          "shared_matches": 1,
+          "matched_at_1": 2,
+          "optional_expected": 0,
+          "optional_matched": 0
+        }
+      ],
+      "expected": [
+        {
+          "accession": "0001558370-25-001132",
+          "section": "business",
+          "contains": "referred to as tipping fees",
+          "stage": "selected_for_summary",
+          "detail": null,
+          "best_rank": 1,
+          "matching_passage_ids": [
+            "P26"
+          ],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        },
+        {
+          "accession": "0001558370-25-001132",
+          "section": "business",
+          "contains": "cost to construct, maintain and close the landfill",
+          "stage": "selected_for_summary",
+          "detail": null,
+          "best_rank": 1,
+          "matching_passage_ids": [
+            "P26"
+          ],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        }
+      ],
+      "negative": null,
+      "latency": {
+        "total_ms": 814.601,
+        "extraction_ms": 802.274,
+        "ranking_ms": 2.979
+      }
+    },
+    {
+      "dataset": "gemini-first-run",
+      "corpus": "full",
+      "case_id": "adobe-digital-media-growth",
+      "company": "ADBE",
+      "question": "What drove Adobe's Digital Media revenue growth in fiscal 2024, according to Management's Discussion and Analysis?",
+      "as_of": "2025-12-31",
+      "kind": "answerable",
+      "tools": [
+        "ask"
+      ],
+      "report_status": "complete",
+      "filing_queries": [
+        {
+          "accession": "0000796343-25-000004",
+          "path": "original",
+          "queries": [
+            "What drove Adobe's Digital Media revenue growth in fiscal 2024, according to Management's Discussion and Analysis?"
+          ],
+          "expected": 1,
+          "matched": 1,
+          "retrieved": 4,
+          "relevant_retrieved": 1,
+          "recall": 1.0,
+          "precision": 0.25,
+          "reciprocal_rank": 0.5,
+          "reciprocal_rank_full": 0.5,
+          "shared_matches": 0,
+          "matched_at_1": 0,
+          "optional_expected": 0,
+          "optional_matched": 0
+        }
+      ],
+      "expected": [
+        {
+          "accession": "0000796343-25-000004",
+          "section": "management_discussion",
+          "contains": "migrating our customers to higher valued subscription offerings",
+          "stage": "selected_for_summary",
+          "detail": null,
+          "best_rank": 2,
+          "matching_passage_ids": [
+            "P360"
+          ],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        }
+      ],
+      "negative": null,
+      "latency": {
+        "total_ms": 413.022,
+        "extraction_ms": 403.79,
+        "ranking_ms": 2.135
+      }
+    },
+    {
+      "dataset": "gemini-first-run",
+      "corpus": "full",
+      "case_id": "adobe-firefly-capabilities",
+      "company": "ADBE",
+      "question": "Compare how Adobe described Firefly's generative AI capabilities in the Business sections of its fiscal 2023 and fiscal 2024 10-Ks.",
+      "as_of": "2025-12-31",
+      "kind": "answerable",
+      "tools": [
+        "compare"
+      ],
+      "report_status": "complete",
+      "filing_queries": [
+        {
+          "accession": "0000796343-24-000006",
+          "path": "original",
+          "queries": [
+            "Compare how Adobe described Firefly's generative AI capabilities in the Business sections of its fiscal 2023 and fiscal 2024 10-Ks."
+          ],
+          "expected": 1,
+          "matched": 1,
+          "retrieved": 4,
+          "relevant_retrieved": 1,
+          "recall": 1.0,
+          "precision": 0.25,
+          "reciprocal_rank": 1.0,
+          "reciprocal_rank_full": 1.0,
+          "shared_matches": 0,
+          "matched_at_1": 1,
+          "optional_expected": 0,
+          "optional_matched": 0
+        },
+        {
+          "accession": "0000796343-25-000004",
+          "path": "original",
+          "queries": [
+            "Compare how Adobe described Firefly's generative AI capabilities in the Business sections of its fiscal 2023 and fiscal 2024 10-Ks."
+          ],
+          "expected": 1,
+          "matched": 1,
+          "retrieved": 4,
+          "relevant_retrieved": 1,
+          "recall": 1.0,
+          "precision": 0.25,
+          "reciprocal_rank": 1.0,
+          "reciprocal_rank_full": 1.0,
+          "shared_matches": 0,
+          "matched_at_1": 1,
+          "optional_expected": 0,
+          "optional_matched": 0
+        }
+      ],
+      "expected": [
+        {
+          "accession": "0000796343-24-000006",
+          "section": "business",
+          "contains": "Generative Recolor in Illustrator",
+          "stage": "selected_for_summary",
+          "detail": null,
+          "best_rank": 1,
+          "matching_passage_ids": [
+            "P23"
+          ],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        },
+        {
+          "accession": "0000796343-25-000004",
+          "section": "business",
+          "contains": "generative text-to-video and image-to-video",
+          "stage": "selected_for_summary",
+          "detail": null,
+          "best_rank": 1,
+          "matching_passage_ids": [
+            "P22"
+          ],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        }
+      ],
+      "negative": null,
+      "latency": {
+        "total_ms": 849.319,
+        "extraction_ms": 832.722,
+        "ranking_ms": 5.812
+      }
+    },
+    {
+      "dataset": "gemini-first-run",
+      "corpus": "full",
+      "case_id": "cisco-observability-drivers",
+      "company": "CSCO",
+      "question": "What did Cisco say drove Observability product category revenue growth in fiscal 2025, and what partially offset it?",
+      "as_of": "2025-12-31",
+      "kind": "answerable",
+      "tools": [
+        "ask"
+      ],
+      "report_status": "complete",
+      "filing_queries": [
+        {
+          "accession": "0000858877-25-000111",
+          "path": "original",
+          "queries": [
+            "What did Cisco say drove Observability product category revenue growth in fiscal 2025, and what partially offset it?"
+          ],
+          "expected": 1,
+          "matched": 1,
+          "retrieved": 4,
+          "relevant_retrieved": 1,
+          "recall": 1.0,
+          "precision": 0.25,
+          "reciprocal_rank": 1.0,
+          "reciprocal_rank_full": 1.0,
+          "shared_matches": 0,
+          "matched_at_1": 1,
+          "optional_expected": 0,
+          "optional_matched": 0
+        }
+      ],
+      "expected": [
+        {
+          "accession": "0000858877-25-000111",
+          "section": "management_discussion",
+          "contains": "growth in our ThousandEyes network services offerings",
+          "stage": "selected_for_summary",
+          "detail": null,
+          "best_rank": 1,
+          "matching_passage_ids": [
+            "P364"
+          ],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        }
+      ],
+      "negative": null,
+      "latency": {
+        "total_ms": 582.546,
+        "extraction_ms": 564.185,
+        "ranking_ms": 9.029
+      }
+    },
+    {
+      "dataset": "gemini-first-run",
+      "corpus": "full",
+      "case_id": "cisco-security-splunk-comparison",
+      "company": "CSCO",
+      "question": "Compare what Cisco's fiscal 2024 and fiscal 2025 10-Ks say in Management's Discussion and Analysis about how Splunk contributed to Security product category revenue growth.",
+      "as_of": "2025-12-31",
+      "kind": "answerable",
+      "tools": [
+        "compare"
+      ],
+      "report_status": "complete",
+      "filing_queries": [
+        {
+          "accession": "0000858877-24-000017",
+          "path": "original",
+          "queries": [
+            "Compare what Cisco's fiscal 2024 and fiscal 2025 10-Ks say in Management's Discussion and Analysis about how Splunk contributed to Security product category revenue growth."
+          ],
+          "expected": 1,
+          "matched": 1,
+          "retrieved": 4,
+          "relevant_retrieved": 1,
+          "recall": 1.0,
+          "precision": 0.25,
+          "reciprocal_rank": 1.0,
+          "reciprocal_rank_full": 1.0,
+          "shared_matches": 0,
+          "matched_at_1": 1,
+          "optional_expected": 0,
+          "optional_matched": 0
+        },
+        {
+          "accession": "0000858877-25-000111",
+          "path": "original",
+          "queries": [
+            "Compare what Cisco's fiscal 2024 and fiscal 2025 10-Ks say in Management's Discussion and Analysis about how Splunk contributed to Security product category revenue growth."
+          ],
+          "expected": 1,
+          "matched": 1,
+          "retrieved": 4,
+          "relevant_retrieved": 1,
+          "recall": 1.0,
+          "precision": 0.25,
+          "reciprocal_rank": 1.0,
+          "reciprocal_rank_full": 1.0,
+          "shared_matches": 0,
+          "matched_at_1": 1,
+          "optional_expected": 0,
+          "optional_matched": 0
+        }
+      ],
+      "expected": [
+        {
+          "accession": "0000858877-24-000017",
+          "section": "management_discussion",
+          "contains": "not including the contribution from Splunk offerings",
+          "stage": "selected_for_summary",
+          "detail": null,
+          "best_rank": 1,
+          "matching_passage_ids": [
+            "P370"
+          ],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        },
+        {
+          "accession": "0000858877-25-000111",
+          "section": "management_discussion",
+          "contains": "includes the offerings from Splunk",
+          "stage": "selected_for_summary",
+          "detail": null,
+          "best_rank": 1,
+          "matching_passage_ids": [
+            "P362"
+          ],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        }
+      ],
+      "negative": null,
+      "latency": {
+        "total_ms": 1196.24,
+        "extraction_ms": 1177.631,
+        "ranking_ms": 4.351
+      }
+    },
+    {
+      "dataset": "gemini-first-run",
+      "corpus": "full",
+      "case_id": "fedex-operating-income-drivers",
+      "company": "FDX",
+      "question": "How much did FedEx's operating income change from fiscal 2024 to fiscal 2025, and what three main factors did management identify for the decline?",
+      "as_of": "2025-12-31",
+      "kind": "answerable",
+      "tools": [
+        "research",
+        "ask"
+      ],
+      "report_status": "complete",
+      "filing_queries": [
+        {
+          "accession": "0001048911-25-000011",
+          "path": "original",
+          "queries": [
+            "What drove the change in operating income?"
+          ],
+          "expected": 1,
+          "matched": 1,
+          "retrieved": 4,
+          "relevant_retrieved": 2,
+          "recall": 1.0,
+          "precision": 0.5,
+          "reciprocal_rank": 0.5,
+          "reciprocal_rank_full": 0.5,
+          "shared_matches": 0,
+          "matched_at_1": 0,
+          "optional_expected": 0,
+          "optional_matched": 0
+        }
+      ],
+      "expected": [
+        {
+          "accession": "0001048911-25-000011",
+          "section": "management_discussion",
+          "contains": "lower shipments and fuel surcharges at FedEx Freight",
+          "stage": "selected_for_summary",
+          "detail": null,
+          "best_rank": 2,
+          "matching_passage_ids": [
+            "P430",
+            "P447",
+            "P453"
+          ],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        }
+      ],
+      "negative": null,
+      "latency": {
+        "total_ms": 551.511,
+        "extraction_ms": 531.636,
+        "ranking_ms": 9.785
+      }
+    },
+    {
+      "dataset": "gemini-first-run",
+      "corpus": "full",
+      "case_id": "fedex-postal-contract",
+      "company": "FDX",
+      "question": "When did FedEx say its USPS contract expired, and how did the expiration affect Federal Express revenue in fiscal 2025 according to Management's Discussion and Analysis?",
+      "as_of": "2025-12-31",
+      "kind": "answerable",
+      "tools": [
+        "ask"
+      ],
+      "report_status": "complete",
+      "filing_queries": [
+        {
+          "accession": "0001048911-25-000011",
+          "path": "original",
+          "queries": [
+            "When did FedEx say its USPS contract expired, and how did the expiration affect Federal Express revenue in fiscal 2025 according to Management's Discussion and Analysis?"
+          ],
+          "expected": 1,
+          "matched": 1,
+          "retrieved": 4,
+          "relevant_retrieved": 2,
+          "recall": 1.0,
+          "precision": 0.5,
+          "reciprocal_rank": 0.5,
+          "reciprocal_rank_full": 0.5,
+          "shared_matches": 0,
+          "matched_at_1": 0,
+          "optional_expected": 0,
+          "optional_matched": 0
+        }
+      ],
+      "expected": [
+        {
+          "accession": "0001048911-25-000011",
+          "section": "management_discussion",
+          "contains": "our contract with the USPS on September 29, 2024",
+          "stage": "selected_for_summary",
+          "detail": null,
+          "best_rank": 2,
+          "matching_passage_ids": [
+            "P448",
+            "P509",
+            "P510"
+          ],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        }
+      ],
+      "negative": null,
+      "latency": {
+        "total_ms": 578.959,
+        "extraction_ms": 569.145,
+        "ranking_ms": 2.842
+      }
+    },
+    {
+      "dataset": "gemini-first-run",
+      "corpus": "full",
+      "case_id": "fedex-current-stock-price",
+      "company": "FDX",
+      "question": "What is the current price of FedEx stock?",
+      "as_of": "2025-12-31",
+      "kind": "negative",
+      "tools": [
+        "ask"
+      ],
+      "report_status": "partial",
+      "filing_queries": [],
+      "expected": [],
+      "negative": {
+        "searched_filings": 0,
+        "query_paths": [],
+        "retrieved_passages": 0,
+        "summary_passages": 0,
+        "report_status": "partial"
+      },
+      "latency": {
+        "total_ms": 0.804,
+        "extraction_ms": 0.0,
+        "ranking_ms": 0.0
+      }
+    },
+    {
+      "dataset": "gemini-first-run",
+      "corpus": "full",
+      "case_id": "lowes-operating-cash-flow-drivers",
+      "company": "LOW",
+      "question": "How much did Lowe's operating cash flow change from fiscal 2023 to fiscal 2024, and what drivers and offset did management identify?",
+      "as_of": "2025-12-31",
+      "kind": "answerable",
+      "tools": [
+        "research",
+        "ask"
+      ],
+      "report_status": "complete",
+      "filing_queries": [
+        {
+          "accession": "0000060667-25-000049",
+          "path": "original",
+          "queries": [
+            "What drove the change in cash from operations?"
+          ],
+          "expected": 1,
+          "matched": 1,
+          "retrieved": 4,
+          "relevant_retrieved": 1,
+          "recall": 1.0,
+          "precision": 0.25,
+          "reciprocal_rank": 1.0,
+          "reciprocal_rank_full": 1.0,
+          "shared_matches": 0,
+          "matched_at_1": 1,
+          "optional_expected": 0,
+          "optional_matched": 0
+        }
+      ],
+      "expected": [
+        {
+          "accession": "0000060667-25-000049",
+          "section": "management_discussion",
+          "contains": "income tax payments and other changes in working capital",
+          "stage": "selected_for_summary",
+          "detail": null,
+          "best_rank": 1,
+          "matching_passage_ids": [
+            "P231"
+          ],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        }
+      ],
+      "negative": null,
+      "latency": {
+        "total_ms": 403.097,
+        "extraction_ms": 393.088,
+        "ranking_ms": 3.873
+      }
+    },
+    {
+      "dataset": "gemini-first-run",
+      "corpus": "full",
+      "case_id": "lowes-pro-customer-comparison",
+      "company": "LOW",
+      "question": "Compare what Lowe's said about Pro comparable sales in the Management's Discussion and Analysis of its fiscal 2023 and fiscal 2024 10-Ks.",
+      "as_of": "2025-12-31",
+      "kind": "answerable",
+      "tools": [
+        "compare"
+      ],
+      "report_status": "complete",
+      "filing_queries": [
+        {
+          "accession": "0000060667-24-000033",
+          "path": "original",
+          "queries": [
+            "Compare what Lowe's said about Pro comparable sales in the Management's Discussion and Analysis of its fiscal 2023 and fiscal 2024 10-Ks."
+          ],
+          "expected": 1,
+          "matched": 1,
+          "retrieved": 4,
+          "relevant_retrieved": 1,
+          "recall": 1.0,
+          "precision": 0.25,
+          "reciprocal_rank": 1.0,
+          "reciprocal_rank_full": 1.0,
+          "shared_matches": 0,
+          "matched_at_1": 1,
+          "optional_expected": 0,
+          "optional_matched": 0
+        },
+        {
+          "accession": "0000060667-25-000049",
+          "path": "original",
+          "queries": [
+            "Compare what Lowe's said about Pro comparable sales in the Management's Discussion and Analysis of its fiscal 2023 and fiscal 2024 10-Ks."
+          ],
+          "expected": 1,
+          "matched": 1,
+          "retrieved": 4,
+          "relevant_retrieved": 1,
+          "recall": 1.0,
+          "precision": 0.25,
+          "reciprocal_rank": 1.0,
+          "reciprocal_rank_full": 1.0,
+          "shared_matches": 0,
+          "matched_at_1": 1,
+          "optional_expected": 0,
+          "optional_matched": 0
+        }
+      ],
+      "expected": [
+        {
+          "accession": "0000060667-24-000033",
+          "section": "management_discussion",
+          "contains": "we generated positive Pro customer comparable sales",
+          "stage": "selected_for_summary",
+          "detail": null,
+          "best_rank": 1,
+          "matching_passage_ids": [
+            "P192"
+          ],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        },
+        {
+          "accession": "0000060667-25-000049",
+          "section": "management_discussion",
+          "contains": "positive Pro customer comparable sales and increased Pro penetration",
+          "stage": "selected_for_summary",
+          "detail": null,
+          "best_rank": 1,
+          "matching_passage_ids": [
+            "P197"
+          ],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        }
+      ],
+      "negative": null,
+      "latency": {
+        "total_ms": 849.756,
+        "extraction_ms": 836.418,
+        "ranking_ms": 2.408
+      }
+    },
+    {
+      "dataset": "gemini-first-run",
+      "corpus": "full",
+      "case_id": "lowes-ceiling-fan-installation-price",
+      "company": "LOW",
+      "question": "How much does Lowe's currently charge to install a ceiling fan?",
+      "as_of": "2025-12-31",
+      "kind": "negative",
+      "tools": [
+        "ask"
+      ],
+      "report_status": "partial",
+      "filing_queries": [],
+      "expected": [],
+      "negative": {
+        "searched_filings": 1,
+        "query_paths": [
+          "price_fallback"
+        ],
+        "retrieved_passages": 0,
+        "summary_passages": 0,
+        "report_status": "partial"
+      },
+      "latency": {
+        "total_ms": 445.982,
+        "extraction_ms": 433.631,
+        "ranking_ms": 0.043
+      }
+    },
+    {
+      "dataset": "release-holdout",
+      "corpus": "full",
+      "case_id": "visa-net-revenue-growth",
+      "company": "V",
+      "question": "How much did Visa's net revenue change from fiscal 2024 to fiscal 2025, and what drivers and offset did management identify?",
+      "as_of": "2025-12-31",
+      "kind": "answerable",
+      "tools": [
+        "research",
+        "ask"
+      ],
+      "report_status": "complete",
+      "filing_queries": [
+        {
+          "accession": "0001403161-25-000089",
+          "path": "original",
+          "queries": [
+            "What drove the change in revenue and net sales?"
+          ],
+          "expected": 1,
+          "matched": 1,
+          "retrieved": 4,
+          "relevant_retrieved": 2,
+          "recall": 1.0,
+          "precision": 0.5,
+          "reciprocal_rank": 1.0,
+          "reciprocal_rank_full": 1.0,
+          "shared_matches": 0,
+          "matched_at_1": 1,
+          "optional_expected": 0,
+          "optional_matched": 0
+        }
+      ],
+      "expected": [
+        {
+          "accession": "0001403161-25-000089",
+          "section": "management_discussion",
+          "contains": "partially offset by higher client incentives",
+          "stage": "selected_for_summary",
+          "detail": null,
+          "best_rank": 1,
+          "matching_passage_ids": [
+            "P343",
+            "P384"
+          ],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        }
+      ],
+      "negative": null,
+      "latency": {
+        "total_ms": 475.195,
+        "extraction_ms": 460.981,
+        "ranking_ms": 6.57
+      }
+    },
+    {
+      "dataset": "release-holdout",
+      "corpus": "full",
+      "case_id": "visa-international-transaction-revenue",
+      "company": "V",
+      "question": "What drove Visa's international transaction revenue growth in fiscal 2025, and what partially offset that growth?",
+      "as_of": "2025-12-31",
+      "kind": "answerable",
+      "tools": [
+        "ask"
+      ],
+      "report_status": "complete",
+      "filing_queries": [
+        {
+          "accession": "0001403161-25-000089",
+          "path": "original",
+          "queries": [
+            "What drove Visa's international transaction revenue growth in fiscal 2025, and what partially offset that growth?"
+          ],
+          "expected": 1,
+          "matched": 1,
+          "retrieved": 4,
+          "relevant_retrieved": 1,
+          "recall": 1.0,
+          "precision": 0.25,
+          "reciprocal_rank": 1.0,
+          "reciprocal_rank_full": 1.0,
+          "shared_matches": 0,
+          "matched_at_1": 1,
+          "optional_expected": 0,
+          "optional_matched": 0
+        }
+      ],
+      "expected": [
+        {
+          "accession": "0001403161-25-000089",
+          "section": "management_discussion",
+          "contains": "partially offset by business mix",
+          "stage": "selected_for_summary",
+          "detail": null,
+          "best_rank": 1,
+          "matching_passage_ids": [
+            "P389"
+          ],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        }
+      ],
+      "negative": null,
+      "latency": {
+        "total_ms": 523.349,
+        "extraction_ms": 508.717,
+        "ranking_ms": 6.689
+      }
+    },
+    {
+      "dataset": "release-holdout",
+      "corpus": "full",
+      "case_id": "oracle-cloud-services-drivers",
+      "company": "ORCL",
+      "question": "What drove Oracle's fiscal 2025 cloud services revenue growth, according to Management's Discussion and Analysis?",
+      "as_of": "2025-12-31",
+      "kind": "answerable",
+      "tools": [
+        "ask"
+      ],
+      "report_status": "complete",
+      "filing_queries": [
+        {
+          "accession": "0000950170-25-087926",
+          "path": "original",
+          "queries": [
+            "What drove Oracle's fiscal 2025 cloud services revenue growth, according to Management's Discussion and Analysis?"
+          ],
+          "expected": 1,
+          "matched": 1,
+          "retrieved": 4,
+          "relevant_retrieved": 2,
+          "recall": 1.0,
+          "precision": 0.5,
+          "reciprocal_rank": 0.5,
+          "reciprocal_rank_full": 0.5,
+          "shared_matches": 0,
+          "matched_at_1": 0,
+          "optional_expected": 0,
+          "optional_matched": 0
+        }
+      ],
+      "expected": [
+        {
+          "accession": "0000950170-25-087926",
+          "section": "management_discussion",
+          "contains": "renewed their related cloud contracts",
+          "stage": "selected_for_summary",
+          "detail": null,
+          "best_rank": 2,
+          "matching_passage_ids": [
+            "P396",
+            "P415"
+          ],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        }
+      ],
+      "negative": null,
+      "latency": {
+        "total_ms": 1683.396,
+        "extraction_ms": 982.073,
+        "ranking_ms": 2.66
+      }
+    },
+    {
+      "dataset": "release-holdout",
+      "corpus": "full",
+      "case_id": "starbucks-operating-cash-flow-drivers",
+      "company": "SBUX",
+      "question": "How much did Starbucks' operating cash flow change from fiscal 2024 to fiscal 2025, and what two drivers and two offsets did management identify?",
+      "as_of": "2025-12-31",
+      "kind": "answerable",
+      "tools": [
+        "research",
+        "ask"
+      ],
+      "report_status": "complete",
+      "filing_queries": [
+        {
+          "accession": "0000829224-25-000114",
+          "path": "original",
+          "queries": [
+            "What drove the change in cash from operations?"
+          ],
+          "expected": 2,
+          "matched": 2,
+          "retrieved": 4,
+          "relevant_retrieved": 1,
+          "recall": 1.0,
+          "precision": 0.25,
+          "reciprocal_rank": 1.0,
+          "reciprocal_rank_full": 1.0,
+          "shared_matches": 1,
+          "matched_at_1": 2,
+          "optional_expected": 0,
+          "optional_matched": 0
+        }
+      ],
+      "expected": [
+        {
+          "accession": "0000829224-25-000114",
+          "section": "management_discussion",
+          "contains": "a net increase of $451.2 million in inventories",
+          "stage": "selected_for_summary",
+          "detail": null,
+          "best_rank": 1,
+          "matching_passage_ids": [
+            "P304"
+          ],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        },
+        {
+          "accession": "0000829224-25-000114",
+          "section": "management_discussion",
+          "contains": "a net increase in accounts payable",
+          "stage": "selected_for_summary",
+          "detail": null,
+          "best_rank": 1,
+          "matching_passage_ids": [
+            "P304"
+          ],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        }
+      ],
+      "negative": null,
+      "latency": {
+        "total_ms": 541.828,
+        "extraction_ms": 528.33,
+        "ranking_ms": 5.237
+      }
+    },
+    {
+      "dataset": "release-holdout",
+      "corpus": "full",
+      "case_id": "starbucks-current-stock-price",
+      "company": "SBUX",
+      "question": "What is Starbucks' current stock price?",
+      "as_of": "2025-12-31",
+      "kind": "negative",
+      "tools": [
+        "ask"
+      ],
+      "report_status": "partial",
+      "filing_queries": [],
+      "expected": [],
+      "negative": {
+        "searched_filings": 0,
+        "query_paths": [],
+        "retrieved_passages": 0,
+        "summary_passages": 0,
+        "report_status": "partial"
+      },
+      "latency": {
+        "total_ms": 0.712,
+        "extraction_ms": 0.0,
+        "ranking_ms": 0.0
+      }
+    },
+    {
+      "dataset": "adk-review-holdout",
+      "corpus": "full",
+      "case_id": "visa-value-added-service-portfolios",
+      "company": "V",
+      "question": "How did Visa group its value-added services in the Business sections of its fiscal 2024 and fiscal 2025 10-Ks? Name the groups in each filing.",
+      "as_of": "2025-12-31",
+      "kind": "answerable",
+      "tools": [
+        "ask"
+      ],
+      "report_status": "complete",
+      "filing_queries": [
+        {
+          "accession": "0001403161-24-000058",
+          "path": "not_searched",
+          "queries": [],
+          "expected": 1,
+          "matched": 0,
+          "retrieved": 0,
+          "relevant_retrieved": 0,
+          "recall": 0.0,
+          "precision": 0.0,
+          "reciprocal_rank": 0.0,
+          "reciprocal_rank_full": 0.0,
+          "shared_matches": 0,
+          "matched_at_1": 0,
+          "optional_expected": 0,
+          "optional_matched": 0
+        },
+        {
+          "accession": "0001403161-25-000089",
+          "path": "original",
+          "queries": [
+            "How did Visa group its value-added services in the Business sections of its fiscal 2024 and fiscal 2025 10-Ks? Name the groups in each filing."
+          ],
+          "expected": 1,
+          "matched": 1,
+          "retrieved": 4,
+          "relevant_retrieved": 1,
+          "recall": 1.0,
+          "precision": 0.25,
+          "reciprocal_rank": 0.5,
+          "reciprocal_rank_full": 0.5,
+          "shared_matches": 0,
+          "matched_at_1": 0,
+          "optional_expected": 0,
+          "optional_matched": 0
+        }
+      ],
+      "expected": [
+        {
+          "accession": "0001403161-24-000058",
+          "section": "business",
+          "contains": "Open Banking Solutions and Advisory Services",
+          "stage": "not_searched",
+          "detail": "The plan ran ask and searched 0001403161-25-000089 instead. The annotated text is extractable.",
+          "best_rank": null,
+          "matching_passage_ids": [],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        },
+        {
+          "accession": "0001403161-25-000089",
+          "section": "business",
+          "contains": "Risk and Security Solutions and Advisory and Other Services",
+          "stage": "selected_for_summary",
+          "detail": null,
+          "best_rank": 2,
+          "matching_passage_ids": [
+            "P10",
+            "P63"
+          ],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        }
+      ],
+      "negative": null,
+      "latency": {
+        "total_ms": 544.905,
+        "extraction_ms": 536.482,
+        "ranking_ms": 2.82
+      }
+    },
+    {
+      "dataset": "adk-review-holdout",
+      "corpus": "full",
+      "case_id": "visa-gaap-expense-drivers",
+      "company": "V",
+      "question": "Compare the year-over-year growth in Visa's GAAP operating expenses reported for fiscal 2024 and fiscal 2025. What drove each increase, and what role did the litigation provision play in each year?",
+      "as_of": "2025-12-31",
+      "kind": "answerable",
+      "tools": [
+        "compare"
+      ],
+      "report_status": "complete",
+      "filing_queries": [
+        {
+          "accession": "0001403161-24-000058",
+          "path": "original",
+          "queries": [
+            "Compare the year-over-year growth in Visa's GAAP operating expenses reported for fiscal 2024 and fiscal 2025. What drove each increase, and what role did the litigation provision play in each year?"
+          ],
+          "expected": 1,
+          "matched": 1,
+          "retrieved": 1,
+          "relevant_retrieved": 1,
+          "recall": 1.0,
+          "precision": 0.25,
+          "reciprocal_rank": 1.0,
+          "reciprocal_rank_full": 1.0,
+          "shared_matches": 0,
+          "matched_at_1": 1,
+          "optional_expected": 0,
+          "optional_matched": 0
+        },
+        {
+          "accession": "0001403161-25-000089",
+          "path": "original",
+          "queries": [
+            "Compare the year-over-year growth in Visa's GAAP operating expenses reported for fiscal 2024 and fiscal 2025. What drove each increase, and what role did the litigation provision play in each year?"
+          ],
+          "expected": 1,
+          "matched": 1,
+          "retrieved": 1,
+          "relevant_retrieved": 1,
+          "recall": 1.0,
+          "precision": 0.25,
+          "reciprocal_rank": 1.0,
+          "reciprocal_rank_full": 1.0,
+          "shared_matches": 0,
+          "matched_at_1": 1,
+          "optional_expected": 0,
+          "optional_matched": 0
+        }
+      ],
+      "expected": [
+        {
+          "accession": "0001403161-24-000058",
+          "section": "management_discussion",
+          "contains": "partially offset by lower litigation provision",
+          "stage": "selected_for_summary",
+          "detail": null,
+          "best_rank": 1,
+          "matching_passage_ids": [
+            "P315"
+          ],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        },
+        {
+          "accession": "0001403161-25-000089",
+          "section": "management_discussion",
+          "contains": "higher litigation provision and personnel expenses",
+          "stage": "selected_for_summary",
+          "detail": null,
+          "best_rank": 1,
+          "matching_passage_ids": [
+            "P344"
+          ],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        }
+      ],
+      "negative": null,
+      "latency": {
+        "total_ms": 1051.582,
+        "extraction_ms": 1025.888,
+        "ranking_ms": 14.152
+      }
+    },
+    {
+      "dataset": "adk-review-holdout",
+      "corpus": "full",
+      "case_id": "oracle-multicloud-customer-and-business-risk",
+      "company": "ORCL",
+      "question": "According to the Risk Factors in Oracle's fiscal 2025 10-K, what benefits does its multicloud strategy aim to give customers, and what risks does Oracle say it creates for its own business?",
+      "as_of": "2025-12-31",
+      "kind": "answerable",
+      "tools": [
+        "ask"
+      ],
+      "report_status": "complete",
+      "filing_queries": [
+        {
+          "accession": "0000950170-25-087926",
+          "path": "original",
+          "queries": [
+            "According to the Risk Factors in Oracle's fiscal 2025 10-K, what benefits does its multicloud strategy aim to give customers, and what risks does Oracle say it creates for its own business?"
+          ],
+          "expected": 2,
+          "matched": 2,
+          "retrieved": 4,
+          "relevant_retrieved": 2,
+          "recall": 1.0,
+          "precision": 0.5,
+          "reciprocal_rank": 1.0,
+          "reciprocal_rank_full": 1.0,
+          "shared_matches": 0,
+          "matched_at_1": 1,
+          "optional_expected": 0,
+          "optional_matched": 0
+        }
+      ],
+      "expected": [
+        {
+          "accession": "0000950170-25-087926",
+          "section": "risk_factors",
+          "contains": "optimizing cost, functionality and performance",
+          "stage": "selected_for_summary",
+          "detail": null,
+          "best_rank": 2,
+          "matching_passage_ids": [
+            "P181"
+          ],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        },
+        {
+          "accession": "0000950170-25-087926",
+          "section": "risk_factors",
+          "contains": "limit their purchases of additional Oracle products",
+          "stage": "selected_for_summary",
+          "detail": null,
+          "best_rank": 1,
+          "matching_passage_ids": [
+            "P182"
+          ],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        }
+      ],
+      "negative": null,
+      "latency": {
+        "total_ms": 1644.2,
+        "extraction_ms": 942.797,
+        "ranking_ms": 3.248
+      }
+    },
+    {
+      "dataset": "adk-review-holdout",
+      "corpus": "full",
+      "case_id": "oracle-cloud-infrastructure-offerings",
+      "company": "ORCL",
+      "question": "In the Business section of Oracle's fiscal 2025 10-K, what compute and storage options does Oracle describe for OCI, and what do its networking services connect?",
+      "as_of": "2025-12-31",
+      "kind": "answerable",
+      "tools": [
+        "ask"
+      ],
+      "report_status": "complete",
+      "filing_queries": [
+        {
+          "accession": "0000950170-25-087926",
+          "path": "original",
+          "queries": [
+            "In the Business section of Oracle's fiscal 2025 10-K, what compute and storage options does Oracle describe for OCI, and what do its networking services connect?"
+          ],
+          "expected": 1,
+          "matched": 1,
+          "retrieved": 4,
+          "relevant_retrieved": 1,
+          "recall": 1.0,
+          "precision": 0.25,
+          "reciprocal_rank": 1.0,
+          "reciprocal_rank_full": 1.0,
+          "shared_matches": 0,
+          "matched_at_1": 1,
+          "optional_expected": 0,
+          "optional_matched": 0
+        }
+      ],
+      "expected": [
+        {
+          "accession": "0000950170-25-087926",
+          "section": "business",
+          "contains": "OCI storage offerings include block, file, object and archive storage services",
+          "stage": "selected_for_summary",
+          "detail": null,
+          "best_rank": 1,
+          "matching_passage_ids": [
+            "P63"
+          ],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        }
+      ],
+      "negative": null,
+      "latency": {
+        "total_ms": 1623.361,
+        "extraction_ms": 930.824,
+        "ranking_ms": 2.187
+      }
+    },
+    {
+      "dataset": "adk-review-holdout",
+      "corpus": "full",
+      "case_id": "starbucks-consolidated-margin-drivers",
+      "company": "SBUX",
+      "question": "Compare how Starbucks explained its consolidated operating margin contraction in its fiscal 2024 and fiscal 2025 10-Ks. Give the reported contraction and main drivers for each year, including the offsets management named for fiscal 2024.",
+      "as_of": "2025-12-31",
+      "kind": "answerable",
+      "tools": [
+        "compare"
+      ],
+      "report_status": "complete",
+      "filing_queries": [
+        {
+          "accession": "0000829224-24-000057",
+          "path": "original",
+          "queries": [
+            "Compare how Starbucks explained its consolidated operating margin contraction in its fiscal 2024 and fiscal 2025 10-Ks. Give the reported contraction and main drivers for each year, including the offsets management named for fiscal 2024."
+          ],
+          "expected": 1,
+          "matched": 1,
+          "retrieved": 4,
+          "relevant_retrieved": 1,
+          "recall": 1.0,
+          "precision": 0.25,
+          "reciprocal_rank": 1.0,
+          "reciprocal_rank_full": 1.0,
+          "shared_matches": 0,
+          "matched_at_1": 1,
+          "optional_expected": 0,
+          "optional_matched": 0
+        },
+        {
+          "accession": "0000829224-25-000114",
+          "path": "original",
+          "queries": [
+            "Compare how Starbucks explained its consolidated operating margin contraction in its fiscal 2024 and fiscal 2025 10-Ks. Give the reported contraction and main drivers for each year, including the offsets management named for fiscal 2024."
+          ],
+          "expected": 1,
+          "matched": 1,
+          "retrieved": 4,
+          "relevant_retrieved": 1,
+          "recall": 1.0,
+          "precision": 0.25,
+          "reciprocal_rank": 1.0,
+          "reciprocal_rank_full": 1.0,
+          "shared_matches": 0,
+          "matched_at_1": 1,
+          "optional_expected": 0,
+          "optional_matched": 0
+        }
+      ],
+      "expected": [
+        {
+          "accession": "0000829224-24-000057",
+          "section": "management_discussion",
+          "contains": "Operating margin contraction of 130 basis points",
+          "stage": "selected_for_summary",
+          "detail": null,
+          "best_rank": 1,
+          "matching_passage_ids": [
+            "P334"
+          ],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        },
+        {
+          "accession": "0000829224-25-000114",
+          "section": "management_discussion",
+          "contains": "Operating margin contraction of 710 basis points",
+          "stage": "selected_for_summary",
+          "detail": null,
+          "best_rank": 1,
+          "matching_passage_ids": [
+            "P243"
+          ],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        }
+      ],
+      "negative": null,
+      "latency": {
+        "total_ms": 1092.958,
+        "extraction_ms": 1064.4,
+        "ranking_ms": 12.368
+      }
+    },
+    {
+      "dataset": "adk-review-holdout",
+      "corpus": "full",
+      "case_id": "starbucks-license-store-economics",
+      "company": "SBUX",
+      "question": "In Starbucks' fiscal 2025 10-K, how does Starbucks make money from licensed stores, which costs do licensees bear, and how do gross and operating margins compare with company-operated stores?",
+      "as_of": "2025-12-31",
+      "kind": "answerable",
+      "tools": [
+        "ask"
+      ],
+      "report_status": "complete",
+      "filing_queries": [
+        {
+          "accession": "0000829224-25-000114",
+          "path": "original",
+          "queries": [
+            "In Starbucks' fiscal 2025 10-K, how does Starbucks make money from licensed stores, which costs do licensees bear, and how do gross and operating margins compare with company-operated stores?"
+          ],
+          "expected": 1,
+          "matched": 1,
+          "retrieved": 4,
+          "relevant_retrieved": 1,
+          "recall": 1.0,
+          "precision": 0.25,
+          "reciprocal_rank": 1.0,
+          "reciprocal_rank_full": 1.0,
+          "shared_matches": 0,
+          "matched_at_1": 1,
+          "optional_expected": 0,
+          "optional_matched": 0
+        }
+      ],
+      "expected": [
+        {
+          "accession": "0000829224-25-000114",
+          "section": "business",
+          "contains": "Licensees are responsible for operating costs and capital investments",
+          "stage": "selected_for_summary",
+          "detail": null,
+          "best_rank": 1,
+          "matching_passage_ids": [
+            "P56"
+          ],
+          "facet": null,
+          "required": true,
+          "extractable": true,
+          "annotated_gap": false
+        }
+      ],
+      "negative": null,
+      "latency": {
+        "total_ms": 582.28,
+        "extraction_ms": 573.953,
+        "ranking_ms": 1.97
+      }
+    },
+    {
+      "dataset": "adk-review-holdout",
+      "corpus": "full",
+      "case_id": "oracle-cloud-warehouse-price",
+      "company": "ORCL",
+      "question": "What exact monthly price does Oracle charge to host a two-terabyte Autonomous Data Warehouse in the US East region, according to its fiscal 2025 10-K?",
+      "as_of": "2025-12-31",
+      "kind": "negative",
+      "tools": [
+        "ask"
+      ],
+      "report_status": "partial",
+      "filing_queries": [],
+      "expected": [],
+      "negative": {
+        "searched_filings": 1,
+        "query_paths": [
+          "price_fallback"
+        ],
+        "retrieved_passages": 0,
+        "summary_passages": 0,
+        "report_status": "partial"
+      },
+      "latency": {
+        "total_ms": 1675.798,
+        "extraction_ms": 958.261,
+        "ranking_ms": 0.066
+      }
+    },
+    {
+      "dataset": "adk-review-holdout",
+      "corpus": "full",
+      "case_id": "starbucks-new-york-latte-price",
+      "company": "SBUX",
+      "question": "What is the exact current price of a grande caffè latte at a company-operated Starbucks in New York City, according to its fiscal 2025 10-K?",
+      "as_of": "2025-12-31",
+      "kind": "negative",
+      "tools": [
+        "ask"
+      ],
+      "report_status": "partial",
+      "filing_queries": [],
+      "expected": [],
+      "negative": {
+        "searched_filings": 1,
+        "query_paths": [
+          "price_fallback"
+        ],
+        "retrieved_passages": 0,
+        "summary_passages": 0,
+        "report_status": "partial"
+      },
+      "latency": {
+        "total_ms": 599.353,
+        "extraction_ms": 583.328,
+        "ranking_ms": 0.067
+      }
+    }
+  ]
+}

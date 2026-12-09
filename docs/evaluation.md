@@ -603,6 +603,33 @@ The keyword ranker returned no passages for the 15 unanswerable questions. BM25 
 
 These are development results, and every dataset informed the keyword ranker's rules. `2026-12-08-bm25.json` and `2026-12-08-bm25-comparison.json` in `evals/results/retrieval-experiments/` preserve the run, and tests pin their hashes. The independent holdout proposed in [`evals/proposed/independent-retrieval/`](../evals/proposed/independent-retrieval/README.md) must be annotated, reviewed and frozen before the deciding comparison.
 
+### BM25 ablation
+
+The ablation adds the keyword ranker's own rules back to BM25 one component at a time, with BM25 fixed at k1=1.2 and b=0.75 and everything else identical. The configurations are evaluation-only; the application still uses the keyword ranker. [Design decision](decisions/0008-bm25-ablation.md)
+
+```sh
+uv run --locked --offline python scripts/bm25_ablation.py
+```
+
+The script runs each configuration once. It checks that A reproduces `retrieval-baseline.json` and that B reproduces `2026-12-08-bm25.json` before comparing anything.
+
+| December 9, 2026, full filings | Recall@1 | Recall@4 | MRR@4 | Annotated precision@4 | Negatives with passages |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| A keyword | 0.784 | 0.922 | 0.845 | 0.265 | 0 of 15 |
+| B BM25 | 0.549 | 0.784 | 0.657 | 0.211 | 4 |
+| C BM25 + domain rules | 0.686 | 0.922 | 0.801 | 0.265 | 4 |
+| D BM25 + overlap filter | 0.549 | 0.745 | 0.637 | 0.201 | 0 |
+| E BM25 + rules + filter | 0.706 | 0.922 | 0.810 | 0.265 | 0 |
+| F E + boosts, unchanged | 0.745 | 0.941 | 0.843 | 0.270 | 0 |
+
+- The domain rules account for the recall gap (B→C: 10 improved, 0 regressed).
+- The overlap filter mainly abstains: it removes the passages BM25 returned for four negatives, at a cost of two queries when the domain rules are present.
+- The boosts were set on the keyword ranker's score scale. Transferred unchanged, they still recover four broad business questions (E→F).
+- With every rule present, BM25 and the keyword scorer are within noise (A→F: 5 improved, 5 regressed).
+- All pairs had zero plan divergences.
+
+These are development results, and every rule was tuned on these datasets. The summary and per-configuration reports are `2026-12-09-bm25-ablation*.json` in `evals/results/retrieval-experiments/`, and tests pin their hashes. The frozen independent holdout was not evaluated.
+
 ### Running page headers in Item 7
 
 Annotating the independent holdout exposed an extraction defect. Delta Air Lines prints "Item 7. MD&A - Results of Operations" and similar running headers at the top of each page. The parser treated each one as an item heading with an unrecognised title and discarded the text that followed. Only 11 of Delta's FY2024 MD&A passages survived. A repeated heading for the item already in progress is now skipped, so the section and its citation anchor carry on. Headers for other items, such as "Item 7A", still end the section.

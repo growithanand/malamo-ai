@@ -4,6 +4,7 @@ from collections import Counter
 from collections.abc import Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
+from dataclasses import dataclass
 from decimal import Decimal
 from itertools import islice
 from time import perf_counter_ns
@@ -42,9 +43,17 @@ _BULLET = re.compile(r"^(?:[•●▪◦‣‧]|[-–]\s)\s*")
 _HIDDEN_STYLE = re.compile(r"(?:display\s*:\s*none|visibility\s*:\s*hidden)\b", re.I)
 _MAX_ITEM_HEADING_LENGTH = 220
 MAX_PASSAGES = 4
-# "keyword" is the production ranker. "bm25" is an evaluation-only alternative
-# selected with use_retrieval_method(); nothing in the application selects it.
-type RetrievalMethod = Literal["keyword", "bm25"]
+# "keyword" is the production ranker. The others are evaluation-only BM25
+# configurations selected with use_retrieval_method(); nothing in the
+# application selects them. See docs/decisions/0008-bm25-ablation.md.
+type RetrievalMethod = Literal[
+    "keyword",
+    "bm25",
+    "bm25_rules",
+    "bm25_overlap",
+    "bm25_rules_overlap",
+    "bm25_rules_overlap_boosts",
+]
 RETRIEVAL_METHODS: tuple[RetrievalMethod, ...] = get_args(RetrievalMethod.__value__)
 _retrieval_method: ContextVar[RetrievalMethod] = ContextVar(
     "retrieval_method", default="keyword"
@@ -564,6 +573,104 @@ def disclosed_funding_sources(
     return max(lists, key=len, default=set())
 
 
+@dataclass(frozen=True)
+class _QueryPlan:
+    """The keyword ranker's reading of a question, shared with the BM25 ablation."""
+
+    topic: FilingSection | None
+    sections: set[FilingSection]
+    query: set[str]
+    financing: bool
+    asks_percentage: bool
+    capability_comparison: bool
+    minimum_overlap: int
+    asks_cash_sources: bool
+
+
+def _plan_query(
+    question: str,
+    issuer: Issuer,
+    sections: set[FilingSection] | None,
+    original_question: str | None,
+) -> _QueryPlan:
+    question = question.casefold()
+    topic = _broad_topic(question)
+    sections = sections or requested_sections(question)
+    if not sections and topic:
+        sections = {topic}
+    query = _query_terms(question, issuer)
+    intent = original_question or question
+    financing = bool(_FINANCING.search(intent))
+    if financing:
+        query |= {"fund", "financ"}
+    if topic:
+        query -= _BROAD_QUERY_WORDS
+    # A couple of generic terms can overlap even when a specific detail is absent.
+    minimum_overlap = min(len(query), max(2, math.ceil(len(query) / 2)))
+    if sections:
+        minimum_overlap = min(minimum_overlap, 2)
+    return _QueryPlan(
+        topic=topic,
+        sections=sections,
+        query=query,
+        financing=financing,
+        asks_percentage=bool(_PERCENT_QUESTION.search(intent)),
+        capability_comparison=compares_capabilities(intent),
+        minimum_overlap=minimum_overlap,
+        asks_cash_sources={"cash", "source"} <= query,
+    )
+
+
+def _added_terms(passage: FilingPassage, plan: _QueryPlan) -> set[str]:
+    """Terms the keyword ranker credits to a passage beyond its own words."""
+    added = set()
+    if plan.asks_cash_sources and _CASH_SOURCE_WORDING.search(passage.text):
+        added.add("source")
+    if plan.financing and _FINANCING.search(passage.text):
+        added |= {"fund", "financ"}
+    return added
+
+
+def _adjust(
+    score: float,
+    passage: FilingPassage,
+    terms: set[str],
+    overlap: set[str],
+    plan: _QueryPlan,
+) -> float:
+    """The keyword ranker's additive score adjustments, applied in its order.
+
+    The constants were set against the keyword ranker's own scale, a sum of
+    log1p(N / df) over matched terms.
+    """
+    if plan.financing and overlap - {"fund", "financ", "source"}:
+        score += 2 * len(funding_sources(passage.text))
+    if (
+        plan.asks_percentage
+        and len(overlap) >= 2
+        and _PERCENT_DISCLOSURE.search(passage.text)
+    ):
+        score += 5
+    if plan.capability_comparison and _INTRODUCED_FEATURES.search(passage.text):
+        score += 4
+    if plan.topic:
+        score += 1 + len(terms & _TOPIC_TERMS[plan.topic])
+    if plan.topic == "business" and _BUSINESS_OVERVIEW.search(passage.text.casefold()):
+        score += 4
+    if plan.topic == "risk_factors" and passage.text.casefold().startswith(
+        (
+            "the following summarizes",
+            "our operations and financial results are subject",
+        )
+    ):
+        score -= 4
+    if passage.text.casefold().startswith(
+        ("additional information", "for more information")
+    ):
+        score -= 3
+    return score
+
+
 def rank_passages(
     passages: list[FilingPassage],
     question: str,
@@ -573,81 +680,45 @@ def rank_passages(
     sections: set[FilingSection] | None = None,
     original_question: str | None = None,
 ) -> list[FilingPassage]:
-    if _retrieval_method.get() == "bm25":
-        return rank_passages_bm25(passages, question, issuer, sections=sections)
+    method = _retrieval_method.get()
+    if method != "keyword":
+        rules, overlap, boosts = _BM25_CONFIGURATIONS[method]
+        return rank_passages_bm25(
+            passages,
+            question,
+            issuer,
+            sections=sections,
+            rules=rules,
+            overlap_cutoff=overlap,
+            boosts=boosts,
+            preferred=preferred,
+            original_question=original_question,
+        )
     started = perf_counter_ns()
     # Diagnostics are recorded only while an evaluation is tracing retrieval.
     trace = current_filing()
     excluded: dict[str, ExclusionReason] = {}
     overlaps: dict[str, int] = {}
-    query_text = question
-    question = question.casefold()
-    topic = _broad_topic(question)
-    sections = sections or requested_sections(question)
-    if not sections and topic:
-        sections = {topic}
-    query = _query_terms(question, issuer)
-    intent = original_question or question
-    financing = bool(_FINANCING.search(intent))
-    asks_percentage = bool(_PERCENT_QUESTION.search(intent))
-    capability_comparison = compares_capabilities(intent)
-    if financing:
-        query |= {"fund", "financ"}
-    if topic:
-        query -= _BROAD_QUERY_WORDS
-    # A couple of generic terms can overlap even when a specific detail is absent.
-    minimum_overlap = min(len(query), max(2, math.ceil(len(query) / 2)))
-    if sections:
-        minimum_overlap = min(minimum_overlap, 2)
-    asks_cash_sources = {"cash", "source"} <= query
+    plan = _plan_query(question, issuer, sections, original_question)
     corpus = []
     for passage in passages:
-        if sections and passage.section not in sections:
+        if plan.sections and passage.section not in plan.sections:
             excluded[passage.id] = "section_filter"
             continue
-        terms = _terms(passage.text)
-        if asks_cash_sources and _CASH_SOURCE_WORDING.search(passage.text):
-            terms.add("source")
-        if financing and _FINANCING.search(passage.text):
-            terms |= {"fund", "financ"}
-        corpus.append((passage, terms))
+        corpus.append((passage, _terms(passage.text) | _added_terms(passage, plan)))
     frequency = Counter(term for _, terms in corpus for term in terms)
     ranked = []
     for passage, terms in corpus:
-        overlap = terms & query
+        overlap = terms & plan.query
         priority = bool(preferred and passage.id in preferred)
         overlaps[passage.id] = len(overlap)
-        if not priority and topic is None and len(overlap) < minimum_overlap:
+        if not priority and plan.topic is None and len(overlap) < plan.minimum_overlap:
             excluded[passage.id] = "overlap_cutoff"
             continue
         score = sum(
             math.log1p(len(corpus) / frequency[term]) for term in sorted(overlap)
         )
-        if financing and overlap - {"fund", "financ", "source"}:
-            score += 2 * len(funding_sources(passage.text))
-        if (
-            asks_percentage
-            and len(overlap) >= 2
-            and _PERCENT_DISCLOSURE.search(passage.text)
-        ):
-            score += 5
-        if capability_comparison and _INTRODUCED_FEATURES.search(passage.text):
-            score += 4
-        if topic:
-            score += 1 + len(terms & _TOPIC_TERMS[topic])
-        if topic == "business" and _BUSINESS_OVERVIEW.search(passage.text.casefold()):
-            score += 4
-        if topic == "risk_factors" and passage.text.casefold().startswith(
-            (
-                "the following summarizes",
-                "our operations and financial results are subject",
-            )
-        ):
-            score -= 4
-        if passage.text.casefold().startswith(
-            ("additional information", "for more information")
-        ):
-            score -= 3
+        score = _adjust(score, passage, terms, overlap, plan)
         if score > 0 or priority:
             ranked.append((priority, score, passage))
         else:
@@ -657,9 +728,9 @@ def rank_passages(
     if trace is not None:
         trace.attempts.append(
             RankingAttempt(
-                query=query_text,
-                minimum_overlap=minimum_overlap,
-                sections=sorted(sections),
+                query=question,
+                minimum_overlap=plan.minimum_overlap,
+                sections=sorted(plan.sections),
                 ranked=[
                     RankedPassage(passage.id, score, overlaps[passage.id], priority)
                     for priority, score, passage in ranked
@@ -672,26 +743,66 @@ def rank_passages(
     return selected
 
 
+# Evaluation-only BM25 configurations: (domain rules, overlap cutoff, boosts).
+_BM25_CONFIGURATIONS: dict[str, tuple[bool, bool, bool]] = {
+    "bm25": (False, False, False),
+    "bm25_rules": (True, False, False),
+    "bm25_overlap": (False, True, False),
+    "bm25_rules_overlap": (True, True, False),
+    "bm25_rules_overlap_boosts": (True, True, True),
+}
+
+
 def rank_passages_bm25(
     passages: list[FilingPassage],
     question: str,
     issuer: Issuer,
     *,
     sections: set[FilingSection] | None = None,
+    rules: bool = False,
+    overlap_cutoff: bool = False,
+    boosts: bool = False,
+    preferred: set[str] | None = None,
+    original_question: str | None = None,
 ) -> list[FilingPassage]:
     """Rank one filing's passages with Okapi BM25 for a controlled comparison.
 
     It shares the keyword ranker's inputs: the same candidate passages, the same
     tokeniser and stop words, the same query normalisation and any explicitly
-    requested 10-K sections. It deliberately omits the keyword ranker's tuned
-    rules: the word-overlap cutoff, the broad-topic section restriction,
-    priority for management's attributed explanations, and the phrase bonuses.
-    The corpus for IDF and average length is the candidate passages of this
-    one filing, as in the keyword ranker.
+    requested 10-K sections. The corpus for IDF and average length is the
+    candidate passages of this one filing, as in the keyword ranker.
+
+    With every option off this is plain BM25. The options add back the keyword
+    ranker's own rules, unchanged, for the ablation study:
+
+    - ``rules``: its scale-free domain rules. The broad-topic section
+      restriction, the query rules (financing terms, cash-source wording,
+      dropping broad words from topic questions) and priority for the
+      ``preferred`` attributed explanations, which rank first and are kept even
+      without a positive score.
+    - ``overlap_cutoff``: its minimum word-overlap filter. With ``rules`` it
+      keeps the keyword ranker's waivers for priority passages and topic
+      questions; without them it applies to every passage.
+    - ``boosts``: its additive score adjustments, which were set against a
+      different score scale. Requires ``rules``.
     """
+    if boosts and not rules:
+        raise ValueError("Score adjustments depend on the domain rules' query plan.")
     started = perf_counter_ns()
     trace = current_filing()
-    sections = sections or requested_sections(question)
+    plan = _plan_query(question, issuer, sections, original_question) if rules else None
+    if plan is None:
+        sections = sections or requested_sections(question)
+        query = _query_terms(question, issuer)
+        minimum_overlap = min(len(query), max(2, math.ceil(len(query) / 2)))
+        if sections:
+            minimum_overlap = min(minimum_overlap, 2)
+    else:
+        sections, query, minimum_overlap = (
+            plan.sections,
+            plan.query,
+            plan.minimum_overlap,
+        )
     excluded: dict[str, ExclusionReason] = {}
     corpus = []
     for passage in passages:
@@ -699,29 +810,42 @@ def rank_passages_bm25(
             excluded[passage.id] = "section_filter"
         else:
             corpus.append(passage)
-    query = _query_terms(question, issuer)
     tokens = [_tokens(passage.text) for passage in corpus]
+    terms = [set(words) for words in tokens]
+    if plan is not None:
+        # Credit the keyword ranker's added terms as one occurrence each.
+        for position, passage in enumerate(corpus):
+            added = sorted(_added_terms(passage, plan) - terms[position])
+            tokens[position] = tokens[position] + added
+            terms[position] |= set(added)
     index = Bm25Index.build(tokens)
-    ranking = index.rank(query) if query else []
-    scored = {position for position, _ in ranking}
+    ordered_query = sorted(query)
+    ranking = []
     for position, passage in enumerate(corpus):
-        if position not in scored:
+        overlap = terms[position] & query
+        priority = bool(plan and preferred and passage.id in preferred)
+        waived = priority or (plan is not None and plan.topic is not None)
+        if overlap_cutoff and not waived and len(overlap) < minimum_overlap:
+            excluded[passage.id] = "overlap_cutoff"
+            continue
+        score = index.score(position, ordered_query) if query else 0.0
+        if boosts:
+            score = _adjust(score, passage, terms[position], overlap, plan)
+        if score > 0 or priority:
+            ranking.append((priority, score, position, len(overlap)))
+        else:
             excluded[passage.id] = "non_positive_score"
-    selected = [corpus[position] for position, _ in ranking[:MAX_PASSAGES]]
+    ranking.sort(key=lambda item: (not item[0], -item[1], item[2]))
+    selected = [corpus[position] for _, _, position, _ in ranking[:MAX_PASSAGES]]
     if trace is not None:
         trace.attempts.append(
             RankingAttempt(
                 query=question,
-                minimum_overlap=0,
+                minimum_overlap=minimum_overlap if overlap_cutoff else 0,
                 sections=sorted(sections),
                 ranked=[
-                    RankedPassage(
-                        corpus[position].id,
-                        score,
-                        len(query & set(tokens[position])),
-                        False,
-                    )
-                    for position, score in ranking
+                    RankedPassage(corpus[position].id, score, shared, priority)
+                    for priority, score, position, shared in ranking
                 ],
                 excluded=excluded,
                 selected=[passage.id for passage in selected],

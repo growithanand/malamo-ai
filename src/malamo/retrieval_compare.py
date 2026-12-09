@@ -218,7 +218,10 @@ def _latency(cases: Sequence[CaseResult]) -> LatencyStats:
 
 
 def compare_retrievers(
-    baseline: RetrievalReport, candidate: RetrievalReport
+    baseline: RetrievalReport,
+    candidate: RetrievalReport,
+    *,
+    disclosures: Sequence[str] = DISCLOSURES,
 ) -> RetrieverComparison:
     hashes = {item.name: item.cases_sha256 for item in baseline.datasets}
     if [
@@ -349,7 +352,7 @@ def compare_retrievers(
             baseline.retriever: _latency(baseline.cases),
             candidate.retriever: _latency(candidate.cases),
         },
-        disclosures=list(DISCLOSURES),
+        disclosures=list(disclosures),
     )
 
 
