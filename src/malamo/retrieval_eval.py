@@ -668,6 +668,12 @@ def attribute_stage(
             return outcome(
                 "pre_filter", "Ranker topic-section filter", matching_passage_ids=ids
             )
+        if "fusion_depth" in reasons:
+            return outcome(
+                "ranking",
+                "Outside every fused retriever's candidate depth",
+                matching_passage_ids=ids,
+            )
         if "overlap_cutoff" in reasons:
             needed = attempt.minimum_overlap if attempt else 0
             return outcome(

@@ -57,7 +57,13 @@ def traced(method, passages, question, **options):
 
 def test_configurations_are_opt_in_and_named_consistently():
     assert retrieval_method() == "keyword"
-    assert set(RETRIEVAL_METHODS) == {"keyword", "dense", *_BM25_CONFIGURATIONS}
+    assert set(RETRIEVAL_METHODS) == {
+        "keyword",
+        "dense",
+        "hybrid_keyword_dense",
+        "hybrid_bm25f_dense",
+        *_BM25_CONFIGURATIONS,
+    }
     assert _BM25_CONFIGURATIONS["bm25"] == (False, False, False)
     with pytest.raises(ValueError):
         rank_passages_bm25([], "q", ISSUER, boosts=True)

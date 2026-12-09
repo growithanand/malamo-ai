@@ -14,7 +14,9 @@ from typing import Literal
 
 from malamo.evidence import FilingPassage, FilingSection
 
-type ExclusionReason = Literal["section_filter", "overlap_cutoff", "non_positive_score"]
+type ExclusionReason = Literal[
+    "section_filter", "overlap_cutoff", "non_positive_score", "fusion_depth"
+]
 type QueryRole = Literal["original", "retry"]
 
 

@@ -5,6 +5,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
+from datetime import date
 from decimal import Decimal
 from itertools import islice
 from time import perf_counter_ns
@@ -18,9 +19,11 @@ from malamo.embeddings import EmbeddingInput, cosine, current_embedder
 from malamo.evidence import MAX_PASSAGE_LENGTH, FilingPassage, FilingSection, Issuer
 from malamo.retrieval_trace import (
     ExclusionReason,
+    FilingRetrieval,
     RankedPassage,
     RankingAttempt,
     current_filing,
+    record_retrieval,
 )
 from malamo.sec import MAX_FILING_BYTES, RawDocument, SecError, filing_dei_facts
 
@@ -55,6 +58,8 @@ type RetrievalMethod = Literal[
     "bm25_rules_overlap",
     "bm25_rules_overlap_boosts",
     "dense",
+    "hybrid_keyword_dense",
+    "hybrid_bm25f_dense",
 ]
 RETRIEVAL_METHODS: tuple[RetrievalMethod, ...] = get_args(RetrievalMethod.__value__)
 _retrieval_method: ContextVar[RetrievalMethod] = ContextVar(
@@ -683,6 +688,16 @@ def rank_passages(
     original_question: str | None = None,
 ) -> list[FilingPassage]:
     method = _retrieval_method.get()
+    if method in _HYBRID_COMPONENTS:
+        return rank_passages_hybrid(
+            passages,
+            question,
+            issuer,
+            components=_HYBRID_COMPONENTS[method],
+            preferred=preferred,
+            sections=sections,
+            original_question=original_question,
+        )
     if method == "dense":
         return rank_passages_dense(passages, question, issuer, sections=sections)
     if method != "keyword":
@@ -915,6 +930,143 @@ def rank_passages_dense(
                 ranked=[
                     RankedPassage(corpus[position].id, score, 0, False)
                     for score, position in ranking
+                ],
+                excluded=excluded,
+                selected=[passage.id for passage in selected],
+                elapsed_ns=perf_counter_ns() - started,
+            )
+        )
+    return selected
+
+
+# Evaluation-only Reciprocal Rank Fusion. Equal weights, k = 60 (the value from
+# Cormack, Clarke and Buettcher, 2009) and 20 candidates per retriever are
+# initial experimental choices, not tuned parameters.
+RRF_K = 60
+FUSION_DEPTH = 20
+_HYBRID_COMPONENTS: dict[str, tuple[RetrievalMethod, RetrievalMethod]] = {
+    "hybrid_keyword_dense": ("keyword", "dense"),
+    "hybrid_bm25f_dense": ("bm25_rules_overlap_boosts", "dense"),
+}
+_fusion_log: ContextVar[list[dict[str, object]] | None] = ContextVar(
+    "fusion_log", default=None
+)
+
+
+@contextmanager
+def record_fusion() -> Iterator[list[dict[str, object]]]:
+    """Collect per-search fusion diagnostics, for evaluation."""
+    log: list[dict[str, object]] = []
+    token = _fusion_log.set(log)
+    try:
+        yield log
+    finally:
+        _fusion_log.reset(token)
+
+
+def _component_ranking(
+    method: RetrievalMethod,
+    passages: list[FilingPassage],
+    question: str,
+    issuer: Issuer,
+    **options,
+) -> RankingAttempt:
+    """Run one ranker unchanged and return its full ranking from a private trace."""
+    scratch = FilingRetrieval(
+        accession="",
+        filing_url="",
+        period_end=date.min,
+        question=question,
+        evidence_question=question,
+        passages=passages,
+        extraction_ns=0,
+    )
+    with record_retrieval() as trace, use_retrieval_method(method):
+        trace.current = scratch
+        rank_passages(passages, question, issuer, **options)
+    [attempt] = scratch.attempts
+    return attempt
+
+
+def rank_passages_hybrid(
+    passages: list[FilingPassage],
+    question: str,
+    issuer: Issuer,
+    *,
+    components: tuple[RetrievalMethod, ...],
+    preferred: set[str] | None = None,
+    sections: set[FilingSection] | None = None,
+    original_question: str | None = None,
+) -> list[FilingPassage]:
+    """Fuse component rankings with equal-weight Reciprocal Rank Fusion.
+
+    Each component runs exactly as it does alone, with its own candidate
+    selection: the keyword ranker keeps its overlap cutoff, priority and topic
+    rules, and dense retrieval keeps every candidate with no lexical filter. The
+    top FUSION_DEPTH passages of each are fused by passage ID with score
+    sum(1 / (RRF_K + rank)). Ties go to the passage with the better best rank
+    in any component, then to document order. The passages returned are the
+    original objects, so sections, URLs and anchors are unchanged.
+    """
+    started = perf_counter_ns()
+    trace = current_filing()
+    by_id = {passage.id: passage for passage in passages}
+    if len(by_id) != len(passages):
+        raise ValueError("Passage IDs must be unique within a filing to fuse rankings.")
+    options = {
+        "preferred": preferred,
+        "sections": sections,
+        "original_question": original_question,
+    }
+    attempts = [
+        _component_ranking(method, passages, question, issuer, **options)
+        for method in components
+    ]
+    lists = [[item.passage_id for item in a.ranked][:FUSION_DEPTH] for a in attempts]
+    fusion_started = perf_counter_ns()
+    scores: dict[str, float] = {}
+    best: dict[str, int] = {}
+    for ids in lists:
+        for rank, passage_id in enumerate(ids, start=1):
+            scores[passage_id] = scores.get(passage_id, 0.0) + 1 / (RRF_K + rank)
+            best[passage_id] = min(best.get(passage_id, rank), rank)
+    order = {passage.id: position for position, passage in enumerate(passages)}
+    fused = sorted(scores, key=lambda pid: (-scores[pid], best[pid], order[pid]))
+    selected = [by_id[passage_id] for passage_id in fused[:MAX_PASSAGES]]
+    fusion_ns = perf_counter_ns() - fusion_started
+    priority = {
+        item.passage_id for a in attempts for item in a.ranked if item.preferred
+    }
+    excluded: dict[str, ExclusionReason] = {}
+    for passage in passages:
+        if passage.id in scores:
+            continue
+        reasons = {a.excluded.get(passage.id) for a in attempts}
+        excluded[passage.id] = (
+            "section_filter" if reasons == {"section_filter"} else "fusion_depth"
+        )
+    if (log := _fusion_log.get()) is not None:
+        tops = [set(ids[:MAX_PASSAGES]) for ids in lists]
+        log.append(
+            {
+                "components": list(components),
+                "candidates": [len(ids) for ids in lists],
+                "overlap_at_depth": len(set(lists[0]) & set(lists[1])),
+                "overlap_at_4": len(tops[0] & tops[1]),
+                "fused": len(fused),
+                "selected_from": [sum(p.id in top for p in selected) for top in tops],
+                "fusion_ns": fusion_ns,
+                "component_ns": [a.elapsed_ns for a in attempts],
+            }
+        )
+    if trace is not None:
+        trace.attempts.append(
+            RankingAttempt(
+                query=question,
+                minimum_overlap=0,
+                sections=sorted({s for a in attempts for s in a.sections}),
+                ranked=[
+                    RankedPassage(pid, scores[pid], 0, pid in priority) for pid in fused
                 ],
                 excluded=excluded,
                 selected=[passage.id for passage in selected],
