@@ -5,10 +5,12 @@ import logging
 import os
 import re
 from collections.abc import AsyncIterator, Callable
+from contextlib import nullcontext
 from datetime import date
 from functools import lru_cache
 from importlib.util import find_spec
 from pathlib import Path
+from secrets import token_hex
 from threading import Lock
 from time import monotonic
 from typing import Annotated, Literal, Self
@@ -37,6 +39,7 @@ from malamo.assistant import (
     answer_assistant,
     company_mention,
 )
+from malamo.checkpoint import Checkpoint, CheckpointError
 from malamo.comparison import compare_filings
 from malamo.evidence import (
     FilingAnswer,
@@ -50,7 +53,7 @@ from malamo.evidence import (
 )
 from malamo.explore import ExploreFailure, explore
 from malamo.gemini import DEFAULT_MODEL, GeminiBudget, gemini_budget
-from malamo.investigation import investigate
+from malamo.investigation import investigate, resume_investigation, summary_evidence
 from malamo.questions import answer_question
 from malamo.report import (
     render_comparison,
@@ -127,6 +130,12 @@ class ResearchRequest(BaseModel):
             self.mode != "live" or self.workflow not in {"ask", "investigate"}
         ):
             raise ValueError("Gemini requires a live investigation or filing question.")
+        if (
+            self.workflow == "investigate"
+            and self.mode == "live"
+            and self.use_gemini is False
+        ):
+            raise ValueError("Live investigations require Gemini.")
         return self
 
 
@@ -137,7 +146,7 @@ class SaveRequest(BaseModel):
     report: dict[str, object]
 
 
-class ReviewRequest(BaseModel):
+class EmptyRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
@@ -176,12 +185,17 @@ def _report_data(report: Report) -> dict[str, object]:
             data["research_fallback"] = (
                 trace.fallback_reason or "Local planning was used."
             )
-        elif report.synthesis and report.synthesis.outcome in {
-            "provider_error",
-            "incomplete",
-            "invalid_format",
-            "invalid_citations",
-        }:
+        elif (
+            not report.interruption
+            and report.synthesis
+            and report.synthesis.outcome
+            in {
+                "provider_error",
+                "incomplete",
+                "invalid_format",
+                "invalid_citations",
+            }
+        ):
             data["research_fallback"] = (
                 "Gemini did not produce a verified summary. The saved evidence is available."
             )
@@ -202,18 +216,32 @@ def _activity(progress: InvestigationProgress) -> Event:
             steps.append({"tool": step.tool, "focus": step.focus, "status": status})
     return {
         "type": "activity",
-        "status": report.status if progress.finished else "running",
+        "status": "running",
+        "execution_status": report.execution_status,
         "planner": report.planner,
         "steps": steps,
     }
 
 
+def _checkpoint_path(report_database: Path, recovery_id: str) -> Path:
+    directory = report_database.with_name(f"{report_database.name}.checkpoints")
+    return directory / f"{recovery_id}.sqlite"
+
+
 def _run_research(
-    request: ResearchRequest, fixture_dir: Path, emit: Callable[[Event], None]
+    request: ResearchRequest,
+    fixture_dir: Path,
+    report_database: Path,
+    emit: Callable[[Event], None],
 ) -> Report:
     model, api_key = None, ""
     if request.use_gemini:
         if not _gemini_configured():
+            if request.workflow == "investigate":
+                raise SecError(
+                    "Live investigations require Gemini. Install the Gemini extra, "
+                    "configure GEMINI_API_KEY and retry."
+                )
             raise SecError("Install the Gemini extra and configure GEMINI_API_KEY.")
         model = os.environ.get("GEMINI_MODEL", "").strip() or DEFAULT_MODEL
         api_key = os.environ["GEMINI_API_KEY"].strip()
@@ -236,20 +264,35 @@ def _run_research(
             raise SecError(f"The filing cutoff must be on or before {latest}.")
 
         if request.workflow == "investigate":
-            return investigate(
-                company,
-                question,
-                source,
-                as_of,
-                mode,
-                model=model,
-                api_key=api_key,
-                on_progress=lambda progress: emit(_activity(progress)),
-                synthesize=request.use_gemini,
-                on_synthesis=lambda: emit(
-                    {"type": "activity", "status": "summarizing", "planner": "gemini"}
-                ),
+            recovery_id = token_hex(32) if mode == "live" else None
+            store = (
+                Checkpoint.create(_checkpoint_path(report_database, recovery_id))
+                if recovery_id
+                else nullcontext()
             )
+            with store as checkpoint:
+                report = investigate(
+                    company,
+                    question,
+                    source,
+                    as_of,
+                    mode,
+                    model=model,
+                    api_key=api_key,
+                    checkpoint=checkpoint,
+                    on_progress=lambda progress: emit(_activity(progress)),
+                    on_synthesis=lambda: emit(
+                        {
+                            "type": "activity",
+                            "status": "summarizing",
+                            "planner": "gemini",
+                            "recovery_id": recovery_id,
+                        }
+                    ),
+                )
+            if report.interruption and report.interruption.stage == "synthesis":
+                report.interruption.recovery_id = recovery_id
+            return report
         if request.workflow == "compare":
             return compare_filings(company, question, source, as_of, mode)
         if request.workflow == "research":
@@ -286,7 +329,7 @@ async def _research_events(
     def run() -> None:
         try:
             with gemini_budget(budget):
-                report = _run_research(request, fixture_dir, emit)
+                report = _run_research(request, fixture_dir, report_database, emit)
             event: Event = {"type": "result", **_report_data(report)}
             if isinstance(report, Investigation):
                 try:
@@ -308,6 +351,13 @@ async def _research_events(
             emit(event)
         except SecError as exc:
             emit({"type": "error", "message": str(exc)})
+        except CheckpointError:
+            emit(
+                {
+                    "type": "error",
+                    "message": "Could not access the investigation checkpoint.",
+                }
+            )
         except Exception:
             LOGGER.exception("Research request failed")
             emit(
@@ -447,11 +497,18 @@ def create_app(
         if offline_only and payload.mode == "live":
             raise HTTPException(422, "This workspace only uses the offline snapshot.")
         if payload.use_gemini is None:
+            # A live investigation always requests Gemini; if it is not
+            # configured the request stops with an explicit error instead of
+            # running the local rules.
+            live_investigation = (
+                payload.mode == "live" and payload.workflow == "investigate"
+            )
             payload = payload.model_copy(
                 update={
-                    "use_gemini": bool(
+                    "use_gemini": live_investigation
+                    or bool(
                         payload.mode == "live"
-                        and payload.workflow in {"investigate", "ask"}
+                        and payload.workflow == "ask"
                         and _gemini_configured()
                     )
                 }
@@ -861,7 +918,7 @@ def create_app(
             raise HTTPException(422, str(exc)) from exc
 
     async def start_review(request: Request) -> JSONResponse:
-        await _read_body(request, ReviewRequest)
+        await _read_body(request, EmptyRequest)
         if offline_only:
             raise HTTPException(
                 422, "Reviews are unavailable in the offline workspace."
@@ -872,6 +929,45 @@ def create_app(
             )
         report_id = request.path_params["report_id"]
         return JSONResponse(await run_in_threadpool(run_saved_review, report_id))
+
+    def retry_synthesis(recovery_id: str) -> dict[str, object]:
+        if offline_only or not re.fullmatch(r"[a-f0-9]{64}", recovery_id):
+            raise HTTPException(404, "The investigation checkpoint is unavailable.")
+        path = _checkpoint_path(report_database, recovery_id)
+        if not path.is_file():
+            raise HTTPException(404, "The investigation checkpoint is unavailable.")
+        try:
+            with Checkpoint.open(path) as checkpoint:
+                progress = checkpoint.read()
+                if (
+                    not progress.tools_finished
+                    or not summary_evidence(progress.report)[0]
+                ):
+                    raise HTTPException(422, "There is no saved evidence to summarize.")
+                model = os.environ.get("GEMINI_MODEL", "").strip() or None
+                api_key = os.environ.get("GEMINI_API_KEY", "").strip()
+                with gemini_budget(budget):
+                    report = resume_investigation(
+                        checkpoint, model=model, api_key=api_key
+                    )
+        except CheckpointError as exc:
+            raise HTTPException(409, str(exc)) from exc
+        if report.interruption and report.interruption.stage == "synthesis":
+            report.interruption.recovery_id = recovery_id
+        data = _report_data(report)
+        try:
+            data.update(report_id=save_report(report_database, report), saved=True)
+        except ReportHistoryError as exc:
+            data["save_error"] = str(exc)
+        return data
+
+    async def start_synthesis_retry(request: Request) -> JSONResponse:
+        await _read_body(request, EmptyRequest)
+        recovery_id = request.path_params["recovery_id"]
+        return JSONResponse(
+            await run_in_threadpool(retry_synthesis, recovery_id),
+            headers={"Cache-Control": "no-store"},
+        )
 
     def usage(_request: Request) -> JSONResponse:
         return JSONResponse(budget.snapshot(), headers={"Cache-Control": "no-store"})
@@ -906,6 +1002,11 @@ def create_app(
             Route("/api/usage", usage),
             Route("/api/assistant", assistant_turn, methods=["POST"]),
             Route("/api/research", start_research, methods=["POST"]),
+            Route(
+                "/api/investigations/{recovery_id}/synthesis",
+                start_synthesis_retry,
+                methods=["POST"],
+            ),
             Route("/api/reports", report_index),
             Route("/api/reports", save, methods=["POST"]),
             Route("/api/reports/{report_id}", report_detail),

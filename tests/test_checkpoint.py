@@ -8,7 +8,14 @@ import pytest
 
 from malamo.checkpoint import Checkpoint, CheckpointError
 from malamo.cli import main
-from malamo.evidence import Investigation, InvestigationProgress, ModelUsage
+from malamo.evidence import (
+    Investigation,
+    InvestigationProgress,
+    Issuer,
+    ModelUsage,
+    PlanStep,
+    ResearchPlan,
+)
 from malamo.gemini import DEFAULT_MODEL, GeminiReply
 from malamo.investigation import investigate, resume_investigation
 from malamo.sec import FixtureSecSource, company_facts_url, submissions_url
@@ -72,7 +79,7 @@ def test_resume_keeps_completed_evidence_and_reuses_the_saved_gemini_plan(
                 checkpoint=checkpoint,
             )
         before = checkpoint.read()
-        assert not before.finished
+        assert not before.tools_finished
         assert [step.tool for step in before.report.results] == ["research"]
         assert before.report.planner == "gemini"
 
@@ -95,7 +102,9 @@ def test_resume_keeps_completed_evidence_and_reuses_the_saved_gemini_plan(
     monkeypatch.setattr(resume_source, "get_raw", source_with_new_metadata)
     with Checkpoint.open(path) as checkpoint:
         report = resume_investigation(checkpoint, resume_source)
-        assert checkpoint.read().finished
+        persisted = checkpoint.read()
+        assert persisted.tools_finished
+        assert persisted.report == report
 
     assert len(planning_calls) == 1
     assert report.planning_usage.total_tokens == 120
@@ -103,6 +112,7 @@ def test_resume_keeps_completed_evidence_and_reuses_the_saved_gemini_plan(
     assert report.results[0] == before.report.results[0]
     assert report.metric_changes[0].absolute_change == 17_614_000_000
     assert report.status == "partial"
+    assert report.execution_status == "interrupted"
     assert company_facts_url(789019) not in requests
     assert len(requests) == 2
     variants = {
@@ -181,6 +191,29 @@ def test_completed_checkpoint_returns_the_same_report_without_opening_a_source(
     monkeypatch.setattr("malamo.cli._open_source", unexpected_source)
     assert main(["resume", str(path), "--format", "json"]) == 0
     assert capsys.readouterr().out == original
+
+
+def test_legacy_live_rules_plan_is_not_executed_on_resume(tmp_path):
+    with Checkpoint.create(tmp_path / "legacy.sqlite") as checkpoint:
+        checkpoint.initialize(
+            InvestigationProgress(
+                report=Investigation(
+                    company_query="Microsoft",
+                    question="What was Microsoft's revenue?",
+                    as_of=AS_OF,
+                    mode="live",
+                    issuer=Issuer(ticker="MSFT", cik=789019, name="Microsoft"),
+                ),
+                plan=ResearchPlan(steps=[PlanStep(tool="research", focus="Revenue")]),
+            )
+        )
+        report = resume_investigation(checkpoint)
+        assert report.execution_status == "interrupted"
+        assert report.interruption.stage == "planning"
+        assert not report.interruption.retryable
+        assert report.results == []
+        assert checkpoint.read().report == report
+        assert resume_investigation(checkpoint) == report
 
 
 def test_create_does_not_replace_an_existing_file(tmp_path):

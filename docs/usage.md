@@ -85,7 +85,7 @@ uv run --locked --extra gemini malamo ask Microsoft "How does Microsoft make mon
 
 With `ask`, `--gemini` sends the question and up to four retrieved excerpts to Google in a single request. MALAMO checks each proposed citation ID, supporting quote, and numeric expression against those excerpts. The report shows the filing excerpts if the request or validation fails. [Gemini structured outputs](https://aistudio.google.com/docs/structured-output)
 
-With `investigate`, `--gemini` sends the company and question to Gemini to choose the tools. If planning fails or MALAMO rejects the plan, local rules choose the tools. Either plan can supply passages for the Gemini request that writes the answer. MALAMO sends up to four passages from a single filing or up to four per filing for a two-filing comparison. If that request returns HTTP 503, MALAMO waits one second and retries once with the same passages. An investigation can make at most three Gemini requests, and its run details record the number of summary attempts. MALAMO checks citation IDs, supporting quotes, and numbers before adding model-written claims. A summary stays partial when Gemini lists an unanswered part or the evidence checks find a gap. Calculated figures retain their original evidence, and the report shows the SEC excerpts when synthesis fails.
+Live `investigate` runs require Gemini. MALAMO stops with an explicit interruption if Gemini cannot plan the investigation. A synthesis failure produces a partial report with the saved evidence. An abstention can finish with partial coverage when Gemini identifies a question it cannot support. MALAMO checks citation IDs, supporting quotes, and numbers before including model-written claims. A figures-only investigation can finish from deterministic calculations after Gemini has selected the tool. A live CLI attempt can make up to three Gemini requests, including one synthesis retry after HTTP 503.
 
 If your key is stored in the Git-ignored `.env` file, load it with `--env-file .env`. Configure the SEC user agent for live runs as described above.
 
@@ -119,14 +119,22 @@ For live filings, add `--live` after `malamo-mcp` and configure `MALAMO_SEC_USER
 
 ## Save and resume an investigation
 
-Pass `--checkpoint` with a new file path to save the research plan and the result of each finished step. Use `resume` with that path if the process stops. The resumed run keeps the original company, filing cutoff, and data mode.
+Pass `--checkpoint` with a new file path to save the research plan, each tool result, and finalization state. The checkpoint retains the issuer, filing cutoff, source provenance, and data mode. Use `resume` with the same path to continue. Once tool collection finishes, resume can retry synthesis from the saved evidence without contacting the SEC. When Gemini is unavailable, the checkpoint can return a partial report with an explicit synthesis interruption. A finalized checkpoint reopens its saved report.
 
 ```sh
 uv run --locked --offline malamo investigate Apple "What does Apple sell?" --checkpoint reports/apple.sqlite
 uv run --locked --offline malamo resume reports/apple.sqlite
 ```
 
-Resuming starts with the first step that has no saved result and reuses the existing plan without calling Gemini. Opening a completed checkpoint returns its saved report without reading the SEC or local fixtures. An unfinished live run still needs a configured SEC user agent.
+For a live checkpoint, load the Gemini key when resuming.
+
+```powershell
+uv run --locked --env-file .env --extra gemini malamo resume reports/live-investigation.sqlite
+```
+
+In the Starlette workspace, **Retry synthesis** resumes a live run from its checkpoint. Live checkpoints are stored beside the report database in a sibling directory ending in `.checkpoints`. A successful retry saves the final report with the same SEC evidence.
+
+Resume reuses the saved plan and starts with the first tool that has no saved result. A live run with remaining SEC work needs a configured SEC user agent. A completed checkpoint returns its saved report without contacting Gemini or opening an SEC data source.
 
 ## How the report is built
 

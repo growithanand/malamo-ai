@@ -109,8 +109,13 @@ def _question_options(command: argparse.ArgumentParser) -> None:
 def _resume(path: Path) -> Investigation:
     with Checkpoint.open(path) as checkpoint:
         progress = checkpoint.read()
-        if progress.finished:
-            return progress.report
+        model = None
+        api_key = ""
+        if progress.report.mode == "live":
+            model = os.environ.get("GEMINI_MODEL", "").strip() or None
+            api_key = os.environ.get("GEMINI_API_KEY", "").strip()
+        if progress.tools_finished:
+            return resume_investigation(checkpoint, model=model, api_key=api_key)
         with _open_source(progress.report.mode, progress.fixture_dir) as source:
             if (
                 isinstance(source, FixtureSecSource)
@@ -119,7 +124,9 @@ def _resume(path: Path) -> Investigation:
                 raise SecError(
                     "The offline snapshot ends before the saved filing cutoff."
                 )
-            return resume_investigation(checkpoint, source)
+            return resume_investigation(
+                checkpoint, source, model=model, api_key=api_key
+            )
 
 
 def _run(
@@ -137,9 +144,10 @@ def _run(
             cik=args.cik,
         )
     if args.command == "investigate":
+        # Live investigations always use Gemini; without it they stop explicitly.
         model = (
             (os.environ.get("GEMINI_MODEL", "").strip() or DEFAULT_MODEL)
-            if args.gemini
+            if args.gemini or args.mode == "live"
             else None
         )
         store = Checkpoint.create(args.checkpoint) if args.checkpoint else nullcontext()

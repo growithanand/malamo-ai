@@ -453,13 +453,13 @@ function syncForm(resetDate = false) {
     ui.cutoff.value = upperBound || "";
   }
 
-  const supportsGemini = ["investigate", "ask"].includes(ui.workflow.value) && !state.config?.offline_only;
+  const supportsGemini = ui.workflow.value === "ask" && !state.config?.offline_only;
   ui["gemini-field"].hidden = !supportsGemini;
   ui.gemini.disabled = !supportsGemini || offline || !state.config?.gemini_configured;
   ui.gemini.checked = !ui.gemini.disabled && state.useGemini;
   ui["gemini-note"].textContent = offline || !state.config?.gemini_configured
     ? "Requires Live SEC and a Gemini API key."
-    : ui.workflow.value === "investigate" ? "Gemini plans and writes the answer. Eligible drafts are reviewed automatically. Up to five requests in total." : "One API request when supporting excerpts are available.";
+    : "One API request when supporting excerpts are available.";
   syncConnection();
 }
 
@@ -638,7 +638,9 @@ async function runResearch() {
     question: ui.question.value.trim(),
     mode: ui.source.value,
     as_of: ui.cutoff.value || undefined,
-    use_gemini: ui.gemini.checked && !ui.gemini.disabled,
+    use_gemini: ui.workflow.value === "investigate" && ui.source.value === "live"
+      ? undefined
+      : ui.gemini.checked && !ui.gemini.disabled,
   };
   if (!payload.company || (payload.workflow !== "research" && !payload.question)) {
     showError("Enter a company and a research question.");
@@ -655,9 +657,11 @@ async function runResearch() {
   renderActivity({ status: "running", message: "Starting research." });
   announce("Starting research.");
   let result;
+  let recoveryId;
   try {
     await readResearch(payload, (event) => {
       if (event.type === "activity") {
+        if (event.recovery_id) recoveryId = event.recovery_id;
         renderActivity({
           ...event,
           message: event.status === "reviewing" ? "The reviewer is checking the draft against the evidence."
@@ -705,7 +709,32 @@ async function runResearch() {
     const message = failure(error);
     showError(message);
     renderActivity({ status: "failed", message });
+    if (recoveryId) {
+      ui.activity.append(action("Retry synthesis", () => retrySynthesis(recoveryId)));
+    }
     announce("Research failed.");
+  } finally {
+    setBusy(false);
+  }
+}
+
+async function retrySynthesis(recoveryId) {
+  if (state.busy) return;
+  showError();
+  setBusy(true);
+  try {
+    const result = await fetchJSON(`/api/investigations/${recoveryId}/synthesis`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "{}",
+    });
+    switchView("research");
+    renderReportActivity(result);
+    renderResult(result, { saved: result.saved, focus: true });
+    announce(result.report.interruption ? "Synthesis interrupted." : "Synthesis finished.");
+  } catch (error) {
+    showError(failure(error));
+    announce("Synthesis retry failed.");
   } finally {
     setBusy(false);
   }
@@ -1306,7 +1335,8 @@ function renderFindings(payload, openTrace) {
   const hasGap = report.status === "partial" || report.status === "failed";
   if (hasGap) {
     const gap = element("div", `result-card coverage-gap coverage-${report.status}`);
-    const title = report.status === "partial" ? "Evidence gap" : "Research unavailable";
+    const title = report.status === "failed" ? "Research unavailable"
+      : report.interruption ? "Research interrupted" : "Evidence gap";
     gap.append(element("h3", "section-title", title));
     if (!notes.size) notes.add("The available evidence is incomplete.");
     if (notes.size === 1) {
@@ -1449,7 +1479,7 @@ function renderRunDetails(report) {
   const section = element("div", "result-card");
   section.append(element("h3", "section-title", "Run details"));
   const summary = element("dl", "run-details");
-  const planner = { rules: "Local rules", gemini: "Gemini", fallback: "Local fallback", provided: "Provided plan" };
+  const planner = { rules: "Local rules", gemini: "Gemini", fallback: "Local fallback", provided: "Provided plan", interrupted: "Interrupted" };
   const cost = (value) => value == null
     ? "Unavailable"
     : Number(value).toLocaleString("en-US", {
@@ -1563,6 +1593,14 @@ function renderResult(payload, { saved = false, focus = false } = {}) {
   title.append(element("p", "result-meta", meta.join(" · ")), identity);
   if (report.question) title.append(element("p", "question-summary", report.question));
   if (payload.research_fallback) title.append(element("p", "assistant-notice", `Research fallback · ${payload.research_fallback}`));
+  if (report.interruption) {
+    const stop = report.interruption;
+    const retry = stop.retryable ? " Retry when Gemini is available." : "";
+    title.append(element("p", "assistant-notice", `Interrupted at ${stop.stage} · ${stop.reason}${retry}`));
+    if (stop.recovery_id) {
+      title.append(action("Retry synthesis", () => retrySynthesis(stop.recovery_id)));
+    }
+  }
   if (payload.save_error) title.append(element("p", "result-meta", payload.save_error));
   const financial = kind === "research" ? report : report.results?.find((step) => step.tool === "research")?.result;
   const trace = financial?.fiscal_years?.length ? renderTrace(financial) : null;

@@ -305,7 +305,7 @@ def test_mixed_question_cites_the_metric_change_and_reports_missing_explanation(
             (
                 tuple(step.tool for step in progress.plan.steps),
                 len(progress.report.results),
-                progress.finished,
+                progress.tools_finished,
             )
         )
 
@@ -899,9 +899,12 @@ def test_live_planner_uses_one_request_and_preserves_a_valid_plan():
     requests = []
 
     def handler(request):
+        payload = json.loads(request.content)
+        if "excerpts" in json.loads(payload["input"]):
+            # Live investigations always summarize; this test checks planning.
+            return _model_response(claims=[], unanswered=["Not checked here."])
         requests.append(request)
         assert request.url.path == "/v1/interactions"
-        payload = json.loads(request.content)
         assert payload["store"] is False
         assert (
             payload["generation_config"]["max_output_tokens"] == PLAN_MAX_OUTPUT_TOKENS
@@ -982,7 +985,7 @@ def test_planning_timeout_keeps_the_filing_evidence_and_records_fallback():
         (["research"], "missed the financial figures or filing commentary"),
     ],
 )
-def test_bad_or_incomplete_gemini_plan_runs_the_local_plan_once(tools, message):
+def test_bad_or_incomplete_gemini_plan_interrupts_a_live_investigation(tools, message):
     pytest.importorskip("google.genai")
     requests = []
 
@@ -1003,8 +1006,44 @@ def test_bad_or_incomplete_gemini_plan_runs_the_local_plan_once(tools, message):
         transport=httpx.MockTransport(handler),
     )
 
+    # Python still validates the plan, but no local plan replaces it.
     assert len(requests) == 1
+    assert report.status == "failed" and report.results == []
+    assert report.interruption.stage == "planning"
+    assert message in report.interruption.reason
+    assert report.planning_trace.outcome == "interrupted"
+    assert "No local plan was substituted" in report.notes[0]
+
+
+@pytest.mark.parametrize(
+    ("tools", "message"),
+    [
+        (["research", "open_shell"], "invalid research plan"),
+        (["research"], "missed the financial figures or filing commentary"),
+    ],
+)
+def test_offline_experiments_keep_the_recorded_local_plan_fallback(tools, message):
+    # Planner evaluations replay Gemini on fixtures and rely on this fallback.
+    pytest.importorskip("google.genai")
+
+    def handler(request):
+        return _model_response(
+            [{"tool": tool, "focus": "Read the annual report."} for tool in tools]
+        )
+
+    report = investigate(
+        MIXED["company"],
+        MIXED["question"],
+        FixtureSecSource(FIXTURES),
+        AS_OF,
+        "offline",
+        model=DEFAULT_MODEL,
+        api_key="test-key",
+        transport=httpx.MockTransport(handler),
+        allow_gemini_with_fixtures=True,
+    )
     assert report.planner == "rules"
+    assert report.interruption is None
     assert [step.tool for step in report.results] == ["research", "ask"]
     assert message in report.notes[0]
 

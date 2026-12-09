@@ -1338,6 +1338,13 @@ def test_gemini_investigation_saves_the_plan_and_cited_summary(
     assert result.get("review_eligible", False) is valid_citation
     report = result["report"]
     assert report["status"] == ("complete" if valid_citation else "partial")
+    assert report["execution_status"] == (
+        "finished" if valid_citation else "interrupted"
+    )
+    assert any(
+        event.get("execution_status") == "awaiting_synthesis" for event in events
+    )
+    assert all(event.get("status") != "complete" for event in events[:-1])
     assert report["planner"] == "gemini"
     [step] = report["results"]
     assert (

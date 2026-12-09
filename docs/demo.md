@@ -41,7 +41,7 @@ uv run --locked --env-file .env --extra gemini python scripts/evaluate_investiga
 ## What the script checks
 
 - The recorded UPS report saves to the history store that the browser uses. A follow-up about its domestic package business finds cited passages in the bundled 10-K.
-- The Home Depot investigation completes with citations after a simulated Gemini timeout. The trace records one model attempt and the switch to local planning.
+- The Home Depot investigation completes with citations after a simulated Gemini timeout. The trace records one model attempt and the switch to local planning. This fallback applies to the offline snapshot only; a live investigation interrupts instead of switching to local rules (ADR 0012).
 - The installation question returns a partial answer with zero supporting excerpts.
 - An MCP client starts the server and asks how Union Pacific defines free cash flow. Its structured response matches the result from the local filing workflow, including all four cited passages.
 

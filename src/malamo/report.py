@@ -279,6 +279,18 @@ def render_investigation(report: Investigation) -> str:
         f"**Status** {report.status.capitalize()} | **Filing cutoff** {report.as_of}"
         f" | **Run mode** {report.mode}",
     ]
+    if report.execution_status:
+        output.append(
+            f"**Execution** {report.execution_status.replace('_', ' ').capitalize()}"
+        )
+    if stop := report.interruption:
+        retry = " Retry when Gemini is available." if stop.retryable else ""
+        output.extend(
+            [
+                "",
+                f"**Interrupted at {stop.stage}** {_markdown_text(stop.reason)}{retry}",
+            ]
+        )
     if report.results:
         planner = "Gemini" if report.planner == "gemini" else "Local rules"
         output.extend(["", f"## Research tools chosen by {planner}", ""])

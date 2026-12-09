@@ -148,6 +148,7 @@ def run_report(
     use_gemini: bool = False,
     on_progress: Callable[[InvestigationProgress], None] | None = None,
 ) -> Report:
+    use_gemini = use_gemini or (workflow == "Investigation" and mode == "live")
     api_key = os.environ.get("GEMINI_API_KEY", "").strip() if use_gemini else ""
     model = (
         (os.environ.get("GEMINI_MODEL", "").strip() or DEFAULT_MODEL)
@@ -373,6 +374,9 @@ def show_report(report: Report, *, can_save: bool = False) -> None:
     else:
         st.header(report.company_query)
     st.badge(report.status.capitalize(), color=STATUS[report.status])
+    if isinstance(report, Investigation) and report.interruption:
+        stop = report.interruption
+        st.warning(f"Interrupted at {stop.stage}. {stop.reason}")
     if can_save and st.button(
         "Save report", icon=":material/bookmark_add:", key="save_report"
     ):
@@ -557,14 +561,15 @@ def show_research() -> None:
                     max_chars=600,
                 ).strip()
             use_gemini = False
-            if mode == "live" and workflow in {"Filing question", "Investigation"}:
+            if mode == "live" and workflow == "Investigation":
+                st.caption("Live investigations require Gemini.")
+            if mode == "live" and workflow == "Filing question":
                 has_key = bool(os.environ.get("GEMINI_API_KEY", "").strip())
                 use_gemini = st.checkbox(
                     "Use Gemini",
                     disabled=not has_key,
                     help=(
-                        "One request for this run. Sends filing excerpts for a question "
-                        "or the company and question to plan an investigation."
+                        "Sends filing excerpts for a Gemini answer."
                         if has_key
                         else "Set GEMINI_API_KEY and install the Gemini extra to enable this option."
                     ),
@@ -584,9 +589,7 @@ def show_research() -> None:
 
     def update_activity(progress: InvestigationProgress) -> None:
         with activity.container():
-            show_activity(
-                progress.report, plan=progress.plan, running=not progress.finished
-            )
+            show_activity(progress.report, plan=progress.plan, running=True)
 
     if example:
         workflow, company, question = "Investigation", "MSFT", EXAMPLE_QUESTION

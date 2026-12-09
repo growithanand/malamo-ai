@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field, StringConstraints, model_validator
 Mode = Literal["offline", "live"]
 Unit = Literal["USD", "percent"]
 Status = Literal["complete", "partial", "failed"]
+ExecutionStatus = Literal["running", "awaiting_synthesis", "finished", "interrupted"]
 FilingSection = Literal["business", "risk_factors", "management_discussion"]
 ResearchTool = Literal["research", "ask", "compare"]
 
@@ -224,7 +225,9 @@ class PlanningTrace(BaseModel):
     elapsed_ms: float = 0
     requested_model: str | None = None
     attempted: bool = False
-    outcome: Literal["rules", "gemini", "fallback", "provided"] = "rules"
+    # "interrupted": a live investigation stopped because Gemini could not plan;
+    # no local plan was substituted.
+    outcome: Literal["rules", "gemini", "fallback", "provided", "interrupted"] = "rules"
     fallback_reason: str | None = None
     estimated_cost_usd: Decimal | None = None
 
@@ -259,6 +262,20 @@ class InvestigationSynthesis(BaseModel):
     requested_parts: list[RequestedPart] | None = None
 
 
+class InvestigationInterruption(BaseModel):
+    """Why a live investigation stopped short of a Gemini-written result.
+
+    Live investigations require Gemini for planning and synthesis. When it is
+    unavailable the report says so here instead of substituting local rules;
+    evidence already collected is kept, and the report is never complete.
+    """
+
+    stage: Literal["configuration", "planning", "synthesis"]
+    reason: str
+    retryable: bool = True
+    recovery_id: str | None = None
+
+
 class Investigation(BaseModel):
     schema_version: Literal[1] = 1
     company_query: str
@@ -266,6 +283,7 @@ class Investigation(BaseModel):
     as_of: date
     mode: Mode
     status: Status = "failed"
+    execution_status: ExecutionStatus | None = None
     issuer: Issuer | None = None
     planner: Literal["rules", "gemini"] = "rules"
     results: list[ResearchResult] = Field(default_factory=list)
@@ -278,6 +296,7 @@ class Investigation(BaseModel):
     notes: list[str] = Field(default_factory=list)
     evidence_policy: EvidencePolicy | None = None
     evidence_sufficiency: EvidenceSufficiency | None = None
+    interruption: InvestigationInterruption | None = None
 
 
 type Report = FinancialReport | FilingAnswer | FilingComparison | Investigation
@@ -288,9 +307,12 @@ class InvestigationProgress(BaseModel):
     report: Investigation
     plan: ResearchPlan | None = None
     fixture_dir: Path | None = None
+    tool_status: Status | None = None
+    tool_note_count: int | None = Field(default=None, ge=0)
+    evidence_policy: EvidencePolicy = "retrieval"
 
     @property
-    def finished(self) -> bool:
+    def tools_finished(self) -> bool:
         return self.plan is None or len(self.report.results) == len(self.plan.steps)
 
     @model_validator(mode="after")
@@ -306,8 +328,14 @@ class InvestigationProgress(BaseModel):
             raise ValueError(
                 "Investigation progress is inconsistent with the saved plan."
             )
-        if not self.finished and self.report.status != "failed":
-            raise ValueError("An unfinished investigation cannot have a final status.")
+        if (
+            not self.tools_finished
+            and self.report.execution_status != "interrupted"
+            and self.report.status != "failed"
+        ):
+            raise ValueError(
+                "An investigation still collecting evidence cannot have a final status."
+            )
         for result, step in zip(results, self.plan.steps):
             if (result.tool, result.focus) != (step.tool, step.focus):
                 raise ValueError(

@@ -1,5 +1,6 @@
 import re
 from collections.abc import Callable, Iterator, Sequence
+from contextlib import nullcontext
 from datetime import date, timedelta
 from decimal import Context, Decimal, localcontext
 from itertools import zip_longest
@@ -21,6 +22,7 @@ from malamo.evidence import (
     FinancialReport,
     Investigation,
     InvestigationClaim,
+    InvestigationInterruption,
     InvestigationProgress,
     InvestigationSynthesis,
     MetricChange,
@@ -47,6 +49,7 @@ from malamo.filings import (
     requested_sections,
 )
 from malamo.gemini import (
+    DEFAULT_MODEL,
     GEMINI_MAX_ATTEMPTS_WITH_RETRY,
     GeminiRequestError,
     estimate_gemini_cost,
@@ -221,6 +224,17 @@ def _record_fallback(report: Investigation, reason: str) -> None:
         report.planning_trace.fallback_reason = reason
 
 
+def _record_interruption(report: Investigation, reason: str) -> None:
+    report.notes.append(
+        f"Gemini could not plan this investigation: {reason} No local plan was "
+        "substituted. Retry when Gemini is available."
+    )
+    report.interruption = InvestigationInterruption(stage="planning", reason=reason)
+    if report.planning_trace is not None:
+        report.planning_trace.outcome = "interrupted"
+        report.planning_trace.fallback_reason = reason
+
+
 def _financial_years(question: str) -> set[int] | None:
     if not question_metrics(question):
         return None
@@ -243,8 +257,23 @@ def _plan(
     model: str | None,
     api_key: str,
     transport: httpx.BaseTransport | None,
-) -> ResearchPlan:
+    *,
+    require_gemini: bool = False,
+) -> ResearchPlan | None:
+    """Ask Gemini for the plan.
+
+    Outside live investigations a rejected or failed plan is replaced by the
+    local rules plan, as before. With require_gemini, nothing is substituted:
+    the rejection is recorded and None is returned so the caller can interrupt.
+    """
     fallback = rule_plan(report.question)
+
+    def reject(report: Investigation, reason: str) -> None:
+        if require_gemini:
+            _record_interruption(report, reason)
+        else:
+            _record_fallback(report, reason)
+
     if model is not None and api_key:
         try:
             reply = request_json(
@@ -265,9 +294,9 @@ def _plan(
             report.planning_usage = reply.usage
             plan = ResearchPlan.model_validate_json(reply.text or "")
         except GeminiRequestError as exc:
-            _record_fallback(report, str(exc))
+            reject(report, str(exc))
         except ValidationError:
-            _record_fallback(report, "Gemini returned an invalid research plan.")
+            reject(report, "Gemini returned an invalid research plan.")
         else:
             tools = {step.tool for step in plan.steps}
             if (
@@ -278,17 +307,17 @@ def _plan(
                 )
                 and tools != {"compare"}
             ):
-                _record_fallback(
+                reject(
                     report,
                     "Gemini's plan did not preserve the requested filing comparison.",
                 )
             elif "research" in tools and _filing_only_metric(report.question):
-                _record_fallback(
+                reject(
                     report,
                     "Gemini's plan used company-wide financials for a narrower disclosure.",
                 )
             elif _market_quote_only(report.question) and tools != {"ask"}:
-                _record_fallback(
+                reject(
                     report,
                     "Gemini's plan selected tools that cannot answer a current quote.",
                 )
@@ -297,14 +326,14 @@ def _plan(
                 and _financial_years(report.question)
                 and plan.steps[0].tool != "research"
             ):
-                _record_fallback(
+                reject(
                     report,
                     "Gemini's plan did not check the requested periods before searching the filing.",
                 )
             elif len(fallback.steps) == 2 and (
                 len(tools) < 2 or "research" not in tools
             ):
-                _record_fallback(
+                reject(
                     report,
                     "Gemini's plan missed the financial figures or filing commentary.",
                 )
@@ -314,7 +343,9 @@ def _plan(
                     report.planning_trace.outcome = "gemini"
                 return plan
     elif model is not None:
-        _record_fallback(report, "Set GEMINI_API_KEY to enable planning with Gemini.")
+        reject(report, "Set GEMINI_API_KEY to enable planning with Gemini.")
+    if require_gemini:
+        return None
     return fallback
 
 
@@ -419,11 +450,25 @@ def _start_investigation(
     transport: httpx.BaseTransport | None = None,
     fixture_dir: Path | None = None,
     plan_override: ResearchPlan | None = None,
+    require_gemini: bool = False,
 ) -> InvestigationProgress:
     report = Investigation(
-        company_query=company, question=question, as_of=as_of, mode=mode
+        company_query=company,
+        question=question,
+        as_of=as_of,
+        mode=mode,
+        execution_status="running",
     )
     progress = InvestigationProgress(report=report, fixture_dir=fixture_dir)
+    if require_gemini and not (model and api_key):
+        reason = (
+            "Live investigations require Gemini. Configure GEMINI_API_KEY and retry."
+        )
+        report.notes.append(reason)
+        report.interruption = InvestigationInterruption(
+            stage="configuration", reason=reason
+        )
+        return progress
     try:
         issuer, _ = locate_annual_filings(
             company, source, as_of, report.sources, cik=cik
@@ -447,7 +492,7 @@ def _start_investigation(
     progress.plan = (
         ResearchPlan.model_validate(plan_override)
         if plan_override is not None
-        else _plan(report, model, api_key, transport)
+        else _plan(report, model, api_key, transport, require_gemini=require_gemini)
     )
     planning.elapsed_ms = round((perf_counter() - started) * 1000, 3)
     planning.estimated_cost_usd = (
@@ -539,7 +584,7 @@ def _finish_report(report: Investigation) -> None:
 
 def _advance(progress: InvestigationProgress, source: SecSource) -> None:
     report = progress.report
-    if progress.finished or progress.plan is None or report.issuer is None:
+    if progress.tools_finished or progress.plan is None or report.issuer is None:
         return
 
     step = progress.plan.steps[len(report.results)]
@@ -650,19 +695,26 @@ def _advance(progress: InvestigationProgress, source: SecSource) -> None:
     for record in result.sources:
         sources.setdefault((record.url, record.sha256), record)
     report.sources = list(sources.values())
-    if progress.finished:
+    if progress.tools_finished:
         _finish_report(report)
+        progress.tool_status = report.status
+        progress.tool_note_count = len(report.notes)
+        report.execution_status = "awaiting_synthesis"
+        if report.status == "complete":
+            report.status = "partial"
 
 
 def _run_progress(
     progress: InvestigationProgress,
-    source: SecSource,
+    source: SecSource | None,
     checkpoint: Checkpoint | None,
     on_progress: Callable[[InvestigationProgress], None] | None = None,
-) -> Investigation:
+) -> None:
     if on_progress is not None:
         on_progress(progress)
-    while not progress.finished:
+    while not progress.tools_finished:
+        if source is None:
+            raise ValueError("An SEC source is required to finish collecting evidence.")
         if checkpoint is None:
             _advance(progress, source)
         else:
@@ -671,7 +723,6 @@ def _run_progress(
                 progress = stored
         if on_progress is not None:
             on_progress(progress)
-    return progress.report
 
 
 def summary_gaps(
@@ -889,7 +940,15 @@ def investigate(
     retrieved filing passages make a step complete. "assessed" is experimental:
     the summary request also classifies evidence sufficiency, and a report with
     filing passages is complete only when that classification is "sufficient".
+
+    A live investigation (mode="live") requires Gemini for planning and
+    synthesis. It never substitutes the local rules plan or presents
+    unsynthesized excerpts as a finished answer: if Gemini is missing or fails,
+    report.interruption says where it stopped, collected evidence is kept, and
+    the status is failed (nothing collected) or partial. Offline runs, including
+    benchmarks and experiments with allow_gemini_with_fixtures, are unchanged.
     """
+    live = mode == "live"
     cached = _RunSource(source)
     requested_model = model if mode == "live" or allow_gemini_with_fixtures else None
     progress = _start_investigation(
@@ -904,29 +963,161 @@ def investigate(
         transport=transport,
         fixture_dir=fixture_dir,
         plan_override=plan_override,
+        require_gemini=live,
     )
+    progress.evidence_policy = evidence_policy
     if checkpoint is not None:
         checkpoint.initialize(progress)
-    report = _run_progress(progress, cached, checkpoint, on_progress)
-    if synthesize and requested_model and api_key and report.status != "failed":
-        _write_summary(
-            report,
-            api_key,
+    _run_progress(progress, cached, checkpoint, on_progress)
+    # Each run has its own checkpoint database. Hold its write lock while
+    # finalizing so a concurrent resume cannot issue another synthesis request.
+    with checkpoint.edit() if checkpoint else nullcontext(progress) as stored:
+        return _finalize(
+            stored,
             requested_model,
+            api_key,
             transport,
             on_synthesis,
+            synthesize=synthesize,
             retry_on_503=retry_synthesis_on_503,
-            assess_sufficiency=evidence_policy == "assessed",
         )
-    if evidence_policy == "assessed" and report.status != "failed":
-        apply_evidence_policy(report)
-    if checkpoint is not None and (
-        report.synthesis is not None or report.evidence_policy is not None
-    ):
-        with checkpoint.edit() as stored:
-            stored.report = report
+
+
+def _interrupt_saved_plan(report: Investigation) -> Investigation:
+    if report.interruption is None or report.interruption.stage == "synthesis":
+        reason = "The saved plan used local rules. Start a new live investigation."
+        report.interruption = InvestigationInterruption(
+            stage="planning", reason=reason, retryable=False
+        )
+        report.notes.append(reason)
+    if any(step.result.status != "failed" for step in report.results):
+        report.status = "partial"
+    report.execution_status = "interrupted"
     return report
 
 
-def resume_investigation(checkpoint: Checkpoint, source: SecSource) -> Investigation:
-    return _run_progress(checkpoint.read(), _RunSource(source), checkpoint)
+def _finalize(
+    progress: InvestigationProgress,
+    model: str | None,
+    api_key: str,
+    transport: httpx.BaseTransport | None = None,
+    on_synthesis: Callable[[], None] | None = None,
+    *,
+    synthesize: bool = False,
+    retry_on_503: bool = True,
+) -> Investigation:
+    report = progress.report
+    if report.execution_status == "finished":
+        return report
+    if report.interruption and report.interruption.stage != "synthesis":
+        report.execution_status = "interrupted"
+        return report
+    live = report.mode == "live"
+    if progress.tool_status is not None:
+        report.status = progress.tool_status
+        report.notes = report.notes[: progress.tool_note_count]
+        report.synthesis = None
+        report.interruption = None
+    elif report.execution_status is None:
+        # Older checkpoints saved the report after executing its tools and
+        # again after synthesis. Only an absent or failed summary needs work.
+        outcome = report.synthesis.outcome if report.synthesis else None
+        if not live or (outcome is not None and outcome not in _SYNTHESIS_FAILURES):
+            report.execution_status = "finished"
+            return report
+        if report.planner != "gemini" and progress.plan is not None:
+            return _interrupt_saved_plan(report)
+        progress.evidence_policy = report.evidence_policy or progress.evidence_policy
+        if outcome is not None or report.interruption is not None:
+            report.status = "failed"
+            _finish_report(report)
+            report.notes = list(dict.fromkeys(report.notes))
+        progress.tool_status = report.status
+        progress.tool_note_count = len(report.notes)
+        report.synthesis = None
+        report.interruption = None
+    if (live or synthesize) and model and api_key and report.status != "failed":
+        _write_summary(
+            report,
+            api_key,
+            model,
+            transport,
+            on_synthesis,
+            retry_on_503=retry_on_503,
+            assess_sufficiency=progress.evidence_policy == "assessed",
+        )
+    if live:
+        _require_live_synthesis(report, configured=bool(model and api_key))
+    if progress.evidence_policy == "assessed" and report.status != "failed":
+        apply_evidence_policy(report)
+    report.execution_status = "interrupted" if report.interruption else "finished"
+    return report
+
+
+# Synthesis outcomes where Gemini did not produce a usable answer. An abstention
+# is Gemini's decision, not an interruption.
+_SYNTHESIS_FAILURES = {
+    "missing_key": "Gemini synthesis is not configured.",
+    "provider_error": "The Gemini summary request failed.",
+    "incomplete": "Gemini did not finish the summary.",
+    "invalid_format": "Gemini returned an invalid summary format.",
+    "invalid_citations": "Gemini's summary failed citation validation.",
+}
+
+
+def _require_live_synthesis(report: Investigation, *, configured: bool = True) -> None:
+    """Mark a live report interrupted when its filing evidence lacks a summary.
+
+    Reports with only deterministic financial data have nothing to summarize
+    and keep their status.
+    """
+    if report.interruption is not None or report.status == "failed":
+        return
+    outcome = report.synthesis.outcome if report.synthesis else None
+    if outcome in _SYNTHESIS_FAILURES:
+        reason = _SYNTHESIS_FAILURES[outcome]
+    elif outcome is None and summary_evidence(report)[0]:
+        reason = (
+            "The collected SEC evidence was not summarized by Gemini."
+            if configured
+            else _SYNTHESIS_FAILURES["missing_key"]
+        )
+    else:
+        return
+    report.interruption = InvestigationInterruption(stage="synthesis", reason=reason)
+    report.status = "partial"
+    report.notes.append(
+        f"{reason} The collected SEC evidence is preserved; retry the summary when "
+        "Gemini is available."
+    )
+
+
+def resume_investigation(
+    checkpoint: Checkpoint,
+    source: SecSource | None = None,
+    *,
+    model: str | None = None,
+    api_key: str = "",
+    transport: httpx.BaseTransport | None = None,
+) -> Investigation:
+    progress = checkpoint.read()
+    report = progress.report
+    if (
+        not progress.tools_finished
+        and report.execution_status is None
+        and report.mode == "live"
+        and report.planner != "gemini"
+    ):
+        with checkpoint.edit() as stored:
+            return _interrupt_saved_plan(stored.report)
+    if not progress.tools_finished and report.interruption is None:
+        cached = _RunSource(source) if source is not None else None
+        _run_progress(progress, cached, checkpoint)
+    with checkpoint.edit() as stored:
+        planned_model = stored.report.planning_trace
+        return _finalize(
+            stored,
+            model or (planned_model and planned_model.requested_model) or DEFAULT_MODEL,
+            api_key,
+            transport,
+        )

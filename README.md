@@ -36,7 +36,7 @@ Choose **Saved reports** and open the UPS investigation from the recorded Gemini
 
 ![MALAMO showing a Microsoft cash-flow investigation, the tools it ran, and a cited SEC excerpt](docs/images/workspace.jpg)
 
-The demo also includes a simulated Gemini timeout that switches to local planning, a question the filing leaves unanswered, and a read-only MCP check that compares its response with the local filing search. [75-second fallback walkthrough](docs/demo.mp4) · [MCP setup](docs/usage.md#mcp-client-setup)
+The demo also includes a simulated Gemini timeout on the offline snapshot that switches to local planning (live investigations now stop with an explicit interruption instead; see [ADR 0012](docs/decisions/0012-gemini-first-direction.md)), a question the filing leaves unanswered, and a read-only MCP check that compares its response with the local filing search. [75-second fallback walkthrough](docs/demo.mp4) · [MCP setup](docs/usage.md#mcp-client-setup)
 
 ## Run a live investigation
 
