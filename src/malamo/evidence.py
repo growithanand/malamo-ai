@@ -107,6 +107,27 @@ class ModelUsage(BaseModel):
     total_tokens: int | None = None
 
 
+# Experimental and opt-in (evidence_policy="assessed"). "unassessed" means a
+# model did not classify the evidence, so passages alone do not make a report
+# complete. Retrieval relevance, evidence sufficiency and answer correctness are
+# separate: a relevant passage can be insufficient, and a sufficient answer can
+# still be wrong.
+type EvidenceSufficiency = Literal[
+    "sufficient", "partial", "insufficient", "unassessed"
+]
+type EvidencePolicy = Literal["retrieval", "assessed"]
+
+
+class RequestedPart(BaseModel):
+    """One part of the question and whether the cited evidence establishes it."""
+
+    part: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=3, max_length=180)
+    ]
+    status: Literal["supported", "not_in_evidence"]
+    evidence_ids: list[str] = Field(default_factory=list, max_length=8)
+
+
 class FilingAnswer(BaseModel):
     schema_version: Literal[1] = 1
     company_query: str
@@ -123,6 +144,8 @@ class FilingAnswer(BaseModel):
     request_attempts: int | None = None
     sources: list[SourceRecord] = Field(default_factory=list)
     notes: list[str] = Field(default_factory=list)
+    evidence_sufficiency: EvidenceSufficiency | None = None
+    requested_parts: list[RequestedPart] | None = None
 
 
 class FilingReview(BaseModel):
@@ -232,6 +255,8 @@ class InvestigationSynthesis(BaseModel):
     usage: ModelUsage | None = None
     estimated_cost_usd: Decimal | None = None
     request_attempts: int | None = None
+    evidence_sufficiency: EvidenceSufficiency | None = None
+    requested_parts: list[RequestedPart] | None = None
 
 
 class Investigation(BaseModel):
@@ -251,6 +276,8 @@ class Investigation(BaseModel):
     synthesis: InvestigationSynthesis | None = None
     sources: list[SourceRecord] = Field(default_factory=list)
     notes: list[str] = Field(default_factory=list)
+    evidence_policy: EvidencePolicy | None = None
+    evidence_sufficiency: EvidenceSufficiency | None = None
 
 
 type Report = FinancialReport | FilingAnswer | FilingComparison | Investigation

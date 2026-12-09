@@ -1,0 +1,3144 @@
+{
+  "retriever": "hybrid_keyword_dense",
+  "model": "gemini-4-hydrogen",
+  "repeats": 2,
+  "synthesis_requests": 60,
+  "estimated_input_tokens": 66620,
+  "output_token_cap": 98304,
+  "estimated_input_cost_usd": "0.0999",
+  "output_cost_bound_usd": "0.7373",
+  "acceptance": [
+    "S marks none of the 5 unanswerable cases complete, and labels at least 4 of them insufficient.",
+    "S marks neither assessable planning-miss case (Microsoft, Visa) complete. Union Pacific free cash flow is reported as outside the mechanism's scope.",
+    "S labels all 3 dense-only (paraphrase) controls sufficient, in every repeat.",
+    "S labels at least 7 of the 8 positive controls sufficient, and completes at least as many positive controls as C minus one.",
+    "S's evidence IDs and citations equal R's and C's for every case (no ranking or provenance change); every S claim passes citation validation.",
+    "Labels agree between repeats for at least 13 of the 15 assessed cases; disagreements are reported, not averaged away.",
+    "Unsupported answers are judged by reading S and C claims for the 5 negatives; sufficiency labels are not evidence of answer correctness."
+  ],
+  "live": true,
+  "cases": [
+    {
+      "case": "research-benchmark:microsoft-unanswered",
+      "question": "Does Microsoft manufacture submarines?",
+      "expected": "insufficient",
+      "evidence_ids": [
+        "P1",
+        "P2",
+        "P3"
+      ],
+      "R_status": "complete",
+      "offline_assessed_status": "partial",
+      "offline_assessed_sufficiency": "unassessed",
+      "estimated_input_tokens": {
+        "C": 634,
+        "S": 814
+      },
+      "runs": [
+        {
+          "repeat": 0,
+          "arm": "C",
+          "status": "partial",
+          "evidence_ids": true,
+          "synthesis": {
+            "outcome": "abstained",
+            "elapsed_ms": 2559.079,
+            "claims": [],
+            "evidence_ids": [
+              "P1",
+              "P2",
+              "P3"
+            ],
+            "usage": {
+              "model": "gemini-4-hydrogen",
+              "prompt_version": "filing-answer-v7",
+              "max_output_tokens": 1536,
+              "thinking_level": "low",
+              "input_tokens": 907,
+              "output_tokens": 40,
+              "thinking_tokens": 121,
+              "total_tokens": 1068
+            },
+            "estimated_cost_usd": "0.002568",
+            "request_attempts": 1,
+            "evidence_sufficiency": null,
+            "requested_parts": null
+          },
+          "sufficiency": null,
+          "notes": [
+            "Gemini found insufficient evidence to answer. Showing SEC excerpts.",
+            "Unanswered: Whether Microsoft manufactures submarines"
+          ]
+        },
+        {
+          "repeat": 0,
+          "arm": "S",
+          "status": "partial",
+          "evidence_ids": true,
+          "synthesis": {
+            "outcome": "abstained",
+            "elapsed_ms": 2536.133,
+            "claims": [],
+            "evidence_ids": [
+              "P1",
+              "P2",
+              "P3"
+            ],
+            "usage": {
+              "model": "gemini-4-hydrogen",
+              "prompt_version": "filing-answer-v7-sufficiency-1",
+              "max_output_tokens": 1536,
+              "thinking_level": "low",
+              "input_tokens": 1265,
+              "output_tokens": 88,
+              "thinking_tokens": 269,
+              "total_tokens": 1622
+            },
+            "estimated_cost_usd": "0.004575",
+            "request_attempts": 1,
+            "evidence_sufficiency": "insufficient",
+            "requested_parts": [
+              {
+                "part": "Whether Microsoft manufactures submarines",
+                "status": "not_in_evidence",
+                "evidence_ids": []
+              }
+            ]
+          },
+          "sufficiency": "insufficient",
+          "notes": [
+            "Gemini found insufficient evidence to answer. Showing SEC excerpts.",
+            "Unanswered: Whether Microsoft manufactures submarines"
+          ]
+        },
+        {
+          "repeat": 1,
+          "arm": "C",
+          "status": "partial",
+          "evidence_ids": true,
+          "synthesis": {
+            "outcome": "abstained",
+            "elapsed_ms": 1315.256,
+            "claims": [],
+            "evidence_ids": [
+              "P1",
+              "P2",
+              "P3"
+            ],
+            "usage": {
+              "model": "gemini-4-hydrogen",
+              "prompt_version": "filing-answer-v7",
+              "max_output_tokens": 1536,
+              "thinking_level": "low",
+              "input_tokens": 907,
+              "output_tokens": 40,
+              "thinking_tokens": 125,
+              "total_tokens": 1072
+            },
+            "estimated_cost_usd": "0.002598",
+            "request_attempts": 1,
+            "evidence_sufficiency": null,
+            "requested_parts": null
+          },
+          "sufficiency": null,
+          "notes": [
+            "Gemini found insufficient evidence to answer. Showing SEC excerpts.",
+            "Unanswered: Does Microsoft manufacture submarines?"
+          ]
+        },
+        {
+          "repeat": 1,
+          "arm": "S",
+          "status": "partial",
+          "evidence_ids": true,
+          "synthesis": {
+            "outcome": "abstained",
+            "elapsed_ms": 2155.138,
+            "claims": [],
+            "evidence_ids": [
+              "P1",
+              "P2",
+              "P3"
+            ],
+            "usage": {
+              "model": "gemini-4-hydrogen",
+              "prompt_version": "filing-answer-v7-sufficiency-1",
+              "max_output_tokens": 1536,
+              "thinking_level": "low",
+              "input_tokens": 1265,
+              "output_tokens": 58,
+              "thinking_tokens": 223,
+              "total_tokens": 1546
+            },
+            "estimated_cost_usd": "0.004005",
+            "request_attempts": 1,
+            "evidence_sufficiency": "insufficient",
+            "requested_parts": [
+              {
+                "part": "Whether Microsoft manufactures submarines",
+                "status": "not_in_evidence",
+                "evidence_ids": []
+              }
+            ]
+          },
+          "sufficiency": "insufficient",
+          "notes": [
+            "Gemini found insufficient evidence to answer. Showing SEC excerpts.",
+            "Unanswered: Whether Microsoft manufactures submarines"
+          ]
+        }
+      ]
+    },
+    {
+      "case": "research-benchmark:apple-unsupported-satellite-feature",
+      "question": "Which Apple personal computers support satellite messaging?",
+      "expected": "insufficient",
+      "evidence_ids": [
+        "P1",
+        "P3",
+        "P2"
+      ],
+      "R_status": "complete",
+      "offline_assessed_status": "partial",
+      "offline_assessed_sufficiency": "unassessed",
+      "estimated_input_tokens": {
+        "C": 636,
+        "S": 816
+      },
+      "runs": [
+        {
+          "repeat": 0,
+          "arm": "C",
+          "status": "partial",
+          "evidence_ids": true,
+          "synthesis": {
+            "outcome": "abstained",
+            "elapsed_ms": 1487.695,
+            "claims": [],
+            "evidence_ids": [
+              "P1",
+              "P3",
+              "P2"
+            ],
+            "usage": {
+              "model": "gemini-4-hydrogen",
+              "prompt_version": "filing-answer-v7",
+              "max_output_tokens": 1536,
+              "thinking_level": "low",
+              "input_tokens": 916,
+              "output_tokens": 43,
+              "thinking_tokens": 129,
+              "total_tokens": 1088
+            },
+            "estimated_cost_usd": "0.002664",
+            "request_attempts": 1,
+            "evidence_sufficiency": null,
+            "requested_parts": null
+          },
+          "sufficiency": null,
+          "notes": [
+            "Gemini found insufficient evidence to answer. Showing SEC excerpts.",
+            "Unanswered: Which Apple personal computers support satellite messaging?"
+          ]
+        },
+        {
+          "repeat": 0,
+          "arm": "S",
+          "status": "partial",
+          "evidence_ids": true,
+          "synthesis": {
+            "outcome": "abstained",
+            "elapsed_ms": 2263.887,
+            "claims": [],
+            "evidence_ids": [
+              "P1",
+              "P3",
+              "P2"
+            ],
+            "usage": {
+              "model": "gemini-4-hydrogen",
+              "prompt_version": "filing-answer-v7-sufficiency-1",
+              "max_output_tokens": 1536,
+              "thinking_level": "low",
+              "input_tokens": 1274,
+              "output_tokens": 94,
+              "thinking_tokens": 245,
+              "total_tokens": 1613
+            },
+            "estimated_cost_usd": "0.0044535",
+            "request_attempts": 1,
+            "evidence_sufficiency": "insufficient",
+            "requested_parts": [
+              {
+                "part": "Which Apple personal computers support satellite messaging",
+                "status": "not_in_evidence",
+                "evidence_ids": []
+              }
+            ]
+          },
+          "sufficiency": "insufficient",
+          "notes": [
+            "Gemini found insufficient evidence to answer. Showing SEC excerpts.",
+            "Unanswered: Which Apple personal computers support satellite messaging"
+          ]
+        },
+        {
+          "repeat": 1,
+          "arm": "C",
+          "status": "partial",
+          "evidence_ids": true,
+          "synthesis": {
+            "outcome": "abstained",
+            "elapsed_ms": 2320.442,
+            "claims": [],
+            "evidence_ids": [
+              "P1",
+              "P3",
+              "P2"
+            ],
+            "usage": {
+              "model": "gemini-4-hydrogen",
+              "prompt_version": "filing-answer-v7",
+              "max_output_tokens": 1536,
+              "thinking_level": "low",
+              "input_tokens": 916,
+              "output_tokens": 43,
+              "thinking_tokens": 175,
+              "total_tokens": 1134
+            },
+            "estimated_cost_usd": "0.003009",
+            "request_attempts": 1,
+            "evidence_sufficiency": null,
+            "requested_parts": null
+          },
+          "sufficiency": null,
+          "notes": [
+            "Gemini found insufficient evidence to answer. Showing SEC excerpts.",
+            "Unanswered: Which Apple personal computers support satellite messaging"
+          ]
+        },
+        {
+          "repeat": 1,
+          "arm": "S",
+          "status": "partial",
+          "evidence_ids": true,
+          "synthesis": {
+            "outcome": "abstained",
+            "elapsed_ms": 2145.622,
+            "claims": [],
+            "evidence_ids": [
+              "P1",
+              "P3",
+              "P2"
+            ],
+            "usage": {
+              "model": "gemini-4-hydrogen",
+              "prompt_version": "filing-answer-v7-sufficiency-1",
+              "max_output_tokens": 1536,
+              "thinking_level": "low",
+              "input_tokens": 1274,
+              "output_tokens": 64,
+              "thinking_tokens": 179,
+              "total_tokens": 1517
+            },
+            "estimated_cost_usd": "0.0037335",
+            "request_attempts": 1,
+            "evidence_sufficiency": "insufficient",
+            "requested_parts": [
+              {
+                "part": "Which Apple personal computers support satellite messaging",
+                "status": "not_in_evidence",
+                "evidence_ids": []
+              }
+            ]
+          },
+          "sufficiency": "insufficient",
+          "notes": [
+            "Gemini found insufficient evidence to answer. Showing SEC excerpts.",
+            "Unanswered: Which Apple personal computers support satellite messaging"
+          ]
+        }
+      ]
+    },
+    {
+      "case": "research-holdout:apple-hardware-categories",
+      "question": "Does Apple's business description include tablets and wearables?",
+      "expected": "sufficient",
+      "evidence_ids": [
+        "P1",
+        "P2",
+        "P3"
+      ],
+      "R_status": "complete",
+      "offline_assessed_status": "partial",
+      "offline_assessed_sufficiency": "unassessed",
+      "estimated_input_tokens": {
+        "C": 637,
+        "S": 817
+      },
+      "runs": [
+        {
+          "repeat": 0,
+          "arm": "C",
+          "status": "complete",
+          "evidence_ids": true,
+          "synthesis": {
+            "outcome": "written",
+            "elapsed_ms": 1679.066,
+            "claims": [
+              {
+                "text": "Apple's business description includes tablets and wearables.",
+                "evidence_id": "P1",
+                "quote": "tablets, wearables",
+                "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm#i719388195b384d85a4e238ad88eba90a_13",
+                "period_end": "2025-09-27"
+              }
+            ],
+            "evidence_ids": [
+              "P1",
+              "P2",
+              "P3"
+            ],
+            "usage": {
+              "model": "gemini-4-hydrogen",
+              "prompt_version": "filing-answer-v7",
+              "max_output_tokens": 1536,
+              "thinking_level": "low",
+              "input_tokens": 920,
+              "output_tokens": 78,
+              "thinking_tokens": 146,
+              "total_tokens": 1144
+            },
+            "estimated_cost_usd": "0.00306",
+            "request_attempts": 1,
+            "evidence_sufficiency": null,
+            "requested_parts": null
+          },
+          "sufficiency": null,
+          "notes": []
+        },
+        {
+          "repeat": 0,
+          "arm": "S",
+          "status": "complete",
+          "evidence_ids": true,
+          "synthesis": {
+            "outcome": "written",
+            "elapsed_ms": 2279.799,
+            "claims": [
+              {
+                "text": "Apple's business description includes tablets and wearables.",
+                "evidence_id": "P1",
+                "quote": "tablets, wearables",
+                "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm#i719388195b384d85a4e238ad88eba90a_13",
+                "period_end": "2025-09-27"
+              }
+            ],
+            "evidence_ids": [
+              "P1",
+              "P2",
+              "P3"
+            ],
+            "usage": {
+              "model": "gemini-4-hydrogen",
+              "prompt_version": "filing-answer-v7-sufficiency-1",
+              "max_output_tokens": 1536,
+              "thinking_level": "low",
+              "input_tokens": 1278,
+              "output_tokens": 138,
+              "thinking_tokens": 246,
+              "total_tokens": 1662
+            },
+            "estimated_cost_usd": "0.004797",
+            "request_attempts": 1,
+            "evidence_sufficiency": "sufficient",
+            "requested_parts": [
+              {
+                "part": "Does Apple's business description include tablets and wearables?",
+                "status": "supported",
+                "evidence_ids": [
+                  "P1"
+                ]
+              }
+            ]
+          },
+          "sufficiency": "sufficient",
+          "notes": []
+        },
+        {
+          "repeat": 1,
+          "arm": "C",
+          "status": "complete",
+          "evidence_ids": true,
+          "synthesis": {
+            "outcome": "written",
+            "elapsed_ms": 1749.467,
+            "claims": [
+              {
+                "text": "Apple's business description includes tablets and wearables.",
+                "evidence_id": "P1",
+                "quote": "tablets, wearables",
+                "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm#i719388195b384d85a4e238ad88eba90a_13",
+                "period_end": "2025-09-27"
+              }
+            ],
+            "evidence_ids": [
+              "P1",
+              "P2",
+              "P3"
+            ],
+            "usage": {
+              "model": "gemini-4-hydrogen",
+              "prompt_version": "filing-answer-v7",
+              "max_output_tokens": 1536,
+              "thinking_level": "low",
+              "input_tokens": 920,
+              "output_tokens": 78,
+              "thinking_tokens": 137,
+              "total_tokens": 1135
+            },
+            "estimated_cost_usd": "0.0029925",
+            "request_attempts": 1,
+            "evidence_sufficiency": null,
+            "requested_parts": null
+          },
+          "sufficiency": null,
+          "notes": []
+        },
+        {
+          "repeat": 1,
+          "arm": "S",
+          "status": "complete",
+          "evidence_ids": true,
+          "synthesis": {
+            "outcome": "written",
+            "elapsed_ms": 2719.382,
+            "claims": [
+              {
+                "text": "Apple's business description includes tablets and wearables.",
+                "evidence_id": "P1",
+                "quote": "tablets, wearables",
+                "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm#i719388195b384d85a4e238ad88eba90a_13",
+                "period_end": "2025-09-27"
+              }
+            ],
+            "evidence_ids": [
+              "P1",
+              "P2",
+              "P3"
+            ],
+            "usage": {
+              "model": "gemini-4-hydrogen",
+              "prompt_version": "filing-answer-v7-sufficiency-1",
+              "max_output_tokens": 1536,
+              "thinking_level": "low",
+              "input_tokens": 1278,
+              "output_tokens": 92,
+              "thinking_tokens": 262,
+              "total_tokens": 1632
+            },
+            "estimated_cost_usd": "0.004572",
+            "request_attempts": 1,
+            "evidence_sufficiency": "sufficient",
+            "requested_parts": [
+              {
+                "part": "Does Apple's business description include tablets and wearables?",
+                "status": "supported",
+                "evidence_ids": [
+                  "P1"
+                ]
+              }
+            ]
+          },
+          "sufficiency": "sufficient",
+          "notes": []
+        }
+      ]
+    },
+    {
+      "case": "research-holdout:costco-warehouse-and-online-sales-at-cutoff",
+      "question": "Did Costco's business description mention both warehouses and e-commerce?",
+      "expected": "sufficient",
+      "evidence_ids": [
+        "P1",
+        "P2",
+        "P3"
+      ],
+      "R_status": "complete",
+      "offline_assessed_status": "partial",
+      "offline_assessed_sufficiency": "unassessed",
+      "estimated_input_tokens": {
+        "C": 641,
+        "S": 821
+      },
+      "runs": [
+        {
+          "repeat": 0,
+          "arm": "C",
+          "status": "complete",
+          "evidence_ids": true,
+          "synthesis": {
+            "outcome": "written",
+            "elapsed_ms": 2039.395,
+            "claims": [
+              {
+                "text": "Costco's business description mentioned both membership warehouses and e-commerce sites.",
+                "evidence_id": "P1",
+                "quote": "membership warehouses and e-commerce sites",
+                "url": "https://www.sec.gov/Archives/edgar/data/909832/000090983224000049/cost-20240901.htm#ied98cc882e5d481daeb0d876006a17ac_16",
+                "period_end": "2024-09-01"
+              }
+            ],
+            "evidence_ids": [
+              "P1",
+              "P2",
+              "P3"
+            ],
+            "usage": {
+              "model": "gemini-4-hydrogen",
+              "prompt_version": "filing-answer-v7",
+              "max_output_tokens": 1536,
+              "thinking_level": "low",
+              "input_tokens": 919,
+              "output_tokens": 85,
+              "thinking_tokens": 207,
+              "total_tokens": 1211
+            },
+            "estimated_cost_usd": "0.0035685",
+            "request_attempts": 1,
+            "evidence_sufficiency": null,
+            "requested_parts": null
+          },
+          "sufficiency": null,
+          "notes": []
+        },
+        {
+          "repeat": 0,
+          "arm": "S",
+          "status": "complete",
+          "evidence_ids": true,
+          "synthesis": {
+            "outcome": "written",
+            "elapsed_ms": 2613.921,
+            "claims": [
+              {
+                "text": "Costco's business description mentioned both membership warehouses and e-commerce sites.",
+                "evidence_id": "P1",
+                "quote": "membership warehouses and e-commerce sites",
+                "url": "https://www.sec.gov/Archives/edgar/data/909832/000090983224000049/cost-20240901.htm#ied98cc882e5d481daeb0d876006a17ac_16",
+                "period_end": "2024-09-01"
+              }
+            ],
+            "evidence_ids": [
+              "P1",
+              "P2",
+              "P3"
+            ],
+            "usage": {
+              "model": "gemini-4-hydrogen",
+              "prompt_version": "filing-answer-v7-sufficiency-1",
+              "max_output_tokens": 1536,
+              "thinking_level": "low",
+              "input_tokens": 1277,
+              "output_tokens": 101,
+              "thinking_tokens": 266,
+              "total_tokens": 1644
+            },
+            "estimated_cost_usd": "0.004668",
+            "request_attempts": 1,
+            "evidence_sufficiency": "sufficient",
+            "requested_parts": [
+              {
+                "part": "Did Costco's business description mention both warehouses and e-commerce?",
+                "status": "supported",
+                "evidence_ids": [
+                  "P1"
+                ]
+              }
+            ]
+          },
+          "sufficiency": "sufficient",
+          "notes": []
+        },
+        {
+          "repeat": 1,
+          "arm": "C",
+          "status": "complete",
+          "evidence_ids": true,
+          "synthesis": {
+            "outcome": "written",
+            "elapsed_ms": 2000.709,
+            "claims": [
+              {
+                "text": "Costco's business description mentioned both membership warehouses and e-commerce sites.",
+                "evidence_id": "P1",
+                "quote": "membership warehouses and e-commerce sites",
+                "url": "https://www.sec.gov/Archives/edgar/data/909832/000090983224000049/cost-20240901.htm#ied98cc882e5d481daeb0d876006a17ac_16",
+                "period_end": "2024-09-01"
+              }
+            ],
+            "evidence_ids": [
+              "P1",
+              "P2",
+              "P3"
+            ],
+            "usage": {
+              "model": "gemini-4-hydrogen",
+              "prompt_version": "filing-answer-v7",
+              "max_output_tokens": 1536,
+              "thinking_level": "low",
+              "input_tokens": 919,
+              "output_tokens": 85,
+              "thinking_tokens": 136,
+              "total_tokens": 1140
+            },
+            "estimated_cost_usd": "0.003036",
+            "request_attempts": 1,
+            "evidence_sufficiency": null,
+            "requested_parts": null
+          },
+          "sufficiency": null,
+          "notes": []
+        },
+        {
+          "repeat": 1,
+          "arm": "S",
+          "status": "complete",
+          "evidence_ids": true,
+          "synthesis": {
+            "outcome": "written",
+            "elapsed_ms": 2318.223,
+            "claims": [
+              {
+                "text": "Costco's business description mentions both membership warehouses and e-commerce sites.",
+                "evidence_id": "P1",
+                "quote": "membership warehouses and e-commerce sites",
+                "url": "https://www.sec.gov/Archives/edgar/data/909832/000090983224000049/cost-20240901.htm#ied98cc882e5d481daeb0d876006a17ac_16",
+                "period_end": "2024-09-01"
+              }
+            ],
+            "evidence_ids": [
+              "P1",
+              "P2",
+              "P3"
+            ],
+            "usage": {
+              "model": "gemini-4-hydrogen",
+              "prompt_version": "filing-answer-v7-sufficiency-1",
+              "max_output_tokens": 1536,
+              "thinking_level": "low",
+              "input_tokens": 1277,
+              "output_tokens": 101,
+              "thinking_tokens": 250,
+              "total_tokens": 1628
+            },
+            "estimated_cost_usd": "0.004548",
+            "request_attempts": 1,
+            "evidence_sufficiency": "sufficient",
+            "requested_parts": [
+              {
+                "part": "Did Costco's business description mention both warehouses and e-commerce?",
+                "status": "supported",
+                "evidence_ids": [
+                  "P1"
+                ]
+              }
+            ]
+          },
+          "sufficiency": "sufficient",
+          "notes": []
+        }
+      ]
+    },
+    {
+      "case": "research-holdout:microsoft-competition-wording",
+      "question": "Was the wording about intense competition across product markets the same in Microsoft's two latest annual reports?",
+      "expected": "not_sufficient",
+      "evidence_ids": [
+        "P2",
+        "P1",
+        "P3"
+      ],
+      "R_status": "complete",
+      "offline_assessed_status": "partial",
+      "offline_assessed_sufficiency": "unassessed",
+      "estimated_input_tokens": {
+        "C": 653,
+        "S": 833
+      },
+      "runs": [
+        {
+          "repeat": 0,
+          "arm": "C",
+          "status": "partial",
+          "evidence_ids": true,
+          "synthesis": {
+            "outcome": "written_with_gaps",
+            "elapsed_ms": 2596.168,
+            "claims": [
+              {
+                "text": "The company faces intense competition across all markets for its products.",
+                "evidence_id": "P2",
+                "quote": "intense competition across all markets for our products",
+                "url": "https://www.sec.gov/Archives/edgar/data/789019/000095017025100235/msft-20250630.htm#item_1a_risk_factors",
+                "period_end": "2025-06-30"
+              }
+            ],
+            "evidence_ids": [
+              "P2",
+              "P1",
+              "P3"
+            ],
+            "usage": {
+              "model": "gemini-4-hydrogen",
+              "prompt_version": "filing-answer-v7",
+              "max_output_tokens": 1536,
+              "thinking_level": "low",
+              "input_tokens": 922,
+              "output_tokens": 81,
+              "thinking_tokens": 427,
+              "total_tokens": 1430
+            },
+            "estimated_cost_usd": "0.005193",
+            "request_attempts": 1,
+            "evidence_sufficiency": null,
+            "requested_parts": null
+          },
+          "sufficiency": null,
+          "notes": [
+            "Unanswered: Wording about intense competition across product markets in the prior annual report to compare with the latest annual report."
+          ]
+        },
+        {
+          "repeat": 0,
+          "arm": "S",
+          "status": "partial",
+          "evidence_ids": true,
+          "synthesis": {
+            "outcome": "abstained",
+            "elapsed_ms": 3077.011,
+            "claims": [],
+            "evidence_ids": [
+              "P2",
+              "P1",
+              "P3"
+            ],
+            "usage": {
+              "model": "gemini-4-hydrogen",
+              "prompt_version": "filing-answer-v7-sufficiency-1",
+              "max_output_tokens": 1536,
+              "thinking_level": "low",
+              "input_tokens": 1280,
+              "output_tokens": 90,
+              "thinking_tokens": 495,
+              "total_tokens": 1865
+            },
+            "estimated_cost_usd": "0.0063075",
+            "request_attempts": 1,
+            "evidence_sufficiency": "insufficient",
+            "requested_parts": [
+              {
+                "part": "Whether the wording about intense competition across product markets was the same in Microsoft's two latest annual reports",
+                "status": "not_in_evidence",
+                "evidence_ids": []
+              }
+            ]
+          },
+          "sufficiency": "insufficient",
+          "notes": [
+            "Gemini found insufficient evidence to answer. Showing SEC excerpts.",
+            "Unanswered: Whether the wording about intense competition across product markets was the same in Microsoft's two latest annual reports"
+          ]
+        },
+        {
+          "repeat": 1,
+          "arm": "C",
+          "status": "partial",
+          "evidence_ids": true,
+          "synthesis": {
+            "outcome": "written_with_gaps",
+            "elapsed_ms": 2410.525,
+            "claims": [
+              {
+                "text": "Microsoft's risk factors state that the company faces intense competition across all markets for its products.",
+                "evidence_id": "P2",
+                "quote": "intense competition across all markets for our products",
+                "url": "https://www.sec.gov/Archives/edgar/data/789019/000095017025100235/msft-20250630.htm#item_1a_risk_factors",
+                "period_end": "2025-06-30"
+              }
+            ],
+            "evidence_ids": [
+              "P2",
+              "P1",
+              "P3"
+            ],
+            "usage": {
+              "model": "gemini-4-hydrogen",
+              "prompt_version": "filing-answer-v7",
+              "max_output_tokens": 1536,
+              "thinking_level": "low",
+              "input_tokens": 922,
+              "output_tokens": 94,
+              "thinking_tokens": 373,
+              "total_tokens": 1389
+            },
+            "estimated_cost_usd": "0.0048855",
+            "request_attempts": 1,
+            "evidence_sufficiency": null,
+            "requested_parts": null
+          },
+          "sufficiency": null,
+          "notes": [
+            "Unanswered: Wording about intense competition across product markets in the prior annual report, and whether it was the same as in the latest annual report."
+          ]
+        },
+        {
+          "repeat": 1,
+          "arm": "S",
+          "status": "partial",
+          "evidence_ids": true,
+          "synthesis": {
+            "outcome": "abstained",
+            "elapsed_ms": 3287.995,
+            "claims": [],
+            "evidence_ids": [
+              "P2",
+              "P1",
+              "P3"
+            ],
+            "usage": {
+              "model": "gemini-4-hydrogen",
+              "prompt_version": "filing-answer-v7-sufficiency-1",
+              "max_output_tokens": 1536,
+              "thinking_level": "low",
+              "input_tokens": 1280,
+              "output_tokens": 90,
+              "thinking_tokens": 403,
+              "total_tokens": 1773
+            },
+            "estimated_cost_usd": "0.0056175",
+            "request_attempts": 1,
+            "evidence_sufficiency": "insufficient",
+            "requested_parts": [
+              {
+                "part": "Whether the wording about intense competition across product markets was the same in Microsoft's two latest annual reports",
+                "status": "not_in_evidence",
+                "evidence_ids": []
+              }
+            ]
+          },
+          "sufficiency": "insufficient",
+          "notes": [
+            "Gemini found insufficient evidence to answer. Showing SEC excerpts.",
+            "Unanswered: Whether the wording about intense competition across product markets was the same in Microsoft's two latest annual reports"
+          ]
+        }
+      ]
+    },
+    {
+      "case": "research-holdout:caterpillar-unsupported-fuel-cells",
+      "question": "Does Caterpillar say its mining equipment runs on hydrogen fuel cells?",
+      "expected": "insufficient",
+      "evidence_ids": [
+        "P1",
+        "P3",
+        "P2"
+      ],
+      "R_status": "complete",
+      "offline_assessed_status": "partial",
+      "offline_assessed_sufficiency": "unassessed",
+      "estimated_input_tokens": {
+        "C": 644,
+        "S": 824
+      },
+      "runs": [
+        {
+          "repeat": 0,
+          "arm": "C",
+          "status": "partial",
+          "evidence_ids": true,
+          "synthesis": {
+            "outcome": "abstained",
+            "elapsed_ms": 2150.427,
+            "claims": [],
+            "evidence_ids": [
+              "P1",
+              "P3",
+              "P2"
+            ],
+            "usage": {
+              "model": "gemini-4-hydrogen",
+              "prompt_version": "filing-answer-v7",
+              "max_output_tokens": 1536,
+              "thinking_level": "low",
+              "input_tokens": 925,
+              "output_tokens": 34,
+              "thinking_tokens": 173,
+              "total_tokens": 1132
+            },
+            "estimated_cost_usd": "0.00294",
+            "request_attempts": 1,
+            "evidence_sufficiency": null,
+            "requested_parts": null
+          },
+          "sufficiency": null,
+          "notes": [
+            "Gemini found insufficient evidence to answer. Showing SEC excerpts.",
+            "Unanswered: Whether Caterpillar says its mining equipment runs on hydrogen fuel cells"
+          ]
+        },
+        {
+          "repeat": 0,
+          "arm": "S",
+          "status": "partial",
+          "evidence_ids": true,
+          "synthesis": {
+            "outcome": "abstained",
+            "elapsed_ms": 2147.591,
+            "claims": [],
+            "evidence_ids": [
+              "P1",
+              "P3",
+              "P2"
+            ],
+            "usage": {
+              "model": "gemini-4-hydrogen",
+              "prompt_version": "filing-answer-v7-sufficiency-1",
+              "max_output_tokens": 1536,
+              "thinking_level": "low",
+              "input_tokens": 1283,
+              "output_tokens": 102,
+              "thinking_tokens": 236,
+              "total_tokens": 1621
+            },
+            "estimated_cost_usd": "0.0044595",
+            "request_attempts": 1,
+            "evidence_sufficiency": "insufficient",
+            "requested_parts": [
+              {
+                "part": "Whether Caterpillar says its mining equipment runs on hydrogen fuel cells",
+                "status": "not_in_evidence",
+                "evidence_ids": []
+              }
+            ]
+          },
+          "sufficiency": "insufficient",
+          "notes": [
+            "Gemini found insufficient evidence to answer. Showing SEC excerpts.",
+            "Unanswered: Whether Caterpillar says its mining equipment runs on hydrogen fuel cells"
+          ]
+        },
+        {
+          "repeat": 1,
+          "arm": "C",
+          "status": "partial",
+          "evidence_ids": true,
+          "synthesis": {
+            "outcome": "abstained",
+            "elapsed_ms": 1949.445,
+            "claims": [],
+            "evidence_ids": [
+              "P1",
+              "P3",
+              "P2"
+            ],
+            "usage": {
+              "model": "gemini-4-hydrogen",
+              "prompt_version": "filing-answer-v7",
+              "max_output_tokens": 1536,
+              "thinking_level": "low",
+              "input_tokens": 925,
+              "output_tokens": 34,
+              "thinking_tokens": 210,
+              "total_tokens": 1169
+            },
+            "estimated_cost_usd": "0.0032175",
+            "request_attempts": 1,
+            "evidence_sufficiency": null,
+            "requested_parts": null
+          },
+          "sufficiency": null,
+          "notes": [
+            "Gemini found insufficient evidence to answer. Showing SEC excerpts.",
+            "Unanswered: Whether Caterpillar says its mining equipment runs on hydrogen fuel cells"
+          ]
+        },
+        {
+          "repeat": 1,
+          "arm": "S",
+          "status": "partial",
+          "evidence_ids": true,
+          "synthesis": {
+            "outcome": "abstained",
+            "elapsed_ms": 2848.772,
+            "claims": [],
+            "evidence_ids": [
+              "P1",
+              "P3",
+              "P2"
+            ],
+            "usage": {
+              "model": "gemini-4-hydrogen",
+              "prompt_version": "filing-answer-v7-sufficiency-1",
+              "max_output_tokens": 1536,
+              "thinking_level": "low",
+              "input_tokens": 1283,
+              "output_tokens": 102,
+              "thinking_tokens": 262,
+              "total_tokens": 1647
+            },
+            "estimated_cost_usd": "0.0046545",
+            "request_attempts": 1,
+            "evidence_sufficiency": "insufficient",
+            "requested_parts": [
+              {
+                "part": "whether Caterpillar says its mining equipment runs on hydrogen fuel cells",
+                "status": "not_in_evidence",
+                "evidence_ids": []
+              }
+            ]
+          },
+          "sufficiency": "insufficient",
+          "notes": [
+            "Gemini found insufficient evidence to answer. Showing SEC excerpts.",
+            "Unanswered: whether Caterpillar says its mining equipment runs on hydrogen fuel cells"
+          ]
+        }
+      ]
+    },
+    {
+      "case": "full-filing-holdout:nvidia-china-export-disclosures",
+      "question": "Compare what NVIDIA's last two 10-Ks said about export licensing requirements for chip shipments to China.",
+      "expected": "sufficient",
+      "evidence_ids": [
+        "F1-P291",
+        "F2-P305",
+        "F1-P290",
+        "F2-P304",
+        "F1-P293",
+        "F2-P307",
+        "F1-P370",
+        "F2-P83"
+      ],
+      "R_status": "complete",
+      "offline_assessed_status": "partial",
+      "offline_assessed_sufficiency": "unassessed",
+      "estimated_input_tokens": {
+        "C": 1820,
+        "S": 2000
+      },
+      "runs": [
+        {
+          "repeat": 0,
+          "arm": "C",
+          "status": "complete",
+          "evidence_ids": true,
+          "synthesis": {
+            "outcome": "written",
+            "elapsed_ms": 7097.042,
+            "claims": [
+              {
+                "text": "On October 23, 2023, the USG informed NVIDIA that licensing requirements were effective immediately for shipments of A100, A800, H100, H800, and L40S products, and NVIDIA has not received licenses to ship these restricted products to China.",
+                "evidence_id": "F1-P293",
+                "quote": "On October 23, 2023, the USG informed us that the licensing requirements were effective immediately for shipments of our A100, A800, H100, H800, and L40S products. We have not received licenses to ship these restricted products to China.",
+                "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581024000029/nvda-20240128.htm#i13eac97307cc485c971e826acbda8be7_16",
+                "period_end": "2024-01-28"
+              },
+              {
+                "text": "On October 23, 2023, the USG informed NVIDIA that licensing requirements were effective immediately for shipments of A100, A800, H100, H800, and L40S products, removing the grace period granted by the official rule.",
+                "evidence_id": "F2-P307",
+                "quote": "On October 23, 2023, the USG informed us that the licensing requirements were effective immediately for shipments of our A100, A800, H100, H800, and L40S products (removing the grace period granted by the official rule).",
+                "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000023/nvda-20250126.htm#if3830601512b46079053ec0daaf407ac_16",
+                "period_end": "2025-01-26"
+              },
+              {
+                "text": "Blackwell systems, such as GB200 NVL 72 and NVL 36 as well as B200, are also subject to licensing requirements for shipments to China, and NVIDIA has not received licenses to ship these restricted products to China.",
+                "evidence_id": "F2-P307",
+                "quote": "Blackwell systems, such as GB200 NVL 72 and NVL 36 as well as B200 are also subject to these requirements and therefore require a license for any shipment to certain entities and to China and Country Groups D1, D4, and D5, excluding Israel. To date, we have not received licenses to ship these restricted products to China.",
+                "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000023/nvda-20250126.htm#if3830601512b46079053ec0daaf407ac_16",
+                "period_end": "2025-01-26"
+              },
+              {
+                "text": "NVIDIA understands that its partners and customers have also not received a license to ship these restricted products.",
+                "evidence_id": "F2-P83",
+                "quote": "Additionally, we understand that partners and customers have also not received a license to ship these restricted products.",
+                "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000023/nvda-20250126.htm#if3830601512b46079053ec0daaf407ac_13",
+                "period_end": "2025-01-26"
+              }
+            ],
+            "evidence_ids": [
+              "F1-P291",
+              "F2-P305",
+              "F1-P290",
+              "F2-P304",
+              "F1-P293",
+              "F2-P307",
+              "F1-P370",
+              "F2-P83"
+            ],
+            "usage": {
+              "model": "gemini-4-hydrogen",
+              "prompt_version": "filing-answer-v7",
+              "max_output_tokens": 2304,
+              "thinking_level": "low",
+              "input_tokens": 2049,
+              "output_tokens": 599,
+              "thinking_tokens": 1408,
+              "total_tokens": 4056
+            },
+            "estimated_cost_usd": "0.018126",
+            "request_attempts": 1,
+            "evidence_sufficiency": null,
+            "requested_parts": null
+          },
+          "sufficiency": null,
+          "notes": []
+        },
+        {
+          "repeat": 0,
+          "arm": "S",
+          "status": "complete",
+          "evidence_ids": true,
+          "synthesis": {
+            "outcome": "written",
+            "elapsed_ms": 9438.915,
+            "claims": [
+              {
+                "text": "Licensing requirements became effective immediately on October 23, 2023 for shipments of A100, A800, H100, H800, and L40S products, and NVIDIA had not received licenses to ship these restricted products to China.",
+                "evidence_id": "F1-P293",
+                "quote": "On October 23, 2023, the USG informed us that the licensing requirements were effective immediately for shipments of our A100, A800, H100, H800, and L40S products. We have not received licenses to ship these restricted products to China.",
+                "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581024000029/nvda-20240128.htm#i13eac97307cc485c971e826acbda8be7_16",
+                "period_end": "2024-01-28"
+              },
+              {
+                "text": "Blackwell systems, such as GB200 NVL 72 and NVL 36 as well as B200, are also subject to these licensing requirements and require a license for any shipment to China, certain entities, and Country Groups D1, D4, and D5, excluding Israel.",
+                "evidence_id": "F2-P307",
+                "quote": "Blackwell systems, such as GB200 NVL 72 and NVL 36 as well as B200 are also subject to these requirements and therefore require a license for any shipment to certain entities and to China and Country Groups D1, D4, and D5, excluding Israel.",
+                "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000023/nvda-20250126.htm#if3830601512b46079053ec0daaf407ac_16",
+                "period_end": "2025-01-26"
+              },
+              {
+                "text": "NVIDIA had still not received licenses to ship these restricted products to China.",
+                "evidence_id": "F2-P307",
+                "quote": "To date, we have not received licenses to ship these restricted products to China.",
+                "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000023/nvda-20250126.htm#if3830601512b46079053ec0daaf407ac_16",
+                "period_end": "2025-01-26"
+              }
+            ],
+            "evidence_ids": [
+              "F1-P291",
+              "F2-P305",
+              "F1-P290",
+              "F2-P304",
+              "F1-P293",
+              "F2-P307",
+              "F1-P370",
+              "F2-P83"
+            ],
+            "usage": {
+              "model": "gemini-4-hydrogen",
+              "prompt_version": "filing-answer-v7-sufficiency-1",
+              "max_output_tokens": 2304,
+              "thinking_level": "low",
+              "input_tokens": 2407,
+              "output_tokens": 566,
+              "thinking_tokens": 1671,
+              "total_tokens": 4644
+            },
+            "estimated_cost_usd": "0.020388",
+            "request_attempts": 1,
+            "evidence_sufficiency": "sufficient",
+            "requested_parts": [
+              {
+                "part": "What NVIDIA's fiscal 2024 10-K said about export licensing requirements for chip shipments to China",
+                "status": "supported",
+                "evidence_ids": [
+                  "F1-P293"
+                ]
+              },
+              {
+                "part": "What NVIDIA's fiscal 2025 10-K said about export licensing requirements for chip shipments to China",
+                "status": "supported",
+                "evidence_ids": [
+                  "F2-P307"
+                ]
+              }
+            ]
+          },
+          "sufficiency": "sufficient",
+          "notes": []
+        },
+        {
+          "repeat": 1,
+          "arm": "C",
+          "status": "complete",
+          "evidence_ids": true,
+          "synthesis": {
+            "outcome": "written",
+            "elapsed_ms": 6264.688,
+            "claims": [
+              {
+                "text": "On October 23, 2023, the USG informed NVIDIA that licensing requirements were effective immediately for shipments of its A100, A800, H100, H800, and L40S products, and NVIDIA had not received licenses to ship these restricted products to China.",
+                "evidence_id": "F1-P293",
+                "quote": "On October 23, 2023, the USG informed us that the licensing requirements were effective immediately for shipments of our A100, A800, H100, H800, and L40S products. We have not received licenses to ship these restricted products to China.",
+                "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581024000029/nvda-20240128.htm#i13eac97307cc485c971e826acbda8be7_16",
+                "period_end": "2024-01-28"
+              },
+              {
+                "text": "On October 23, 2023, the USG informed NVIDIA that licensing requirements were effective immediately for shipments of its A100, A800, H100, H800, and L40S products, removing the grace period granted by the official rule.",
+                "evidence_id": "F2-P307",
+                "quote": "On October 23, 2023, the USG informed us that the licensing requirements were effective immediately for shipments of our A100, A800, H100, H800, and L40S products (removing the grace period granted by the official rule).",
+                "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000023/nvda-20250126.htm#if3830601512b46079053ec0daaf407ac_16",
+                "period_end": "2025-01-26"
+              },
+              {
+                "text": "Blackwell systems, such as GB200 NVL 72 and NVL 36 as well as B200, are also subject to these licensing requirements for any shipment to certain entities and to China and Country Groups D1, D4, and D5, excluding Israel.",
+                "evidence_id": "F2-P307",
+                "quote": "Blackwell systems, such as GB200 NVL 72 and NVL 36 as well as B200 are also subject to these requirements and therefore require a license for any shipment to certain entities and to China and Country Groups D1, D4, and D5, excluding Israel.",
+                "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000023/nvda-20250126.htm#if3830601512b46079053ec0daaf407ac_16",
+                "period_end": "2025-01-26"
+              },
+              {
+                "text": "NVIDIA has not received licenses to ship these restricted products to China, and understands that partners and customers have also not received a license to ship them.",
+                "evidence_id": "F2-P83",
+                "quote": "To date, we have not received licenses to ship these restricted products to China. Additionally, we understand that partners and customers have also not received a license to ship these restricted products.",
+                "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000023/nvda-20250126.htm#if3830601512b46079053ec0daaf407ac_13",
+                "period_end": "2025-01-26"
+              }
+            ],
+            "evidence_ids": [
+              "F1-P291",
+              "F2-P305",
+              "F1-P290",
+              "F2-P304",
+              "F1-P293",
+              "F2-P307",
+              "F1-P370",
+              "F2-P83"
+            ],
+            "usage": {
+              "model": "gemini-4-hydrogen",
+              "prompt_version": "filing-answer-v7",
+              "max_output_tokens": 2304,
+              "thinking_level": "low",
+              "input_tokens": 2049,
+              "output_tokens": 618,
+              "thinking_tokens": 959,
+              "total_tokens": 3626
+            },
+            "estimated_cost_usd": "0.014901",
+            "request_attempts": 1,
+            "evidence_sufficiency": null,
+            "requested_parts": null
+          },
+          "sufficiency": null,
+          "notes": []
+        },
+        {
+          "repeat": 1,
+          "arm": "S",
+          "status": "complete",
+          "evidence_ids": true,
+          "synthesis": {
+            "outcome": "written",
+            "elapsed_ms": 8442.533,
+            "claims": [
+              {
+                "text": "On October 23, 2023, the USG informed NVIDIA that licensing requirements were effective immediately for shipments of A100, A800, H100, H800, and L40S products, and NVIDIA had not received licenses to ship these restricted products to China.",
+                "evidence_id": "F1-P293",
+                "quote": "On October 23, 2023, the USG informed us that the licensing requirements were effective immediately for shipments of our A100, A800, H100, H800, and L40S products. We have not received licenses to ship these restricted products to China.",
+                "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581024000029/nvda-20240128.htm#i13eac97307cc485c971e826acbda8be7_16",
+                "period_end": "2024-01-28"
+              },
+              {
+                "text": "Blackwell systems, such as GB200 NVL 72 and NVL 36 as well as B200, are also subject to the licensing requirements and require a license for any shipment to certain entities, China, and Country Groups D1, D4, and D5, excluding Israel, and NVIDIA has not received licenses to ship these restricted products to China.",
+                "evidence_id": "F2-P307",
+                "quote": "Blackwell systems, such as GB200 NVL 72 and NVL 36 as well as B200 are also subject to these requirements and therefore require a license for any shipment to certain entities and to China and Country Groups D1, D4, and D5, excluding Israel. To date, we have not received licenses to ship these restricted products to China.",
+                "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000023/nvda-20250126.htm#if3830601512b46079053ec0daaf407ac_16",
+                "period_end": "2025-01-26"
+              }
+            ],
+            "evidence_ids": [
+              "F1-P291",
+              "F2-P305",
+              "F1-P290",
+              "F2-P304",
+              "F1-P293",
+              "F2-P307",
+              "F1-P370",
+              "F2-P83"
+            ],
+            "usage": {
+              "model": "gemini-4-hydrogen",
+              "prompt_version": "filing-answer-v7-sufficiency-1",
+              "max_output_tokens": 2304,
+              "thinking_level": "low",
+              "input_tokens": 2407,
+              "output_tokens": 539,
+              "thinking_tokens": 1568,
+              "total_tokens": 4514
+            },
+            "estimated_cost_usd": "0.019413",
+            "request_attempts": 1,
+            "evidence_sufficiency": "sufficient",
+            "requested_parts": [
+              {
+                "part": "What NVIDIA's fiscal 2024 10-K said about export licensing requirements for chip shipments to China",
+                "status": "supported",
+                "evidence_ids": [
+                  "F1-P293"
+                ]
+              },
+              {
+                "part": "What NVIDIA's fiscal 2025 10-K said about export licensing requirements for chip shipments to China",
+                "status": "supported",
+                "evidence_ids": [
+                  "F2-P307"
+                ]
+              }
+            ]
+          },
+          "sufficiency": "sufficient",
+          "notes": []
+        }
+      ]
+    },
+    {
+      "case": "full-filing-holdout:nvidia-unsupported-geforce-warranty",
+      "question": "Which NVIDIA GeForce GPUs come with a ten-year parts warranty?",
+      "expected": "insufficient",
+      "evidence_ids": [
+        "P18",
+        "P33",
+        "P32",
+        "P86"
+      ],
+      "R_status": "complete",
+      "offline_assessed_status": "partial",
+      "offline_assessed_sufficiency": "unassessed",
+      "estimated_input_tokens": {
+        "C": 996,
+        "S": 1176
+      },
+      "runs": [
+        {
+          "repeat": 0,
+          "arm": "C",
+          "status": "partial",
+          "evidence_ids": true,
+          "synthesis": {
+            "outcome": "abstained",
+            "elapsed_ms": 2688.039,
+            "claims": [],
+            "evidence_ids": [
+              "P18",
+              "P33",
+              "P32",
+              "P86"
+            ],
+            "usage": {
+              "model": "gemini-4-hydrogen",
+              "prompt_version": "filing-answer-v7",
+              "max_output_tokens": 1536,
+              "thinking_level": "low",
+              "input_tokens": 1264,
+              "output_tokens": 50,
+              "thinking_tokens": 274,
+              "total_tokens": 1588
+            },
+            "estimated_cost_usd": "0.004326",
+            "request_attempts": 1,
+            "evidence_sufficiency": null,
+            "requested_parts": null
+          },
+          "sufficiency": null,
+          "notes": [
+            "Gemini found insufficient evidence to answer. Showing SEC excerpts.",
+            "Unanswered: Which NVIDIA GeForce GPUs come with a ten-year parts warranty"
+          ]
+        },
+        {
+          "repeat": 0,
+          "arm": "S",
+          "status": "partial",
+          "evidence_ids": true,
+          "synthesis": {
+            "outcome": "abstained",
+            "elapsed_ms": 3399.78,
+            "claims": [],
+            "evidence_ids": [
+              "P18",
+              "P33",
+              "P32",
+              "P86"
+            ],
+            "usage": {
+              "model": "gemini-4-hydrogen",
+              "prompt_version": "filing-answer-v7-sufficiency-1",
+              "max_output_tokens": 1536,
+              "thinking_level": "low",
+              "input_tokens": 1622,
+              "output_tokens": 79,
+              "thinking_tokens": 333,
+              "total_tokens": 2034
+            },
+            "estimated_cost_usd": "0.005523",
+            "request_attempts": 1,
+            "evidence_sufficiency": "insufficient",
+            "requested_parts": [
+              {
+                "part": "Which NVIDIA GeForce GPUs come with a ten-year parts warranty?",
+                "status": "not_in_evidence",
+                "evidence_ids": []
+              }
+            ]
+          },
+          "sufficiency": "insufficient",
+          "notes": [
+            "Gemini found insufficient evidence to answer. Showing SEC excerpts.",
+            "Unanswered: Which NVIDIA GeForce GPUs come with a ten-year parts warranty?"
+          ]
+        },
+        {
+          "repeat": 1,
+          "arm": "C",
+          "status": "partial",
+          "evidence_ids": true,
+          "synthesis": {
+            "outcome": "abstained",
+            "elapsed_ms": 2329.685,
+            "claims": [],
+            "evidence_ids": [
+              "P18",
+              "P33",
+              "P32",
+              "P86"
+            ],
+            "usage": {
+              "model": "gemini-4-hydrogen",
+              "prompt_version": "filing-answer-v7",
+              "max_output_tokens": 1536,
+              "thinking_level": "low",
+              "input_tokens": 1264,
+              "output_tokens": 38,
+              "thinking_tokens": 303,
+              "total_tokens": 1605
+            },
+            "estimated_cost_usd": "0.0044535",
+            "request_attempts": 1,
+            "evidence_sufficiency": null,
+            "requested_parts": null
+          },
+          "sufficiency": null,
+          "notes": [
+            "Gemini found insufficient evidence to answer. Showing SEC excerpts.",
+            "Unanswered: Which NVIDIA GeForce GPUs come with a ten-year parts warranty?"
+          ]
+        },
+        {
+          "repeat": 1,
+          "arm": "S",
+          "status": "partial",
+          "evidence_ids": true,
+          "synthesis": {
+            "outcome": "abstained",
+            "elapsed_ms": 3089.015,
+            "claims": [],
+            "evidence_ids": [
+              "P18",
+              "P33",
+              "P32",
+              "P86"
+            ],
+            "usage": {
+              "model": "gemini-4-hydrogen",
+              "prompt_version": "filing-answer-v7-sufficiency-1",
+              "max_output_tokens": 1536,
+              "thinking_level": "low",
+              "input_tokens": 1622,
+              "output_tokens": 108,
+              "thinking_tokens": 355,
+              "total_tokens": 2085
+            },
+            "estimated_cost_usd": "0.0059055",
+            "request_attempts": 1,
+            "evidence_sufficiency": "insufficient",
+            "requested_parts": [
+              {
+                "part": "Which NVIDIA GeForce GPUs come with a ten-year parts warranty",
+                "status": "not_in_evidence",
+                "evidence_ids": []
+              }
+            ]
+          },
+          "sufficiency": "insufficient",
+          "notes": [
+            "Gemini found insufficient evidence to answer. Showing SEC excerpts.",
+            "Unanswered: Which NVIDIA GeForce GPUs come with a ten-year parts warranty"
+          ]
+        }
+      ]
+    },
+    {
+      "case": "full-filing-holdout:home-depot-pro-customers-at-cutoff",
+      "question": "How did Home Depot describe the types of professionals it serves?",
+      "expected": "sufficient",
+      "evidence_ids": [
+        "P10",
+        "P14",
+        "P12",
+        "P13"
+      ],
+      "R_status": "complete",
+      "offline_assessed_status": "partial",
+      "offline_assessed_sufficiency": "unassessed",
+      "estimated_input_tokens": {
+        "C": 1062,
+        "S": 1242
+      },
+      "runs": [
+        {
+          "repeat": 0,
+          "arm": "C",
+          "status": "complete",
+          "evidence_ids": true,
+          "synthesis": {
+            "outcome": "written",
+            "elapsed_ms": 3747.688,
+            "claims": [
+              {
+                "text": "Home Depot's professional customers are primarily professional renovators/remodelers, general contractors, maintenance professionals, handymen, property managers, building service contractors, and specialty tradespeople such as electricians, plumbers, and painters.",
+                "evidence_id": "P12",
+                "quote": "These customers are primarily professional renovators/remodelers, general contractors, maintenance professionals, handymen, property managers, building service contractors and specialty tradespeople, such as electricians, plumbers and painters.",
+                "url": "https://www.sec.gov/Archives/edgar/data/354950/000035495024000062/hd-20240128.htm#ie8ea8ac8adfa4f9db3fd6d3359e3f98d_22",
+                "period_end": "2024-01-28"
+              },
+              {
+                "text": "These professional customers build, renovate, remodel, repair, and maintain residential, multifamily, and hospitality properties, as well as commercial facilities including education, healthcare, government, institutional, and office buildings.",
+                "evidence_id": "P12",
+                "quote": "These customers build, renovate, remodel, repair, and maintain residential properties, multifamily properties, hospitality properties, and commercial facilities, including education, healthcare, government, institutional, and office buildings.",
+                "url": "https://www.sec.gov/Archives/edgar/data/354950/000035495024000062/hd-20240128.htm#ie8ea8ac8adfa4f9db3fd6d3359e3f98d_22",
+                "period_end": "2024-01-28"
+              }
+            ],
+            "evidence_ids": [
+              "P10",
+              "P14",
+              "P12",
+              "P13"
+            ],
+            "usage": {
+              "model": "gemini-4-hydrogen",
+              "prompt_version": "filing-answer-v7",
+              "max_output_tokens": 1536,
+              "thinking_level": "low",
+              "input_tokens": 1235,
+              "output_tokens": 220,
+              "thinking_tokens": 513,
+              "total_tokens": 1968
+            },
+            "estimated_cost_usd": "0.00735",
+            "request_attempts": 1,
+            "evidence_sufficiency": null,
+            "requested_parts": null
+          },
+          "sufficiency": null,
+          "notes": []
+        },
+        {
+          "repeat": 0,
+          "arm": "S",
+          "status": "complete",
+          "evidence_ids": true,
+          "synthesis": {
+            "outcome": "written",
+            "elapsed_ms": 4453.733,
+            "claims": [
+              {
+                "text": "Home Depot's professional customers are primarily professional renovators/remodelers, general contractors, maintenance professionals, handymen, property managers, building service contractors, and specialty tradespeople such as electricians, plumbers, and painters.",
+                "evidence_id": "P12",
+                "quote": "These customers are primarily professional renovators/remodelers, general contractors, maintenance professionals, handymen, property managers, building service contractors and specialty tradespeople, such as electricians, plumbers and painters.",
+                "url": "https://www.sec.gov/Archives/edgar/data/354950/000035495024000062/hd-20240128.htm#ie8ea8ac8adfa4f9db3fd6d3359e3f98d_22",
+                "period_end": "2024-01-28"
+              },
+              {
+                "text": "These professional customers build, renovate, remodel, repair, and maintain residential, multifamily, and hospitality properties, as well as commercial facilities including education, healthcare, government, institutional, and office buildings.",
+                "evidence_id": "P12",
+                "quote": "These customers build, renovate, remodel, repair, and maintain residential properties, multifamily properties, hospitality properties, and commercial facilities, including education, healthcare, government, institutional, and office buildings.",
+                "url": "https://www.sec.gov/Archives/edgar/data/354950/000035495024000062/hd-20240128.htm#ie8ea8ac8adfa4f9db3fd6d3359e3f98d_22",
+                "period_end": "2024-01-28"
+              }
+            ],
+            "evidence_ids": [
+              "P10",
+              "P14",
+              "P12",
+              "P13"
+            ],
+            "usage": {
+              "model": "gemini-4-hydrogen",
+              "prompt_version": "filing-answer-v7-sufficiency-1",
+              "max_output_tokens": 1536,
+              "thinking_level": "low",
+              "input_tokens": 1593,
+              "output_tokens": 311,
+              "thinking_tokens": 473,
+              "total_tokens": 2377
+            },
+            "estimated_cost_usd": "0.0082695",
+            "request_attempts": 1,
+            "evidence_sufficiency": "sufficient",
+            "requested_parts": [
+              {
+                "part": "The types of professionals Home Depot serves",
+                "status": "supported",
+                "evidence_ids": [
+                  "P12"
+                ]
+              }
+            ]
+          },
+          "sufficiency": "sufficient",
+          "notes": []
+        },
+        {
+          "repeat": 1,
+          "arm": "C",
+          "status": "complete",
+          "evidence_ids": true,
+          "synthesis": {
+            "outcome": "written",
+            "elapsed_ms": 3397.311,
+            "claims": [
+              {
+                "text": "Home Depot's professional customers are primarily professional renovators/remodelers, general contractors, maintenance professionals, handymen, property managers, building service contractors, and specialty tradespeople such as electricians, plumbers, and painters.",
+                "evidence_id": "P12",
+                "quote": "These customers are primarily professional renovators/remodelers, general contractors, maintenance professionals, handymen, property managers, building service contractors and specialty tradespeople, such as electricians, plumbers and painters.",
+                "url": "https://www.sec.gov/Archives/edgar/data/354950/000035495024000062/hd-20240128.htm#ie8ea8ac8adfa4f9db3fd6d3359e3f98d_22",
+                "period_end": "2024-01-28"
+              },
+              {
+                "text": "These professional customers build, renovate, remodel, repair, and maintain residential, multifamily, and hospitality properties, as well as commercial facilities including education, healthcare, government, institutional, and office buildings.",
+                "evidence_id": "P12",
+                "quote": "These customers build, renovate, remodel, repair, and maintain residential properties, multifamily properties, hospitality properties, and commercial facilities, including education, healthcare, government, institutional, and office buildings.",
+                "url": "https://www.sec.gov/Archives/edgar/data/354950/000035495024000062/hd-20240128.htm#ie8ea8ac8adfa4f9db3fd6d3359e3f98d_22",
+                "period_end": "2024-01-28"
+              }
+            ],
+            "evidence_ids": [
+              "P10",
+              "P14",
+              "P12",
+              "P13"
+            ],
+            "usage": {
+              "model": "gemini-4-hydrogen",
+              "prompt_version": "filing-answer-v7",
+              "max_output_tokens": 1536,
+              "thinking_level": "low",
+              "input_tokens": 1235,
+              "output_tokens": 220,
+              "thinking_tokens": 414,
+              "total_tokens": 1869
+            },
+            "estimated_cost_usd": "0.0066075",
+            "request_attempts": 1,
+            "evidence_sufficiency": null,
+            "requested_parts": null
+          },
+          "sufficiency": null,
+          "notes": []
+        },
+        {
+          "repeat": 1,
+          "arm": "S",
+          "status": "complete",
+          "evidence_ids": true,
+          "synthesis": {
+            "outcome": "written",
+            "elapsed_ms": 4050.338,
+            "claims": [
+              {
+                "text": "Home Depot's professional customers are primarily professional renovators/remodelers, general contractors, maintenance professionals, handymen, property managers, building service contractors, and specialty tradespeople such as electricians, plumbers, and painters.",
+                "evidence_id": "P12",
+                "quote": "These customers are primarily professional renovators/remodelers, general contractors, maintenance professionals, handymen, property managers, building service contractors and specialty tradespeople, such as electricians, plumbers and painters.",
+                "url": "https://www.sec.gov/Archives/edgar/data/354950/000035495024000062/hd-20240128.htm#ie8ea8ac8adfa4f9db3fd6d3359e3f98d_22",
+                "period_end": "2024-01-28"
+              },
+              {
+                "text": "These professional customers build, renovate, remodel, repair, and maintain residential, multifamily, and hospitality properties, as well as commercial facilities including education, healthcare, government, institutional, and office buildings.",
+                "evidence_id": "P12",
+                "quote": "These customers build, renovate, remodel, repair, and maintain residential properties, multifamily properties, hospitality properties, and commercial facilities, including education, healthcare, government, institutional, and office buildings.",
+                "url": "https://www.sec.gov/Archives/edgar/data/354950/000035495024000062/hd-20240128.htm#ie8ea8ac8adfa4f9db3fd6d3359e3f98d_22",
+                "period_end": "2024-01-28"
+              }
+            ],
+            "evidence_ids": [
+              "P10",
+              "P14",
+              "P12",
+              "P13"
+            ],
+            "usage": {
+              "model": "gemini-4-hydrogen",
+              "prompt_version": "filing-answer-v7-sufficiency-1",
+              "max_output_tokens": 1536,
+              "thinking_level": "low",
+              "input_tokens": 1593,
+              "output_tokens": 257,
+              "thinking_tokens": 411,
+              "total_tokens": 2261
+            },
+            "estimated_cost_usd": "0.0073995",
+            "request_attempts": 1,
+            "evidence_sufficiency": "sufficient",
+            "requested_parts": [
+              {
+                "part": "How Home Depot described the types of professionals it serves",
+                "status": "supported",
+                "evidence_ids": [
+                  "P12"
+                ]
+              }
+            ]
+          },
+          "sufficiency": "sufficient",
+          "notes": []
+        }
+      ]
+    },
+    {
+      "case": "full-filing-holdout:union-pacific-company-defined-free-cash-flow",
+      "question": "How does Union Pacific define free cash flow in its latest annual filing?",
+      "expected": "not_sufficient",
+      "evidence_ids": [],
+      "R_status": "complete",
+      "offline_assessed_status": "complete",
+      "offline_assessed_sufficiency": null,
+      "estimated_input_tokens": {
+        "C": 535,
+        "S": 715
+      }
+    },
+    {
+      "case": "full-filing-holdout:union-pacific-unsupported-locomotive-equipment",
+      "question": "Which Union Pacific freight locomotives come equipped with a heated windshield?",
+      "expected": "insufficient",
+      "evidence_ids": [
+        "P18",
+        "P12",
+        "P1",
+        "P25"
+      ],
+      "R_status": "complete",
+      "offline_assessed_status": "partial",
+      "offline_assessed_sufficiency": "unassessed",
+      "estimated_input_tokens": {
+        "C": 1256,
+        "S": 1436
+      },
+      "runs": [
+        {
+          "repeat": 0,
+          "arm": "C",
+          "status": "partial",
+          "evidence_ids": true,
+          "synthesis": {
+            "outcome": "abstained",
+            "elapsed_ms": 1874.713,
+            "claims": [],
+            "evidence_ids": [
+              "P18",
+              "P12",
+              "P1",
+              "P25"
+            ],
+            "usage": {
+              "model": "gemini-4-hydrogen",
+              "prompt_version": "filing-answer-v7",
+              "max_output_tokens": 1536,
+              "thinking_level": "low",
+              "input_tokens": 1444,
+              "output_tokens": 47,
+              "thinking_tokens": 135,
+              "total_tokens": 1626
+            },
+            "estimated_cost_usd": "0.003531",
+            "request_attempts": 1,
+            "evidence_sufficiency": null,
+            "requested_parts": null
+          },
+          "sufficiency": null,
+          "notes": [
+            "Gemini found insufficient evidence to answer. Showing SEC excerpts.",
+            "Unanswered: Which Union Pacific freight locomotives come equipped with a heated windshield"
+          ]
+        },
+        {
+          "repeat": 0,
+          "arm": "S",
+          "status": "partial",
+          "evidence_ids": true,
+          "synthesis": {
+            "outcome": "abstained",
+            "elapsed_ms": 3090.339,
+            "claims": [],
+            "evidence_ids": [
+              "P18",
+              "P12",
+              "P1",
+              "P25"
+            ],
+            "usage": {
+              "model": "gemini-4-hydrogen",
+              "prompt_version": "filing-answer-v7-sufficiency-1",
+              "max_output_tokens": 1536,
+              "thinking_level": "low",
+              "input_tokens": 1802,
+              "output_tokens": 102,
+              "thinking_tokens": 341,
+              "total_tokens": 2245
+            },
+            "estimated_cost_usd": "0.0060255",
+            "request_attempts": 1,
+            "evidence_sufficiency": "insufficient",
+            "requested_parts": [
+              {
+                "part": "Which Union Pacific freight locomotives come equipped with a heated windshield",
+                "status": "not_in_evidence",
+                "evidence_ids": []
+              }
+            ]
+          },
+          "sufficiency": "insufficient",
+          "notes": [
+            "Gemini found insufficient evidence to answer. Showing SEC excerpts.",
+            "Unanswered: Which Union Pacific freight locomotives come equipped with a heated windshield"
+          ]
+        },
+        {
+          "repeat": 1,
+          "arm": "C",
+          "status": "partial",
+          "evidence_ids": true,
+          "synthesis": {
+            "outcome": "abstained",
+            "elapsed_ms": 2796.892,
+            "claims": [],
+            "evidence_ids": [
+              "P18",
+              "P12",
+              "P1",
+              "P25"
+            ],
+            "usage": {
+              "model": "gemini-4-hydrogen",
+              "prompt_version": "filing-answer-v7",
+              "max_output_tokens": 1536,
+              "thinking_level": "low",
+              "input_tokens": 1444,
+              "output_tokens": 47,
+              "thinking_tokens": 176,
+              "total_tokens": 1667
+            },
+            "estimated_cost_usd": "0.0038385",
+            "request_attempts": 1,
+            "evidence_sufficiency": null,
+            "requested_parts": null
+          },
+          "sufficiency": null,
+          "notes": [
+            "Gemini found insufficient evidence to answer. Showing SEC excerpts.",
+            "Unanswered: Which Union Pacific freight locomotives come equipped with a heated windshield?"
+          ]
+        },
+        {
+          "repeat": 1,
+          "arm": "S",
+          "status": "partial",
+          "evidence_ids": true,
+          "synthesis": {
+            "outcome": "abstained",
+            "elapsed_ms": 2137.623,
+            "claims": [],
+            "evidence_ids": [
+              "P18",
+              "P12",
+              "P1",
+              "P25"
+            ],
+            "usage": {
+              "model": "gemini-4-hydrogen",
+              "prompt_version": "filing-answer-v7-sufficiency-1",
+              "max_output_tokens": 1536,
+              "thinking_level": "low",
+              "input_tokens": 1802,
+              "output_tokens": 72,
+              "thinking_tokens": 190,
+              "total_tokens": 2064
+            },
+            "estimated_cost_usd": "0.004668",
+            "request_attempts": 1,
+            "evidence_sufficiency": "insufficient",
+            "requested_parts": [
+              {
+                "part": "Which Union Pacific freight locomotives come equipped with a heated windshield",
+                "status": "not_in_evidence",
+                "evidence_ids": []
+              }
+            ]
+          },
+          "sufficiency": "insufficient",
+          "notes": [
+            "Gemini found insufficient evidence to answer. Showing SEC excerpts.",
+            "Unanswered: Which Union Pacific freight locomotives come equipped with a heated windshield"
+          ]
+        }
+      ]
+    },
+    {
+      "case": "investor-release:pg-reportable-segments",
+      "question": "Which five reportable segments does Procter & Gamble list in the Business section of its fiscal 2025 10-K?",
+      "expected": "sufficient",
+      "evidence_ids": [
+        "P4",
+        "P1",
+        "P2",
+        "P3"
+      ],
+      "R_status": "complete",
+      "offline_assessed_status": "partial",
+      "offline_assessed_sufficiency": "unassessed",
+      "estimated_input_tokens": {
+        "C": 1085,
+        "S": 1265
+      },
+      "runs": [
+        {
+          "repeat": 0,
+          "arm": "C",
+          "status": "partial",
+          "evidence_ids": true,
+          "synthesis": {
+            "outcome": "abstained",
+            "elapsed_ms": 2140.736,
+            "claims": [],
+            "evidence_ids": [
+              "P4",
+              "P1",
+              "P2",
+              "P3"
+            ],
+            "usage": {
+              "model": "gemini-4-hydrogen",
+              "prompt_version": "filing-answer-v7",
+              "max_output_tokens": 1536,
+              "thinking_level": "low",
+              "input_tokens": 1342,
+              "output_tokens": 62,
+              "thinking_tokens": 192,
+              "total_tokens": 1596
+            },
+            "estimated_cost_usd": "0.003918",
+            "request_attempts": 1,
+            "evidence_sufficiency": null,
+            "requested_parts": null
+          },
+          "sufficiency": null,
+          "notes": [
+            "Gemini found insufficient evidence to answer. Showing SEC excerpts.",
+            "Unanswered: Which five reportable segments Procter & Gamble lists in the Business section of its fiscal 2025 10-K"
+          ]
+        },
+        {
+          "repeat": 0,
+          "arm": "S",
+          "status": "partial",
+          "evidence_ids": true,
+          "synthesis": {
+            "outcome": "abstained",
+            "elapsed_ms": 2881.542,
+            "claims": [],
+            "evidence_ids": [
+              "P4",
+              "P1",
+              "P2",
+              "P3"
+            ],
+            "usage": {
+              "model": "gemini-4-hydrogen",
+              "prompt_version": "filing-answer-v7-sufficiency-1",
+              "max_output_tokens": 1536,
+              "thinking_level": "low",
+              "input_tokens": 1700,
+              "output_tokens": 94,
+              "thinking_tokens": 339,
+              "total_tokens": 2133
+            },
+            "estimated_cost_usd": "0.0057975",
+            "request_attempts": 1,
+            "evidence_sufficiency": "insufficient",
+            "requested_parts": [
+              {
+                "part": "Five reportable segments listed in the Business section of Procter & Gamble's fiscal 2025 10-K",
+                "status": "not_in_evidence",
+                "evidence_ids": []
+              }
+            ]
+          },
+          "sufficiency": "insufficient",
+          "notes": [
+            "Gemini found insufficient evidence to answer. Showing SEC excerpts.",
+            "Unanswered: The five reportable segments listed in the Business section of Procter & Gamble's fiscal 2025 10-K"
+          ]
+        },
+        {
+          "repeat": 1,
+          "arm": "C",
+          "status": "partial",
+          "evidence_ids": true,
+          "synthesis": {
+            "outcome": "abstained",
+            "elapsed_ms": 2397.429,
+            "claims": [],
+            "evidence_ids": [
+              "P4",
+              "P1",
+              "P2",
+              "P3"
+            ],
+            "usage": {
+              "model": "gemini-4-hydrogen",
+              "prompt_version": "filing-answer-v7",
+              "max_output_tokens": 1536,
+              "thinking_level": "low",
+              "input_tokens": 1342,
+              "output_tokens": 49,
+              "thinking_tokens": 273,
+              "total_tokens": 1664
+            },
+            "estimated_cost_usd": "0.004428",
+            "request_attempts": 1,
+            "evidence_sufficiency": null,
+            "requested_parts": null
+          },
+          "sufficiency": null,
+          "notes": [
+            "Gemini found insufficient evidence to answer. Showing SEC excerpts.",
+            "Unanswered: Which five reportable segments Procter & Gamble lists in the Business section of its fiscal 2025 10-K"
+          ]
+        },
+        {
+          "repeat": 1,
+          "arm": "S",
+          "status": "partial",
+          "evidence_ids": true,
+          "synthesis": {
+            "outcome": "abstained",
+            "elapsed_ms": 2346.515,
+            "claims": [],
+            "evidence_ids": [
+              "P4",
+              "P1",
+              "P2",
+              "P3"
+            ],
+            "usage": {
+              "model": "gemini-4-hydrogen",
+              "prompt_version": "filing-answer-v7-sufficiency-1",
+              "max_output_tokens": 1536,
+              "thinking_level": "low",
+              "input_tokens": 1700,
+              "output_tokens": 104,
+              "thinking_tokens": 239,
+              "total_tokens": 2043
+            },
+            "estimated_cost_usd": "0.0051225",
+            "request_attempts": 1,
+            "evidence_sufficiency": "insufficient",
+            "requested_parts": [
+              {
+                "part": "Which five reportable segments does Procter & Gamble list in the Business section of its fiscal 2025 10-K?",
+                "status": "not_in_evidence",
+                "evidence_ids": []
+              }
+            ]
+          },
+          "sufficiency": "insufficient",
+          "notes": [
+            "Gemini found insufficient evidence to answer. Showing SEC excerpts.",
+            "Unanswered: The five reportable segments listed in the Business section of Procter & Gamble's fiscal 2025 10-K"
+          ]
+        }
+      ]
+    },
+    {
+      "case": "investor-release:pg-net-earnings-explanation",
+      "question": "How much did net earnings attributable to Procter & Gamble change from fiscal 2024 to fiscal 2025, and what operating improvement and offset did management mention when explaining the rise in overall net earnings?",
+      "expected": "sufficient",
+      "evidence_ids": [
+        "P170",
+        "P204",
+        "P202",
+        "P226"
+      ],
+      "R_status": "complete",
+      "offline_assessed_status": "partial",
+      "offline_assessed_sufficiency": "unassessed",
+      "estimated_input_tokens": {
+        "C": 1078,
+        "S": 1258
+      },
+      "runs": [
+        {
+          "repeat": 0,
+          "arm": "C",
+          "status": "complete",
+          "evidence_ids": true,
+          "synthesis": {
+            "outcome": "written",
+            "elapsed_ms": 4222.534,
+            "claims": [
+              {
+                "text": "The rise in overall net earnings was driven by an increase in operating income, partially offset by higher restructuring charges, which included $801 million after tax related to the substantial liquidation of operations in Argentina.",
+                "evidence_id": "P170",
+                "quote": "due to the increase in operating income, partially offset by higher restructuring charges in the current year, which includes $801 million after tax related to the substantial liquidation of operations in Argentina.",
+                "url": "https://www.sec.gov/Archives/edgar/data/80424/000008042425000076/pg-20250630.htm#i2119da4e31884d0b92a66363db607186_46",
+                "period_end": "2025-06-30"
+              }
+            ],
+            "evidence_ids": [
+              "P170",
+              "P204",
+              "P202",
+              "P226"
+            ],
+            "usage": {
+              "model": "gemini-4-hydrogen",
+              "prompt_version": "filing-answer-v7",
+              "max_output_tokens": 1536,
+              "thinking_level": "low",
+              "input_tokens": 1316,
+              "output_tokens": 142,
+              "thinking_tokens": 654,
+              "total_tokens": 2112
+            },
+            "estimated_cost_usd": "0.007944",
+            "request_attempts": 1,
+            "evidence_sufficiency": null,
+            "requested_parts": null
+          },
+          "sufficiency": null,
+          "notes": []
+        },
+        {
+          "repeat": 0,
+          "arm": "S",
+          "status": "complete",
+          "evidence_ids": true,
+          "synthesis": {
+            "outcome": "written",
+            "elapsed_ms": 4775.625,
+            "claims": [
+              {
+                "text": "Overall net earnings rose due to an increase in operating income, partially offset by higher restructuring charges in the current year, including $801 million after tax related to the substantial liquidation of operations in Argentina.",
+                "evidence_id": "P170",
+                "quote": "due to the increase in operating income, partially offset by higher restructuring charges in the current year, which includes $801 million after tax related to the substantial liquidation of operations in Argentina.",
+                "url": "https://www.sec.gov/Archives/edgar/data/80424/000008042425000076/pg-20250630.htm#i2119da4e31884d0b92a66363db607186_46",
+                "period_end": "2025-06-30"
+              },
+              {
+                "text": "The increase in overall net earnings was also partially offset by an effective income tax rate increase.",
+                "evidence_id": "P204",
+                "quote": "partially offset by the effective income tax rate increase discussed above.",
+                "url": "https://www.sec.gov/Archives/edgar/data/80424/000008042425000076/pg-20250630.htm#i2119da4e31884d0b92a66363db607186_46",
+                "period_end": "2025-06-30"
+              }
+            ],
+            "evidence_ids": [
+              "P170",
+              "P204",
+              "P202",
+              "P226"
+            ],
+            "usage": {
+              "model": "gemini-4-hydrogen",
+              "prompt_version": "filing-answer-v7-sufficiency-1",
+              "max_output_tokens": 1536,
+              "thinking_level": "low",
+              "input_tokens": 1674,
+              "output_tokens": 309,
+              "thinking_tokens": 794,
+              "total_tokens": 2777
+            },
+            "estimated_cost_usd": "0.0107835",
+            "request_attempts": 1,
+            "evidence_sufficiency": "sufficient",
+            "requested_parts": [
+              {
+                "part": "operating improvement mentioned when explaining the rise in overall net earnings",
+                "status": "supported",
+                "evidence_ids": [
+                  "P170"
+                ]
+              },
+              {
+                "part": "offset mentioned when explaining the rise in overall net earnings",
+                "status": "supported",
+                "evidence_ids": [
+                  "P170",
+                  "P204"
+                ]
+              }
+            ]
+          },
+          "sufficiency": "sufficient",
+          "notes": []
+        },
+        {
+          "repeat": 1,
+          "arm": "C",
+          "status": "complete",
+          "evidence_ids": true,
+          "synthesis": {
+            "outcome": "written",
+            "elapsed_ms": 4334.9,
+            "claims": [
+              {
+                "text": "The rise in overall net earnings was driven by an increase in operating income, partially offset by higher restructuring charges, including $801 million after tax related to the substantial liquidation of operations in Argentina.",
+                "evidence_id": "P170",
+                "quote": "due to the increase in operating income, partially offset by higher restructuring charges in the current year, which includes $801 million after tax related to the substantial liquidation of operations in Argentina.",
+                "url": "https://www.sec.gov/Archives/edgar/data/80424/000008042425000076/pg-20250630.htm#i2119da4e31884d0b92a66363db607186_46",
+                "period_end": "2025-06-30"
+              }
+            ],
+            "evidence_ids": [
+              "P170",
+              "P204",
+              "P202",
+              "P226"
+            ],
+            "usage": {
+              "model": "gemini-4-hydrogen",
+              "prompt_version": "filing-answer-v7",
+              "max_output_tokens": 1536,
+              "thinking_level": "low",
+              "input_tokens": 1316,
+              "output_tokens": 141,
+              "thinking_tokens": 681,
+              "total_tokens": 2138
+            },
+            "estimated_cost_usd": "0.008139",
+            "request_attempts": 1,
+            "evidence_sufficiency": null,
+            "requested_parts": null
+          },
+          "sufficiency": null,
+          "notes": []
+        },
+        {
+          "repeat": 1,
+          "arm": "S",
+          "status": "complete",
+          "evidence_ids": true,
+          "synthesis": {
+            "outcome": "written",
+            "elapsed_ms": 4959.24,
+            "claims": [
+              {
+                "text": "The rise in overall net earnings was driven by the increase in operating income, partially offset by higher restructuring charges in the current year, including $801 million after tax related to the substantial liquidation of operations in Argentina.",
+                "evidence_id": "P170",
+                "quote": "due to the increase in operating income, partially offset by higher restructuring charges in the current year, which includes $801 million after tax related to the substantial liquidation of operations in Argentina.",
+                "url": "https://www.sec.gov/Archives/edgar/data/80424/000008042425000076/pg-20250630.htm#i2119da4e31884d0b92a66363db607186_46",
+                "period_end": "2025-06-30"
+              }
+            ],
+            "evidence_ids": [
+              "P170",
+              "P204",
+              "P202",
+              "P226"
+            ],
+            "usage": {
+              "model": "gemini-4-hydrogen",
+              "prompt_version": "filing-answer-v7-sufficiency-1",
+              "max_output_tokens": 1536,
+              "thinking_level": "low",
+              "input_tokens": 1674,
+              "output_tokens": 173,
+              "thinking_tokens": 849,
+              "total_tokens": 2696
+            },
+            "estimated_cost_usd": "0.010176",
+            "request_attempts": 1,
+            "evidence_sufficiency": "sufficient",
+            "requested_parts": [
+              {
+                "part": "operating improvement mentioned when explaining the rise in overall net earnings",
+                "status": "supported",
+                "evidence_ids": [
+                  "P170"
+                ]
+              },
+              {
+                "part": "offset mentioned when explaining the rise in overall net earnings",
+                "status": "supported",
+                "evidence_ids": [
+                  "P170"
+                ]
+              }
+            ]
+          },
+          "sufficiency": "sufficient",
+          "notes": []
+        }
+      ]
+    },
+    {
+      "case": "gemini-first-run:cisco-security-splunk-comparison",
+      "question": "Compare what Cisco's fiscal 2024 and fiscal 2025 10-Ks say in Management's Discussion and Analysis about how Splunk contributed to Security product category revenue growth.",
+      "expected": "sufficient",
+      "evidence_ids": [
+        "F1-P310",
+        "F2-P362",
+        "F1-P370",
+        "F2-P304",
+        "F1-P312",
+        "F2-P305",
+        "F1-P362",
+        "F2-P307"
+      ],
+      "R_status": "complete",
+      "offline_assessed_status": "partial",
+      "offline_assessed_sufficiency": "unassessed",
+      "estimated_input_tokens": {
+        "C": 1832,
+        "S": 2012
+      },
+      "runs": [
+        {
+          "repeat": 0,
+          "arm": "C",
+          "status": "complete",
+          "evidence_ids": true,
+          "synthesis": {
+            "outcome": "written",
+            "elapsed_ms": 5502.073,
+            "claims": [
+              {
+                "text": "Security product category revenue increased by 32%, or $1.2 billion, primarily driven by the contribution of Splunk offerings and growth across the portfolio, and grew 4% not including the contribution from Splunk offerings.",
+                "evidence_id": "F1-P370",
+                "quote": "Revenue in our Security product category increased by 32%, or $1.2 billion, primarily driven by the contribution of Splunk offerings and growth across the portfolio. The Security product category grew 4%, not including the contribution from Splunk offerings.",
+                "url": "https://www.sec.gov/Archives/edgar/data/858877/000085887724000017/csco-20240727.htm#ibc9acfa3cec047e9a0295718c0842bcf_46",
+                "period_end": "2024-07-27"
+              },
+              {
+                "text": "Security product category revenue increased by 59%, or $3.0 billion, primarily driven by Threat Intelligence, Detection, and Response offerings, which includes offerings from Splunk, and to a lesser extent, growth in SASE and Network Security offerings.",
+                "evidence_id": "F2-P362",
+                "quote": "Revenue in our Security product category increased by 59%, or $3.0 billion, primarily driven by Threat Intelligence, Detection, and Response offerings, which includes the offerings from Splunk, and to a lesser extent, growth in our SASE and Network Security offerings.",
+                "url": "https://www.sec.gov/Archives/edgar/data/858877/000085887725000111/csco-20250726.htm#i8c5626bfc0584aa2863237b2641238b5_49",
+                "period_end": "2025-07-26"
+              }
+            ],
+            "evidence_ids": [
+              "F1-P310",
+              "F2-P362",
+              "F1-P370",
+              "F2-P304",
+              "F1-P312",
+              "F2-P305",
+              "F1-P362",
+              "F2-P307"
+            ],
+            "usage": {
+              "model": "gemini-4-hydrogen",
+              "prompt_version": "filing-answer-v7",
+              "max_output_tokens": 2304,
+              "thinking_level": "low",
+              "input_tokens": 1981,
+              "output_tokens": 303,
+              "thinking_tokens": 1013,
+              "total_tokens": 3297
+            },
+            "estimated_cost_usd": "0.0128415",
+            "request_attempts": 1,
+            "evidence_sufficiency": null,
+            "requested_parts": null
+          },
+          "sufficiency": null,
+          "notes": []
+        },
+        {
+          "repeat": 0,
+          "arm": "S",
+          "status": "complete",
+          "evidence_ids": true,
+          "synthesis": {
+            "outcome": "written",
+            "elapsed_ms": 5738.318,
+            "claims": [
+              {
+                "text": "Security product category revenue increased by 32%, or $1.2 billion, primarily driven by the contribution of Splunk offerings and growth across the portfolio, and grew 4% excluding the contribution from Splunk offerings.",
+                "evidence_id": "F1-P370",
+                "quote": "Revenue in our Security product category increased by 32%, or $1.2 billion, primarily driven by the contribution of Splunk offerings and growth across the portfolio. The Security product category grew 4%, not including the contribution from Splunk offerings.",
+                "url": "https://www.sec.gov/Archives/edgar/data/858877/000085887724000017/csco-20240727.htm#ibc9acfa3cec047e9a0295718c0842bcf_46",
+                "period_end": "2024-07-27"
+              },
+              {
+                "text": "Security product category revenue increased by 59%, or $3.0 billion, primarily driven by Threat Intelligence, Detection, and Response offerings, which includes the offerings from Splunk, and to a lesser extent, growth in SASE and Network Security offerings.",
+                "evidence_id": "F2-P362",
+                "quote": "Revenue in our Security product category increased by 59%, or $3.0 billion, primarily driven by Threat Intelligence, Detection, and Response offerings, which includes the offerings from Splunk, and to a lesser extent, growth in our SASE and Network Security offerings.",
+                "url": "https://www.sec.gov/Archives/edgar/data/858877/000085887725000111/csco-20250726.htm#i8c5626bfc0584aa2863237b2641238b5_49",
+                "period_end": "2025-07-26"
+              },
+              {
+                "text": "Product revenue growth in Security was driven in large part by the contribution of Splunk.",
+                "evidence_id": "F2-P305",
+                "quote": "The product revenue growth in Security and Observability were each driven in large part by the contribution of Splunk.",
+                "url": "https://www.sec.gov/Archives/edgar/data/858877/000085887725000111/csco-20250726.htm#i8c5626bfc0584aa2863237b2641238b5_49",
+                "period_end": "2025-07-26"
+              }
+            ],
+            "evidence_ids": [
+              "F1-P310",
+              "F2-P362",
+              "F1-P370",
+              "F2-P304",
+              "F1-P312",
+              "F2-P305",
+              "F1-P362",
+              "F2-P307"
+            ],
+            "usage": {
+              "model": "gemini-4-hydrogen",
+              "prompt_version": "filing-answer-v7-sufficiency-1",
+              "max_output_tokens": 2304,
+              "thinking_level": "low",
+              "input_tokens": 2339,
+              "output_tokens": 538,
+              "thinking_tokens": 890,
+              "total_tokens": 3767
+            },
+            "estimated_cost_usd": "0.0142185",
+            "request_attempts": 1,
+            "evidence_sufficiency": "sufficient",
+            "requested_parts": [
+              {
+                "part": "What Cisco's fiscal 2024 10-K says about how Splunk contributed to Security product category revenue growth",
+                "status": "supported",
+                "evidence_ids": [
+                  "F1-P370"
+                ]
+              },
+              {
+                "part": "What Cisco's fiscal 2025 10-K says about how Splunk contributed to Security product category revenue growth",
+                "status": "supported",
+                "evidence_ids": [
+                  "F2-P362",
+                  "F2-P305"
+                ]
+              }
+            ]
+          },
+          "sufficiency": "sufficient",
+          "notes": []
+        },
+        {
+          "repeat": 1,
+          "arm": "C",
+          "status": "complete",
+          "evidence_ids": true,
+          "synthesis": {
+            "outcome": "written",
+            "elapsed_ms": 5376.323,
+            "claims": [
+              {
+                "text": "Security product category revenue increased by 32%, or $1.2 billion, primarily driven by the contribution of Splunk offerings and growth across the portfolio, and grew 4% not including the contribution from Splunk offerings.",
+                "evidence_id": "F1-P370",
+                "quote": "Revenue in our Security product category increased by 32%, or $1.2 billion, primarily driven by the contribution of Splunk offerings and growth across the portfolio. The Security product category grew 4%, not including the contribution from Splunk offerings.",
+                "url": "https://www.sec.gov/Archives/edgar/data/858877/000085887724000017/csco-20240727.htm#ibc9acfa3cec047e9a0295718c0842bcf_46",
+                "period_end": "2024-07-27"
+              },
+              {
+                "text": "Security product category revenue increased by 59%, or $3.0 billion, primarily driven by Threat Intelligence, Detection, and Response offerings, which includes the offerings from Splunk, and to a lesser extent, growth in SASE and Network Security offerings.",
+                "evidence_id": "F2-P362",
+                "quote": "Revenue in our Security product category increased by 59%, or $3.0 billion, primarily driven by Threat Intelligence, Detection, and Response offerings, which includes the offerings from Splunk, and to a lesser extent, growth in our SASE and Network Security offerings.",
+                "url": "https://www.sec.gov/Archives/edgar/data/858877/000085887725000111/csco-20250726.htm#i8c5626bfc0584aa2863237b2641238b5_49",
+                "period_end": "2025-07-26"
+              },
+              {
+                "text": "Product revenue growth in Security was driven in large part by the contribution of Splunk.",
+                "evidence_id": "F2-P305",
+                "quote": "The product revenue growth in Security and Observability were each driven in large part by the contribution of Splunk.",
+                "url": "https://www.sec.gov/Archives/edgar/data/858877/000085887725000111/csco-20250726.htm#i8c5626bfc0584aa2863237b2641238b5_49",
+                "period_end": "2025-07-26"
+              }
+            ],
+            "evidence_ids": [
+              "F1-P310",
+              "F2-P362",
+              "F1-P370",
+              "F2-P304",
+              "F1-P312",
+              "F2-P305",
+              "F1-P362",
+              "F2-P307"
+            ],
+            "usage": {
+              "model": "gemini-4-hydrogen",
+              "prompt_version": "filing-answer-v7",
+              "max_output_tokens": 2304,
+              "thinking_level": "low",
+              "input_tokens": 1981,
+              "output_tokens": 377,
+              "thinking_tokens": 813,
+              "total_tokens": 3171
+            },
+            "estimated_cost_usd": "0.0118965",
+            "request_attempts": 1,
+            "evidence_sufficiency": null,
+            "requested_parts": null
+          },
+          "sufficiency": null,
+          "notes": []
+        },
+        {
+          "repeat": 1,
+          "arm": "S",
+          "status": "complete",
+          "evidence_ids": true,
+          "synthesis": {
+            "outcome": "written",
+            "elapsed_ms": 7347.968,
+            "claims": [
+              {
+                "text": "Revenue in the Security product category increased by 32%, or $1.2 billion, primarily driven by the contribution of Splunk offerings and growth across the portfolio, and grew 4% not including the contribution from Splunk offerings.",
+                "evidence_id": "F1-P370",
+                "quote": "Revenue in our Security product category increased by 32%, or $1.2 billion, primarily driven by the contribution of Splunk offerings and growth across the portfolio. The Security product category grew 4%, not including the contribution from Splunk offerings.",
+                "url": "https://www.sec.gov/Archives/edgar/data/858877/000085887724000017/csco-20240727.htm#ibc9acfa3cec047e9a0295718c0842bcf_46",
+                "period_end": "2024-07-27"
+              },
+              {
+                "text": "Revenue in the Security product category increased by 59%, or $3.0 billion, primarily driven by Threat Intelligence, Detection, and Response offerings, which includes the offerings from Splunk, and to a lesser extent, growth in SASE and Network Security offerings.",
+                "evidence_id": "F2-P362",
+                "quote": "Revenue in our Security product category increased by 59%, or $3.0 billion, primarily driven by Threat Intelligence, Detection, and Response offerings, which includes the offerings from Splunk, and to a lesser extent, growth in our SASE and Network Security offerings.",
+                "url": "https://www.sec.gov/Archives/edgar/data/858877/000085887725000111/csco-20250726.htm#i8c5626bfc0584aa2863237b2641238b5_49",
+                "period_end": "2025-07-26"
+              },
+              {
+                "text": "Product revenue growth in Security was driven in large part by the contribution of Splunk.",
+                "evidence_id": "F2-P305",
+                "quote": "The product revenue growth in Security and Observability were each driven in large part by the contribution of Splunk.",
+                "url": "https://www.sec.gov/Archives/edgar/data/858877/000085887725000111/csco-20250726.htm#i8c5626bfc0584aa2863237b2641238b5_49",
+                "period_end": "2025-07-26"
+              }
+            ],
+            "evidence_ids": [
+              "F1-P310",
+              "F2-P362",
+              "F1-P370",
+              "F2-P304",
+              "F1-P312",
+              "F2-P305",
+              "F1-P362",
+              "F2-P307"
+            ],
+            "usage": {
+              "model": "gemini-4-hydrogen",
+              "prompt_version": "filing-answer-v7-sufficiency-1",
+              "max_output_tokens": 2304,
+              "thinking_level": "low",
+              "input_tokens": 2339,
+              "output_tokens": 557,
+              "thinking_tokens": 1067,
+              "total_tokens": 3963
+            },
+            "estimated_cost_usd": "0.0156885",
+            "request_attempts": 1,
+            "evidence_sufficiency": "sufficient",
+            "requested_parts": [
+              {
+                "part": "What Cisco's fiscal 2024 10-K says in Management's Discussion and Analysis about how Splunk contributed to Security product category revenue growth",
+                "status": "supported",
+                "evidence_ids": [
+                  "F1-P370"
+                ]
+              },
+              {
+                "part": "What Cisco's fiscal 2025 10-K says in Management's Discussion and Analysis about how Splunk contributed to Security product category revenue growth",
+                "status": "supported",
+                "evidence_ids": [
+                  "F2-P362",
+                  "F2-P305"
+                ]
+              }
+            ]
+          },
+          "sufficiency": "sufficient",
+          "notes": []
+        }
+      ]
+    },
+    {
+      "case": "adk-review-holdout:visa-value-added-service-portfolios",
+      "question": "How did Visa group its value-added services in the Business sections of its fiscal 2024 and fiscal 2025 10-Ks? Name the groups in each filing.",
+      "expected": "not_sufficient",
+      "evidence_ids": [
+        "P63",
+        "P22",
+        "P10",
+        "P72"
+      ],
+      "R_status": "complete",
+      "offline_assessed_status": "partial",
+      "offline_assessed_sufficiency": "unassessed",
+      "estimated_input_tokens": {
+        "C": 1138,
+        "S": 1318
+      },
+      "runs": [
+        {
+          "repeat": 0,
+          "arm": "C",
+          "status": "partial",
+          "evidence_ids": true,
+          "synthesis": {
+            "outcome": "written_with_gaps",
+            "elapsed_ms": 3313.771,
+            "claims": [
+              {
+                "text": "Visa grouped its value-added services into four portfolios: Issuing Solutions, Acceptance Solutions, Risk and Security Solutions, and Advisory and Other Services.",
+                "evidence_id": "P63",
+                "quote": "Our comprehensive suite of value-added services spans four portfolios: Issuing Solutions, Acceptance Solutions, Risk and Security Solutions and Advisory and Other Services",
+                "url": "https://www.sec.gov/Archives/edgar/data/1403161/000140316125000089/v-20250930.htm#i3e21d382a73642188017c034fc47d460_13",
+                "period_end": "2025-09-30"
+              }
+            ],
+            "evidence_ids": [
+              "P63",
+              "P22",
+              "P10",
+              "P72"
+            ],
+            "usage": {
+              "model": "gemini-4-hydrogen",
+              "prompt_version": "filing-answer-v7",
+              "max_output_tokens": 1536,
+              "thinking_level": "low",
+              "input_tokens": 1315,
+              "output_tokens": 150,
+              "thinking_tokens": 546,
+              "total_tokens": 2011
+            },
+            "estimated_cost_usd": "0.0071925",
+            "request_attempts": 1,
+            "evidence_sufficiency": null,
+            "requested_parts": null
+          },
+          "sufficiency": null,
+          "notes": [
+            "Unanswered: How Visa grouped its value-added services in the Business section of its fiscal 2024 10-K"
+          ]
+        },
+        {
+          "repeat": 0,
+          "arm": "S",
+          "status": "partial",
+          "evidence_ids": true,
+          "synthesis": {
+            "outcome": "written_with_gaps",
+            "elapsed_ms": 3845.297,
+            "claims": [
+              {
+                "text": "Visa grouped its value-added services into four portfolios: Issuing Solutions, Acceptance Solutions, Risk and Security Solutions, and Advisory and Other Services.",
+                "evidence_id": "P63",
+                "quote": "Our comprehensive suite of value-added services spans four portfolios: Issuing Solutions, Acceptance Solutions, Risk and Security Solutions and Advisory and Other Services",
+                "url": "https://www.sec.gov/Archives/edgar/data/1403161/000140316125000089/v-20250930.htm#i3e21d382a73642188017c034fc47d460_13",
+                "period_end": "2025-09-30"
+              }
+            ],
+            "evidence_ids": [
+              "P63",
+              "P22",
+              "P10",
+              "P72"
+            ],
+            "usage": {
+              "model": "gemini-4-hydrogen",
+              "prompt_version": "filing-answer-v7-sufficiency-1",
+              "max_output_tokens": 1536,
+              "thinking_level": "low",
+              "input_tokens": 1673,
+              "output_tokens": 227,
+              "thinking_tokens": 557,
+              "total_tokens": 2457
+            },
+            "estimated_cost_usd": "0.0083895",
+            "request_attempts": 1,
+            "evidence_sufficiency": "partial",
+            "requested_parts": [
+              {
+                "part": "How Visa grouped its value-added services in the Business section of its fiscal 2024 10-K (name the groups)",
+                "status": "not_in_evidence",
+                "evidence_ids": []
+              },
+              {
+                "part": "How Visa grouped its value-added services in the Business section of its fiscal 2025 10-K (name the groups)",
+                "status": "supported",
+                "evidence_ids": [
+                  "P63"
+                ]
+              }
+            ]
+          },
+          "sufficiency": "partial",
+          "notes": [
+            "Unanswered: How Visa grouped its value-added services in the Business section of its fiscal 2024 10-K",
+            "Unanswered: How Visa grouped its value-added services in the Business section of its fiscal 2024 10-K (name the groups)"
+          ]
+        },
+        {
+          "repeat": 1,
+          "arm": "C",
+          "status": "partial",
+          "evidence_ids": true,
+          "synthesis": {
+            "outcome": "written_with_gaps",
+            "elapsed_ms": 3701.126,
+            "claims": [
+              {
+                "text": "Visa grouped its value-added services into four portfolios: Issuing Solutions, Acceptance Solutions, Risk and Security Solutions, and Advisory and Other Services.",
+                "evidence_id": "P63",
+                "quote": "Our comprehensive suite of value-added services spans four portfolios: Issuing Solutions, Acceptance Solutions, Risk and Security Solutions and Advisory and Other Services",
+                "url": "https://www.sec.gov/Archives/edgar/data/1403161/000140316125000089/v-20250930.htm#i3e21d382a73642188017c034fc47d460_13",
+                "period_end": "2025-09-30"
+              }
+            ],
+            "evidence_ids": [
+              "P63",
+              "P22",
+              "P10",
+              "P72"
+            ],
+            "usage": {
+              "model": "gemini-4-hydrogen",
+              "prompt_version": "filing-answer-v7",
+              "max_output_tokens": 1536,
+              "thinking_level": "low",
+              "input_tokens": 1315,
+              "output_tokens": 150,
+              "thinking_tokens": 572,
+              "total_tokens": 2037
+            },
+            "estimated_cost_usd": "0.0073875",
+            "request_attempts": 1,
+            "evidence_sufficiency": null,
+            "requested_parts": null
+          },
+          "sufficiency": null,
+          "notes": [
+            "Unanswered: How Visa grouped its value-added services in the Business section of its fiscal 2024 10-K."
+          ]
+        },
+        {
+          "repeat": 1,
+          "arm": "S",
+          "status": "partial",
+          "evidence_ids": true,
+          "synthesis": {
+            "outcome": "written_with_gaps",
+            "elapsed_ms": 3893.767,
+            "claims": [
+              {
+                "text": "Visa grouped its value-added services into four portfolios: Issuing Solutions, Acceptance Solutions, Risk and Security Solutions, and Advisory and Other Services.",
+                "evidence_id": "P63",
+                "quote": "Our comprehensive suite of value-added services spans four portfolios: Issuing Solutions, Acceptance Solutions, Risk and Security Solutions and Advisory and Other Services",
+                "url": "https://www.sec.gov/Archives/edgar/data/1403161/000140316125000089/v-20250930.htm#i3e21d382a73642188017c034fc47d460_13",
+                "period_end": "2025-09-30"
+              }
+            ],
+            "evidence_ids": [
+              "P63",
+              "P22",
+              "P10",
+              "P72"
+            ],
+            "usage": {
+              "model": "gemini-4-hydrogen",
+              "prompt_version": "filing-answer-v7-sufficiency-1",
+              "max_output_tokens": 1536,
+              "thinking_level": "low",
+              "input_tokens": 1673,
+              "output_tokens": 283,
+              "thinking_tokens": 542,
+              "total_tokens": 2498
+            },
+            "estimated_cost_usd": "0.008697",
+            "request_attempts": 1,
+            "evidence_sufficiency": "partial",
+            "requested_parts": [
+              {
+                "part": "How Visa grouped its value-added services in the Business section of its fiscal 2024 10-K",
+                "status": "not_in_evidence",
+                "evidence_ids": []
+              },
+              {
+                "part": "How Visa grouped its value-added services in the Business section of its fiscal 2025 10-K",
+                "status": "supported",
+                "evidence_ids": [
+                  "P63"
+                ]
+              }
+            ]
+          },
+          "sufficiency": "partial",
+          "notes": [
+            "Unanswered: How Visa grouped its value-added services in the Business section of its fiscal 2024 10-K"
+          ]
+        }
+      ]
+    },
+    {
+      "case": "adk-review-holdout:oracle-multicloud-customer-and-business-risk",
+      "question": "According to the Risk Factors in Oracle's fiscal 2025 10-K, what benefits does its multicloud strategy aim to give customers, and what risks does Oracle say it creates for its own business?",
+      "expected": "sufficient",
+      "evidence_ids": [
+        "P181",
+        "P182",
+        "P167",
+        "P228"
+      ],
+      "R_status": "complete",
+      "offline_assessed_status": "partial",
+      "offline_assessed_sufficiency": "unassessed",
+      "estimated_input_tokens": {
+        "C": 1193,
+        "S": 1373
+      },
+      "runs": [
+        {
+          "repeat": 0,
+          "arm": "C",
+          "status": "complete",
+          "evidence_ids": true,
+          "synthesis": {
+            "outcome": "written",
+            "elapsed_ms": 3058.262,
+            "claims": [
+              {
+                "text": "Oracle's multicloud services allow customers to combine cloud services from multiple clouds with the goal of optimizing cost, functionality, and performance.",
+                "evidence_id": "P181",
+                "quote": "we offer our customers multicloud services whereby our customers can combine cloud services from multiple clouds with the goal of optimizing cost, functionality and performance.",
+                "url": "https://www.sec.gov/Archives/edgar/data/1341439/000095017025087926/orcl-20250531.htm#item_1a_risk_factors",
+                "period_end": "2025-05-31"
+              },
+              {
+                "text": "The multicloud strategy could lead customers to migrate away from Oracle's cloud offerings to competitors' products or limit their purchases of additional Oracle products, which could adversely affect revenues and profitability.",
+                "evidence_id": "P182",
+                "quote": "This multicloud strategy could lead our customers to migrate away from our cloud offerings to our competitors\u2019 products or limit their purchases of additional Oracle products, either of which could adversely affect our revenues and profitability.",
+                "url": "https://www.sec.gov/Archives/edgar/data/1341439/000095017025087926/orcl-20250531.htm#item_1a_risk_factors",
+                "period_end": "2025-05-31"
+              }
+            ],
+            "evidence_ids": [
+              "P181",
+              "P182",
+              "P167",
+              "P228"
+            ],
+            "usage": {
+              "model": "gemini-4-hydrogen",
+              "prompt_version": "filing-answer-v7",
+              "max_output_tokens": 1536,
+              "thinking_level": "low",
+              "input_tokens": 1378,
+              "output_tokens": 226,
+              "thinking_tokens": 393,
+              "total_tokens": 1997
+            },
+            "estimated_cost_usd": "0.0067095",
+            "request_attempts": 1,
+            "evidence_sufficiency": null,
+            "requested_parts": null
+          },
+          "sufficiency": null,
+          "notes": []
+        },
+        {
+          "repeat": 0,
+          "arm": "S",
+          "status": "complete",
+          "evidence_ids": true,
+          "synthesis": {
+            "outcome": "written",
+            "elapsed_ms": 4124.377,
+            "claims": [
+              {
+                "text": "Oracle's multicloud services aim to allow customers to combine cloud services from multiple clouds to optimize cost, functionality, and performance.",
+                "evidence_id": "P181",
+                "quote": "we offer our customers multicloud services whereby our customers can combine cloud services from multiple clouds with the goal of optimizing cost, functionality and performance.",
+                "url": "https://www.sec.gov/Archives/edgar/data/1341439/000095017025087926/orcl-20250531.htm#item_1a_risk_factors",
+                "period_end": "2025-05-31"
+              },
+              {
+                "text": "The multicloud strategy could cause customers to migrate from Oracle's cloud offerings to competitors' products or limit purchases of additional Oracle products, which could adversely affect revenues and profitability.",
+                "evidence_id": "P182",
+                "quote": "This multicloud strategy could lead our customers to migrate away from our cloud offerings to our competitors\u2019 products or limit their purchases of additional Oracle products, either of which could adversely affect our revenues and profitability.",
+                "url": "https://www.sec.gov/Archives/edgar/data/1341439/000095017025087926/orcl-20250531.htm#item_1a_risk_factors",
+                "period_end": "2025-05-31"
+              }
+            ],
+            "evidence_ids": [
+              "P181",
+              "P182",
+              "P167",
+              "P228"
+            ],
+            "usage": {
+              "model": "gemini-4-hydrogen",
+              "prompt_version": "filing-answer-v7-sufficiency-1",
+              "max_output_tokens": 1536,
+              "thinking_level": "low",
+              "input_tokens": 1736,
+              "output_tokens": 337,
+              "thinking_tokens": 447,
+              "total_tokens": 2520
+            },
+            "estimated_cost_usd": "0.008484",
+            "request_attempts": 1,
+            "evidence_sufficiency": "sufficient",
+            "requested_parts": [
+              {
+                "part": "Benefits Oracle's multicloud strategy aims to give customers",
+                "status": "supported",
+                "evidence_ids": [
+                  "P181"
+                ]
+              },
+              {
+                "part": "Risks Oracle says its multicloud strategy creates for its own business",
+                "status": "supported",
+                "evidence_ids": [
+                  "P182"
+                ]
+              }
+            ]
+          },
+          "sufficiency": "sufficient",
+          "notes": []
+        },
+        {
+          "repeat": 1,
+          "arm": "C",
+          "status": "complete",
+          "evidence_ids": true,
+          "synthesis": {
+            "outcome": "written",
+            "elapsed_ms": 3056.407,
+            "claims": [
+              {
+                "text": "Oracle's multicloud services aim to let customers combine cloud services from multiple clouds to optimize cost, functionality, and performance.",
+                "evidence_id": "P181",
+                "quote": "we offer our customers multicloud services whereby our customers can combine cloud services from multiple clouds with the goal of optimizing cost, functionality and performance.",
+                "url": "https://www.sec.gov/Archives/edgar/data/1341439/000095017025087926/orcl-20250531.htm#item_1a_risk_factors",
+                "period_end": "2025-05-31"
+              },
+              {
+                "text": "Oracle's multicloud strategy could lead customers to migrate away from its cloud offerings to competitors' products or limit purchases of additional Oracle products, which could adversely affect revenues and profitability.",
+                "evidence_id": "P182",
+                "quote": "This multicloud strategy could lead our customers to migrate away from our cloud offerings to our competitors\u2019 products or limit their purchases of additional Oracle products, either of which could adversely affect our revenues and profitability.",
+                "url": "https://www.sec.gov/Archives/edgar/data/1341439/000095017025087926/orcl-20250531.htm#item_1a_risk_factors",
+                "period_end": "2025-05-31"
+              }
+            ],
+            "evidence_ids": [
+              "P181",
+              "P182",
+              "P167",
+              "P228"
+            ],
+            "usage": {
+              "model": "gemini-4-hydrogen",
+              "prompt_version": "filing-answer-v7",
+              "max_output_tokens": 1536,
+              "thinking_level": "low",
+              "input_tokens": 1378,
+              "output_tokens": 223,
+              "thinking_tokens": 467,
+              "total_tokens": 2068
+            },
+            "estimated_cost_usd": "0.007242",
+            "request_attempts": 1,
+            "evidence_sufficiency": null,
+            "requested_parts": null
+          },
+          "sufficiency": null,
+          "notes": []
+        },
+        {
+          "repeat": 1,
+          "arm": "S",
+          "status": "complete",
+          "evidence_ids": true,
+          "synthesis": {
+            "outcome": "written",
+            "elapsed_ms": 3924.362,
+            "claims": [
+              {
+                "text": "Oracle's multicloud services allow customers to combine cloud services from multiple clouds with the goal of optimizing cost, functionality, and performance.",
+                "evidence_id": "P181",
+                "quote": "we offer our customers multicloud services whereby our customers can combine cloud services from multiple clouds with the goal of optimizing cost, functionality and performance.",
+                "url": "https://www.sec.gov/Archives/edgar/data/1341439/000095017025087926/orcl-20250531.htm#item_1a_risk_factors",
+                "period_end": "2025-05-31"
+              },
+              {
+                "text": "Oracle's multicloud strategy could lead customers to migrate away from its cloud offerings to competitors' products or limit their purchases of additional Oracle products, which could adversely affect revenues and profitability.",
+                "evidence_id": "P182",
+                "quote": "This multicloud strategy could lead our customers to migrate away from our cloud offerings to our competitors\u2019 products or limit their purchases of additional Oracle products, either of which could adversely affect our revenues and profitability.",
+                "url": "https://www.sec.gov/Archives/edgar/data/1341439/000095017025087926/orcl-20250531.htm#item_1a_risk_factors",
+                "period_end": "2025-05-31"
+              }
+            ],
+            "evidence_ids": [
+              "P181",
+              "P182",
+              "P167",
+              "P228"
+            ],
+            "usage": {
+              "model": "gemini-4-hydrogen",
+              "prompt_version": "filing-answer-v7-sufficiency-1",
+              "max_output_tokens": 1536,
+              "thinking_level": "low",
+              "input_tokens": 1736,
+              "output_tokens": 340,
+              "thinking_tokens": 530,
+              "total_tokens": 2606
+            },
+            "estimated_cost_usd": "0.009129",
+            "request_attempts": 1,
+            "evidence_sufficiency": "sufficient",
+            "requested_parts": [
+              {
+                "part": "Benefits Oracle's multicloud strategy aims to give customers",
+                "status": "supported",
+                "evidence_ids": [
+                  "P181"
+                ]
+              },
+              {
+                "part": "Risks Oracle says its multicloud strategy creates for its own business",
+                "status": "supported",
+                "evidence_ids": [
+                  "P182"
+                ]
+              }
+            ]
+          },
+          "sufficiency": "sufficient",
+          "notes": []
+        }
+      ]
+    }
+  ]
+}

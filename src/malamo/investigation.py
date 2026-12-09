@@ -13,6 +13,7 @@ from malamo.checkpoint import Checkpoint
 from malamo.comparison import compare_filings
 from malamo.evidence import (
     CitedClaim,
+    EvidencePolicy,
     Filing,
     FilingAnswer,
     FilingComparison,
@@ -760,6 +761,7 @@ def _write_summary(
     on_synthesis: Callable[[], None] | None,
     *,
     retry_on_503: bool,
+    assess_sufficiency: bool = False,
 ) -> None:
     passages, filings = summary_evidence(report)
     if not passages:
@@ -793,6 +795,7 @@ def _write_summary(
         and bool(report.metric_changes),
         calculated_change_question=calculated_change_question,
         retry_on_503=retry_on_503,
+        assess_sufficiency=assess_sufficiency,
     )
     sources = {passage.id: passage.url for passage in passages}
     claims = [
@@ -806,6 +809,8 @@ def _write_summary(
     if claims and (gaps := summary_gaps(report, claims, answer.passages, filings)):
         outcome = "written_with_gaps"
         answer.notes.extend(gaps)
+        if answer.evidence_sufficiency == "sufficient":
+            answer.evidence_sufficiency = "partial"
     if outcome != "written" and report.status == "complete":
         report.status = "partial"
     report.synthesis = InvestigationSynthesis(
@@ -816,8 +821,45 @@ def _write_summary(
         usage=answer.usage,
         estimated_cost_usd=estimate_gemini_cost(answer.usage),
         request_attempts=answer.request_attempts,
+        evidence_sufficiency=answer.evidence_sufficiency,
+        requested_parts=answer.requested_parts,
     )
     report.notes.extend(answer.notes)
+
+
+UNASSESSED_NOTE = (
+    "Evidence sufficiency was not assessed, so the retrieved excerpts are not "
+    "treated as a complete answer."
+)
+SUFFICIENCY_NOTES = {
+    "partial": "The cited SEC evidence supports only part of the question.",
+    "insufficient": "The retrieved SEC excerpts do not establish an answer to the question.",
+    "unassessed": UNASSESSED_NOTE,
+}
+
+
+def apply_evidence_policy(report: Investigation) -> None:
+    """Experimental: require assessed sufficiency before filing evidence is complete.
+
+    Retrieval decides which passages are shown; it no longer decides whether
+    they answer the question. Reports without filing passages (financial data
+    only) are left unchanged. Passages, rankings and citations are never removed,
+    so supported partial answers are kept.
+    """
+    report.evidence_policy = "assessed"
+    passages, _ = summary_evidence(report)
+    if not passages:
+        report.evidence_sufficiency = None
+        return
+    synthesis = report.synthesis
+    sufficiency = (
+        synthesis.evidence_sufficiency if synthesis else None
+    ) or "unassessed"
+    report.evidence_sufficiency = sufficiency
+    if sufficiency != "sufficient" and report.status == "complete":
+        report.status = "partial"
+        if (note := SUFFICIENCY_NOTES[sufficiency]) not in report.notes:
+            report.notes.append(note)
 
 
 def investigate(
@@ -839,7 +881,15 @@ def investigate(
     synthesize: bool = False,
     on_synthesis: Callable[[], None] | None = None,
     retry_synthesis_on_503: bool = True,
+    evidence_policy: EvidencePolicy = "retrieval",
 ) -> Investigation:
+    """Run an investigation.
+
+    evidence_policy="retrieval" (the default) keeps production behaviour:
+    retrieved filing passages make a step complete. "assessed" is experimental:
+    the summary request also classifies evidence sufficiency, and a report with
+    filing passages is complete only when that classification is "sufficient".
+    """
     cached = _RunSource(source)
     requested_model = model if mode == "live" or allow_gemini_with_fixtures else None
     progress = _start_investigation(
@@ -866,10 +916,15 @@ def investigate(
             transport,
             on_synthesis,
             retry_on_503=retry_synthesis_on_503,
+            assess_sufficiency=evidence_policy == "assessed",
         )
-        if checkpoint is not None and report.synthesis is not None:
-            with checkpoint.edit() as stored:
-                stored.report = report
+    if evidence_policy == "assessed" and report.status != "failed":
+        apply_evidence_policy(report)
+    if checkpoint is not None and (
+        report.synthesis is not None or report.evidence_policy is not None
+    ):
+        with checkpoint.edit() as stored:
+            stored.report = report
     return report
 
 
