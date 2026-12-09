@@ -492,7 +492,8 @@ function renderActivity(event) {
   const content = document.createDocumentFragment();
   ui.activity.dataset.status = event.status;
   if (event.planner) {
-    const planner = event.planner === "gemini" ? "Gemini planner" : "Local planner";
+    const planner = event.planner === "agent" ? "Gemini research agent"
+      : event.planner === "gemini" ? "Gemini planner" : "Local planner";
     content.append(element("p", "planner-label", planner));
   }
   if (event.steps?.length) {
@@ -658,10 +659,12 @@ async function runResearch() {
   announce("Starting research.");
   let result;
   let recoveryId;
+  let runId;
   try {
     await readResearch(payload, (event) => {
       if (event.type === "activity") {
         if (event.recovery_id) recoveryId = event.recovery_id;
+        if (event.run_id) runId = event.run_id;
         renderActivity({
           ...event,
           message: event.status === "reviewing" ? "The reviewer is checking the draft against the evidence."
@@ -709,10 +712,34 @@ async function runResearch() {
     const message = failure(error);
     showError(message);
     renderActivity({ status: "failed", message });
-    if (recoveryId) {
+    if (runId) {
+      ui.activity.append(action("Resume investigation", () => resumeRun(runId)));
+    } else if (recoveryId) {
       ui.activity.append(action("Retry synthesis", () => retrySynthesis(recoveryId)));
     }
     announce("Research failed.");
+  } finally {
+    setBusy(false);
+  }
+}
+
+async function resumeRun(runId) {
+  if (state.busy) return;
+  showError();
+  setBusy(true);
+  try {
+    const result = await fetchJSON(`/api/runs/${runId}/resume`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "{}",
+    });
+    switchView("research");
+    renderReportActivity(result);
+    renderResult(result, { saved: result.saved, focus: true });
+    announce(result.report.interruption ? "Investigation interrupted." : "Investigation finished.");
+  } catch (error) {
+    showError(failure(error));
+    announce("Resuming the investigation failed.");
   } finally {
     setBusy(false);
   }
@@ -1307,12 +1334,102 @@ function renderAnswerReview(payload, openTrace) {
   return { card, setReportId: available ? setReportId : null };
 }
 
+const findingTitles = {
+  reported_fact: "Reported facts",
+  calculation: "Calculations by MALAMO",
+  management_explanation: "Management's explanation",
+  interpretation: "Interpretation",
+};
+
+function agentEvidenceLabel(record) {
+  if (record.kind === "calculation") return `${record.metric.replaceAll("_", " ")} · ${record.formula}`;
+  if (record.kind === "reported_fact") return `10-K figure for ${dateText(record.period_end)}`;
+  return `10-K passage for year ended ${dateText(record.period_end)}`;
+}
+
+function renderAgentFindings(agent) {
+  const section = element("div", "result-card investigation-answer");
+  section.append(element("h3", "section-title", "Findings"));
+  const evidence = new Map(agent.evidence.map((record) => [record.id, record]));
+  if (!agent.findings.length) section.append(element("p", "empty-state", "No supported findings."));
+  for (const [kind, title] of Object.entries(findingTitles)) {
+    const items = agent.findings.filter((finding) => finding.kind === kind);
+    if (!items.length) continue;
+    const list = element("ul", "report-content answer-claims");
+    for (const finding of items) {
+      const row = element("li", "", finding.text);
+      if (finding.quote) row.append(element("div", "excerpt", filingQuote(finding.quote)));
+      // Facts and calculations are already rendered from the cited records.
+      const rendered = finding.kind === "reported_fact" || finding.kind === "calculation";
+      for (const line of rendered ? [] : finding.verified || []) row.append(element("p", "result-meta", `Verified: ${line}`));
+      const links = [];
+      for (const id of finding.evidence_ids) {
+        const record = evidence.get(id);
+        if (record?.source_url) links.push([record.source_url, agentEvidenceLabel(record)]);
+        else if (record) row.append(element("p", "result-meta", agentEvidenceLabel(record)));
+      }
+      appendLinks(row, links);
+      list.append(row);
+    }
+    section.append(element("h4", "result-meta", title), list);
+  }
+  const extra = [
+    ...agent.parts
+      .filter((part) => part.status !== "answered")
+      .map((part) => `${part.part}: ${part.status}${part.detail ? ` (${part.detail})` : ""}`),
+    ...agent.unknowns.map((item) => `Unknown: ${item}`),
+    ...agent.limitations,
+  ];
+  if (extra.length) {
+    const list = element("ul", "report-content");
+    for (const item of extra) list.append(element("li", "", item));
+    section.append(element("h4", "result-meta", "Limits of this answer"), list);
+  }
+  return section;
+}
+
+function renderAgentTrace(agent) {
+  const section = element("div", "result-card");
+  section.append(element("h3", "section-title", "Investigation trace"));
+  const usage = agent.usage;
+  const summary = element("dl", "run-details");
+  const rows = [
+    ["Run ID", agent.run_id],
+    ["Stopped", (agent.stop_reason || agent.phase).replaceAll("_", " ")],
+    ["Collection ended", agent.collection_stop?.replaceAll("_", " ")],
+    ["Generation attempts", `${usage.generation_attempts} of ${usage.generation_attempt_limit}`
+      + (usage.generation_attempts_unknown ? ` (${usage.generation_attempts_unknown} unknown)` : "")],
+    ["Tool invocations", `${usage.tool_invocations} of ${usage.tool_invocation_limit}`],
+    ["Time", `${(usage.time_used_ms / 1000).toFixed(1)} s of ${(usage.time_limit_ms / 1000).toFixed(0)} s`],
+    ["Reported tokens", usage.input_tokens == null ? null
+      : `${usage.input_tokens} in · ${usage.output_tokens ?? "?"} out · ${usage.thinking_tokens ?? "?"} thinking`],
+  ];
+  for (const [label, value] of rows) {
+    if (value == null) continue;
+    summary.append(element("dt", "", label), element("dd", "", value));
+  }
+  section.append(summary);
+  const steps = element("ol", "run-steps");
+  for (const step of agent.actions) {
+    const row = element("li");
+    row.append(
+      element("strong", "", step.tool === "annual_financials" ? toolNames.research : toolNames.ask),
+      element("p", "", step.purpose),
+      element("p", "result-meta", `${step.outcome} · ${step.new_evidence_ids.length} new evidence`),
+    );
+    steps.append(row);
+  }
+  if (steps.childElementCount) section.append(steps);
+  return section;
+}
+
 function renderFindings(payload, openTrace) {
   const { kind, report } = payload;
   const findings = element("div", "finding-grid");
   const reports = kind === "investigate"
     ? report.results.map(({ tool, result }) => [tool, result])
     : [[kind, report]];
+  if (report.agent) findings.append(renderAgentFindings(report.agent));
   const hasSummary = Boolean(report.synthesis?.claims?.length);
   const financial = reports.find(([tool]) => tool === "research")?.[1];
   const answer = report.metric_explanations?.length ? renderInvestigationAnswer(report, financial) : null;
@@ -1597,7 +1714,9 @@ function renderResult(payload, { saved = false, focus = false } = {}) {
     const stop = report.interruption;
     const retry = stop.retryable ? " Retry when Gemini is available." : "";
     title.append(element("p", "assistant-notice", `Interrupted at ${stop.stage} · ${stop.reason}${retry}`));
-    if (stop.recovery_id) {
+    if (report.agent && stop.recovery_id && stop.retryable) {
+      title.append(action("Resume investigation", () => resumeRun(stop.recovery_id)));
+    } else if (!report.agent && stop.recovery_id) {
       title.append(action("Retry synthesis", () => retrySynthesis(stop.recovery_id)));
     }
   }
@@ -1614,6 +1733,7 @@ function renderResult(payload, { saved = false, focus = false } = {}) {
   if (trace) tabs.push(["Trace figures", trace.section]);
   if (review) tabs.push(["Answer review", review.card]);
   if (report.planning_trace) tabs.push(["Run details", renderRunDetails(report)]);
+  if (report.agent) tabs.push(["Investigation trace", renderAgentTrace(report.agent)]);
   tabs.push(["Sources", renderSources(report.sources)]);
   const reportTabs = renderTabs(tabs);
   ui["result-content"].replaceChildren(header, reportTabs.node);

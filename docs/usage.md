@@ -85,13 +85,29 @@ uv run --locked --extra gemini malamo ask Microsoft "How does Microsoft make mon
 
 With `ask`, `--gemini` sends the question and up to four retrieved excerpts to Google in a single request. MALAMO checks each proposed citation ID, supporting quote, and numeric expression against those excerpts. The report shows the filing excerpts if the request or validation fails. [Gemini structured outputs](https://aistudio.google.com/docs/structured-output)
 
-Live `investigate` runs require Gemini. MALAMO stops with an explicit interruption if Gemini cannot plan the investigation. A synthesis failure produces a partial report with the saved evidence. An abstention can finish with partial coverage when Gemini identifies a question it cannot support. MALAMO checks citation IDs, supporting quotes, and numbers before including model-written claims. A figures-only investigation can finish from deterministic calculations after Gemini has selected the tool. A live CLI attempt can make up to three Gemini requests, including one synthesis retry after HTTP 503.
+Live `investigate` runs are adaptive and require Gemini. Gemini chooses one action at a time: annual financial evidence, a filing search on one eligible 10-K, a final answer, or an abstention. It sees each tool result before choosing the next step. Python fixes the issuer, filing cutoff and fiscal periods, validates every argument, and computes every derived figure. Every part of your question is fixed when the run starts and cannot be dropped or renamed by the final answer. That includes named metrics, fiscal years (a cutoff date is never read as a fiscal year), requests for management's explanation, and other sub-questions such as "who are its largest customers?". A report is complete only when each part is supported by checked evidence. Stock prices and other market data are reported as outside annual filings. A run covers one company: if the question names another listed company, that part stays unresolved, and comparisons need a separate run per company. Python binds each figure in the final answer to one cited record by metric, fiscal year, amount or change, sign and size. Reported figures and calculations are then written from the SEC records themselves; Gemini's wording is kept alongside. A run is limited to four generation attempts (including retries and one reserved for the final answer, which must finish or abstain), five tool invocations, 16 SEC document reads and 60 seconds from its start. Without Gemini, the run stops with an explicit interruption; it never falls back to local rules. [Design decision](decisions/0013-adaptive-research-agent.md)
 
 If your key is stored in the Git-ignored `.env` file, load it with `--env-file .env`. Configure the SEC user agent for live runs as described above.
 
 ```powershell
-uv run --locked --env-file .env --extra gemini malamo investigate MSFT "Did operating cash flow improve, and what drove the change?" --live --gemini
+uv run --locked --env-file .env --extra gemini malamo investigate MSFT "Did earnings growth translate into stronger cash generation, and how did capex affect free cash flow?" --live
 ```
+
+The command prints a run ID to standard error. Runs are saved in `reports/runs.sqlite`; choose another file with `--run-store`. The Milestone 0 workflow stays available with `--orchestration plan` (add `--gemini` to summarize and `--checkpoint` to save it).
+
+## Resume, export and compare adaptive runs
+
+`resume --run` continues an interrupted run from its saved state. Committed tool results are reused, and the original deadline, spent attempts and SEC reads carry over. The deadline is never extended, so a run resumed after 60 seconds returns its saved evidence without new calls. An attempt or SEC read whose outcome was never recorded still counts. A finished run reopens without any Gemini or SEC call.
+
+```powershell
+uv run --locked --env-file .env --extra gemini malamo resume --run <run-id>
+uv run --locked malamo export-run <run-id> --case-id <case> > trace.json
+uv run --locked --offline --extra gemini malamo compare-workflows --output reports/adaptive-smoke.json
+```
+
+`export-run` writes the versioned report and trace (`malamo-research-trace/1`) used for evaluation. It includes the decisions, the evidence visible to each, tool arguments and outcomes, stop reasons, timings, attempts and token usage. It excludes credentials, prompts and model reasoning. `compare-workflows` replays recorded smoke cases through both workflows offline. [Evaluation plan](evaluation-adaptive.md)
+
+In the Starlette workspace, a live investigation streams each committed step. An interrupted run shows **Resume investigation**, which calls `POST /api/runs/{run_id}/resume`. `GET /api/runs/{run_id}` returns the trace. Adaptive runs are stored beside the report database in a file ending in `.runs.sqlite`, and automatic answer review is not part of this workflow.
 
 ## Review a saved Gemini investigation
 

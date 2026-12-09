@@ -1,0 +1,346 @@
+{
+  "export_version": "malamo-research-trace/1",
+  "exported_at": "2026-12-09T18:41:51.589630Z",
+  "case_id": "msft-multi-part-r2",
+  "run_id": "33c60ea85ffdb7b48c1a6fe4b3c413607d401e4d2b8a25dd6de55613a17ad57d",
+  "workflow": "adaptive",
+  "workflow_version": "adaptive-research-v3",
+  "prompt_versions": [
+    "adaptive-next-action-v3"
+  ],
+  "configuration": {
+    "max_generation_attempts": 4,
+    "max_tool_invocations": 5,
+    "time_limit_seconds": 60,
+    "max_sec_reads": 16,
+    "max_context_chars": 24000,
+    "decision_output_tokens": 4096,
+    "final_output_tokens": 6144,
+    "finalize_reserve_seconds": 8,
+    "tool_estimate_seconds": 5,
+    "min_call_seconds": 2,
+    "max_call_timeout_seconds": 12,
+    "retry_delay_seconds": 1,
+    "no_progress_limit": 2,
+    "model": "gemini-4-hydrogen",
+    "ranker": "keyword"
+  },
+  "company": "MSFT",
+  "issuer": {
+    "ticker": "MSFT",
+    "cik": 789019,
+    "name": "MICROSOFT CORP"
+  },
+  "question": "Did Microsoft's growth in earnings from fiscal 2024 to fiscal 2025 translate into stronger cash generation, and how did cash capital expenditure affect free cash flow?",
+  "as_of": "2025-11-01",
+  "mode": "live",
+  "status": "failed",
+  "execution_status": "interrupted",
+  "phase": "interrupted",
+  "snapshot_seq": 10,
+  "requested_years": [
+    2024,
+    2025
+  ],
+  "stop_reason": "model_error",
+  "collection_stop": null,
+  "stop_detail": "The workspace Gemini request budget is exhausted. The collected evidence is preserved.",
+  "findings": [],
+  "parts": [],
+  "unknowns": [],
+  "limitations": [],
+  "rejected_findings": [],
+  "notes": [
+    "Gemini could not continue the investigation. The workspace Gemini request budget is exhausted. The collected evidence is preserved."
+  ],
+  "evidence": [],
+  "decisions": [
+    {
+      "attempt": 1,
+      "purpose": "decide",
+      "status": "completed",
+      "finalize_only": false,
+      "visible_evidence_ids": [],
+      "full_text_evidence_ids": [],
+      "open_gap_ids": [],
+      "action": "annual_financials",
+      "action_purpose": "Retrieve Microsoft's fiscal 2024 and 2025 net income, operating cash flow, cash capital expenditure, and free cash flow with year-over-year changes.",
+      "gap_id": null,
+      "rejection": "invalid_arguments: metrics.2: Input should be 'revenue', 'operating_income', 'net_income', 'operating_cash_flow', 'capital_expenditure', 'free_cash_flow', 'operating_margin' or 'revenue_growth'",
+      "error": null,
+      "elapsed_ms": 2434.645,
+      "estimated_input_tokens": 953,
+      "input_tokens": 2017,
+      "output_tokens": 122,
+      "thinking_tokens": 206
+    },
+    {
+      "attempt": 2,
+      "purpose": "decide",
+      "status": "failed",
+      "finalize_only": false,
+      "visible_evidence_ids": [],
+      "full_text_evidence_ids": [],
+      "open_gap_ids": [],
+      "action": null,
+      "action_purpose": null,
+      "gap_id": null,
+      "rejection": null,
+      "error": "The workspace Gemini request budget is exhausted.",
+      "elapsed_ms": null,
+      "estimated_input_tokens": 1100,
+      "input_tokens": null,
+      "output_tokens": null,
+      "thinking_tokens": null
+    }
+  ],
+  "actions": [],
+  "events": [
+    {
+      "seq": 1,
+      "at": "2026-12-09T18:41:48.997421+00:00",
+      "type": "run_started",
+      "data": {
+        "workflow_version": "adaptive-research-v3",
+        "prompt_version": "adaptive-next-action-v3",
+        "model": "gemini-4-hydrogen",
+        "config": {
+          "max_generation_attempts": 4,
+          "max_tool_invocations": 5,
+          "time_limit_seconds": 60,
+          "max_sec_reads": 16,
+          "max_context_chars": 24000,
+          "decision_output_tokens": 4096,
+          "final_output_tokens": 6144,
+          "finalize_reserve_seconds": 8,
+          "tool_estimate_seconds": 5,
+          "min_call_seconds": 2,
+          "max_call_timeout_seconds": 12,
+          "retry_delay_seconds": 1,
+          "no_progress_limit": 2
+        },
+        "case_id": "msft-multi-part-r2",
+        "requirements": [
+          {
+            "id": "R1",
+            "kind": "metric",
+            "text": "Change in net income from fiscal 2024 to fiscal 2025",
+            "metric": "net_income",
+            "metrics": [],
+            "fiscal_years": [
+              2024,
+              2025
+            ],
+            "causal": false,
+            "gap": null,
+            "issuer_cik": null
+          },
+          {
+            "id": "R2",
+            "kind": "metric",
+            "text": "Change in operating cash flow from fiscal 2024 to fiscal 2025",
+            "metric": "operating_cash_flow",
+            "metrics": [],
+            "fiscal_years": [
+              2024,
+              2025
+            ],
+            "causal": false,
+            "gap": null,
+            "issuer_cik": null
+          },
+          {
+            "id": "R3",
+            "kind": "metric",
+            "text": "Change in cash capital expenditure from fiscal 2024 to fiscal 2025",
+            "metric": "capital_expenditure",
+            "metrics": [],
+            "fiscal_years": [
+              2024,
+              2025
+            ],
+            "causal": false,
+            "gap": null,
+            "issuer_cik": null
+          },
+          {
+            "id": "R4",
+            "kind": "metric",
+            "text": "Change in free cash flow from fiscal 2024 to fiscal 2025",
+            "metric": "free_cash_flow",
+            "metrics": [],
+            "fiscal_years": [
+              2024,
+              2025
+            ],
+            "causal": false,
+            "gap": null,
+            "issuer_cik": null
+          }
+        ],
+        "requested_years": [
+          2024,
+          2025
+        ],
+        "time_limit_seconds": 60
+      }
+    },
+    {
+      "seq": 2,
+      "at": "2026-12-09T18:41:49.003189+00:00",
+      "type": "sec_read_reserved",
+      "data": {
+        "read": 1,
+        "url": "https://www.sec.gov/files/company_tickers.json",
+        "ledger_seq": 1
+      }
+    },
+    {
+      "seq": 3,
+      "at": "2026-12-09T18:41:49.021417+00:00",
+      "type": "sec_read_reserved",
+      "data": {
+        "read": 2,
+        "url": "https://data.sec.gov/submissions/CIK0000789019.json",
+        "ledger_seq": 3
+      }
+    },
+    {
+      "seq": 4,
+      "at": "2026-12-09T18:41:49.038081+00:00",
+      "type": "scope_resolved",
+      "data": {
+        "issuer": {
+          "ticker": "MSFT",
+          "cik": 789019,
+          "name": "MICROSOFT CORP"
+        },
+        "as_of": "2025-11-01",
+        "filings": [
+          "0000950170-25-100235",
+          "0000950170-24-087843",
+          "0000950170-23-035122",
+          "0001564590-22-026876"
+        ],
+        "fiscal_years": [
+          2022,
+          2023,
+          2024,
+          2025
+        ],
+        "fiscal_targets": [
+          2024,
+          2025
+        ],
+        "unavailable_requested_years": [],
+        "other_issuers": []
+      }
+    },
+    {
+      "seq": 5,
+      "at": "2026-12-09T18:41:49.044552+00:00",
+      "type": "decision_requested",
+      "data": {
+        "attempt": 1,
+        "purpose": "decide",
+        "finalize_only": false,
+        "visible_evidence_ids": [],
+        "full_text_evidence_ids": [],
+        "open_gap_ids": [],
+        "estimated_input_tokens": 953,
+        "timeout_seconds": 12.0,
+        "max_output_tokens": 4096
+      }
+    },
+    {
+      "seq": 6,
+      "at": "2026-12-09T18:41:51.499593+00:00",
+      "type": "decision_received",
+      "data": {
+        "attempt": 1,
+        "action": "annual_financials",
+        "purpose": "Retrieve Microsoft's fiscal 2024 and 2025 net income, operating cash flow, cash capital expenditure, and free cash flow with year-over-year changes.",
+        "gap_id": null,
+        "arguments": {
+          "fiscal_years": [
+            2024,
+            2025
+          ],
+          "metrics": [
+            "net_income",
+            "operating_cash_flow",
+            "cash_capex",
+            "free_cash_flow"
+          ]
+        },
+        "elapsed_ms": 2434.645
+      }
+    },
+    {
+      "seq": 7,
+      "at": "2026-12-09T18:41:51.509602+00:00",
+      "type": "tool_rejected",
+      "data": {
+        "attempt": 1,
+        "tool": "annual_financials",
+        "error_category": "invalid_arguments",
+        "reason": "metrics.2: Input should be 'revenue', 'operating_income', 'net_income', 'operating_cash_flow', 'capital_expenditure', 'free_cash_flow', 'operating_margin' or 'revenue_growth'"
+      }
+    },
+    {
+      "seq": 8,
+      "at": "2026-12-09T18:41:51.516908+00:00",
+      "type": "decision_requested",
+      "data": {
+        "attempt": 2,
+        "purpose": "decide",
+        "finalize_only": false,
+        "visible_evidence_ids": [],
+        "full_text_evidence_ids": [],
+        "open_gap_ids": [],
+        "estimated_input_tokens": 1100,
+        "timeout_seconds": 12.0,
+        "max_output_tokens": 4096
+      }
+    },
+    {
+      "seq": 9,
+      "at": "2026-12-09T18:41:51.567816+00:00",
+      "type": "decision_failed",
+      "data": {
+        "attempt": 2,
+        "error": "The workspace Gemini request budget is exhausted.",
+        "elapsed_ms": 40.734
+      }
+    },
+    {
+      "seq": 10,
+      "at": "2026-12-09T18:41:51.579030+00:00",
+      "type": "run_finished",
+      "data": {
+        "phase": "interrupted",
+        "stop_reason": "model_error",
+        "detail": "The workspace Gemini request budget is exhausted. The collected evidence is preserved.",
+        "retryable": true,
+        "status": "failed"
+      }
+    }
+  ],
+  "usage": {
+    "generation_attempts": 2,
+    "generation_attempts_unknown": 0,
+    "tool_invocations": 0,
+    "sec_reads": 2,
+    "sec_requests": 2,
+    "sec_requests_uncertain": 0,
+    "generation_attempts_suppressed": 0,
+    "latency_ms": 2575.565,
+    "estimated_input_tokens": 2053,
+    "input_tokens": 2017,
+    "output_tokens": 122,
+    "thinking_tokens": 206,
+    "estimated_cost_usd": "0.0054855",
+    "usage_unknown": true
+  },
+  "injected_faults": []
+}

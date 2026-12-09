@@ -269,6 +269,95 @@ def _financial_links(report: FinancialReport, evidence_ids: list[str]) -> str:
     return " ".join(f"[10-K](<{url}>)" for url in filings)
 
 
+_FINDING_TITLES = {
+    "reported_fact": "Reported facts",
+    "calculation": "Calculations (computed by MALAMO)",
+    "management_explanation": "Management's explanation",
+    "interpretation": "Interpretation",
+}
+
+
+def _render_agent(report: Investigation) -> list[str]:
+    agent = report.agent
+    assert agent is not None
+    evidence = {record.id: record for record in agent.evidence}
+    output = ["", "## Findings", ""]
+    if not agent.findings:
+        output.append("- No supported findings.")
+    for kind, title in _FINDING_TITLES.items():
+        findings = [f for f in agent.findings if f.kind == kind]
+        if not findings:
+            continue
+        output.extend(["", f"### {title}", ""])
+        for finding in findings:
+            refs = []
+            for evidence_id in finding.evidence_ids:
+                record = evidence[evidence_id]
+                if record.kind == "calculation":
+                    refs.append(f"`{evidence_id}` = {record.formula}")
+                elif record.source_url:
+                    refs.append(f"[`{evidence_id}`](<{record.source_url}>)")
+                else:
+                    refs.append(f"`{evidence_id}`")
+            output.append(f"- {_markdown_text(finding.text)} ({'; '.join(refs)})")
+            if finding.quote:
+                output.append(f"  > {_markdown_text(finding.quote)}")
+            if finding.kind not in {"reported_fact", "calculation"}:
+                # Facts and calculations are already rendered from the records.
+                output.extend(
+                    f"  - Verified: {_markdown_text(line)}" for line in finding.verified
+                )
+    if agent.parts:
+        output.extend(["", "### Question coverage", ""])
+        output.extend(
+            f"- {_markdown_text(part.part)}: {part.status}"
+            + (" (from the question)" if part.origin == "question" else "")
+            + (f". {_markdown_text(part.detail)}" if part.detail else "")
+            for part in agent.parts
+        )
+    if agent.unknowns:
+        output.extend(["", "### Unknowns", ""])
+        output.extend(f"- {_markdown_text(item)}" for item in agent.unknowns)
+    if agent.limitations:
+        output.extend(["", "### Limitations", ""])
+        output.extend(f"- {_markdown_text(item)}" for item in agent.limitations)
+    usage = agent.usage
+    stop = (agent.stop_reason or agent.phase).replace("_", " ")
+    collection = (agent.collection_stop or "").replace("_", " ")
+    output.extend(
+        [
+            "",
+            "## Investigation trace",
+            "",
+            f"- Run ID: `{agent.run_id}` ({agent.workflow_version}, {agent.prompt_version}).",
+            f"- Stopped: {stop}"
+            + (f"; collection ended by {collection}." if collection else "."),
+            f"- Generation attempts: {usage.generation_attempts} of "
+            f"{usage.generation_attempt_limit}"
+            + (
+                f" ({usage.generation_attempts_unknown} with unknown outcome)"
+                if usage.generation_attempts_unknown
+                else ""
+            )
+            + f"; tool invocations: {usage.tool_invocations} of "
+            f"{usage.tool_invocation_limit}; time: {usage.time_used_ms / 1000:,.1f} s of "
+            f"{usage.time_limit_ms / 1000:,.0f} s; SEC reads: {usage.sec_reads}"
+            + (
+                f" ({usage.sec_requests} upstream requests)."
+                if usage.sec_requests is not None
+                else "."
+            ),
+        ]
+    )
+    for action in agent.actions:
+        new = len(action.new_evidence_ids)
+        output.append(
+            f"- {action.action_id} **{action.tool}** ({action.outcome}, {new} new "
+            f"evidence) | {_markdown_text(action.purpose)}"
+        )
+    return output
+
+
 def render_investigation(report: Investigation) -> str:
     title = report.issuer.name if report.issuer else report.company_query
     output = [
@@ -291,8 +380,13 @@ def render_investigation(report: Investigation) -> str:
                 f"**Interrupted at {stop.stage}** {_markdown_text(stop.reason)}{retry}",
             ]
         )
+    if report.agent is not None:
+        output.extend(_render_agent(report))
     if report.results:
-        planner = "Gemini" if report.planner == "gemini" else "Local rules"
+        planner = {
+            "gemini": "Gemini",
+            "agent": "the Gemini research agent",
+        }.get(report.planner, "Local rules")
         output.extend(["", f"## Research tools chosen by {planner}", ""])
         for index, step in enumerate(report.results, start=1):
             output.append(

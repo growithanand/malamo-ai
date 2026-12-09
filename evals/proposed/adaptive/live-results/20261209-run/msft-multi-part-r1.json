@@ -1,0 +1,1174 @@
+{
+  "export_version": "malamo-research-trace/1",
+  "exported_at": "2026-12-09T18:41:14.753205Z",
+  "case_id": "msft-multi-part-r1",
+  "run_id": "08c9cf59a69a62c2599e8697760297a3645297aacffdd8371a2213c3072780e1",
+  "workflow": "adaptive",
+  "workflow_version": "adaptive-research-v3",
+  "prompt_versions": [
+    "adaptive-next-action-v3"
+  ],
+  "configuration": {
+    "max_generation_attempts": 4,
+    "max_tool_invocations": 5,
+    "time_limit_seconds": 60,
+    "max_sec_reads": 16,
+    "max_context_chars": 24000,
+    "decision_output_tokens": 4096,
+    "final_output_tokens": 6144,
+    "finalize_reserve_seconds": 8,
+    "tool_estimate_seconds": 5,
+    "min_call_seconds": 2,
+    "max_call_timeout_seconds": 12,
+    "retry_delay_seconds": 1,
+    "no_progress_limit": 2,
+    "model": "gemini-4-hydrogen",
+    "ranker": "keyword"
+  },
+  "company": "MSFT",
+  "issuer": {
+    "ticker": "MSFT",
+    "cik": 789019,
+    "name": "MICROSOFT CORP"
+  },
+  "question": "Did Microsoft's growth in earnings from fiscal 2024 to fiscal 2025 translate into stronger cash generation, and how did cash capital expenditure affect free cash flow?",
+  "as_of": "2025-11-01",
+  "mode": "live",
+  "status": "complete",
+  "execution_status": "finished",
+  "phase": "finished",
+  "snapshot_seq": 16,
+  "requested_years": [
+    2024,
+    2025
+  ],
+  "stop_reason": "answered",
+  "collection_stop": "model_finished",
+  "stop_detail": null,
+  "findings": [
+    {
+      "kind": "reported_fact",
+      "text": "Net income was $88.136 billion in fiscal 2024. Net income was $101.832 billion in fiscal 2025.",
+      "part": "Change in net income from fiscal 2024 to fiscal 2025",
+      "evidence_ids": [
+        "fact:0000950170-25-100235:net_income:2024-06-30",
+        "fact:0000950170-25-100235:net_income:2025-06-30"
+      ],
+      "quote": null,
+      "requirement_ids": [
+        "R1"
+      ],
+      "verified": [
+        "Net income was $88.136 billion in fiscal 2024. (88,136,000,000 USD; fact:0000950170-25-100235:net_income:2024-06-30)",
+        "Net income was $101.832 billion in fiscal 2025. (101,832,000,000 USD; fact:0000950170-25-100235:net_income:2025-06-30)"
+      ],
+      "stated": "Microsoft's net income increased from $88,136,000,000 in fiscal 2024 (year ended 2024-06-30) to $101,832,000,000 in fiscal 2025 (year ended 2025-06-30)."
+    },
+    {
+      "kind": "calculation",
+      "text": "Net income increased by $13.696 billion from fiscal 2024 to fiscal 2025.",
+      "part": "Change in net income from fiscal 2024 to fiscal 2025",
+      "evidence_ids": [
+        "calc:change:net_income:2024-06-30:2025-06-30"
+      ],
+      "quote": null,
+      "requirement_ids": [
+        "R1"
+      ],
+      "verified": [
+        "Net income increased by $13.696 billion from fiscal 2024 to fiscal 2025. (13,696,000,000 USD; calc:change:net_income:2024-06-30:2025-06-30)"
+      ],
+      "stated": "Net income increased by +$13,696,000,000 from fiscal 2024 to fiscal 2025."
+    },
+    {
+      "kind": "reported_fact",
+      "text": "Operating cash flow was $118.548 billion in fiscal 2024. Operating cash flow was $136.162 billion in fiscal 2025.",
+      "part": "Change in operating cash flow from fiscal 2024 to fiscal 2025",
+      "evidence_ids": [
+        "fact:0000950170-25-100235:operating_cash_flow:2024-06-30",
+        "fact:0000950170-25-100235:operating_cash_flow:2025-06-30"
+      ],
+      "quote": null,
+      "requirement_ids": [
+        "R2"
+      ],
+      "verified": [
+        "Operating cash flow was $118.548 billion in fiscal 2024. (118,548,000,000 USD; fact:0000950170-25-100235:operating_cash_flow:2024-06-30)",
+        "Operating cash flow was $136.162 billion in fiscal 2025. (136,162,000,000 USD; fact:0000950170-25-100235:operating_cash_flow:2025-06-30)"
+      ],
+      "stated": "Microsoft's operating cash flow increased from $118,548,000,000 in fiscal 2024 (year ended 2024-06-30) to $136,162,000,000 in fiscal 2025 (year ended 2025-06-30)."
+    },
+    {
+      "kind": "calculation",
+      "text": "Operating cash flow increased by $17.614 billion from fiscal 2024 to fiscal 2025.",
+      "part": "Change in operating cash flow from fiscal 2024 to fiscal 2025",
+      "evidence_ids": [
+        "calc:change:operating_cash_flow:2024-06-30:2025-06-30"
+      ],
+      "quote": null,
+      "requirement_ids": [
+        "R2"
+      ],
+      "verified": [
+        "Operating cash flow increased by $17.614 billion from fiscal 2024 to fiscal 2025. (17,614,000,000 USD; calc:change:operating_cash_flow:2024-06-30:2025-06-30)"
+      ],
+      "stated": "Operating cash flow increased by +$17,614,000,000 from fiscal 2024 to fiscal 2025."
+    },
+    {
+      "kind": "reported_fact",
+      "text": "Cash capital expenditure was $44.477 billion in fiscal 2024. Cash capital expenditure was $64.551 billion in fiscal 2025.",
+      "part": "Change in cash capital expenditure from fiscal 2024 to fiscal 2025",
+      "evidence_ids": [
+        "fact:0000950170-25-100235:capital_expenditure:2024-06-30",
+        "fact:0000950170-25-100235:capital_expenditure:2025-06-30"
+      ],
+      "quote": null,
+      "requirement_ids": [
+        "R3"
+      ],
+      "verified": [
+        "Cash capital expenditure was $44.477 billion in fiscal 2024. (44,477,000,000 USD; fact:0000950170-25-100235:capital_expenditure:2024-06-30)",
+        "Cash capital expenditure was $64.551 billion in fiscal 2025. (64,551,000,000 USD; fact:0000950170-25-100235:capital_expenditure:2025-06-30)"
+      ],
+      "stated": "Microsoft's cash capital expenditure increased from $44,477,000,000 in fiscal 2024 (year ended 2024-06-30) to $64,551,000,000 in fiscal 2025 (year ended 2025-06-30)."
+    },
+    {
+      "kind": "calculation",
+      "text": "Cash capital expenditure increased by $20.074 billion from fiscal 2024 to fiscal 2025.",
+      "part": "Change in cash capital expenditure from fiscal 2024 to fiscal 2025",
+      "evidence_ids": [
+        "calc:change:capital_expenditure:2024-06-30:2025-06-30"
+      ],
+      "quote": null,
+      "requirement_ids": [
+        "R3"
+      ],
+      "verified": [
+        "Cash capital expenditure increased by $20.074 billion from fiscal 2024 to fiscal 2025. (20,074,000,000 USD; calc:change:capital_expenditure:2024-06-30:2025-06-30)"
+      ],
+      "stated": "Cash capital expenditure increased by +$20,074,000,000 from fiscal 2024 to fiscal 2025."
+    },
+    {
+      "kind": "calculation",
+      "text": "Free cash flow was $74.071 billion in fiscal 2024. Free cash flow was $71.611 billion in fiscal 2025. Free cash flow decreased by $2.460 billion from fiscal 2024 to fiscal 2025.",
+      "part": "Change in free cash flow from fiscal 2024 to fiscal 2025",
+      "evidence_ids": [
+        "calc:free_cash_flow:2024-06-30",
+        "calc:free_cash_flow:2025-06-30",
+        "calc:change:free_cash_flow:2024-06-30:2025-06-30"
+      ],
+      "quote": null,
+      "requirement_ids": [
+        "R4"
+      ],
+      "verified": [
+        "Free cash flow was $74.071 billion in fiscal 2024. (74,071,000,000 USD; calc:free_cash_flow:2024-06-30)",
+        "Free cash flow was $71.611 billion in fiscal 2025. (71,611,000,000 USD; calc:free_cash_flow:2025-06-30)",
+        "Free cash flow decreased by $2.460 billion from fiscal 2024 to fiscal 2025. (-2,460,000,000 USD; calc:change:free_cash_flow:2024-06-30:2025-06-30)"
+      ],
+      "stated": "Free cash flow decreased from $74,071,000,000 in fiscal 2024 (year ended 2024-06-30) to $71,611,000,000 in fiscal 2025 (year ended 2025-06-30), a change of -$2,460,000,000."
+    },
+    {
+      "kind": "interpretation",
+      "text": "Microsoft's earnings growth (+$13,696,000,000 in net income) translated into stronger operating cash generation (+$17,614,000,000 in operating cash flow), but the +$20,074,000,000 increase in cash capital expenditure exceeded the operating cash flow gain, resulting in a -$2,460,000,000 decrease in free cash flow. This interpretation is limited to the reported annual cash flow and earnings figures and does not examine working capital or non-cash drivers.",
+      "part": "Overall assessment of earnings growth, cash generation, and capital expenditure impact",
+      "evidence_ids": [
+        "calc:change:net_income:2024-06-30:2025-06-30",
+        "calc:change:operating_cash_flow:2024-06-30:2025-06-30",
+        "calc:change:capital_expenditure:2024-06-30:2025-06-30",
+        "calc:change:free_cash_flow:2024-06-30:2025-06-30"
+      ],
+      "quote": null,
+      "requirement_ids": [
+        "R1",
+        "R2",
+        "R3",
+        "R4"
+      ],
+      "verified": [
+        "Net income increased by $13.696 billion from fiscal 2024 to fiscal 2025. (13,696,000,000 USD; calc:change:net_income:2024-06-30:2025-06-30)",
+        "Operating cash flow increased by $17.614 billion from fiscal 2024 to fiscal 2025. (17,614,000,000 USD; calc:change:operating_cash_flow:2024-06-30:2025-06-30)",
+        "Cash capital expenditure increased by $20.074 billion from fiscal 2024 to fiscal 2025. (20,074,000,000 USD; calc:change:capital_expenditure:2024-06-30:2025-06-30)",
+        "Free cash flow decreased by $2.460 billion from fiscal 2024 to fiscal 2025. (-2,460,000,000 USD; calc:change:free_cash_flow:2024-06-30:2025-06-30)"
+      ],
+      "stated": null
+    }
+  ],
+  "parts": [
+    {
+      "part": "Change in net income from fiscal 2024 to fiscal 2025",
+      "status": "answered",
+      "finding_count": 3,
+      "requirement_id": "R1",
+      "origin": "question",
+      "detail": null
+    },
+    {
+      "part": "Change in operating cash flow from fiscal 2024 to fiscal 2025",
+      "status": "answered",
+      "finding_count": 3,
+      "requirement_id": "R2",
+      "origin": "question",
+      "detail": null
+    },
+    {
+      "part": "Change in cash capital expenditure from fiscal 2024 to fiscal 2025",
+      "status": "answered",
+      "finding_count": 3,
+      "requirement_id": "R3",
+      "origin": "question",
+      "detail": null
+    },
+    {
+      "part": "Change in free cash flow from fiscal 2024 to fiscal 2025",
+      "status": "answered",
+      "finding_count": 2,
+      "requirement_id": "R4",
+      "origin": "question",
+      "detail": null
+    }
+  ],
+  "unknowns": [],
+  "limitations": [],
+  "rejected_findings": [],
+  "notes": [],
+  "evidence": [
+    {
+      "id": "fact:0000950170-25-100235:revenue:2024-06-30",
+      "kind": "reported_fact",
+      "action_id": "A1",
+      "issuer_cik": 789019,
+      "accession": "0000950170-25-100235",
+      "form": "10-K",
+      "period_start": "2023-07-01",
+      "period_end": "2024-06-30",
+      "fiscal_year": 2024,
+      "metric": "revenue",
+      "unit": "USD",
+      "value": 245122000000,
+      "formula": null,
+      "inputs": [],
+      "section": null,
+      "text": null,
+      "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000789019.json",
+      "source_sha256": "c00ff9a69b85a4d8d9f2657b3dc090318143cd857e0608a8cfb4edcf20052e06",
+      "location": "XBRL RevenueFromContractWithCustomerExcludingAssessedTax, period ending 2024-06-30"
+    },
+    {
+      "id": "fact:0000950170-25-100235:operating_income:2024-06-30",
+      "kind": "reported_fact",
+      "action_id": "A1",
+      "issuer_cik": 789019,
+      "accession": "0000950170-25-100235",
+      "form": "10-K",
+      "period_start": "2023-07-01",
+      "period_end": "2024-06-30",
+      "fiscal_year": 2024,
+      "metric": "operating_income",
+      "unit": "USD",
+      "value": 109433000000,
+      "formula": null,
+      "inputs": [],
+      "section": null,
+      "text": null,
+      "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000789019.json",
+      "source_sha256": "c00ff9a69b85a4d8d9f2657b3dc090318143cd857e0608a8cfb4edcf20052e06",
+      "location": "XBRL OperatingIncomeLoss, period ending 2024-06-30"
+    },
+    {
+      "id": "fact:0000950170-25-100235:net_income:2024-06-30",
+      "kind": "reported_fact",
+      "action_id": "A1",
+      "issuer_cik": 789019,
+      "accession": "0000950170-25-100235",
+      "form": "10-K",
+      "period_start": "2023-07-01",
+      "period_end": "2024-06-30",
+      "fiscal_year": 2024,
+      "metric": "net_income",
+      "unit": "USD",
+      "value": 88136000000,
+      "formula": null,
+      "inputs": [],
+      "section": null,
+      "text": null,
+      "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000789019.json",
+      "source_sha256": "c00ff9a69b85a4d8d9f2657b3dc090318143cd857e0608a8cfb4edcf20052e06",
+      "location": "XBRL NetIncomeLoss, period ending 2024-06-30"
+    },
+    {
+      "id": "fact:0000950170-25-100235:operating_cash_flow:2024-06-30",
+      "kind": "reported_fact",
+      "action_id": "A1",
+      "issuer_cik": 789019,
+      "accession": "0000950170-25-100235",
+      "form": "10-K",
+      "period_start": "2023-07-01",
+      "period_end": "2024-06-30",
+      "fiscal_year": 2024,
+      "metric": "operating_cash_flow",
+      "unit": "USD",
+      "value": 118548000000,
+      "formula": null,
+      "inputs": [],
+      "section": null,
+      "text": null,
+      "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000789019.json",
+      "source_sha256": "c00ff9a69b85a4d8d9f2657b3dc090318143cd857e0608a8cfb4edcf20052e06",
+      "location": "XBRL NetCashProvidedByUsedInOperatingActivities, period ending 2024-06-30"
+    },
+    {
+      "id": "fact:0000950170-25-100235:capital_expenditure:2024-06-30",
+      "kind": "reported_fact",
+      "action_id": "A1",
+      "issuer_cik": 789019,
+      "accession": "0000950170-25-100235",
+      "form": "10-K",
+      "period_start": "2023-07-01",
+      "period_end": "2024-06-30",
+      "fiscal_year": 2024,
+      "metric": "capital_expenditure",
+      "unit": "USD",
+      "value": 44477000000,
+      "formula": null,
+      "inputs": [],
+      "section": null,
+      "text": null,
+      "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000789019.json",
+      "source_sha256": "c00ff9a69b85a4d8d9f2657b3dc090318143cd857e0608a8cfb4edcf20052e06",
+      "location": "XBRL PaymentsToAcquirePropertyPlantAndEquipment, period ending 2024-06-30"
+    },
+    {
+      "id": "calc:free_cash_flow:2024-06-30",
+      "kind": "calculation",
+      "action_id": "A1",
+      "issuer_cik": 789019,
+      "accession": null,
+      "form": null,
+      "period_start": "2023-07-01",
+      "period_end": "2024-06-30",
+      "fiscal_year": 2024,
+      "metric": "free_cash_flow",
+      "unit": "USD",
+      "value": 74071000000,
+      "formula": "operating cash flow - cash capital expenditure",
+      "inputs": [
+        "fact:0000950170-25-100235:operating_cash_flow:2024-06-30",
+        "fact:0000950170-25-100235:capital_expenditure:2024-06-30"
+      ],
+      "section": null,
+      "text": null,
+      "source_url": null,
+      "source_sha256": null,
+      "location": null
+    },
+    {
+      "id": "fact:0000950170-25-100235:revenue:2025-06-30",
+      "kind": "reported_fact",
+      "action_id": "A1",
+      "issuer_cik": 789019,
+      "accession": "0000950170-25-100235",
+      "form": "10-K",
+      "period_start": "2024-07-01",
+      "period_end": "2025-06-30",
+      "fiscal_year": 2025,
+      "metric": "revenue",
+      "unit": "USD",
+      "value": 281724000000,
+      "formula": null,
+      "inputs": [],
+      "section": null,
+      "text": null,
+      "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000789019.json",
+      "source_sha256": "c00ff9a69b85a4d8d9f2657b3dc090318143cd857e0608a8cfb4edcf20052e06",
+      "location": "XBRL RevenueFromContractWithCustomerExcludingAssessedTax, period ending 2025-06-30"
+    },
+    {
+      "id": "fact:0000950170-25-100235:operating_income:2025-06-30",
+      "kind": "reported_fact",
+      "action_id": "A1",
+      "issuer_cik": 789019,
+      "accession": "0000950170-25-100235",
+      "form": "10-K",
+      "period_start": "2024-07-01",
+      "period_end": "2025-06-30",
+      "fiscal_year": 2025,
+      "metric": "operating_income",
+      "unit": "USD",
+      "value": 128528000000,
+      "formula": null,
+      "inputs": [],
+      "section": null,
+      "text": null,
+      "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000789019.json",
+      "source_sha256": "c00ff9a69b85a4d8d9f2657b3dc090318143cd857e0608a8cfb4edcf20052e06",
+      "location": "XBRL OperatingIncomeLoss, period ending 2025-06-30"
+    },
+    {
+      "id": "fact:0000950170-25-100235:net_income:2025-06-30",
+      "kind": "reported_fact",
+      "action_id": "A1",
+      "issuer_cik": 789019,
+      "accession": "0000950170-25-100235",
+      "form": "10-K",
+      "period_start": "2024-07-01",
+      "period_end": "2025-06-30",
+      "fiscal_year": 2025,
+      "metric": "net_income",
+      "unit": "USD",
+      "value": 101832000000,
+      "formula": null,
+      "inputs": [],
+      "section": null,
+      "text": null,
+      "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000789019.json",
+      "source_sha256": "c00ff9a69b85a4d8d9f2657b3dc090318143cd857e0608a8cfb4edcf20052e06",
+      "location": "XBRL NetIncomeLoss, period ending 2025-06-30"
+    },
+    {
+      "id": "fact:0000950170-25-100235:operating_cash_flow:2025-06-30",
+      "kind": "reported_fact",
+      "action_id": "A1",
+      "issuer_cik": 789019,
+      "accession": "0000950170-25-100235",
+      "form": "10-K",
+      "period_start": "2024-07-01",
+      "period_end": "2025-06-30",
+      "fiscal_year": 2025,
+      "metric": "operating_cash_flow",
+      "unit": "USD",
+      "value": 136162000000,
+      "formula": null,
+      "inputs": [],
+      "section": null,
+      "text": null,
+      "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000789019.json",
+      "source_sha256": "c00ff9a69b85a4d8d9f2657b3dc090318143cd857e0608a8cfb4edcf20052e06",
+      "location": "XBRL NetCashProvidedByUsedInOperatingActivities, period ending 2025-06-30"
+    },
+    {
+      "id": "fact:0000950170-25-100235:capital_expenditure:2025-06-30",
+      "kind": "reported_fact",
+      "action_id": "A1",
+      "issuer_cik": 789019,
+      "accession": "0000950170-25-100235",
+      "form": "10-K",
+      "period_start": "2024-07-01",
+      "period_end": "2025-06-30",
+      "fiscal_year": 2025,
+      "metric": "capital_expenditure",
+      "unit": "USD",
+      "value": 64551000000,
+      "formula": null,
+      "inputs": [],
+      "section": null,
+      "text": null,
+      "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000789019.json",
+      "source_sha256": "c00ff9a69b85a4d8d9f2657b3dc090318143cd857e0608a8cfb4edcf20052e06",
+      "location": "XBRL PaymentsToAcquirePropertyPlantAndEquipment, period ending 2025-06-30"
+    },
+    {
+      "id": "calc:free_cash_flow:2025-06-30",
+      "kind": "calculation",
+      "action_id": "A1",
+      "issuer_cik": 789019,
+      "accession": null,
+      "form": null,
+      "period_start": "2024-07-01",
+      "period_end": "2025-06-30",
+      "fiscal_year": 2025,
+      "metric": "free_cash_flow",
+      "unit": "USD",
+      "value": 71611000000,
+      "formula": "operating cash flow - cash capital expenditure",
+      "inputs": [
+        "fact:0000950170-25-100235:operating_cash_flow:2025-06-30",
+        "fact:0000950170-25-100235:capital_expenditure:2025-06-30"
+      ],
+      "section": null,
+      "text": null,
+      "source_url": null,
+      "source_sha256": null,
+      "location": null
+    },
+    {
+      "id": "calc:change:capital_expenditure:2024-06-30:2025-06-30",
+      "kind": "calculation",
+      "action_id": "A1",
+      "issuer_cik": 789019,
+      "accession": null,
+      "form": null,
+      "period_start": "2024-06-30",
+      "period_end": "2025-06-30",
+      "fiscal_year": 2025,
+      "metric": "change_in_capital_expenditure",
+      "unit": "USD",
+      "value": 20074000000,
+      "formula": "capital_expenditure for year ending 2025-06-30 - capital_expenditure for year ending 2024-06-30",
+      "inputs": [
+        "fact:0000950170-25-100235:capital_expenditure:2024-06-30",
+        "fact:0000950170-25-100235:capital_expenditure:2025-06-30"
+      ],
+      "section": null,
+      "text": null,
+      "source_url": null,
+      "source_sha256": null,
+      "location": null
+    },
+    {
+      "id": "calc:change:free_cash_flow:2024-06-30:2025-06-30",
+      "kind": "calculation",
+      "action_id": "A1",
+      "issuer_cik": 789019,
+      "accession": null,
+      "form": null,
+      "period_start": "2024-06-30",
+      "period_end": "2025-06-30",
+      "fiscal_year": 2025,
+      "metric": "change_in_free_cash_flow",
+      "unit": "USD",
+      "value": -2460000000,
+      "formula": "free_cash_flow for year ending 2025-06-30 - free_cash_flow for year ending 2024-06-30",
+      "inputs": [
+        "calc:free_cash_flow:2024-06-30",
+        "calc:free_cash_flow:2025-06-30"
+      ],
+      "section": null,
+      "text": null,
+      "source_url": null,
+      "source_sha256": null,
+      "location": null
+    },
+    {
+      "id": "calc:change:net_income:2024-06-30:2025-06-30",
+      "kind": "calculation",
+      "action_id": "A1",
+      "issuer_cik": 789019,
+      "accession": null,
+      "form": null,
+      "period_start": "2024-06-30",
+      "period_end": "2025-06-30",
+      "fiscal_year": 2025,
+      "metric": "change_in_net_income",
+      "unit": "USD",
+      "value": 13696000000,
+      "formula": "net_income for year ending 2025-06-30 - net_income for year ending 2024-06-30",
+      "inputs": [
+        "fact:0000950170-25-100235:net_income:2024-06-30",
+        "fact:0000950170-25-100235:net_income:2025-06-30"
+      ],
+      "section": null,
+      "text": null,
+      "source_url": null,
+      "source_sha256": null,
+      "location": null
+    },
+    {
+      "id": "calc:change:operating_cash_flow:2024-06-30:2025-06-30",
+      "kind": "calculation",
+      "action_id": "A1",
+      "issuer_cik": 789019,
+      "accession": null,
+      "form": null,
+      "period_start": "2024-06-30",
+      "period_end": "2025-06-30",
+      "fiscal_year": 2025,
+      "metric": "change_in_operating_cash_flow",
+      "unit": "USD",
+      "value": 17614000000,
+      "formula": "operating_cash_flow for year ending 2025-06-30 - operating_cash_flow for year ending 2024-06-30",
+      "inputs": [
+        "fact:0000950170-25-100235:operating_cash_flow:2024-06-30",
+        "fact:0000950170-25-100235:operating_cash_flow:2025-06-30"
+      ],
+      "section": null,
+      "text": null,
+      "source_url": null,
+      "source_sha256": null,
+      "location": null
+    },
+    {
+      "id": "calc:change:operating_income:2024-06-30:2025-06-30",
+      "kind": "calculation",
+      "action_id": "A1",
+      "issuer_cik": 789019,
+      "accession": null,
+      "form": null,
+      "period_start": "2024-06-30",
+      "period_end": "2025-06-30",
+      "fiscal_year": 2025,
+      "metric": "change_in_operating_income",
+      "unit": "USD",
+      "value": 19095000000,
+      "formula": "operating_income for year ending 2025-06-30 - operating_income for year ending 2024-06-30",
+      "inputs": [
+        "fact:0000950170-25-100235:operating_income:2024-06-30",
+        "fact:0000950170-25-100235:operating_income:2025-06-30"
+      ],
+      "section": null,
+      "text": null,
+      "source_url": null,
+      "source_sha256": null,
+      "location": null
+    },
+    {
+      "id": "calc:change:revenue:2024-06-30:2025-06-30",
+      "kind": "calculation",
+      "action_id": "A1",
+      "issuer_cik": 789019,
+      "accession": null,
+      "form": null,
+      "period_start": "2024-06-30",
+      "period_end": "2025-06-30",
+      "fiscal_year": 2025,
+      "metric": "change_in_revenue",
+      "unit": "USD",
+      "value": 36602000000,
+      "formula": "revenue for year ending 2025-06-30 - revenue for year ending 2024-06-30",
+      "inputs": [
+        "fact:0000950170-25-100235:revenue:2024-06-30",
+        "fact:0000950170-25-100235:revenue:2025-06-30"
+      ],
+      "section": null,
+      "text": null,
+      "source_url": null,
+      "source_sha256": null,
+      "location": null
+    }
+  ],
+  "decisions": [
+    {
+      "attempt": 1,
+      "purpose": "decide",
+      "status": "completed",
+      "finalize_only": false,
+      "visible_evidence_ids": [],
+      "full_text_evidence_ids": [],
+      "open_gap_ids": [],
+      "action": "annual_financials",
+      "action_purpose": "Retrieve net income, operating cash flow, cash capital expenditure, and free cash flow for fiscal 2024 and fiscal 2025.",
+      "gap_id": null,
+      "rejection": null,
+      "error": null,
+      "elapsed_ms": 2250.728,
+      "estimated_input_tokens": 953,
+      "input_tokens": 2017,
+      "output_tokens": 87,
+      "thinking_tokens": 192
+    },
+    {
+      "attempt": 2,
+      "purpose": "decide",
+      "status": "completed",
+      "finalize_only": false,
+      "visible_evidence_ids": [
+        "fact:0000950170-25-100235:revenue:2024-06-30",
+        "fact:0000950170-25-100235:operating_income:2024-06-30",
+        "fact:0000950170-25-100235:net_income:2024-06-30",
+        "fact:0000950170-25-100235:operating_cash_flow:2024-06-30",
+        "fact:0000950170-25-100235:capital_expenditure:2024-06-30",
+        "calc:free_cash_flow:2024-06-30",
+        "fact:0000950170-25-100235:revenue:2025-06-30",
+        "fact:0000950170-25-100235:operating_income:2025-06-30",
+        "fact:0000950170-25-100235:net_income:2025-06-30",
+        "fact:0000950170-25-100235:operating_cash_flow:2025-06-30",
+        "fact:0000950170-25-100235:capital_expenditure:2025-06-30",
+        "calc:free_cash_flow:2025-06-30",
+        "calc:change:capital_expenditure:2024-06-30:2025-06-30",
+        "calc:change:free_cash_flow:2024-06-30:2025-06-30",
+        "calc:change:net_income:2024-06-30:2025-06-30",
+        "calc:change:operating_cash_flow:2024-06-30:2025-06-30",
+        "calc:change:operating_income:2024-06-30:2025-06-30",
+        "calc:change:revenue:2024-06-30:2025-06-30"
+      ],
+      "full_text_evidence_ids": [],
+      "open_gap_ids": [],
+      "action": "finish",
+      "action_purpose": null,
+      "gap_id": null,
+      "rejection": "A final answer must include findings, or abstain instead.",
+      "error": null,
+      "elapsed_ms": null,
+      "estimated_input_tokens": 2703,
+      "input_tokens": 5781,
+      "output_tokens": 313,
+      "thinking_tokens": 967
+    },
+    {
+      "attempt": 3,
+      "purpose": "decide",
+      "status": "completed",
+      "finalize_only": false,
+      "visible_evidence_ids": [
+        "fact:0000950170-25-100235:revenue:2024-06-30",
+        "fact:0000950170-25-100235:operating_income:2024-06-30",
+        "fact:0000950170-25-100235:net_income:2024-06-30",
+        "fact:0000950170-25-100235:operating_cash_flow:2024-06-30",
+        "fact:0000950170-25-100235:capital_expenditure:2024-06-30",
+        "calc:free_cash_flow:2024-06-30",
+        "fact:0000950170-25-100235:revenue:2025-06-30",
+        "fact:0000950170-25-100235:operating_income:2025-06-30",
+        "fact:0000950170-25-100235:net_income:2025-06-30",
+        "fact:0000950170-25-100235:operating_cash_flow:2025-06-30",
+        "fact:0000950170-25-100235:capital_expenditure:2025-06-30",
+        "calc:free_cash_flow:2025-06-30",
+        "calc:change:capital_expenditure:2024-06-30:2025-06-30",
+        "calc:change:free_cash_flow:2024-06-30:2025-06-30",
+        "calc:change:net_income:2024-06-30:2025-06-30",
+        "calc:change:operating_cash_flow:2024-06-30:2025-06-30",
+        "calc:change:operating_income:2024-06-30:2025-06-30",
+        "calc:change:revenue:2024-06-30:2025-06-30"
+      ],
+      "full_text_evidence_ids": [],
+      "open_gap_ids": [],
+      "action": "finish",
+      "action_purpose": "Provide final findings on Microsoft's fiscal 2024 to fiscal 2025 earnings, cash generation, capital expenditure, and free cash flow.",
+      "gap_id": null,
+      "rejection": null,
+      "error": null,
+      "elapsed_ms": 9471.672,
+      "estimated_input_tokens": 2735,
+      "input_tokens": 5814,
+      "output_tokens": 1976,
+      "thinking_tokens": 956
+    }
+  ],
+  "actions": [
+    {
+      "action_id": "A1",
+      "tool": "annual_financials",
+      "purpose": "Retrieve net income, operating cash flow, cash capital expenditure, and free cash flow for fiscal 2024 and fiscal 2025.",
+      "arguments": {
+        "fiscal_years": [
+          2024,
+          2025
+        ],
+        "metrics": [
+          "capital_expenditure",
+          "free_cash_flow",
+          "net_income",
+          "operating_cash_flow",
+          "operating_income",
+          "revenue"
+        ]
+      },
+      "outcome": "ok",
+      "error_category": null,
+      "decision_attempt": 1,
+      "input_evidence_ids": [],
+      "output_evidence_ids": [
+        "fact:0000950170-25-100235:revenue:2024-06-30",
+        "fact:0000950170-25-100235:operating_income:2024-06-30",
+        "fact:0000950170-25-100235:net_income:2024-06-30",
+        "fact:0000950170-25-100235:operating_cash_flow:2024-06-30",
+        "fact:0000950170-25-100235:capital_expenditure:2024-06-30",
+        "calc:free_cash_flow:2024-06-30",
+        "fact:0000950170-25-100235:revenue:2025-06-30",
+        "fact:0000950170-25-100235:operating_income:2025-06-30",
+        "fact:0000950170-25-100235:net_income:2025-06-30",
+        "fact:0000950170-25-100235:operating_cash_flow:2025-06-30",
+        "fact:0000950170-25-100235:capital_expenditure:2025-06-30",
+        "calc:free_cash_flow:2025-06-30",
+        "calc:change:capital_expenditure:2024-06-30:2025-06-30",
+        "calc:change:free_cash_flow:2024-06-30:2025-06-30",
+        "calc:change:net_income:2024-06-30:2025-06-30",
+        "calc:change:operating_cash_flow:2024-06-30:2025-06-30",
+        "calc:change:operating_income:2024-06-30:2025-06-30",
+        "calc:change:revenue:2024-06-30:2025-06-30"
+      ],
+      "gaps": [],
+      "elapsed_ms": 21.335
+    }
+  ],
+  "events": [
+    {
+      "seq": 1,
+      "at": "2026-12-09T18:40:58.541010+00:00",
+      "type": "run_started",
+      "data": {
+        "workflow_version": "adaptive-research-v3",
+        "prompt_version": "adaptive-next-action-v3",
+        "model": "gemini-4-hydrogen",
+        "config": {
+          "max_generation_attempts": 4,
+          "max_tool_invocations": 5,
+          "time_limit_seconds": 60,
+          "max_sec_reads": 16,
+          "max_context_chars": 24000,
+          "decision_output_tokens": 4096,
+          "final_output_tokens": 6144,
+          "finalize_reserve_seconds": 8,
+          "tool_estimate_seconds": 5,
+          "min_call_seconds": 2,
+          "max_call_timeout_seconds": 12,
+          "retry_delay_seconds": 1,
+          "no_progress_limit": 2
+        },
+        "case_id": "msft-multi-part-r1",
+        "requirements": [
+          {
+            "id": "R1",
+            "kind": "metric",
+            "text": "Change in net income from fiscal 2024 to fiscal 2025",
+            "metric": "net_income",
+            "metrics": [],
+            "fiscal_years": [
+              2024,
+              2025
+            ],
+            "causal": false,
+            "gap": null,
+            "issuer_cik": null
+          },
+          {
+            "id": "R2",
+            "kind": "metric",
+            "text": "Change in operating cash flow from fiscal 2024 to fiscal 2025",
+            "metric": "operating_cash_flow",
+            "metrics": [],
+            "fiscal_years": [
+              2024,
+              2025
+            ],
+            "causal": false,
+            "gap": null,
+            "issuer_cik": null
+          },
+          {
+            "id": "R3",
+            "kind": "metric",
+            "text": "Change in cash capital expenditure from fiscal 2024 to fiscal 2025",
+            "metric": "capital_expenditure",
+            "metrics": [],
+            "fiscal_years": [
+              2024,
+              2025
+            ],
+            "causal": false,
+            "gap": null,
+            "issuer_cik": null
+          },
+          {
+            "id": "R4",
+            "kind": "metric",
+            "text": "Change in free cash flow from fiscal 2024 to fiscal 2025",
+            "metric": "free_cash_flow",
+            "metrics": [],
+            "fiscal_years": [
+              2024,
+              2025
+            ],
+            "causal": false,
+            "gap": null,
+            "issuer_cik": null
+          }
+        ],
+        "requested_years": [
+          2024,
+          2025
+        ],
+        "time_limit_seconds": 60
+      }
+    },
+    {
+      "seq": 2,
+      "at": "2026-12-09T18:40:58.546936+00:00",
+      "type": "sec_read_reserved",
+      "data": {
+        "read": 1,
+        "url": "https://www.sec.gov/files/company_tickers.json",
+        "ledger_seq": 1
+      }
+    },
+    {
+      "seq": 3,
+      "at": "2026-12-09T18:40:58.568652+00:00",
+      "type": "sec_read_reserved",
+      "data": {
+        "read": 2,
+        "url": "https://data.sec.gov/submissions/CIK0000789019.json",
+        "ledger_seq": 3
+      }
+    },
+    {
+      "seq": 4,
+      "at": "2026-12-09T18:40:58.585439+00:00",
+      "type": "scope_resolved",
+      "data": {
+        "issuer": {
+          "ticker": "MSFT",
+          "cik": 789019,
+          "name": "MICROSOFT CORP"
+        },
+        "as_of": "2025-11-01",
+        "filings": [
+          "0000950170-25-100235",
+          "0000950170-24-087843",
+          "0000950170-23-035122",
+          "0001564590-22-026876"
+        ],
+        "fiscal_years": [
+          2022,
+          2023,
+          2024,
+          2025
+        ],
+        "fiscal_targets": [
+          2024,
+          2025
+        ],
+        "unavailable_requested_years": [],
+        "other_issuers": []
+      }
+    },
+    {
+      "seq": 5,
+      "at": "2026-12-09T18:40:58.592587+00:00",
+      "type": "decision_requested",
+      "data": {
+        "attempt": 1,
+        "purpose": "decide",
+        "finalize_only": false,
+        "visible_evidence_ids": [],
+        "full_text_evidence_ids": [],
+        "open_gap_ids": [],
+        "estimated_input_tokens": 953,
+        "timeout_seconds": 12.0,
+        "max_output_tokens": 4096
+      }
+    },
+    {
+      "seq": 6,
+      "at": "2026-12-09T18:41:00.859788+00:00",
+      "type": "decision_received",
+      "data": {
+        "attempt": 1,
+        "action": "annual_financials",
+        "purpose": "Retrieve net income, operating cash flow, cash capital expenditure, and free cash flow for fiscal 2024 and fiscal 2025.",
+        "gap_id": null,
+        "arguments": {
+          "fiscal_years": [
+            2024,
+            2025
+          ]
+        },
+        "elapsed_ms": 2250.728
+      }
+    },
+    {
+      "seq": 7,
+      "at": "2026-12-09T18:41:00.869586+00:00",
+      "type": "tool_started",
+      "data": {
+        "action_id": "A1",
+        "attempt": 1,
+        "tool": "annual_financials",
+        "purpose": "Retrieve net income, operating cash flow, cash capital expenditure, and free cash flow for fiscal 2024 and fiscal 2025.",
+        "arguments": {
+          "fiscal_years": [
+            2024,
+            2025
+          ],
+          "metrics": [
+            "capital_expenditure",
+            "free_cash_flow",
+            "net_income",
+            "operating_cash_flow",
+            "operating_income",
+            "revenue"
+          ]
+        },
+        "gap_id": null,
+        "supporting_period": null
+      }
+    },
+    {
+      "seq": 8,
+      "at": "2026-12-09T18:41:00.877668+00:00",
+      "type": "sec_read_reserved",
+      "data": {
+        "read": 3,
+        "url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000789019.json",
+        "ledger_seq": 5
+      }
+    },
+    {
+      "seq": 9,
+      "at": "2026-12-09T18:41:00.910249+00:00",
+      "type": "tool_completed",
+      "data": {
+        "action_id": "A1",
+        "tool": "annual_financials",
+        "outcome": "ok",
+        "error_category": null,
+        "new_evidence_ids": [
+          "fact:0000950170-25-100235:revenue:2024-06-30",
+          "fact:0000950170-25-100235:operating_income:2024-06-30",
+          "fact:0000950170-25-100235:net_income:2024-06-30",
+          "fact:0000950170-25-100235:operating_cash_flow:2024-06-30",
+          "fact:0000950170-25-100235:capital_expenditure:2024-06-30",
+          "calc:free_cash_flow:2024-06-30",
+          "fact:0000950170-25-100235:revenue:2025-06-30",
+          "fact:0000950170-25-100235:operating_income:2025-06-30",
+          "fact:0000950170-25-100235:net_income:2025-06-30",
+          "fact:0000950170-25-100235:operating_cash_flow:2025-06-30",
+          "fact:0000950170-25-100235:capital_expenditure:2025-06-30",
+          "calc:free_cash_flow:2025-06-30",
+          "calc:change:capital_expenditure:2024-06-30:2025-06-30",
+          "calc:change:free_cash_flow:2024-06-30:2025-06-30",
+          "calc:change:net_income:2024-06-30:2025-06-30",
+          "calc:change:operating_cash_flow:2024-06-30:2025-06-30",
+          "calc:change:operating_income:2024-06-30:2025-06-30",
+          "calc:change:revenue:2024-06-30:2025-06-30"
+        ],
+        "gap_ids": [],
+        "elapsed_ms": 21.335,
+        "sec_reads": 3,
+        "sec_requests": 3
+      }
+    },
+    {
+      "seq": 10,
+      "at": "2026-12-09T18:41:00.917750+00:00",
+      "type": "decision_requested",
+      "data": {
+        "attempt": 2,
+        "purpose": "decide",
+        "finalize_only": false,
+        "visible_evidence_ids": [
+          "fact:0000950170-25-100235:revenue:2024-06-30",
+          "fact:0000950170-25-100235:operating_income:2024-06-30",
+          "fact:0000950170-25-100235:net_income:2024-06-30",
+          "fact:0000950170-25-100235:operating_cash_flow:2024-06-30",
+          "fact:0000950170-25-100235:capital_expenditure:2024-06-30",
+          "calc:free_cash_flow:2024-06-30",
+          "fact:0000950170-25-100235:revenue:2025-06-30",
+          "fact:0000950170-25-100235:operating_income:2025-06-30",
+          "fact:0000950170-25-100235:net_income:2025-06-30",
+          "fact:0000950170-25-100235:operating_cash_flow:2025-06-30",
+          "fact:0000950170-25-100235:capital_expenditure:2025-06-30",
+          "calc:free_cash_flow:2025-06-30",
+          "calc:change:capital_expenditure:2024-06-30:2025-06-30",
+          "calc:change:free_cash_flow:2024-06-30:2025-06-30",
+          "calc:change:net_income:2024-06-30:2025-06-30",
+          "calc:change:operating_cash_flow:2024-06-30:2025-06-30",
+          "calc:change:operating_income:2024-06-30:2025-06-30",
+          "calc:change:revenue:2024-06-30:2025-06-30"
+        ],
+        "full_text_evidence_ids": [],
+        "open_gap_ids": [],
+        "estimated_input_tokens": 2703,
+        "timeout_seconds": 12.0,
+        "max_output_tokens": 4096
+      }
+    },
+    {
+      "seq": 11,
+      "at": "2026-12-09T18:41:05.239542+00:00",
+      "type": "decision_rejected",
+      "data": {
+        "attempt": 2,
+        "action": "finish",
+        "reason": "A final answer must include findings, or abstain instead."
+      }
+    },
+    {
+      "seq": 12,
+      "at": "2026-12-09T18:41:05.240154+00:00",
+      "type": "decision_reply_excerpt",
+      "data": {
+        "attempt": 2,
+        "text": "{\n  \"action\": \"finish\",\n  \"purpose\": \"All four requirements are answered by the retrieved annual financials and application-computed changes for fiscal 2024 and fiscal 2025.\",\n  \"parts\": [\n    {\n      \"part\": \"Change in net income from fiscal 2024 to fiscal 2025\",\n      \"status\": \"answered\",\n      \"requirement_id\": \"R1\"\n    },\n    {\n      \"part\": \"Change in operating cash flow from fiscal 2024 to fiscal 2025\",\n      \"status\": \"answered\",\n      \"requirement_id\": \"R2\"\n    },\n    {\n      \"part\": \"Change in cash capital expenditure from fiscal 2024 to fiscal 2025\",\n      \"status\": \"answered\",\n      \"requirement_id\": \"R3\"\n    },\n    {\n      \"part\": \"Change in free cash flow from fiscal 2024 to fiscal 2025\",\n      \"status\": \"answered\",\n      \"requirement_id\": \"R4\"\n    }\n  ],\n  \"limitations\": [\n    \"Analysis is based on reported annual financial figures and application-computed free cash flow without management commentary from the 10-K text.\"\n  ]\n}",
+        "output_tokens": 313,
+        "thinking_tokens": 967
+      }
+    },
+    {
+      "seq": 13,
+      "at": "2026-12-09T18:41:05.250006+00:00",
+      "type": "decision_requested",
+      "data": {
+        "attempt": 3,
+        "purpose": "decide",
+        "finalize_only": false,
+        "visible_evidence_ids": [
+          "fact:0000950170-25-100235:revenue:2024-06-30",
+          "fact:0000950170-25-100235:operating_income:2024-06-30",
+          "fact:0000950170-25-100235:net_income:2024-06-30",
+          "fact:0000950170-25-100235:operating_cash_flow:2024-06-30",
+          "fact:0000950170-25-100235:capital_expenditure:2024-06-30",
+          "calc:free_cash_flow:2024-06-30",
+          "fact:0000950170-25-100235:revenue:2025-06-30",
+          "fact:0000950170-25-100235:operating_income:2025-06-30",
+          "fact:0000950170-25-100235:net_income:2025-06-30",
+          "fact:0000950170-25-100235:operating_cash_flow:2025-06-30",
+          "fact:0000950170-25-100235:capital_expenditure:2025-06-30",
+          "calc:free_cash_flow:2025-06-30",
+          "calc:change:capital_expenditure:2024-06-30:2025-06-30",
+          "calc:change:free_cash_flow:2024-06-30:2025-06-30",
+          "calc:change:net_income:2024-06-30:2025-06-30",
+          "calc:change:operating_cash_flow:2024-06-30:2025-06-30",
+          "calc:change:operating_income:2024-06-30:2025-06-30",
+          "calc:change:revenue:2024-06-30:2025-06-30"
+        ],
+        "full_text_evidence_ids": [],
+        "open_gap_ids": [],
+        "estimated_input_tokens": 2735,
+        "timeout_seconds": 12.0,
+        "max_output_tokens": 4096
+      }
+    },
+    {
+      "seq": 14,
+      "at": "2026-12-09T18:41:14.728848+00:00",
+      "type": "decision_received",
+      "data": {
+        "attempt": 3,
+        "action": "finish",
+        "purpose": "Provide final findings on Microsoft's fiscal 2024 to fiscal 2025 earnings, cash generation, capital expenditure, and free cash flow.",
+        "gap_id": null,
+        "arguments": null,
+        "elapsed_ms": 9471.672
+      }
+    },
+    {
+      "seq": 15,
+      "at": "2026-12-09T18:41:14.728994+00:00",
+      "type": "final_received",
+      "data": {
+        "attempt": 3,
+        "action": "finish"
+      }
+    },
+    {
+      "seq": 16,
+      "at": "2026-12-09T18:41:14.740116+00:00",
+      "type": "run_finished",
+      "data": {
+        "phase": "finished",
+        "stop_reason": "answered",
+        "collection_stop": "model_finished",
+        "status": "complete",
+        "findings": 8,
+        "rejected_findings": []
+      }
+    }
+  ],
+  "usage": {
+    "generation_attempts": 3,
+    "generation_attempts_unknown": 0,
+    "tool_invocations": 1,
+    "sec_reads": 3,
+    "sec_requests": 3,
+    "sec_requests_uncertain": 0,
+    "generation_attempts_suppressed": 0,
+    "latency_ms": 16194.158,
+    "estimated_input_tokens": 6391,
+    "input_tokens": 13612,
+    "output_tokens": 2376,
+    "thinking_tokens": 2115,
+    "estimated_cost_usd": "0.0541005",
+    "usage_unknown": false
+  },
+  "injected_faults": []
+}

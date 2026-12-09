@@ -1,0 +1,1301 @@
+{
+  "export_version": "malamo-research-trace/1",
+  "exported_at": "2026-12-09T18:57:02.548271Z",
+  "case_id": "txn-earnings-follow-up-r1",
+  "run_id": "2a028387b557b1b5afdf997da73125392e5de380c8a81c0a84e247d8711b8b84",
+  "workflow": "adaptive",
+  "workflow_version": "adaptive-research-v3",
+  "prompt_versions": [
+    "adaptive-next-action-v3"
+  ],
+  "configuration": {
+    "max_generation_attempts": 4,
+    "max_tool_invocations": 5,
+    "time_limit_seconds": 60,
+    "max_sec_reads": 16,
+    "max_context_chars": 24000,
+    "decision_output_tokens": 4096,
+    "final_output_tokens": 6144,
+    "finalize_reserve_seconds": 8,
+    "tool_estimate_seconds": 5,
+    "min_call_seconds": 2,
+    "max_call_timeout_seconds": 12,
+    "retry_delay_seconds": 1,
+    "no_progress_limit": 2,
+    "model": "gemini-4-hydrogen",
+    "ranker": "keyword"
+  },
+  "company": "TXN",
+  "issuer": {
+    "ticker": "TXN",
+    "cik": 97476,
+    "name": "TEXAS INSTRUMENTS INC"
+  },
+  "question": "Texas Instruments' earnings fell in 2024. What did management say caused the decline, and how did capital spending affect its free cash flow?",
+  "as_of": "2025-11-01",
+  "mode": "live",
+  "status": "partial",
+  "execution_status": "finished",
+  "phase": "finished",
+  "snapshot_seq": 22,
+  "requested_years": [
+    2023,
+    2024
+  ],
+  "stop_reason": "answered",
+  "collection_stop": "attempt_reserve",
+  "stop_detail": null,
+  "findings": [
+    {
+      "kind": "reported_fact",
+      "text": "Net income was $6.510 billion in fiscal 2023. Net income was $4.799 billion in fiscal 2024.",
+      "part": "Change in net income from fiscal 2023 to fiscal 2024",
+      "evidence_ids": [
+        "fact:0000097476-25-000007:net_income:2023-12-31",
+        "fact:0000097476-25-000007:net_income:2024-12-31"
+      ],
+      "quote": null,
+      "requirement_ids": [
+        "R1"
+      ],
+      "verified": [
+        "Net income was $6.510 billion in fiscal 2023. (6,510,000,000 USD; fact:0000097476-25-000007:net_income:2023-12-31)",
+        "Net income was $4.799 billion in fiscal 2024. (4,799,000,000 USD; fact:0000097476-25-000007:net_income:2024-12-31)"
+      ],
+      "stated": "Texas Instruments reported net income of $6,510,000,000 in fiscal 2023 and $4,799,000,000 in fiscal 2024."
+    },
+    {
+      "kind": "calculation",
+      "text": "Net income decreased by $1.711 billion from fiscal 2023 to fiscal 2024.",
+      "part": "Change in net income from fiscal 2023 to fiscal 2024",
+      "evidence_ids": [
+        "calc:change:net_income:2023-12-31:2024-12-31"
+      ],
+      "quote": null,
+      "requirement_ids": [
+        "R1"
+      ],
+      "verified": [
+        "Net income decreased by $1.711 billion from fiscal 2023 to fiscal 2024. (-1,711,000,000 USD; calc:change:net_income:2023-12-31:2024-12-31)"
+      ],
+      "stated": "Net income decreased by -$1,711,000,000 from fiscal 2023 to fiscal 2024."
+    },
+    {
+      "kind": "reported_fact",
+      "text": "Cash capital expenditure was $5.071 billion in fiscal 2023. Cash capital expenditure was $4.820 billion in fiscal 2024.",
+      "part": "Change in cash capital expenditure from fiscal 2023 to fiscal 2024",
+      "evidence_ids": [
+        "fact:0000097476-25-000007:capital_expenditure:2023-12-31",
+        "fact:0000097476-25-000007:capital_expenditure:2024-12-31"
+      ],
+      "quote": null,
+      "requirement_ids": [
+        "R2"
+      ],
+      "verified": [
+        "Cash capital expenditure was $5.071 billion in fiscal 2023. (5,071,000,000 USD; fact:0000097476-25-000007:capital_expenditure:2023-12-31)",
+        "Cash capital expenditure was $4.820 billion in fiscal 2024. (4,820,000,000 USD; fact:0000097476-25-000007:capital_expenditure:2024-12-31)"
+      ],
+      "stated": "Texas Instruments reported cash capital expenditures of $5,071,000,000 in fiscal 2023 and $4,820,000,000 in fiscal 2024."
+    },
+    {
+      "kind": "calculation",
+      "text": "Cash capital expenditure decreased by $251.0 million from fiscal 2023 to fiscal 2024.",
+      "part": "Change in cash capital expenditure from fiscal 2023 to fiscal 2024",
+      "evidence_ids": [
+        "calc:change:capital_expenditure:2023-12-31:2024-12-31"
+      ],
+      "quote": null,
+      "requirement_ids": [
+        "R2"
+      ],
+      "verified": [
+        "Cash capital expenditure decreased by $251.0 million from fiscal 2023 to fiscal 2024. (-251,000,000 USD; calc:change:capital_expenditure:2023-12-31:2024-12-31)"
+      ],
+      "stated": "Cash capital expenditures decreased by -$251,000,000 from fiscal 2023 to fiscal 2024."
+    },
+    {
+      "kind": "calculation",
+      "text": "Free cash flow was $1.349 billion in fiscal 2023. Free cash flow was $1.498 billion in fiscal 2024. Free cash flow increased by $149.0 million from fiscal 2023 to fiscal 2024.",
+      "part": "Change in free cash flow from fiscal 2023 to fiscal 2024",
+      "evidence_ids": [
+        "calc:free_cash_flow:2023-12-31",
+        "calc:free_cash_flow:2024-12-31",
+        "calc:change:free_cash_flow:2023-12-31:2024-12-31"
+      ],
+      "quote": null,
+      "requirement_ids": [
+        "R3"
+      ],
+      "verified": [
+        "Free cash flow was $1.349 billion in fiscal 2023. (1,349,000,000 USD; calc:free_cash_flow:2023-12-31)",
+        "Free cash flow was $1.498 billion in fiscal 2024. (1,498,000,000 USD; calc:free_cash_flow:2024-12-31)",
+        "Free cash flow increased by $149.0 million from fiscal 2023 to fiscal 2024. (149,000,000 USD; calc:change:free_cash_flow:2023-12-31:2024-12-31)"
+      ],
+      "stated": "Free cash flow was $1,349,000,000 in fiscal 2023 and $1,498,000,000 in fiscal 2024, an increase of +$149,000,000."
+    },
+    {
+      "kind": "management_explanation",
+      "text": "Management defined free cash flow as operating cash flow minus capital expenditures and reported $1.50 billion in 2024 free cash flow after investing $4.82 billion in capital expenditures.",
+      "part": "Management's explanation of net income and cash capital expenditure and free cash flow",
+      "evidence_ids": [
+        "doc:0000097476-25-000007:P167",
+        "doc:0000097476-25-000007:P141"
+      ],
+      "quote": "Free cash flow was calculated by subtracting capital expenditures from the most directly comparable GAAP measure, cash flows from operating activities (also referred to as cash flow from operations).",
+      "requirement_ids": [
+        "R4"
+      ],
+      "verified": [],
+      "stated": null
+    },
+    {
+      "kind": "management_explanation",
+      "text": "Management stated that 2024 operating cash flow decreased by $102 million due to lower net income, partially offset by lower cash used for working capital, and included a $588 million CHIPS Act investment tax credit cash benefit.",
+      "part": "Management's explanation of net income and cash capital expenditure and free cash flow",
+      "evidence_ids": [
+        "doc:0000097476-25-000007:P162"
+      ],
+      "quote": "Cash flows from operating activities for 2024 were $6.32 billion, a decrease of $102 million due to lower net income, partially offset by lower cash used for working capital.",
+      "requirement_ids": [
+        "R4"
+      ],
+      "verified": [],
+      "stated": null
+    },
+    {
+      "kind": "interpretation",
+      "text": "Because operating cash flow decreased by -$102,000,000 while capital expenditures decreased by -$251,000,000, the larger reduction in capital spending more than offset the operating cash flow decline and resulted in free cash flow increasing by +$149,000,000. This inference is limited to the arithmetic relationship between the two components.",
+      "part": "Management's explanation of net income and cash capital expenditure and free cash flow",
+      "evidence_ids": [
+        "calc:change:operating_cash_flow:2023-12-31:2024-12-31",
+        "calc:change:capital_expenditure:2023-12-31:2024-12-31",
+        "calc:change:free_cash_flow:2023-12-31:2024-12-31"
+      ],
+      "quote": null,
+      "requirement_ids": [
+        "R4"
+      ],
+      "verified": [
+        "Operating cash flow decreased by $102.0 million from fiscal 2023 to fiscal 2024. (-102,000,000 USD; calc:change:operating_cash_flow:2023-12-31:2024-12-31)",
+        "Cash capital expenditure decreased by $251.0 million from fiscal 2023 to fiscal 2024. (-251,000,000 USD; calc:change:capital_expenditure:2023-12-31:2024-12-31)",
+        "Free cash flow increased by $149.0 million from fiscal 2023 to fiscal 2024. (149,000,000 USD; calc:change:free_cash_flow:2023-12-31:2024-12-31)"
+      ],
+      "stated": null
+    }
+  ],
+  "parts": [
+    {
+      "part": "Change in net income from fiscal 2023 to fiscal 2024",
+      "status": "answered",
+      "finding_count": 2,
+      "requirement_id": "R1",
+      "origin": "question",
+      "detail": null
+    },
+    {
+      "part": "Change in cash capital expenditure from fiscal 2023 to fiscal 2024",
+      "status": "answered",
+      "finding_count": 3,
+      "requirement_id": "R2",
+      "origin": "question",
+      "detail": null
+    },
+    {
+      "part": "Change in free cash flow from fiscal 2023 to fiscal 2024",
+      "status": "answered",
+      "finding_count": 2,
+      "requirement_id": "R3",
+      "origin": "question",
+      "detail": null
+    },
+    {
+      "part": "Management's explanation of net income and cash capital expenditure and free cash flow",
+      "status": "partial",
+      "finding_count": 1,
+      "requirement_id": "R4",
+      "origin": "question",
+      "detail": "The final answer marked this part as incomplete."
+    }
+  ],
+  "unknowns": [
+    "Management's specific explanation for what caused the decline in net income from fiscal 2023 to fiscal 2024 was not present in the retrieved MD&A passages."
+  ],
+  "limitations": [
+    "The retrieved MD&A passages explain free cash flow and operating cash flow drivers, but do not include the income statement discussion explaining the causes of the net income decline."
+  ],
+  "rejected_findings": [],
+  "notes": [
+    "Unresolved: Management's explanation of net income and cash capital expenditure and free cash flow. The final answer marked this part as incomplete.",
+    "Unknown: Management's specific explanation for what caused the decline in net income from fiscal 2023 to fiscal 2024 was not present in the retrieved MD&A passages.",
+    "The retrieved MD&A passages explain free cash flow and operating cash flow drivers, but do not include the income statement discussion explaining the causes of the net income decline."
+  ],
+  "evidence": [
+    {
+      "id": "fact:0000097476-25-000007:net_income:2023-12-31",
+      "kind": "reported_fact",
+      "action_id": "A1",
+      "issuer_cik": 97476,
+      "accession": "0000097476-25-000007",
+      "form": "10-K",
+      "period_start": "2023-01-01",
+      "period_end": "2023-12-31",
+      "fiscal_year": 2023,
+      "metric": "net_income",
+      "unit": "USD",
+      "value": 6510000000,
+      "formula": null,
+      "inputs": [],
+      "section": null,
+      "text": null,
+      "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000097476.json",
+      "source_sha256": "f198c7ca757cd3aff384bc1984765097cf7b5604785231bee0ac53a2e05b85e3",
+      "location": "XBRL NetIncomeLoss, period ending 2023-12-31"
+    },
+    {
+      "id": "fact:0000097476-25-000007:operating_cash_flow:2023-12-31",
+      "kind": "reported_fact",
+      "action_id": "A1",
+      "issuer_cik": 97476,
+      "accession": "0000097476-25-000007",
+      "form": "10-K",
+      "period_start": "2023-01-01",
+      "period_end": "2023-12-31",
+      "fiscal_year": 2023,
+      "metric": "operating_cash_flow",
+      "unit": "USD",
+      "value": 6420000000,
+      "formula": null,
+      "inputs": [],
+      "section": null,
+      "text": null,
+      "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000097476.json",
+      "source_sha256": "f198c7ca757cd3aff384bc1984765097cf7b5604785231bee0ac53a2e05b85e3",
+      "location": "XBRL NetCashProvidedByUsedInOperatingActivities, period ending 2023-12-31"
+    },
+    {
+      "id": "fact:0000097476-25-000007:capital_expenditure:2023-12-31",
+      "kind": "reported_fact",
+      "action_id": "A1",
+      "issuer_cik": 97476,
+      "accession": "0000097476-25-000007",
+      "form": "10-K",
+      "period_start": "2023-01-01",
+      "period_end": "2023-12-31",
+      "fiscal_year": 2023,
+      "metric": "capital_expenditure",
+      "unit": "USD",
+      "value": 5071000000,
+      "formula": null,
+      "inputs": [],
+      "section": null,
+      "text": null,
+      "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000097476.json",
+      "source_sha256": "f198c7ca757cd3aff384bc1984765097cf7b5604785231bee0ac53a2e05b85e3",
+      "location": "XBRL PaymentsToAcquirePropertyPlantAndEquipment, period ending 2023-12-31"
+    },
+    {
+      "id": "calc:free_cash_flow:2023-12-31",
+      "kind": "calculation",
+      "action_id": "A1",
+      "issuer_cik": 97476,
+      "accession": null,
+      "form": null,
+      "period_start": "2023-01-01",
+      "period_end": "2023-12-31",
+      "fiscal_year": 2023,
+      "metric": "free_cash_flow",
+      "unit": "USD",
+      "value": 1349000000,
+      "formula": "operating cash flow - cash capital expenditure",
+      "inputs": [
+        "fact:0000097476-25-000007:operating_cash_flow:2023-12-31",
+        "fact:0000097476-25-000007:capital_expenditure:2023-12-31"
+      ],
+      "section": null,
+      "text": null,
+      "source_url": null,
+      "source_sha256": null,
+      "location": null
+    },
+    {
+      "id": "fact:0000097476-25-000007:net_income:2024-12-31",
+      "kind": "reported_fact",
+      "action_id": "A1",
+      "issuer_cik": 97476,
+      "accession": "0000097476-25-000007",
+      "form": "10-K",
+      "period_start": "2024-01-01",
+      "period_end": "2024-12-31",
+      "fiscal_year": 2024,
+      "metric": "net_income",
+      "unit": "USD",
+      "value": 4799000000,
+      "formula": null,
+      "inputs": [],
+      "section": null,
+      "text": null,
+      "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000097476.json",
+      "source_sha256": "f198c7ca757cd3aff384bc1984765097cf7b5604785231bee0ac53a2e05b85e3",
+      "location": "XBRL NetIncomeLoss, period ending 2024-12-31"
+    },
+    {
+      "id": "fact:0000097476-25-000007:operating_cash_flow:2024-12-31",
+      "kind": "reported_fact",
+      "action_id": "A1",
+      "issuer_cik": 97476,
+      "accession": "0000097476-25-000007",
+      "form": "10-K",
+      "period_start": "2024-01-01",
+      "period_end": "2024-12-31",
+      "fiscal_year": 2024,
+      "metric": "operating_cash_flow",
+      "unit": "USD",
+      "value": 6318000000,
+      "formula": null,
+      "inputs": [],
+      "section": null,
+      "text": null,
+      "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000097476.json",
+      "source_sha256": "f198c7ca757cd3aff384bc1984765097cf7b5604785231bee0ac53a2e05b85e3",
+      "location": "XBRL NetCashProvidedByUsedInOperatingActivities, period ending 2024-12-31"
+    },
+    {
+      "id": "fact:0000097476-25-000007:capital_expenditure:2024-12-31",
+      "kind": "reported_fact",
+      "action_id": "A1",
+      "issuer_cik": 97476,
+      "accession": "0000097476-25-000007",
+      "form": "10-K",
+      "period_start": "2024-01-01",
+      "period_end": "2024-12-31",
+      "fiscal_year": 2024,
+      "metric": "capital_expenditure",
+      "unit": "USD",
+      "value": 4820000000,
+      "formula": null,
+      "inputs": [],
+      "section": null,
+      "text": null,
+      "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000097476.json",
+      "source_sha256": "f198c7ca757cd3aff384bc1984765097cf7b5604785231bee0ac53a2e05b85e3",
+      "location": "XBRL PaymentsToAcquirePropertyPlantAndEquipment, period ending 2024-12-31"
+    },
+    {
+      "id": "calc:free_cash_flow:2024-12-31",
+      "kind": "calculation",
+      "action_id": "A1",
+      "issuer_cik": 97476,
+      "accession": null,
+      "form": null,
+      "period_start": "2024-01-01",
+      "period_end": "2024-12-31",
+      "fiscal_year": 2024,
+      "metric": "free_cash_flow",
+      "unit": "USD",
+      "value": 1498000000,
+      "formula": "operating cash flow - cash capital expenditure",
+      "inputs": [
+        "fact:0000097476-25-000007:operating_cash_flow:2024-12-31",
+        "fact:0000097476-25-000007:capital_expenditure:2024-12-31"
+      ],
+      "section": null,
+      "text": null,
+      "source_url": null,
+      "source_sha256": null,
+      "location": null
+    },
+    {
+      "id": "calc:change:capital_expenditure:2023-12-31:2024-12-31",
+      "kind": "calculation",
+      "action_id": "A1",
+      "issuer_cik": 97476,
+      "accession": null,
+      "form": null,
+      "period_start": "2023-12-31",
+      "period_end": "2024-12-31",
+      "fiscal_year": 2024,
+      "metric": "change_in_capital_expenditure",
+      "unit": "USD",
+      "value": -251000000,
+      "formula": "capital_expenditure for year ending 2024-12-31 - capital_expenditure for year ending 2023-12-31",
+      "inputs": [
+        "fact:0000097476-25-000007:capital_expenditure:2023-12-31",
+        "fact:0000097476-25-000007:capital_expenditure:2024-12-31"
+      ],
+      "section": null,
+      "text": null,
+      "source_url": null,
+      "source_sha256": null,
+      "location": null
+    },
+    {
+      "id": "calc:change:free_cash_flow:2023-12-31:2024-12-31",
+      "kind": "calculation",
+      "action_id": "A1",
+      "issuer_cik": 97476,
+      "accession": null,
+      "form": null,
+      "period_start": "2023-12-31",
+      "period_end": "2024-12-31",
+      "fiscal_year": 2024,
+      "metric": "change_in_free_cash_flow",
+      "unit": "USD",
+      "value": 149000000,
+      "formula": "free_cash_flow for year ending 2024-12-31 - free_cash_flow for year ending 2023-12-31",
+      "inputs": [
+        "calc:free_cash_flow:2023-12-31",
+        "calc:free_cash_flow:2024-12-31"
+      ],
+      "section": null,
+      "text": null,
+      "source_url": null,
+      "source_sha256": null,
+      "location": null
+    },
+    {
+      "id": "calc:change:net_income:2023-12-31:2024-12-31",
+      "kind": "calculation",
+      "action_id": "A1",
+      "issuer_cik": 97476,
+      "accession": null,
+      "form": null,
+      "period_start": "2023-12-31",
+      "period_end": "2024-12-31",
+      "fiscal_year": 2024,
+      "metric": "change_in_net_income",
+      "unit": "USD",
+      "value": -1711000000,
+      "formula": "net_income for year ending 2024-12-31 - net_income for year ending 2023-12-31",
+      "inputs": [
+        "fact:0000097476-25-000007:net_income:2023-12-31",
+        "fact:0000097476-25-000007:net_income:2024-12-31"
+      ],
+      "section": null,
+      "text": null,
+      "source_url": null,
+      "source_sha256": null,
+      "location": null
+    },
+    {
+      "id": "calc:change:operating_cash_flow:2023-12-31:2024-12-31",
+      "kind": "calculation",
+      "action_id": "A1",
+      "issuer_cik": 97476,
+      "accession": null,
+      "form": null,
+      "period_start": "2023-12-31",
+      "period_end": "2024-12-31",
+      "fiscal_year": 2024,
+      "metric": "change_in_operating_cash_flow",
+      "unit": "USD",
+      "value": -102000000,
+      "formula": "operating_cash_flow for year ending 2024-12-31 - operating_cash_flow for year ending 2023-12-31",
+      "inputs": [
+        "fact:0000097476-25-000007:operating_cash_flow:2023-12-31",
+        "fact:0000097476-25-000007:operating_cash_flow:2024-12-31"
+      ],
+      "section": null,
+      "text": null,
+      "source_url": null,
+      "source_sha256": null,
+      "location": null
+    },
+    {
+      "id": "doc:0000097476-25-000007:P162",
+      "kind": "filing_passage",
+      "action_id": "A2",
+      "issuer_cik": 97476,
+      "accession": "0000097476-25-000007",
+      "form": "10-K",
+      "period_start": null,
+      "period_end": "2024-12-31",
+      "fiscal_year": null,
+      "metric": null,
+      "unit": null,
+      "value": null,
+      "formula": null,
+      "inputs": [],
+      "section": "management_discussion",
+      "text": "Our primary source of liquidity is cash flow from operations. Additional sources of liquidity are cash and cash equivalents, short-term investments and access to debt markets. We also have a variable-rate, revolving credit facility. As of December 31, 2024, our credit facility was undrawn, and we had no commercial paper outstanding. Cash flows from operating activities for 2024 were $6.32 billion, a decrease of $102 million due to lower net income, partially offset by lower cash used for working capital. Cash flows from operating activities for 2024 include a cash benefit of $588 million from the U.S. CHIPS and Science Act (CHIPS Act) investment tax credit (ITC) used to reduce income taxes payable.",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/97476/000009747625000007/txn-20241231.htm",
+      "source_sha256": "ff5d24050a8f77dc51af53010ec45bdf180d3b8f1fcf363eeb3a8911cd330136",
+      "location": "management_discussion passage P162"
+    },
+    {
+      "id": "doc:0000097476-25-000007:P133",
+      "kind": "filing_passage",
+      "action_id": "A2",
+      "issuer_cik": 97476,
+      "accession": "0000097476-25-000007",
+      "form": "10-K",
+      "period_start": null,
+      "period_end": "2024-12-31",
+      "fiscal_year": null,
+      "metric": null,
+      "unit": null,
+      "value": null,
+      "formula": null,
+      "inputs": [],
+      "section": "management_discussion",
+      "text": "We believe that our business model with the combined effect of our four competitive advantages sets TI apart from our peers and will for a long time to come. We will invest to strengthen our competitive advantages, be disciplined in capital allocation and stay diligent in our pursuit of efficiencies. Finally, we will remain focused on the belief that long-term growth of free cash flow per share is the ultimate measure to generate value.",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/97476/000009747625000007/txn-20241231.htm",
+      "source_sha256": "ff5d24050a8f77dc51af53010ec45bdf180d3b8f1fcf363eeb3a8911cd330136",
+      "location": "management_discussion passage P133"
+    },
+    {
+      "id": "doc:0000097476-25-000007:P141",
+      "kind": "filing_passage",
+      "action_id": "A2",
+      "issuer_cik": 97476,
+      "accession": "0000097476-25-000007",
+      "form": "10-K",
+      "period_start": null,
+      "period_end": "2024-12-31",
+      "fiscal_year": null,
+      "metric": null,
+      "unit": null,
+      "value": null,
+      "formula": null,
+      "inputs": [],
+      "section": "management_discussion",
+      "text": "Our focus on analog and embedded processing allows us to generate strong cash flow from operations. Our cash flow from operations of $6.32 billion underscored the strength of our business model, the quality of our product portfolio and the benefit of 300mm production. Free cash flow was $1.50 billion and represented 9.6% of revenue. During 2024, we invested $3.75 billion in R&D and SG&A, invested $4.82 billion in capital expenditures and returned $5.72 billion to shareholders.",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/97476/000009747625000007/txn-20241231.htm",
+      "source_sha256": "ff5d24050a8f77dc51af53010ec45bdf180d3b8f1fcf363eeb3a8911cd330136",
+      "location": "management_discussion passage P141"
+    },
+    {
+      "id": "doc:0000097476-25-000007:P167",
+      "kind": "filing_passage",
+      "action_id": "A2",
+      "issuer_cik": 97476,
+      "accession": "0000097476-25-000007",
+      "form": "10-K",
+      "period_start": null,
+      "period_end": "2024-12-31",
+      "fiscal_year": null,
+      "metric": null,
+      "unit": null,
+      "value": null,
+      "formula": null,
+      "inputs": [],
+      "section": "management_discussion",
+      "text": "This MD&A includes references to free cash flow and ratios based on that measure. These are financial measures that were not prepared in accordance with generally accepted accounting principles in the United States (GAAP). Free cash flow was calculated by subtracting capital expenditures from the most directly comparable GAAP measure, cash flows from operating activities (also referred to as cash flow from operations).",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/97476/000009747625000007/txn-20241231.htm",
+      "source_sha256": "ff5d24050a8f77dc51af53010ec45bdf180d3b8f1fcf363eeb3a8911cd330136",
+      "location": "management_discussion passage P167"
+    }
+  ],
+  "decisions": [
+    {
+      "attempt": 1,
+      "purpose": "decide",
+      "status": "completed",
+      "finalize_only": false,
+      "visible_evidence_ids": [],
+      "full_text_evidence_ids": [],
+      "open_gap_ids": [],
+      "action": "annual_financials",
+      "action_purpose": "Retrieve net income, operating cash flow, capital expenditure, and free cash flow for fiscal 2023 and 2024.",
+      "gap_id": null,
+      "rejection": null,
+      "error": null,
+      "elapsed_ms": 3158.743,
+      "estimated_input_tokens": 939,
+      "input_tokens": 2011,
+      "output_tokens": 111,
+      "thinking_tokens": 232
+    },
+    {
+      "attempt": 2,
+      "purpose": "decide",
+      "status": "completed",
+      "finalize_only": false,
+      "visible_evidence_ids": [
+        "fact:0000097476-25-000007:net_income:2023-12-31",
+        "fact:0000097476-25-000007:operating_cash_flow:2023-12-31",
+        "fact:0000097476-25-000007:capital_expenditure:2023-12-31",
+        "calc:free_cash_flow:2023-12-31",
+        "fact:0000097476-25-000007:net_income:2024-12-31",
+        "fact:0000097476-25-000007:operating_cash_flow:2024-12-31",
+        "fact:0000097476-25-000007:capital_expenditure:2024-12-31",
+        "calc:free_cash_flow:2024-12-31",
+        "calc:change:capital_expenditure:2023-12-31:2024-12-31",
+        "calc:change:free_cash_flow:2023-12-31:2024-12-31",
+        "calc:change:net_income:2023-12-31:2024-12-31",
+        "calc:change:operating_cash_flow:2023-12-31:2024-12-31"
+      ],
+      "full_text_evidence_ids": [],
+      "open_gap_ids": [],
+      "action": "filing_search",
+      "action_purpose": "Search MD&A in the 2024 10-K for management's explanation of the net income decline and capital expenditure's effect on free cash flow.",
+      "gap_id": null,
+      "rejection": null,
+      "error": null,
+      "elapsed_ms": 2978.023,
+      "estimated_input_tokens": 2183,
+      "input_tokens": 4610,
+      "output_tokens": 122,
+      "thinking_tokens": 321
+    },
+    {
+      "attempt": 3,
+      "purpose": "decide",
+      "status": "completed",
+      "finalize_only": false,
+      "visible_evidence_ids": [
+        "fact:0000097476-25-000007:net_income:2023-12-31",
+        "fact:0000097476-25-000007:operating_cash_flow:2023-12-31",
+        "fact:0000097476-25-000007:capital_expenditure:2023-12-31",
+        "calc:free_cash_flow:2023-12-31",
+        "fact:0000097476-25-000007:net_income:2024-12-31",
+        "fact:0000097476-25-000007:operating_cash_flow:2024-12-31",
+        "fact:0000097476-25-000007:capital_expenditure:2024-12-31",
+        "calc:free_cash_flow:2024-12-31",
+        "calc:change:capital_expenditure:2023-12-31:2024-12-31",
+        "calc:change:free_cash_flow:2023-12-31:2024-12-31",
+        "calc:change:net_income:2023-12-31:2024-12-31",
+        "calc:change:operating_cash_flow:2023-12-31:2024-12-31",
+        "doc:0000097476-25-000007:P162",
+        "doc:0000097476-25-000007:P133",
+        "doc:0000097476-25-000007:P141",
+        "doc:0000097476-25-000007:P167"
+      ],
+      "full_text_evidence_ids": [
+        "doc:0000097476-25-000007:P133",
+        "doc:0000097476-25-000007:P141",
+        "doc:0000097476-25-000007:P162",
+        "doc:0000097476-25-000007:P167"
+      ],
+      "open_gap_ids": [],
+      "action": "filing_search",
+      "action_purpose": null,
+      "gap_id": null,
+      "rejection": "A repeated filing_search must set gap_id to one of the open gaps it addresses.",
+      "error": null,
+      "elapsed_ms": null,
+      "estimated_input_tokens": 3050,
+      "input_tokens": 5735,
+      "output_tokens": 107,
+      "thinking_tokens": 789
+    },
+    {
+      "attempt": 4,
+      "purpose": "finalize",
+      "status": "completed",
+      "finalize_only": true,
+      "visible_evidence_ids": [
+        "fact:0000097476-25-000007:net_income:2023-12-31",
+        "fact:0000097476-25-000007:operating_cash_flow:2023-12-31",
+        "fact:0000097476-25-000007:capital_expenditure:2023-12-31",
+        "calc:free_cash_flow:2023-12-31",
+        "fact:0000097476-25-000007:net_income:2024-12-31",
+        "fact:0000097476-25-000007:operating_cash_flow:2024-12-31",
+        "fact:0000097476-25-000007:capital_expenditure:2024-12-31",
+        "calc:free_cash_flow:2024-12-31",
+        "calc:change:capital_expenditure:2023-12-31:2024-12-31",
+        "calc:change:free_cash_flow:2023-12-31:2024-12-31",
+        "calc:change:net_income:2023-12-31:2024-12-31",
+        "calc:change:operating_cash_flow:2023-12-31:2024-12-31",
+        "doc:0000097476-25-000007:P162",
+        "doc:0000097476-25-000007:P133",
+        "doc:0000097476-25-000007:P141",
+        "doc:0000097476-25-000007:P167"
+      ],
+      "full_text_evidence_ids": [
+        "doc:0000097476-25-000007:P133",
+        "doc:0000097476-25-000007:P141",
+        "doc:0000097476-25-000007:P162",
+        "doc:0000097476-25-000007:P167"
+      ],
+      "open_gap_ids": [],
+      "action": "finish",
+      "action_purpose": "Summarize the 2023 to 2024 changes in net income, capital expenditures, and free cash flow, along with available management explanations and the gap on net income decline drivers.",
+      "gap_id": null,
+      "rejection": null,
+      "error": null,
+      "elapsed_ms": 9837.609,
+      "estimated_input_tokens": 3083,
+      "input_tokens": 5758,
+      "output_tokens": 1908,
+      "thinking_tokens": 1077
+    }
+  ],
+  "actions": [
+    {
+      "action_id": "A1",
+      "tool": "annual_financials",
+      "purpose": "Retrieve net income, operating cash flow, capital expenditure, and free cash flow for fiscal 2023 and 2024.",
+      "arguments": {
+        "fiscal_years": [
+          2023,
+          2024
+        ],
+        "metrics": [
+          "capital_expenditure",
+          "free_cash_flow",
+          "net_income",
+          "operating_cash_flow"
+        ]
+      },
+      "outcome": "ok",
+      "error_category": null,
+      "decision_attempt": 1,
+      "input_evidence_ids": [],
+      "output_evidence_ids": [
+        "fact:0000097476-25-000007:net_income:2023-12-31",
+        "fact:0000097476-25-000007:operating_cash_flow:2023-12-31",
+        "fact:0000097476-25-000007:capital_expenditure:2023-12-31",
+        "calc:free_cash_flow:2023-12-31",
+        "fact:0000097476-25-000007:net_income:2024-12-31",
+        "fact:0000097476-25-000007:operating_cash_flow:2024-12-31",
+        "fact:0000097476-25-000007:capital_expenditure:2024-12-31",
+        "calc:free_cash_flow:2024-12-31",
+        "calc:change:capital_expenditure:2023-12-31:2024-12-31",
+        "calc:change:free_cash_flow:2023-12-31:2024-12-31",
+        "calc:change:net_income:2023-12-31:2024-12-31",
+        "calc:change:operating_cash_flow:2023-12-31:2024-12-31"
+      ],
+      "gaps": [],
+      "elapsed_ms": 17.772
+    },
+    {
+      "action_id": "A2",
+      "tool": "filing_search",
+      "purpose": "Search MD&A in the 2024 10-K for management's explanation of the net income decline and capital expenditure's effect on free cash flow.",
+      "arguments": {
+        "query": "Search MD&A in the 2024 10-K for management's explanation of the net income decline and capital expenditure's effect on free cash flow.",
+        "accession": "0000097476-25-000007",
+        "sections": [
+          "management_discussion"
+        ]
+      },
+      "outcome": "ok",
+      "error_category": null,
+      "decision_attempt": 2,
+      "input_evidence_ids": [
+        "fact:0000097476-25-000007:net_income:2023-12-31",
+        "fact:0000097476-25-000007:operating_cash_flow:2023-12-31",
+        "fact:0000097476-25-000007:capital_expenditure:2023-12-31",
+        "calc:free_cash_flow:2023-12-31",
+        "fact:0000097476-25-000007:net_income:2024-12-31",
+        "fact:0000097476-25-000007:operating_cash_flow:2024-12-31",
+        "fact:0000097476-25-000007:capital_expenditure:2024-12-31",
+        "calc:free_cash_flow:2024-12-31",
+        "calc:change:capital_expenditure:2023-12-31:2024-12-31",
+        "calc:change:free_cash_flow:2023-12-31:2024-12-31",
+        "calc:change:net_income:2023-12-31:2024-12-31",
+        "calc:change:operating_cash_flow:2023-12-31:2024-12-31"
+      ],
+      "output_evidence_ids": [
+        "doc:0000097476-25-000007:P162",
+        "doc:0000097476-25-000007:P133",
+        "doc:0000097476-25-000007:P141",
+        "doc:0000097476-25-000007:P167"
+      ],
+      "gaps": [],
+      "elapsed_ms": 669.352
+    }
+  ],
+  "events": [
+    {
+      "seq": 1,
+      "at": "2026-12-09T18:56:41.225520+00:00",
+      "type": "run_started",
+      "data": {
+        "workflow_version": "adaptive-research-v3",
+        "prompt_version": "adaptive-next-action-v3",
+        "model": "gemini-4-hydrogen",
+        "config": {
+          "max_generation_attempts": 4,
+          "max_tool_invocations": 5,
+          "time_limit_seconds": 60,
+          "max_sec_reads": 16,
+          "max_context_chars": 24000,
+          "decision_output_tokens": 4096,
+          "final_output_tokens": 6144,
+          "finalize_reserve_seconds": 8,
+          "tool_estimate_seconds": 5,
+          "min_call_seconds": 2,
+          "max_call_timeout_seconds": 12,
+          "retry_delay_seconds": 1,
+          "no_progress_limit": 2
+        },
+        "case_id": "txn-earnings-follow-up-r1",
+        "requirements": [
+          {
+            "id": "R1",
+            "kind": "metric",
+            "text": "Change in net income from fiscal 2023 to fiscal 2024",
+            "metric": "net_income",
+            "metrics": [],
+            "fiscal_years": [
+              2023,
+              2024
+            ],
+            "causal": false,
+            "gap": null,
+            "issuer_cik": null
+          },
+          {
+            "id": "R2",
+            "kind": "metric",
+            "text": "Change in cash capital expenditure from fiscal 2023 to fiscal 2024",
+            "metric": "capital_expenditure",
+            "metrics": [],
+            "fiscal_years": [
+              2023,
+              2024
+            ],
+            "causal": false,
+            "gap": null,
+            "issuer_cik": null
+          },
+          {
+            "id": "R3",
+            "kind": "metric",
+            "text": "Change in free cash flow from fiscal 2023 to fiscal 2024",
+            "metric": "free_cash_flow",
+            "metrics": [],
+            "fiscal_years": [
+              2023,
+              2024
+            ],
+            "causal": false,
+            "gap": null,
+            "issuer_cik": null
+          },
+          {
+            "id": "R4",
+            "kind": "explanation",
+            "text": "Management's explanation of net income and cash capital expenditure and free cash flow",
+            "metric": null,
+            "metrics": [
+              "net_income",
+              "capital_expenditure",
+              "free_cash_flow"
+            ],
+            "fiscal_years": [],
+            "causal": true,
+            "gap": null,
+            "issuer_cik": null
+          }
+        ],
+        "requested_years": [
+          2023,
+          2024
+        ],
+        "time_limit_seconds": 60
+      }
+    },
+    {
+      "seq": 2,
+      "at": "2026-12-09T18:56:41.230292+00:00",
+      "type": "sec_read_reserved",
+      "data": {
+        "read": 1,
+        "url": "https://www.sec.gov/files/company_tickers.json",
+        "ledger_seq": 1
+      }
+    },
+    {
+      "seq": 3,
+      "at": "2026-12-09T18:56:41.245374+00:00",
+      "type": "sec_read_reserved",
+      "data": {
+        "read": 2,
+        "url": "https://data.sec.gov/submissions/CIK0000097476.json",
+        "ledger_seq": 3
+      }
+    },
+    {
+      "seq": 4,
+      "at": "2026-12-09T18:56:41.262788+00:00",
+      "type": "scope_resolved",
+      "data": {
+        "issuer": {
+          "ticker": "TXN",
+          "cik": 97476,
+          "name": "TEXAS INSTRUMENTS INC"
+        },
+        "as_of": "2025-11-01",
+        "filings": [
+          "0000097476-25-000007",
+          "0000097476-24-000007",
+          "0000097476-23-000007"
+        ],
+        "fiscal_years": [
+          2022,
+          2023,
+          2024
+        ],
+        "fiscal_targets": [
+          2023,
+          2024
+        ],
+        "unavailable_requested_years": [],
+        "other_issuers": []
+      }
+    },
+    {
+      "seq": 5,
+      "at": "2026-12-09T18:56:41.267988+00:00",
+      "type": "decision_requested",
+      "data": {
+        "attempt": 1,
+        "purpose": "decide",
+        "finalize_only": false,
+        "visible_evidence_ids": [],
+        "full_text_evidence_ids": [],
+        "open_gap_ids": [],
+        "estimated_input_tokens": 939,
+        "timeout_seconds": 12.0,
+        "max_output_tokens": 4096
+      }
+    },
+    {
+      "seq": 6,
+      "at": "2026-12-09T18:56:44.440348+00:00",
+      "type": "decision_received",
+      "data": {
+        "attempt": 1,
+        "action": "annual_financials",
+        "purpose": "Retrieve net income, operating cash flow, capital expenditure, and free cash flow for fiscal 2023 and 2024.",
+        "gap_id": null,
+        "arguments": {
+          "fiscal_years": [
+            2023,
+            2024
+          ],
+          "metrics": [
+            "net_income",
+            "operating_cash_flow",
+            "capital_expenditure",
+            "free_cash_flow"
+          ]
+        },
+        "elapsed_ms": 3158.743
+      }
+    },
+    {
+      "seq": 7,
+      "at": "2026-12-09T18:56:44.453009+00:00",
+      "type": "tool_started",
+      "data": {
+        "action_id": "A1",
+        "attempt": 1,
+        "tool": "annual_financials",
+        "purpose": "Retrieve net income, operating cash flow, capital expenditure, and free cash flow for fiscal 2023 and 2024.",
+        "arguments": {
+          "fiscal_years": [
+            2023,
+            2024
+          ],
+          "metrics": [
+            "capital_expenditure",
+            "free_cash_flow",
+            "net_income",
+            "operating_cash_flow"
+          ]
+        },
+        "gap_id": null,
+        "supporting_period": null
+      }
+    },
+    {
+      "seq": 8,
+      "at": "2026-12-09T18:56:44.458260+00:00",
+      "type": "sec_read_reserved",
+      "data": {
+        "read": 3,
+        "url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000097476.json",
+        "ledger_seq": 5
+      }
+    },
+    {
+      "seq": 9,
+      "at": "2026-12-09T18:56:44.475769+00:00",
+      "type": "tool_completed",
+      "data": {
+        "action_id": "A1",
+        "tool": "annual_financials",
+        "outcome": "ok",
+        "error_category": null,
+        "new_evidence_ids": [
+          "fact:0000097476-25-000007:net_income:2023-12-31",
+          "fact:0000097476-25-000007:operating_cash_flow:2023-12-31",
+          "fact:0000097476-25-000007:capital_expenditure:2023-12-31",
+          "calc:free_cash_flow:2023-12-31",
+          "fact:0000097476-25-000007:net_income:2024-12-31",
+          "fact:0000097476-25-000007:operating_cash_flow:2024-12-31",
+          "fact:0000097476-25-000007:capital_expenditure:2024-12-31",
+          "calc:free_cash_flow:2024-12-31",
+          "calc:change:capital_expenditure:2023-12-31:2024-12-31",
+          "calc:change:free_cash_flow:2023-12-31:2024-12-31",
+          "calc:change:net_income:2023-12-31:2024-12-31",
+          "calc:change:operating_cash_flow:2023-12-31:2024-12-31"
+        ],
+        "gap_ids": [],
+        "elapsed_ms": 17.772,
+        "sec_reads": 3,
+        "sec_requests": 3
+      }
+    },
+    {
+      "seq": 10,
+      "at": "2026-12-09T18:56:44.500825+00:00",
+      "type": "decision_requested",
+      "data": {
+        "attempt": 2,
+        "purpose": "decide",
+        "finalize_only": false,
+        "visible_evidence_ids": [
+          "fact:0000097476-25-000007:net_income:2023-12-31",
+          "fact:0000097476-25-000007:operating_cash_flow:2023-12-31",
+          "fact:0000097476-25-000007:capital_expenditure:2023-12-31",
+          "calc:free_cash_flow:2023-12-31",
+          "fact:0000097476-25-000007:net_income:2024-12-31",
+          "fact:0000097476-25-000007:operating_cash_flow:2024-12-31",
+          "fact:0000097476-25-000007:capital_expenditure:2024-12-31",
+          "calc:free_cash_flow:2024-12-31",
+          "calc:change:capital_expenditure:2023-12-31:2024-12-31",
+          "calc:change:free_cash_flow:2023-12-31:2024-12-31",
+          "calc:change:net_income:2023-12-31:2024-12-31",
+          "calc:change:operating_cash_flow:2023-12-31:2024-12-31"
+        ],
+        "full_text_evidence_ids": [],
+        "open_gap_ids": [],
+        "estimated_input_tokens": 2183,
+        "timeout_seconds": 12.0,
+        "max_output_tokens": 4096
+      }
+    },
+    {
+      "seq": 11,
+      "at": "2026-12-09T18:56:47.497356+00:00",
+      "type": "decision_received",
+      "data": {
+        "attempt": 2,
+        "action": "filing_search",
+        "purpose": "Search MD&A in the 2024 10-K for management's explanation of the net income decline and capital expenditure's effect on free cash flow.",
+        "gap_id": null,
+        "arguments": {
+          "accession": "0000097476-25-000007",
+          "sections": [
+            "management_discussion"
+          ],
+          "query": "Search MD&A in the 2024 10-K for management's explanation of the net income decline and capital expenditure's effect on free cash flow."
+        },
+        "elapsed_ms": 2978.023
+      }
+    },
+    {
+      "seq": 12,
+      "at": "2026-12-09T18:56:47.509680+00:00",
+      "type": "tool_started",
+      "data": {
+        "action_id": "A2",
+        "attempt": 2,
+        "tool": "filing_search",
+        "purpose": "Search MD&A in the 2024 10-K for management's explanation of the net income decline and capital expenditure's effect on free cash flow.",
+        "arguments": {
+          "query": "Search MD&A in the 2024 10-K for management's explanation of the net income decline and capital expenditure's effect on free cash flow.",
+          "accession": "0000097476-25-000007",
+          "sections": [
+            "management_discussion"
+          ]
+        },
+        "gap_id": null,
+        "supporting_period": null
+      }
+    },
+    {
+      "seq": 13,
+      "at": "2026-12-09T18:56:47.514513+00:00",
+      "type": "sec_read_reserved",
+      "data": {
+        "read": 4,
+        "url": "https://www.sec.gov/Archives/edgar/data/97476/000009747625000007/txn-20241231.htm",
+        "ledger_seq": 7
+      }
+    },
+    {
+      "seq": 14,
+      "at": "2026-12-09T18:56:48.201166+00:00",
+      "type": "tool_completed",
+      "data": {
+        "action_id": "A2",
+        "tool": "filing_search",
+        "outcome": "ok",
+        "error_category": null,
+        "new_evidence_ids": [
+          "doc:0000097476-25-000007:P162",
+          "doc:0000097476-25-000007:P133",
+          "doc:0000097476-25-000007:P141",
+          "doc:0000097476-25-000007:P167"
+        ],
+        "gap_ids": [],
+        "elapsed_ms": 669.352,
+        "sec_reads": 4,
+        "sec_requests": 4
+      }
+    },
+    {
+      "seq": 15,
+      "at": "2026-12-09T18:56:48.215165+00:00",
+      "type": "decision_requested",
+      "data": {
+        "attempt": 3,
+        "purpose": "decide",
+        "finalize_only": false,
+        "visible_evidence_ids": [
+          "fact:0000097476-25-000007:net_income:2023-12-31",
+          "fact:0000097476-25-000007:operating_cash_flow:2023-12-31",
+          "fact:0000097476-25-000007:capital_expenditure:2023-12-31",
+          "calc:free_cash_flow:2023-12-31",
+          "fact:0000097476-25-000007:net_income:2024-12-31",
+          "fact:0000097476-25-000007:operating_cash_flow:2024-12-31",
+          "fact:0000097476-25-000007:capital_expenditure:2024-12-31",
+          "calc:free_cash_flow:2024-12-31",
+          "calc:change:capital_expenditure:2023-12-31:2024-12-31",
+          "calc:change:free_cash_flow:2023-12-31:2024-12-31",
+          "calc:change:net_income:2023-12-31:2024-12-31",
+          "calc:change:operating_cash_flow:2023-12-31:2024-12-31",
+          "doc:0000097476-25-000007:P162",
+          "doc:0000097476-25-000007:P133",
+          "doc:0000097476-25-000007:P141",
+          "doc:0000097476-25-000007:P167"
+        ],
+        "full_text_evidence_ids": [
+          "doc:0000097476-25-000007:P133",
+          "doc:0000097476-25-000007:P141",
+          "doc:0000097476-25-000007:P162",
+          "doc:0000097476-25-000007:P167"
+        ],
+        "open_gap_ids": [],
+        "estimated_input_tokens": 3050,
+        "timeout_seconds": 12.0,
+        "max_output_tokens": 4096
+      }
+    },
+    {
+      "seq": 16,
+      "at": "2026-12-09T18:56:52.584979+00:00",
+      "type": "decision_rejected",
+      "data": {
+        "attempt": 3,
+        "action": "filing_search",
+        "reason": "A repeated filing_search must set gap_id to one of the open gaps it addresses."
+      }
+    },
+    {
+      "seq": 17,
+      "at": "2026-12-09T18:56:52.586006+00:00",
+      "type": "decision_reply_excerpt",
+      "data": {
+        "attempt": 3,
+        "text": "{\"action\": \"filing_search\", \"purpose\": \"Search MD&A in the 2024 10-K for management's explanation of why net income declined in 2024.\", \"accession\": \"0000097476-25-000007\", \"sections\": [\"management_discussion\"], \"parts\": [], \"unknowns\": [], \"limitations\": []}",
+        "output_tokens": 107,
+        "thinking_tokens": 789
+      }
+    },
+    {
+      "seq": 18,
+      "at": "2026-12-09T18:56:52.597931+00:00",
+      "type": "collection_stopped",
+      "data": {
+        "reason": "attempt_reserve"
+      }
+    },
+    {
+      "seq": 19,
+      "at": "2026-12-09T18:56:52.606414+00:00",
+      "type": "decision_requested",
+      "data": {
+        "attempt": 4,
+        "purpose": "finalize",
+        "finalize_only": true,
+        "visible_evidence_ids": [
+          "fact:0000097476-25-000007:net_income:2023-12-31",
+          "fact:0000097476-25-000007:operating_cash_flow:2023-12-31",
+          "fact:0000097476-25-000007:capital_expenditure:2023-12-31",
+          "calc:free_cash_flow:2023-12-31",
+          "fact:0000097476-25-000007:net_income:2024-12-31",
+          "fact:0000097476-25-000007:operating_cash_flow:2024-12-31",
+          "fact:0000097476-25-000007:capital_expenditure:2024-12-31",
+          "calc:free_cash_flow:2024-12-31",
+          "calc:change:capital_expenditure:2023-12-31:2024-12-31",
+          "calc:change:free_cash_flow:2023-12-31:2024-12-31",
+          "calc:change:net_income:2023-12-31:2024-12-31",
+          "calc:change:operating_cash_flow:2023-12-31:2024-12-31",
+          "doc:0000097476-25-000007:P162",
+          "doc:0000097476-25-000007:P133",
+          "doc:0000097476-25-000007:P141",
+          "doc:0000097476-25-000007:P167"
+        ],
+        "full_text_evidence_ids": [
+          "doc:0000097476-25-000007:P133",
+          "doc:0000097476-25-000007:P141",
+          "doc:0000097476-25-000007:P162",
+          "doc:0000097476-25-000007:P167"
+        ],
+        "open_gap_ids": [],
+        "estimated_input_tokens": 3083,
+        "timeout_seconds": 12.0,
+        "max_output_tokens": 6144
+      }
+    },
+    {
+      "seq": 20,
+      "at": "2026-12-09T18:57:02.478089+00:00",
+      "type": "decision_received",
+      "data": {
+        "attempt": 4,
+        "action": "finish",
+        "purpose": "Summarize the 2023 to 2024 changes in net income, capital expenditures, and free cash flow, along with available management explanations and the gap on net income decline drivers.",
+        "gap_id": null,
+        "arguments": null,
+        "elapsed_ms": 9837.609
+      }
+    },
+    {
+      "seq": 21,
+      "at": "2026-12-09T18:57:02.478554+00:00",
+      "type": "final_received",
+      "data": {
+        "attempt": 4,
+        "action": "finish"
+      }
+    },
+    {
+      "seq": 22,
+      "at": "2026-12-09T18:57:02.533169+00:00",
+      "type": "run_finished",
+      "data": {
+        "phase": "finished",
+        "stop_reason": "answered",
+        "collection_stop": "attempt_reserve",
+        "status": "partial",
+        "findings": 8,
+        "rejected_findings": []
+      }
+    }
+  ],
+  "usage": {
+    "generation_attempts": 4,
+    "generation_attempts_unknown": 0,
+    "tool_invocations": 2,
+    "sec_reads": 4,
+    "sec_requests": 4,
+    "sec_requests_uncertain": 0,
+    "generation_attempts_suppressed": 0,
+    "latency_ms": 21258.123,
+    "estimated_input_tokens": 9255,
+    "input_tokens": 18114,
+    "output_tokens": 2248,
+    "thinking_tokens": 2419,
+    "estimated_cost_usd": "0.0621735",
+    "usage_unknown": false
+  },
+  "injected_faults": []
+}

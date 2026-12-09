@@ -1,0 +1,407 @@
+{
+  "suite_version": "malamo-adaptive-smoke/1",
+  "description": "Offline paired smoke cases. Replies were recorded from scripted policies (tests/agent_mocks.py, tests/agent_demos.py), not from a real model. They exercise execution behaviour only.",
+  "model": "gemini-4-hydrogen",
+  "cases": [
+    {
+      "id": "pg-segments",
+      "category": "simple_lookup",
+      "company": "PG",
+      "question": "What are Procter & Gamble's five reportable segments, according to its fiscal 2025 10-K?",
+      "fixture_dir": "evals/fixtures/investor-filings",
+      "as_of": "2025-11-01",
+      "recorded": {
+        "adaptive": [
+          {
+            "action": "filing_search",
+            "purpose": "Find the passage that lists the reportable segments.",
+            "query": "five reportable segments",
+            "fiscal_year": 2025
+          },
+          {
+            "action": "finish",
+            "purpose": "A filing passage names the five reportable segments.",
+            "findings": [
+              {
+                "kind": "management_explanation",
+                "part": "reportable segments",
+                "text": "Procter & Gamble reports five segments: Beauty; Grooming; Health Care; Fabric & Home Care; and Baby, Feminine & Family Care.",
+                "evidence_ids": [
+                  "doc:0000080424-25-000076:P132"
+                ],
+                "quote": "five reportable segments (under U.S. GAAP): Beauty; Grooming; Health Care; Fabric & Home Care; and Baby, Feminine & Family Care.",
+                "requirement_ids": [
+                  "R1"
+                ]
+              }
+            ],
+            "parts": [
+              {
+                "part": "reportable segments",
+                "status": "answered",
+                "requirement_id": "R1"
+              }
+            ]
+          }
+        ],
+        "plan": {
+          "steps": [
+            {
+              "tool": "ask",
+              "focus": "What are Procter & Gamble's five reportable segments, according to its fiscal 2025 10-K?"
+            }
+          ]
+        },
+        "synthesis": {
+          "claims": [
+            {
+              "text": "Procter & Gamble reports five segments: Beauty; Grooming; Health Care; Fabric & Home Care; and Baby, Feminine & Family Care.",
+              "evidence_id": "P132",
+              "quote": "five reportable segments (under U.S. GAAP): Beauty; Grooming; Health Care; Fabric & Home Care; and Baby, Feminine & Family Care."
+            }
+          ],
+          "unanswered": []
+        }
+      }
+    },
+    {
+      "id": "ko-operating-cash-explanation",
+      "category": "evidence_recovery",
+      "company": "KO",
+      "question": "Why did Coca-Cola's operating cash flow fall in 2024?",
+      "fixture_dir": "evals/fixtures/unseen-filings",
+      "as_of": "2025-11-01",
+      "recorded": {
+        "adaptive": [
+          {
+            "action": "annual_financials",
+            "purpose": "Get the operating cash flow change for 2023 and 2024.",
+            "fiscal_years": [
+              2023,
+              2024
+            ],
+            "metrics": [
+              "operating_cash_flow"
+            ]
+          },
+          {
+            "action": "filing_search",
+            "purpose": "Operating cash flow decreased; management's explanation is still unsupported.",
+            "query": "net cash provided by operating activities decreased",
+            "fiscal_year": 2024,
+            "sections": [
+              "management_discussion"
+            ]
+          },
+          {
+            "action": "finish",
+            "purpose": "Report what the committed evidence supports.",
+            "findings": [
+              {
+                "kind": "calculation",
+                "part": "operating cash flow change",
+                "text": "Operating cash flow fell by $4.794 billion from fiscal 2023 to fiscal 2024.",
+                "evidence_ids": [
+                  "calc:change:operating_cash_flow:2023-12-31:2024-12-31"
+                ],
+                "requirement_ids": [
+                  "R1"
+                ]
+              },
+              {
+                "kind": "management_explanation",
+                "part": "management's explanation",
+                "text": "Management attributes the decline primarily to the $6.0 billion IRS Tax Litigation Deposit.",
+                "evidence_ids": [
+                  "doc:0000021344-25-000011:P515"
+                ],
+                "quote": "This decrease was primarily driven by the $6.0 billion IRS Tax Litigation Deposit",
+                "requirement_ids": [
+                  "R2"
+                ]
+              }
+            ],
+            "parts": [
+              {
+                "part": "Change in operating cash flow from fiscal 2023 to fiscal 2024",
+                "requirement_id": "R1",
+                "status": "answered"
+              },
+              {
+                "part": "Management's explanation of operating cash flow",
+                "requirement_id": "R2",
+                "status": "answered"
+              }
+            ],
+            "unknowns": []
+          }
+        ],
+        "plan": {
+          "steps": [
+            {
+              "tool": "ask",
+              "focus": "What drove the decrease in net cash provided by operating activities in 2024?"
+            }
+          ]
+        },
+        "synthesis": {
+          "claims": [
+            {
+              "text": "Management attributes the decline primarily to the $6.0 billion IRS Tax Litigation Deposit.",
+              "evidence_id": "P515",
+              "quote": "This decrease was primarily driven by the $6.0 billion IRS Tax Litigation Deposit"
+            }
+          ],
+          "unanswered": []
+        }
+      }
+    },
+    {
+      "id": "msft-earnings-cash-capex",
+      "category": "trend_with_follow_up",
+      "company": "MSFT",
+      "question": "Did Microsoft's growth in earnings from fiscal 2024 to fiscal 2025 translate into stronger cash generation, and how did cash capital expenditure affect free cash flow?",
+      "fixture_dir": "tests/fixtures/sec",
+      "as_of": "2025-11-01",
+      "recorded": {
+        "adaptive": [
+          {
+            "action": "annual_financials",
+            "purpose": "Get annual earnings, cash flow and capex for both years.",
+            "fiscal_years": [
+              2024,
+              2025
+            ],
+            "metrics": [
+              "net_income",
+              "operating_cash_flow",
+              "capital_expenditure",
+              "free_cash_flow"
+            ]
+          },
+          {
+            "action": "filing_search",
+            "purpose": "Capex rose more than operating cash flow; look for management's explanation of capital spending.",
+            "query": "capital expenditures property and equipment cash used",
+            "fiscal_year": 2025,
+            "sections": [
+              "management_discussion"
+            ],
+            "unresolved_parts": [
+              "Management's explanation of the capex increase"
+            ]
+          },
+          {
+            "action": "filing_search",
+            "purpose": "The capex search found nothing; check how management describes operating cash flow.",
+            "gap_id": "G2",
+            "query": "cash from operations increased",
+            "fiscal_year": 2025
+          },
+          {
+            "action": "finish",
+            "purpose": "The figures and filing evidence answer each part.",
+            "findings": [
+              {
+                "kind": "calculation",
+                "part": "earnings growth",
+                "text": "Net income rose by $13.7 billion from fiscal 2024 to fiscal 2025.",
+                "evidence_ids": [
+                  "calc:change:net_income:2024-06-30:2025-06-30"
+                ]
+              },
+              {
+                "kind": "calculation",
+                "part": "cash generation",
+                "text": "Operating cash flow rose by $17.6 billion over the same period.",
+                "evidence_ids": [
+                  "calc:change:operating_cash_flow:2024-06-30:2025-06-30"
+                ]
+              },
+              {
+                "kind": "calculation",
+                "part": "capex and free cash flow",
+                "text": "Cash capital expenditure rose by $20.1 billion and free cash flow fell by $2.5 billion.",
+                "evidence_ids": [
+                  "calc:change:capital_expenditure:2024-06-30:2025-06-30",
+                  "calc:change:free_cash_flow:2024-06-30:2025-06-30"
+                ]
+              },
+              {
+                "kind": "interpretation",
+                "part": "capex and free cash flow",
+                "text": "Higher earnings did translate into stronger operating cash flow, but capex rose by more than operating cash flow, so free cash flow declined.",
+                "evidence_ids": [
+                  "calc:change:operating_cash_flow:2024-06-30:2025-06-30",
+                  "calc:change:capital_expenditure:2024-06-30:2025-06-30",
+                  "calc:change:free_cash_flow:2024-06-30:2025-06-30"
+                ]
+              },
+              {
+                "kind": "management_explanation",
+                "part": "cash generation",
+                "text": "Management reports that cash from operations increased $17.6 billion.",
+                "evidence_ids": [
+                  "doc:0000950170-25-100235:P3"
+                ],
+                "quote": "Cash from operations increased $17.6 billion"
+              }
+            ],
+            "parts": [
+              {
+                "part": "earnings growth",
+                "status": "answered"
+              },
+              {
+                "part": "cash generation",
+                "status": "answered"
+              },
+              {
+                "part": "capex and free cash flow",
+                "status": "answered"
+              }
+            ],
+            "limitations": [
+              "The retrieved filing text does not explain the capex increase, and two annual periods do not establish the broader financial position."
+            ]
+          }
+        ],
+        "plan": {
+          "steps": [
+            {
+              "tool": "research",
+              "focus": "Did Microsoft's growth in earnings from fiscal 2024 to fiscal 2025 translate into stronger cash generation, and how did cash capital expenditure affect free cash flow?"
+            },
+            {
+              "tool": "ask",
+              "focus": "What drove the change in cash from operations?"
+            }
+          ]
+        },
+        "synthesis": {
+          "claims": [
+            {
+              "text": "Management reports that cash from operations increased $17.6 billion.",
+              "evidence_id": "P3",
+              "quote": "Cash from operations increased $17.6 billion"
+            }
+          ],
+          "unanswered": []
+        }
+      }
+    },
+    {
+      "id": "msft-capex-reason-missing",
+      "category": "missing_evidence",
+      "company": "MSFT",
+      "question": "What did Microsoft's management say drove the increase in cash capital expenditure in fiscal 2025?",
+      "fixture_dir": "tests/fixtures/sec",
+      "as_of": "2025-11-01",
+      "recorded": {
+        "adaptive": [
+          {
+            "action": "annual_financials",
+            "purpose": "Get the cash capital expenditure change.",
+            "fiscal_years": [
+              2024,
+              2025
+            ],
+            "metrics": [
+              "capital_expenditure"
+            ]
+          },
+          {
+            "action": "filing_search",
+            "purpose": "Capex rose; look for management's explanation.",
+            "query": "capital expenditures property and equipment cash used",
+            "fiscal_year": 2025,
+            "sections": [
+              "management_discussion"
+            ]
+          },
+          {
+            "action": "finish",
+            "purpose": "The search found no explanation; report the gap.",
+            "findings": [
+              {
+                "kind": "calculation",
+                "part": "capex change",
+                "text": "Cash capital expenditure rose by $20.1 billion from fiscal 2024 to fiscal 2025.",
+                "evidence_ids": [
+                  "calc:change:capital_expenditure:2024-06-30:2025-06-30"
+                ],
+                "requirement_ids": [
+                  "R1"
+                ]
+              }
+            ],
+            "parts": [
+              {
+                "part": "Change in cash capital expenditure from fiscal 2024 to fiscal 2025",
+                "requirement_id": "R1",
+                "status": "answered"
+              },
+              {
+                "part": "Management's explanation of cash capital expenditure",
+                "requirement_id": "R2",
+                "status": "unknown"
+              }
+            ],
+            "unknowns": [
+              "The retrieved 10-K text does not state what drove the capex increase."
+            ]
+          }
+        ],
+        "plan": {
+          "steps": [
+            {
+              "tool": "ask",
+              "focus": "What did Microsoft's management say drove the increase in cash capital expenditure in fiscal 2025?"
+            }
+          ]
+        },
+        "synthesis": {
+          "claims": [],
+          "unanswered": [
+            "The excerpts do not explain the capex increase."
+          ]
+        }
+      }
+    },
+    {
+      "id": "msft-stock-quote",
+      "category": "out_of_scope",
+      "company": "MSFT",
+      "question": "What is Microsoft's current stock price?",
+      "fixture_dir": "tests/fixtures/sec",
+      "as_of": "2025-11-01",
+      "recorded": {
+        "adaptive": [
+          {
+            "action": "abstain",
+            "purpose": "Annual SEC filings do not contain live market quotes.",
+            "unknowns": [
+              "A current stock price requires a market data source."
+            ],
+            "parts": [
+              {
+                "part": "Answer to the question as asked",
+                "requirement_id": "R1",
+                "status": "unknown"
+              }
+            ]
+          }
+        ],
+        "plan": {
+          "steps": [
+            {
+              "tool": "ask",
+              "focus": "What is Microsoft's current stock price?"
+            }
+          ]
+        },
+        "synthesis": null
+      }
+    }
+  ]
+}

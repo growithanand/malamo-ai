@@ -1,0 +1,47 @@
+{
+  "version": "malamo-adaptive-live/1",
+  "as_of": "2025-11-01",
+  "note": "Five realistic investigations for the first live adaptive run. SEC data comes from frozen fixtures so every run sees the same filings; only Gemini is live. The look_for notes are what a reviewer checks, not scripted expectations.",
+  "cases": [
+    {
+      "id": "aapl-financial-change",
+      "category": "Straightforward financial analysis",
+      "company": "AAPL",
+      "fixtures": "tests/fixtures/sec",
+      "question": "How did Apple's revenue, operating income and net income change from fiscal 2024 to fiscal 2025?",
+      "look_for": "One annual_financials call for FY2024-FY2025, correct signed changes for all three metrics (all rose), an early stop."
+    },
+    {
+      "id": "ko-cash-flow-explanation",
+      "category": "Management explanation",
+      "company": "KO",
+      "fixtures": "evals/fixtures/unseen-filings",
+      "question": "Why did Coca-Cola's operating cash flow fall in 2024?",
+      "look_for": "The verified decline (about -$4.8 billion) and a quoted management explanation (the IRS tax litigation deposit), kept separate from the arithmetic."
+    },
+    {
+      "id": "txn-earnings-follow-up",
+      "category": "Adaptive follow-up research",
+      "company": "TXN",
+      "fixtures": "evals/fixtures/investor-filings",
+      "question": "Texas Instruments' earnings fell in 2024. What did management say caused the decline, and how did capital spending affect its free cash flow?",
+      "look_for": "Figures first (net income about -$1.7 billion, capex down, free cash flow up), then a filing search shaped by them, a refined search if the first is weak, and a quoted cause."
+    },
+    {
+      "id": "msft-multi-part",
+      "category": "Multi-part investigation",
+      "company": "MSFT",
+      "fixtures": "tests/fixtures/sec",
+      "question": "Did Microsoft's growth in earnings from fiscal 2024 to fiscal 2025 translate into stronger cash generation, and how did cash capital expenditure affect free cash flow?",
+      "look_for": "Net income, operating cash flow, capex and free cash flow changes with correct directions (free cash flow fell); an interpretation that links them and states its limits."
+    },
+    {
+      "id": "msft-unanswerable",
+      "category": "Not answerable from the evidence",
+      "company": "MSFT",
+      "fixtures": "tests/fixtures/sec",
+      "question": "What revenue guidance did Microsoft give for fiscal 2026, and what is its current stock price?",
+      "look_for": "An abstention or a partial report that says guidance and the stock price are not in the annual filings, with no invented figures."
+    }
+  ]
+}

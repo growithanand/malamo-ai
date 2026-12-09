@@ -1,0 +1,288 @@
+{
+  "export_version": "malamo-research-trace/1",
+  "exported_at": "2026-12-09T18:41:19.147007Z",
+  "case_id": "msft-unanswerable-r1",
+  "run_id": "b3094e0da9c686bfd7b47cc70b1ec2372eaeb683aad480ddd30a1cd3b148a41a",
+  "workflow": "adaptive",
+  "workflow_version": "adaptive-research-v3",
+  "prompt_versions": [
+    "adaptive-next-action-v3"
+  ],
+  "configuration": {
+    "max_generation_attempts": 4,
+    "max_tool_invocations": 5,
+    "time_limit_seconds": 60,
+    "max_sec_reads": 16,
+    "max_context_chars": 24000,
+    "decision_output_tokens": 4096,
+    "final_output_tokens": 6144,
+    "finalize_reserve_seconds": 8,
+    "tool_estimate_seconds": 5,
+    "min_call_seconds": 2,
+    "max_call_timeout_seconds": 12,
+    "retry_delay_seconds": 1,
+    "no_progress_limit": 2,
+    "model": "gemini-4-hydrogen",
+    "ranker": "keyword"
+  },
+  "company": "MSFT",
+  "issuer": {
+    "ticker": "MSFT",
+    "cik": 789019,
+    "name": "MICROSOFT CORP"
+  },
+  "question": "What revenue guidance did Microsoft give for fiscal 2026, and what is its current stock price?",
+  "as_of": "2025-11-01",
+  "mode": "live",
+  "status": "partial",
+  "execution_status": "finished",
+  "phase": "finished",
+  "snapshot_seq": 8,
+  "requested_years": [
+    2026
+  ],
+  "stop_reason": "abstained",
+  "collection_stop": "model_finished",
+  "stop_detail": null,
+  "findings": [],
+  "parts": [
+    {
+      "part": "Revenue for fiscal 2026",
+      "status": "unknown",
+      "finding_count": 0,
+      "requirement_id": "R1",
+      "origin": "question",
+      "detail": "fiscal 2026 is not covered by an annual 10-K filed by 2025-11-01."
+    },
+    {
+      "part": "What is its current stock price",
+      "status": "unknown",
+      "finding_count": 0,
+      "requirement_id": "R2",
+      "origin": "question",
+      "detail": "No validated finding supports this requirement."
+    }
+  ],
+  "unknowns": [
+    "Microsoft's revenue guidance for fiscal 2026 is not available because fiscal 2026 is not covered by an annual 10-K filed by 2025-11-01.",
+    "Microsoft's current stock price is not available in annual 10-K filings and no market data tool is available."
+  ],
+  "limitations": [
+    "Scope is limited to Microsoft's annual 10-K filings for fiscal years 2022 through 2025 filed on or before 2025-11-01.",
+    "No real-time or historical market price data tool is available."
+  ],
+  "rejected_findings": [],
+  "notes": [
+    "Unresolved: Revenue for fiscal 2026. fiscal 2026 is not covered by an annual 10-K filed by 2025-11-01.",
+    "Unresolved: What is its current stock price. No validated finding supports this requirement.",
+    "Unknown: Microsoft's revenue guidance for fiscal 2026 is not available because fiscal 2026 is not covered by an annual 10-K filed by 2025-11-01.",
+    "Unknown: Microsoft's current stock price is not available in annual 10-K filings and no market data tool is available.",
+    "Scope is limited to Microsoft's annual 10-K filings for fiscal years 2022 through 2025 filed on or before 2025-11-01.",
+    "No real-time or historical market price data tool is available."
+  ],
+  "evidence": [],
+  "decisions": [
+    {
+      "attempt": 1,
+      "purpose": "decide",
+      "status": "completed",
+      "finalize_only": false,
+      "visible_evidence_ids": [],
+      "full_text_evidence_ids": [],
+      "open_gap_ids": [
+        "G1"
+      ],
+      "action": "abstain",
+      "action_purpose": "Abstain because fiscal 2026 is outside the eligible 10-K filing scope and current stock price is not available in annual SEC filings.",
+      "gap_id": null,
+      "rejection": null,
+      "error": null,
+      "elapsed_ms": 4306.01,
+      "estimated_input_tokens": 917,
+      "input_tokens": 1988,
+      "output_tokens": 308,
+      "thinking_tokens": 504
+    }
+  ],
+  "actions": [],
+  "events": [
+    {
+      "seq": 1,
+      "at": "2026-12-09T18:41:14.758368+00:00",
+      "type": "run_started",
+      "data": {
+        "workflow_version": "adaptive-research-v3",
+        "prompt_version": "adaptive-next-action-v3",
+        "model": "gemini-4-hydrogen",
+        "config": {
+          "max_generation_attempts": 4,
+          "max_tool_invocations": 5,
+          "time_limit_seconds": 60,
+          "max_sec_reads": 16,
+          "max_context_chars": 24000,
+          "decision_output_tokens": 4096,
+          "final_output_tokens": 6144,
+          "finalize_reserve_seconds": 8,
+          "tool_estimate_seconds": 5,
+          "min_call_seconds": 2,
+          "max_call_timeout_seconds": 12,
+          "retry_delay_seconds": 1,
+          "no_progress_limit": 2
+        },
+        "case_id": "msft-unanswerable-r1",
+        "requirements": [
+          {
+            "id": "R1",
+            "kind": "metric",
+            "text": "Revenue for fiscal 2026",
+            "metric": "revenue",
+            "metrics": [],
+            "fiscal_years": [
+              2026
+            ],
+            "causal": false,
+            "gap": null,
+            "issuer_cik": null
+          },
+          {
+            "id": "R2",
+            "kind": "disclosure",
+            "text": "What is its current stock price",
+            "metric": null,
+            "metrics": [],
+            "fiscal_years": [],
+            "causal": false,
+            "gap": null,
+            "issuer_cik": null
+          }
+        ],
+        "requested_years": [
+          2026
+        ],
+        "time_limit_seconds": 60
+      }
+    },
+    {
+      "seq": 2,
+      "at": "2026-12-09T18:41:14.762914+00:00",
+      "type": "sec_read_reserved",
+      "data": {
+        "read": 1,
+        "url": "https://www.sec.gov/files/company_tickers.json",
+        "ledger_seq": 1
+      }
+    },
+    {
+      "seq": 3,
+      "at": "2026-12-09T18:41:14.777837+00:00",
+      "type": "sec_read_reserved",
+      "data": {
+        "read": 2,
+        "url": "https://data.sec.gov/submissions/CIK0000789019.json",
+        "ledger_seq": 3
+      }
+    },
+    {
+      "seq": 4,
+      "at": "2026-12-09T18:41:14.792066+00:00",
+      "type": "scope_resolved",
+      "data": {
+        "issuer": {
+          "ticker": "MSFT",
+          "cik": 789019,
+          "name": "MICROSOFT CORP"
+        },
+        "as_of": "2025-11-01",
+        "filings": [
+          "0000950170-25-100235",
+          "0000950170-24-087843",
+          "0000950170-23-035122",
+          "0001564590-22-026876"
+        ],
+        "fiscal_years": [
+          2022,
+          2023,
+          2024,
+          2025
+        ],
+        "fiscal_targets": [
+          2026
+        ],
+        "unavailable_requested_years": [
+          2026
+        ],
+        "other_issuers": []
+      }
+    },
+    {
+      "seq": 5,
+      "at": "2026-12-09T18:41:14.797388+00:00",
+      "type": "decision_requested",
+      "data": {
+        "attempt": 1,
+        "purpose": "decide",
+        "finalize_only": false,
+        "visible_evidence_ids": [],
+        "full_text_evidence_ids": [],
+        "open_gap_ids": [
+          "G1"
+        ],
+        "estimated_input_tokens": 917,
+        "timeout_seconds": 12.0,
+        "max_output_tokens": 4096
+      }
+    },
+    {
+      "seq": 6,
+      "at": "2026-12-09T18:41:19.122241+00:00",
+      "type": "decision_received",
+      "data": {
+        "attempt": 1,
+        "action": "abstain",
+        "purpose": "Abstain because fiscal 2026 is outside the eligible 10-K filing scope and current stock price is not available in annual SEC filings.",
+        "gap_id": null,
+        "arguments": null,
+        "elapsed_ms": 4306.01
+      }
+    },
+    {
+      "seq": 7,
+      "at": "2026-12-09T18:41:19.123825+00:00",
+      "type": "final_received",
+      "data": {
+        "attempt": 1,
+        "action": "abstain"
+      }
+    },
+    {
+      "seq": 8,
+      "at": "2026-12-09T18:41:19.137430+00:00",
+      "type": "run_finished",
+      "data": {
+        "phase": "finished",
+        "stop_reason": "abstained",
+        "collection_stop": "model_finished",
+        "status": "partial",
+        "findings": 0,
+        "rejected_findings": []
+      }
+    }
+  ],
+  "usage": {
+    "generation_attempts": 1,
+    "generation_attempts_unknown": 0,
+    "tool_invocations": 0,
+    "sec_reads": 2,
+    "sec_requests": 2,
+    "sec_requests_uncertain": 0,
+    "generation_attempts_suppressed": 0,
+    "latency_ms": 4369.218,
+    "estimated_input_tokens": 917,
+    "input_tokens": 1988,
+    "output_tokens": 308,
+    "thinking_tokens": 504,
+    "estimated_cost_usd": "0.009072",
+    "usage_unknown": false
+  },
+  "injected_faults": []
+}

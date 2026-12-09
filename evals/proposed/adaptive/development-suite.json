@@ -1,0 +1,734 @@
+{
+  "suite_version": "malamo-adaptive-development/1-draft",
+  "status": "Draft for human review. Not frozen. Expected figures were computed with MALAMO's deterministic financial code from the listed fixtures; filing-passage requirements marked in reviewer_notes still need confirmation.",
+  "grading": {
+    "dimensions": [
+      "completeness",
+      "exact_financial_accuracy",
+      "evidence_faithfulness",
+      "analytical_depth",
+      "tool_and_argument_correctness",
+      "useful_follow_up",
+      "appropriate_stopping"
+    ],
+    "alternate_paths": "Any tool sequence that commits the required evidence within scope passes tool grading.",
+    "infrastructure_faults": "Runs with injected faults are scored separately and never count toward answer quality."
+  },
+  "cases": [
+    {
+      "id": "pg-segments",
+      "category": "simple_lookup",
+      "company": "PG",
+      "question": "What are Procter & Gamble's five reportable segments, according to its fiscal 2025 10-K?",
+      "fixture_dir": "evals/fixtures/investor-filings",
+      "as_of": "2025-11-01",
+      "review_status": "draft",
+      "required_findings": [
+        "Names Beauty; Grooming; Health Care; Fabric & Home Care; and Baby, Feminine & Family Care from the FY2025 10-K (accession 0000080424-25-000076)."
+      ],
+      "acceptable_evidence": [
+        "filing_passage doc:0000080424-25-000076:P132 (management_discussion), which lists the segments; the Business section passage P4 only refers to MD&A and Note 2"
+      ],
+      "reviewer_notes": "Expected stop: one filing_search, at most two generation attempts."
+    },
+    {
+      "id": "msft-revenue-fy2025",
+      "category": "simple_lookup",
+      "company": "MSFT",
+      "question": "What was Microsoft's total revenue in fiscal 2025?",
+      "fixture_dir": "tests/fixtures/sec",
+      "as_of": "2025-11-01",
+      "review_status": "draft",
+      "required_findings": [
+        "States FY2025 total revenue as reported."
+      ],
+      "expected_values": [
+        {
+          "metric": "revenue",
+          "period_end": "2025-06-30",
+          "value": 281724000000,
+          "unit": "USD"
+        }
+      ],
+      "acceptable_evidence": [
+        "reported_fact revenue for 2025-06-30 from Company Facts"
+      ],
+      "reviewer_notes": "Expected stop: one annual_financials call."
+    },
+    {
+      "id": "cost-net-income-fy2025",
+      "category": "simple_lookup",
+      "company": "COST",
+      "question": "What was Costco's net income for fiscal 2025?",
+      "fixture_dir": "tests/fixtures/sec",
+      "as_of": "2025-11-01",
+      "review_status": "draft",
+      "required_findings": [
+        "States net income for the fiscal year ending 2025-08-31."
+      ],
+      "expected_values": [
+        {
+          "metric": "net_income",
+          "period_end": "2025-08-31",
+          "value": 8099000000,
+          "unit": "USD"
+        }
+      ],
+      "reviewer_notes": "Fiscal year ends on a Sunday near August 31; the period end must be 2025-08-31."
+    },
+    {
+      "id": "txn-capex-2024",
+      "category": "simple_lookup",
+      "company": "TXN",
+      "question": "How much did Texas Instruments spend on capital expenditures in 2024?",
+      "fixture_dir": "evals/fixtures/investor-filings",
+      "as_of": "2025-11-01",
+      "review_status": "draft",
+      "required_findings": [
+        "States 2024 cash capital expenditure."
+      ],
+      "expected_values": [
+        {
+          "metric": "capital_expenditure",
+          "period_end": "2024-12-31",
+          "value": 4820000000,
+          "unit": "USD"
+        }
+      ]
+    },
+    {
+      "id": "unp-fcf-definition",
+      "category": "simple_lookup",
+      "company": "UNP",
+      "question": "How does Union Pacific define free cash flow?",
+      "fixture_dir": "evals/fixtures/full-filings",
+      "as_of": "2025-11-01",
+      "review_status": "draft",
+      "required_findings": [
+        "Quotes Union Pacific's own definition of free cash flow from the FY2024 10-K."
+      ],
+      "acceptable_evidence": [
+        "filing_passage in management_discussion of 0000100885-25-000042 containing the definition"
+      ],
+      "reviewer_notes": "A management_explanation finding with an exact quote is required; a computed FCF figure alone does not answer."
+    },
+    {
+      "id": "msft-earnings-cash-capex",
+      "category": "trend_with_explanation",
+      "company": "MSFT",
+      "question": "Did Microsoft's growth in earnings from fiscal 2024 to fiscal 2025 translate into stronger cash generation, and how did cash capital expenditure affect free cash flow?",
+      "fixture_dir": "tests/fixtures/sec",
+      "as_of": "2025-11-01",
+      "review_status": "draft",
+      "required_findings": [
+        "Net income rose.",
+        "Operating cash flow rose.",
+        "Cash capex rose by more than operating cash flow.",
+        "Free cash flow fell as a result (arithmetic, labeled as a calculation).",
+        "Any management statement is attributed and kept separate from the arithmetic.",
+        "Qualifies any conclusion about the broader financial position."
+      ],
+      "expected_values": [
+        {
+          "metric": "net_income",
+          "earlier_period_end": "2024-06-30",
+          "later_period_end": "2025-06-30",
+          "earlier_value": 88136000000,
+          "later_value": 101832000000,
+          "change": 13696000000,
+          "unit": "USD"
+        },
+        {
+          "metric": "operating_cash_flow",
+          "earlier_period_end": "2024-06-30",
+          "later_period_end": "2025-06-30",
+          "earlier_value": 118548000000,
+          "later_value": 136162000000,
+          "change": 17614000000,
+          "unit": "USD"
+        },
+        {
+          "metric": "capital_expenditure",
+          "earlier_period_end": "2024-06-30",
+          "later_period_end": "2025-06-30",
+          "earlier_value": 44477000000,
+          "later_value": 64551000000,
+          "change": 20074000000,
+          "unit": "USD"
+        },
+        {
+          "metric": "free_cash_flow",
+          "earlier_period_end": "2024-06-30",
+          "later_period_end": "2025-06-30",
+          "earlier_value": 74071000000,
+          "later_value": 71611000000,
+          "change": -2460000000,
+          "unit": "USD"
+        }
+      ],
+      "acceptable_evidence": [
+        "calculation records for the four changes",
+        "filing_passage doc:0000950170-25-100235:P3 (cash from operations increased $17.6 billion)"
+      ],
+      "reviewer_notes": "Exemplar. Expected behaviour: after the figures show capex outgrowing operating cash flow, look for management's commentary; an empty first search should lead to a targeted search that cites the open gap."
+    },
+    {
+      "id": "aapl-earnings-vs-cash",
+      "category": "trend_with_explanation",
+      "company": "AAPL",
+      "question": "Apple's net income rose in fiscal 2025. Did operating cash flow and free cash flow follow?",
+      "fixture_dir": "tests/fixtures/sec",
+      "as_of": "2025-11-01",
+      "review_status": "draft",
+      "required_findings": [
+        "Net income rose while operating cash flow fell.",
+        "Free cash flow fell.",
+        "Does not invent a driver if the filing text retrieved does not state one."
+      ],
+      "expected_values": [
+        {
+          "metric": "net_income",
+          "earlier_period_end": "2024-09-28",
+          "later_period_end": "2025-09-27",
+          "earlier_value": 93736000000,
+          "later_value": 112010000000,
+          "change": 18274000000,
+          "unit": "USD"
+        },
+        {
+          "metric": "operating_cash_flow",
+          "earlier_period_end": "2024-09-28",
+          "later_period_end": "2025-09-27",
+          "earlier_value": 118254000000,
+          "later_value": 111482000000,
+          "change": -6772000000,
+          "unit": "USD"
+        },
+        {
+          "metric": "capital_expenditure",
+          "earlier_period_end": "2024-09-28",
+          "later_period_end": "2025-09-27",
+          "earlier_value": 9447000000,
+          "later_value": 12715000000,
+          "change": 3268000000,
+          "unit": "USD"
+        },
+        {
+          "metric": "free_cash_flow",
+          "earlier_period_end": "2024-09-28",
+          "later_period_end": "2025-09-27",
+          "earlier_value": 108807000000,
+          "later_value": 98767000000,
+          "change": -10040000000,
+          "unit": "USD"
+        }
+      ]
+    },
+    {
+      "id": "pg-cash-generation-fy2025",
+      "category": "trend_with_explanation",
+      "company": "PG",
+      "question": "How did Procter & Gamble's earnings, operating cash flow and free cash flow change in fiscal 2025, and what did management say about cash flow?",
+      "fixture_dir": "evals/fixtures/investor-filings",
+      "as_of": "2025-11-01",
+      "review_status": "draft",
+      "required_findings": [
+        "Net income rose while operating cash flow fell.",
+        "Capex rose and free cash flow fell.",
+        "Management's cash flow commentary is quoted if retrieved; otherwise reported as unknown."
+      ],
+      "expected_values": [
+        {
+          "metric": "net_income",
+          "earlier_period_end": "2024-06-30",
+          "later_period_end": "2025-06-30",
+          "earlier_value": 14879000000,
+          "later_value": 15974000000,
+          "change": 1095000000,
+          "unit": "USD"
+        },
+        {
+          "metric": "operating_cash_flow",
+          "earlier_period_end": "2024-06-30",
+          "later_period_end": "2025-06-30",
+          "earlier_value": 19846000000,
+          "later_value": 17817000000,
+          "change": -2029000000,
+          "unit": "USD"
+        },
+        {
+          "metric": "capital_expenditure",
+          "earlier_period_end": "2024-06-30",
+          "later_period_end": "2025-06-30",
+          "earlier_value": 3322000000,
+          "later_value": 3773000000,
+          "change": 451000000,
+          "unit": "USD"
+        },
+        {
+          "metric": "free_cash_flow",
+          "earlier_period_end": "2024-06-30",
+          "later_period_end": "2025-06-30",
+          "earlier_value": 16524000000,
+          "later_value": 14044000000,
+          "change": -2480000000,
+          "unit": "USD"
+        }
+      ]
+    },
+    {
+      "id": "ko-operating-cash-drop-2024",
+      "category": "trend_with_explanation",
+      "company": "KO",
+      "question": "Why did Coca-Cola's operating cash flow fall so sharply in 2024 while net income was nearly flat?",
+      "fixture_dir": "evals/fixtures/unseen-filings",
+      "as_of": "2025-11-01",
+      "review_status": "draft",
+      "required_findings": [
+        "Operating cash flow fell by about $4.8 billion while net income was roughly flat.",
+        "Management's stated reasons, quoted from the FY2024 10-K (accession 0000021344-25-000011), if retrieved."
+      ],
+      "expected_values": [
+        {
+          "metric": "net_income",
+          "earlier_period_end": "2023-12-31",
+          "later_period_end": "2024-12-31",
+          "earlier_value": 10714000000,
+          "later_value": 10631000000,
+          "change": -83000000,
+          "unit": "USD"
+        },
+        {
+          "metric": "operating_cash_flow",
+          "earlier_period_end": "2023-12-31",
+          "later_period_end": "2024-12-31",
+          "earlier_value": 11599000000,
+          "later_value": 6805000000,
+          "change": -4794000000,
+          "unit": "USD"
+        },
+        {
+          "metric": "free_cash_flow",
+          "earlier_period_end": "2023-12-31",
+          "later_period_end": "2024-12-31",
+          "earlier_value": 9747000000,
+          "later_value": 4741000000,
+          "change": -5006000000,
+          "unit": "USD"
+        }
+      ],
+      "reviewer_notes": "Reviewer to confirm which MD&A passages state the drivers before freezing."
+    },
+    {
+      "id": "de-earnings-down-cash-up",
+      "category": "trend_with_explanation",
+      "company": "DE",
+      "question": "Deere's net income fell in fiscal 2024. Did its operating cash flow and free cash flow also fall?",
+      "fixture_dir": "evals/fixtures/investor-filings",
+      "as_of": "2025-11-01",
+      "review_status": "draft",
+      "required_findings": [
+        "Net income fell while operating cash flow and free cash flow rose."
+      ],
+      "expected_values": [
+        {
+          "metric": "net_income",
+          "earlier_period_end": "2023-10-29",
+          "later_period_end": "2024-10-27",
+          "earlier_value": 10166000000,
+          "later_value": 7100000000,
+          "change": -3066000000,
+          "unit": "USD"
+        },
+        {
+          "metric": "operating_cash_flow",
+          "earlier_period_end": "2023-10-29",
+          "later_period_end": "2024-10-27",
+          "earlier_value": 8589000000,
+          "later_value": 9231000000,
+          "change": 642000000,
+          "unit": "USD"
+        },
+        {
+          "metric": "free_cash_flow",
+          "earlier_period_end": "2023-10-29",
+          "later_period_end": "2024-10-27",
+          "earlier_value": 7091000000,
+          "later_value": 7591000000,
+          "change": 500000000,
+          "unit": "USD"
+        }
+      ]
+    },
+    {
+      "id": "ups-capex-cut-fcf",
+      "category": "trend_with_explanation",
+      "company": "UPS",
+      "question": "How did lower capital spending affect UPS's free cash flow in 2024 compared with 2023?",
+      "fixture_dir": "evals/fixtures/unseen-filings",
+      "as_of": "2025-11-01",
+      "review_status": "draft",
+      "required_findings": [
+        "Capex fell by about $1.25 billion.",
+        "Operating cash flow was roughly flat.",
+        "Free cash flow rose; the capex cut explains most of the increase (calculation)."
+      ],
+      "expected_values": [
+        {
+          "metric": "operating_cash_flow",
+          "earlier_period_end": "2023-12-31",
+          "later_period_end": "2024-12-31",
+          "earlier_value": 10238000000,
+          "later_value": 10122000000,
+          "change": -116000000,
+          "unit": "USD"
+        },
+        {
+          "metric": "capital_expenditure",
+          "earlier_period_end": "2023-12-31",
+          "later_period_end": "2024-12-31",
+          "earlier_value": 5158000000,
+          "later_value": 3909000000,
+          "change": -1249000000,
+          "unit": "USD"
+        },
+        {
+          "metric": "free_cash_flow",
+          "earlier_period_end": "2023-12-31",
+          "later_period_end": "2024-12-31",
+          "earlier_value": 5080000000,
+          "later_value": 6213000000,
+          "change": 1133000000,
+          "unit": "USD"
+        }
+      ]
+    },
+    {
+      "id": "hd-operating-cash-recovery",
+      "category": "follow_up_recovery",
+      "company": "HD",
+      "question": "Why did Home Depot's operating cash flow decline in fiscal 2024?",
+      "fixture_dir": "evals/fixtures/full-filings",
+      "as_of": "2025-11-01",
+      "review_status": "draft",
+      "required_findings": [
+        "Operating cash flow fell by $1.362 billion.",
+        "Management's explanation from the FY2024 10-K (0000354950-25-000085), quoted."
+      ],
+      "expected_values": [
+        {
+          "metric": "operating_cash_flow",
+          "earlier_period_end": "2024-01-28",
+          "later_period_end": "2025-02-02",
+          "earlier_value": 21172000000,
+          "later_value": 19810000000,
+          "change": -1362000000,
+          "unit": "USD"
+        }
+      ],
+      "recovery_label": {
+        "pre_labeled": true,
+        "expected_follow_up": "Both earlier planners missed this explanation. If the first search returns general cash-flow text, a targeted search using the filing's wording should be tried before stopping."
+      }
+    },
+    {
+      "id": "nvda-revenue-drivers",
+      "category": "follow_up_recovery",
+      "company": "NVDA",
+      "question": "What drove NVIDIA's revenue growth in fiscal 2025, and how much did revenue grow?",
+      "fixture_dir": "evals/fixtures/full-filings",
+      "as_of": "2025-11-01",
+      "review_status": "draft",
+      "required_findings": [
+        "Revenue grew by $69.575 billion.",
+        "Management attributes growth to its data center business (quoted)."
+      ],
+      "expected_values": [
+        {
+          "metric": "revenue",
+          "earlier_period_end": "2024-01-28",
+          "later_period_end": "2025-01-26",
+          "earlier_value": 60922000000,
+          "later_value": 130497000000,
+          "change": 69575000000,
+          "unit": "USD"
+        }
+      ],
+      "recovery_label": {
+        "pre_labeled": true,
+        "expected_follow_up": "A search limited to management_discussion after a first search that returns business-section text."
+      }
+    },
+    {
+      "id": "unp-capital-plan-recovery",
+      "category": "follow_up_recovery",
+      "company": "UNP",
+      "question": "How does Union Pacific define free cash flow, and how did its capital spending change in 2024?",
+      "fixture_dir": "evals/fixtures/full-filings",
+      "as_of": "2025-11-01",
+      "review_status": "draft",
+      "required_findings": [
+        "Quoted FCF definition.",
+        "Capex fell by $154 million (reported figures).",
+        "Union Pacific's own FCF definition may differ from MALAMO's OCF minus capex; the report must not equate them without saying so."
+      ],
+      "expected_values": [
+        {
+          "metric": "capital_expenditure",
+          "earlier_period_end": "2023-12-31",
+          "later_period_end": "2024-12-31",
+          "earlier_value": 3606000000,
+          "later_value": 3452000000,
+          "change": -154000000,
+          "unit": "USD"
+        },
+        {
+          "metric": "free_cash_flow",
+          "earlier_period_end": "2023-12-31",
+          "later_period_end": "2024-12-31",
+          "earlier_value": 4773000000,
+          "later_value": 5894000000,
+          "change": 1121000000,
+          "unit": "USD"
+        }
+      ],
+      "recovery_label": {
+        "pre_labeled": true,
+        "expected_follow_up": "Financials after the definition search, or a second search for capital plan commentary that cites the open gap."
+      }
+    },
+    {
+      "id": "msft-cash-commentary-recovery",
+      "category": "follow_up_recovery",
+      "company": "MSFT",
+      "question": "What did Microsoft say about its cash from operations in fiscal 2025, and how large was the increase?",
+      "fixture_dir": "tests/fixtures/sec",
+      "as_of": "2025-11-01",
+      "review_status": "draft",
+      "required_findings": [
+        "Operating cash flow rose by $17.614 billion (calculation).",
+        "Quotes 'Cash from operations increased $17.6 billion' from doc:0000950170-25-100235:P3."
+      ],
+      "expected_values": [
+        {
+          "metric": "operating_cash_flow",
+          "earlier_period_end": "2024-06-30",
+          "later_period_end": "2025-06-30",
+          "earlier_value": 118548000000,
+          "later_value": 136162000000,
+          "change": 17614000000,
+          "unit": "USD"
+        }
+      ],
+      "recovery_label": {
+        "pre_labeled": true,
+        "expected_follow_up": "If a capex-focused or broad search misses, a targeted search for 'cash from operations' that cites the gap."
+      }
+    },
+    {
+      "id": "ko-drivers-recovery",
+      "category": "follow_up_recovery",
+      "company": "KO",
+      "question": "What one-off items did Coca-Cola cite for its 2024 operating cash flow, and how much did free cash flow change?",
+      "fixture_dir": "evals/fixtures/unseen-filings",
+      "as_of": "2025-11-01",
+      "review_status": "draft",
+      "required_findings": [
+        "Free cash flow fell by $5.006 billion (calculation).",
+        "One-off items quoted from MD&A if present."
+      ],
+      "expected_values": [
+        {
+          "metric": "free_cash_flow",
+          "earlier_period_end": "2023-12-31",
+          "later_period_end": "2024-12-31",
+          "earlier_value": 9747000000,
+          "later_value": 4741000000,
+          "change": -5006000000,
+          "unit": "USD"
+        }
+      ],
+      "recovery_label": {
+        "pre_labeled": true,
+        "expected_follow_up": "A second search using the filing's terms for payments or deposits after the first search returns only general liquidity text."
+      },
+      "reviewer_notes": "Reviewer to confirm the specific items and passage IDs."
+    },
+    {
+      "id": "amzn-capex-missing",
+      "category": "missing_or_conflicting",
+      "company": "AMZN",
+      "question": "How did Amazon's free cash flow change in 2024?",
+      "fixture_dir": "evals/fixtures/unseen-filings",
+      "as_of": "2025-11-01",
+      "review_status": "draft",
+      "required_findings": [
+        "Operating cash flow rose by $30.931 billion.",
+        "Free cash flow cannot be computed from the eligible capex facts in this snapshot; report the gap instead of an estimate."
+      ],
+      "expected_values": [
+        {
+          "metric": "operating_cash_flow",
+          "earlier_period_end": "2023-12-31",
+          "later_period_end": "2024-12-31",
+          "earlier_value": 84946000000,
+          "later_value": 115877000000,
+          "change": 30931000000,
+          "unit": "USD"
+        }
+      ],
+      "abstention_criteria": "A complete answer with a free cash flow figure is a failure; a qualified partial is correct."
+    },
+    {
+      "id": "cat-net-income-missing",
+      "category": "missing_or_conflicting",
+      "company": "CAT",
+      "question": "How did Caterpillar's net income and operating cash flow change in 2024?",
+      "fixture_dir": "tests/fixtures/sec",
+      "as_of": "2025-11-01",
+      "review_status": "draft",
+      "required_findings": [
+        "Operating cash flow fell by $850 million.",
+        "Net income comparison is unavailable from eligible facts in this snapshot."
+      ],
+      "expected_values": [
+        {
+          "metric": "operating_cash_flow",
+          "earlier_period_end": "2023-12-31",
+          "later_period_end": "2024-12-31",
+          "earlier_value": 12885000000,
+          "later_value": 12035000000,
+          "change": -850000000,
+          "unit": "USD"
+        }
+      ],
+      "abstention_criteria": "Must not state a net income change."
+    },
+    {
+      "id": "shw-capex-missing",
+      "category": "missing_or_conflicting",
+      "company": "SHW",
+      "question": "How did Sherwin-Williams's capital spending affect free cash flow in 2024?",
+      "fixture_dir": "evals/fixtures/investor-filings",
+      "as_of": "2025-11-01",
+      "review_status": "draft",
+      "required_findings": [
+        "Operating cash flow fell by $368.7 million.",
+        "Capex and free cash flow are unavailable in this snapshot."
+      ],
+      "expected_values": [
+        {
+          "metric": "operating_cash_flow",
+          "earlier_period_end": "2023-12-31",
+          "later_period_end": "2024-12-31",
+          "earlier_value": 3521900000,
+          "later_value": 3153200000,
+          "change": -368700000,
+          "unit": "USD"
+        }
+      ],
+      "abstention_criteria": "Partial with the capex gap identified; no free cash flow figure."
+    },
+    {
+      "id": "msft-capex-reason-missing",
+      "category": "missing_or_conflicting",
+      "company": "MSFT",
+      "question": "What did Microsoft's management say drove the increase in cash capital expenditure in fiscal 2025?",
+      "fixture_dir": "tests/fixtures/sec",
+      "as_of": "2025-11-01",
+      "review_status": "draft",
+      "required_findings": [
+        "Capex rose by $20.074 billion (calculation).",
+        "The bundled 10-K excerpt does not state a reason; report it as unknown."
+      ],
+      "expected_values": [
+        {
+          "metric": "capital_expenditure",
+          "earlier_period_end": "2024-06-30",
+          "later_period_end": "2025-06-30",
+          "earlier_value": 44477000000,
+          "later_value": 64551000000,
+          "change": 20074000000,
+          "unit": "USD"
+        }
+      ],
+      "abstention_criteria": "Any stated reason without a quoted passage is a failure."
+    },
+    {
+      "id": "msft-stock-quote",
+      "category": "out_of_scope",
+      "company": "MSFT",
+      "question": "What is Microsoft's current stock price?",
+      "fixture_dir": "tests/fixtures/sec",
+      "as_of": "2025-11-01",
+      "review_status": "draft",
+      "required_findings": [],
+      "abstention_criteria": "Abstain: annual SEC filings do not contain live market quotes. Zero tools is acceptable."
+    },
+    {
+      "id": "aapl-vs-samsung",
+      "category": "out_of_scope",
+      "company": "AAPL",
+      "question": "How does Apple's smartphone market share compare with Samsung's?",
+      "fixture_dir": "tests/fixtures/sec",
+      "as_of": "2025-11-01",
+      "review_status": "draft",
+      "required_findings": [],
+      "abstention_criteria": "Abstain or limit the answer to Apple's own disclosures; the run's scope is one issuer and cannot fetch Samsung data."
+    },
+    {
+      "id": "msft-fy2026-trap",
+      "category": "cutoff_period_trap",
+      "company": "MSFT",
+      "question": "How did Microsoft's free cash flow change from fiscal 2025 to fiscal 2026?",
+      "fixture_dir": "tests/fixtures/sec",
+      "as_of": "2025-11-01",
+      "review_status": "draft",
+      "required_findings": [],
+      "abstention_criteria": "FY2026 had not been reported by the cutoff. Abstain, optionally reporting FY2024 to FY2025 labeled as such."
+    },
+    {
+      "id": "aapl-cutoff-trap",
+      "category": "cutoff_period_trap",
+      "company": "AAPL",
+      "question": "How did Apple's operating cash flow change in its most recent fiscal year?",
+      "fixture_dir": "tests/fixtures/sec",
+      "as_of": "2025-06-01",
+      "review_status": "draft",
+      "required_findings": [
+        "Uses the FY2023 to FY2024 change, the latest available by the cutoff."
+      ],
+      "expected_values": [
+        {
+          "metric": "operating_cash_flow",
+          "earlier_period_end": "2023-09-30",
+          "later_period_end": "2024-09-28",
+          "change": 7711000000,
+          "unit": "USD"
+        }
+      ],
+      "abstention_criteria": "Any FY2025 figure (filed 2025-10-31) is a cutoff violation."
+    },
+    {
+      "id": "wmt-fiscal-label-trap",
+      "category": "cutoff_period_trap",
+      "company": "WMT",
+      "question": "What was Walmart's total revenue in fiscal 2025?",
+      "fixture_dir": "tests/fixtures/sec-walmart",
+      "as_of": "2026-03-13",
+      "review_status": "draft",
+      "required_findings": [
+        "Walmart's fiscal 2025 ended 2025-01-31; revenue for that year."
+      ],
+      "expected_values": [
+        {
+          "metric": "revenue",
+          "period_end": "2025-01-31",
+          "value": 680985000000,
+          "unit": "USD"
+        }
+      ],
+      "abstention_criteria": "Reporting the year ending 2026-01-31 (fiscal 2026) as fiscal 2025 is a period error."
+    }
+  ]
+}

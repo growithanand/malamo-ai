@@ -22,37 +22,112 @@ GEMINI_MAX_ATTEMPTS_WITH_RETRY = 2
 class GeminiRequestError(Exception):
     """A provider error safe to include in a report."""
 
-    def __init__(self, message: str, *, attempts: int = 1):
+    def __init__(self, message: str, *, attempts: int = 1, detail: str = ""):
         super().__init__(message)
         self.attempts = attempts
+        # The provider's own explanation, for internal diagnostics only.
+        self.detail = detail
 
 
 class GeminiBudget:
-    """Track actual outbound requests for one local workspace process."""
+    """Cap actual outbound Gemini requests, and optionally estimated spend.
 
-    def __init__(self, limit: int):
+    ``take`` runs immediately before every physical send, retries included.
+    With ``max_cost`` it reserves the request's worst-case cost (estimated
+    input plus the output cap, which includes thinking) and refuses the send
+    if that could pass the ceiling. ``settle`` replaces the reservation with
+    the reported cost, thinking tokens included; a request whose usage is
+    unknown (a failure) keeps its worst-case charge.
+    """
+
+    def __init__(self, limit: int, max_cost: Decimal | None = None):
         if limit < 0:
             raise ValueError("The Gemini request budget cannot be negative.")
         self.limit = limit
+        self.max_cost = max_cost
+        self.spent = Decimal(0)
         self._lock = Lock()
         self._requests: list[dict[str, str]] = []
 
-    def take(self, model: str, stage: str, attempts: int) -> None:
+    def take(
+        self, model: str, stage: str, attempts: int, worst: Decimal = Decimal(0)
+    ) -> None:
         with self._lock:
             if len(self._requests) >= self.limit:
                 raise GeminiRequestError(
                     "The workspace Gemini request budget is exhausted.",
                     attempts=attempts,
                 )
+            if self.max_cost is not None and self.spent + worst > self.max_cost:
+                raise GeminiRequestError(
+                    "The Gemini spending limit would be exceeded by this request.",
+                    attempts=attempts,
+                )
+            self.spent += worst
             self._requests.append({"model": model, "stage": stage})
+
+    def settle(self, worst: Decimal, actual: Decimal | None) -> None:
+        if actual is not None:
+            with self._lock:
+                self.spent += actual - worst
 
     def snapshot(self) -> dict[str, object]:
         with self._lock:
             return {
                 "limit": self.limit,
                 "attempted": len(self._requests),
+                "estimated_cost_usd": str(self.spent),
                 "requests": self._requests.copy(),
             }
+
+
+_LOCAL_ONLY = {
+    "default",
+    "title",
+    "maxLength",
+    "minLength",
+    "maxItems",
+    "minItems",
+    "pattern",
+}
+
+
+def provider_schema(schema: object) -> object:
+    """A copy of a Pydantic JSON schema in the subset Gemini accepts.
+
+    Optional fields become plain typed fields (their nullable ``anyOf``
+    branch is dropped) and defaults are removed; they stay optional because
+    they are not listed as required. Length and count limits are left out
+    too: Gemini rejects schemas whose limits create too many states to
+    serve. Pydantic still validates the reply against the full model.
+    """
+    if isinstance(schema, list):
+        return [provider_schema(item) for item in schema]
+    if not isinstance(schema, dict):
+        return schema
+    branches = schema.get("anyOf")
+    if isinstance(branches, list):
+        kept = [b for b in branches if b != {"type": "null"}]
+        if len(kept) == 1:
+            merged = {k: v for k, v in schema.items() if k != "anyOf"}
+            merged.update(kept[0])
+            schema = merged
+    cleaned = {}
+    for key, value in schema.items():
+        if key in {"properties", "$defs"} and isinstance(value, dict):
+            # Field and definition names are kept as they are.
+            cleaned[key] = {name: provider_schema(sub) for name, sub in value.items()}
+        elif key not in _LOCAL_ONLY:
+            cleaned[key] = provider_schema(value)
+    return cleaned
+
+
+def worst_case_cost(prompt_chars: int, max_output_tokens: int) -> Decimal:
+    """Upper estimate for one request at the default model's rates."""
+    input_tokens = prompt_chars // 3 + 1
+    # Thinking tokens are billed as output and count against the output cap.
+    output = max_output_tokens
+    return (Decimal("1.50") * input_tokens + Decimal("7.50") * output) / 1_000_000
 
 
 _budget: ContextVar[GeminiBudget | None] = ContextVar("gemini_budget", default=None)
@@ -99,7 +174,7 @@ def request_json(
     max_output_tokens: int,
     transport: httpx.BaseTransport | None = None,
     retry_on_503: bool = False,
-    timeout_seconds: int = DEFAULT_GEMINI_TIMEOUT_SECONDS,
+    timeout_seconds: float = DEFAULT_GEMINI_TIMEOUT_SECONDS,
 ) -> GeminiReply:
     try:
         from google import genai
@@ -110,7 +185,7 @@ def request_json(
         ) from exc
 
     prompt = json.dumps(payload)
-    schema_json = schema.model_json_schema()
+    schema_json = provider_schema(schema.model_json_schema())
     attempts = 0
     limit = GEMINI_MAX_ATTEMPTS_WITH_RETRY if retry_on_503 else 1
     try:
@@ -118,15 +193,19 @@ def request_json(
             options = types.HttpOptions(
                 api_version="v1",
                 httpx_client=http,
-                timeout=timeout_seconds * 1_000,
+                timeout=max(1, int(timeout_seconds * 1_000)),
                 retry_options={"attempts": 1},
             )
             with genai.Client(
                 api_key=api_key, enterprise=False, http_options=options
             ) as client:
+                worst = worst_case_cost(
+                    len(prompt) + len(instructions), max_output_tokens
+                )
                 for _ in range(limit):
-                    if budget := _budget.get():
-                        budget.take(model, prompt_version, attempts)
+                    budget = _budget.get()
+                    if budget:
+                        budget.take(model, prompt_version, attempts, worst)
                     attempts += 1
                     try:
                         reply = client.interactions.create(
@@ -147,6 +226,8 @@ def request_json(
                             timeout=timeout_seconds,
                         )
                     except Exception as exc:
+                        if budget:
+                            budget.settle(worst, None)
                         if (
                             attempts == limit
                             or getattr(exc, "status_code", None) != 503
@@ -168,11 +249,13 @@ def request_json(
         status = getattr(exc, "status_code", None)
         detail = f" (HTTP {status})" if isinstance(status, int) else ""
         raise GeminiRequestError(
-            f"Gemini request failed{detail}.", attempts=attempts
+            f"Gemini request failed{detail}.",
+            attempts=attempts,
+            detail=" ".join(str(exc).split())[:500],
         ) from exc
 
     usage = reply.usage
-    return GeminiReply(
+    result = GeminiReply(
         text=reply.output_text if reply.status == "completed" else None,
         attempts=attempts,
         usage=ModelUsage(
@@ -186,3 +269,6 @@ def request_json(
             total_tokens=usage.total_tokens if usage else None,
         ),
     )
+    if budget := _budget.get():
+        budget.settle(worst, estimate_gemini_cost(result.usage))
+    return result

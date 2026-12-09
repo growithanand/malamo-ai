@@ -270,7 +270,8 @@ class InvestigationInterruption(BaseModel):
     evidence already collected is kept, and the report is never complete.
     """
 
-    stage: Literal["configuration", "planning", "synthesis"]
+    # "research": an adaptive run stopped while collecting or finalizing.
+    stage: Literal["configuration", "planning", "synthesis", "research"]
     reason: str
     retryable: bool = True
     recovery_id: str | None = None
@@ -285,7 +286,9 @@ class Investigation(BaseModel):
     status: Status = "failed"
     execution_status: ExecutionStatus | None = None
     issuer: Issuer | None = None
-    planner: Literal["rules", "gemini"] = "rules"
+    # "agent": the adaptive research run chose each tool after reading the
+    # previous result (see the agent field).
+    planner: Literal["rules", "gemini", "agent"] = "rules"
     results: list[ResearchResult] = Field(default_factory=list)
     metric_changes: list[MetricChange] = Field(default_factory=list)
     metric_explanations: list[MetricExplanation] = Field(default_factory=list)
@@ -297,6 +300,7 @@ class Investigation(BaseModel):
     evidence_policy: EvidencePolicy | None = None
     evidence_sufficiency: EvidenceSufficiency | None = None
     interruption: InvestigationInterruption | None = None
+    agent: "AgentOutcome | None" = None
 
 
 type Report = FinancialReport | FilingAnswer | FilingComparison | Investigation
@@ -357,3 +361,140 @@ class InvestigationProgress(BaseModel):
             ):
                 raise ValueError("Saved evidence does not match the investigation.")
         return self
+
+
+# Adaptive research (Milestone 1). These models describe what a finished or
+# interrupted adaptive run returns. The run state itself lives in agent_store.
+
+AgentTool = Literal["annual_financials", "filing_search"]
+EvidenceKind = Literal["reported_fact", "calculation", "filing_passage"]
+FindingKind = Literal[
+    "reported_fact", "calculation", "management_explanation", "interpretation"
+]
+AgentPhase = Literal["collecting", "finalizing", "finished", "interrupted"]
+AgentStopReason = Literal[
+    "answered",
+    "abstained",
+    "configuration",
+    "invalid_scope",
+    "attempt_budget",
+    "deadline",
+    "context_limit",
+    "model_error",
+    "invalid_final",
+]
+CollectionStop = Literal[
+    "model_finished", "no_progress", "tool_budget", "attempt_reserve", "time_reserve"
+]
+
+
+class EvidenceRecord(BaseModel):
+    """One committed observation with enough provenance to resolve its source.
+
+    IDs are namespaced by accession, so passage P3 of two different 10-Ks
+    yields two distinct records.
+    """
+
+    id: str
+    kind: EvidenceKind
+    action_id: str
+    issuer_cik: int
+    accession: str | None = None
+    form: str | None = None
+    period_start: date | None = None
+    period_end: date | None = None
+    fiscal_year: int | None = None
+    metric: str | None = None
+    unit: Unit | None = None
+    value: int | Decimal | None = None
+    formula: str | None = None
+    inputs: list[str] = Field(default_factory=list)
+    section: FilingSection | None = None
+    text: str | None = None
+    source_url: str | None = None
+    source_sha256: str | None = None
+    location: str | None = None
+
+
+class Finding(BaseModel):
+    kind: FindingKind
+    text: str
+    part: str
+    evidence_ids: list[str]
+    quote: str | None = None
+    requirement_ids: list[str] = Field(default_factory=list)
+    # Rendered by Python from the cited, validated records.
+    verified: list[str] = Field(default_factory=list)
+    # Gemini's validated wording of a reported fact or calculation; the
+    # published text of those findings is rendered from the records.
+    stated: str | None = None
+
+
+class PartCoverage(BaseModel):
+    part: str
+    status: Literal["answered", "partial", "unknown"]
+    finding_count: int = 0
+    # Set for a requirement recognized in the original question.
+    requirement_id: str | None = None
+    origin: Literal["question", "model"] = "model"
+    detail: str | None = None
+
+
+class AgentActionRecord(BaseModel):
+    action_id: str
+    step: int
+    tool: AgentTool
+    purpose: str
+    arguments: dict[str, object]
+    outcome: Literal["ok", "partial", "empty", "error", "duplicate", "discarded"]
+    error_category: str | None = None
+    new_evidence_ids: list[str] = Field(default_factory=list)
+    duplicate_of: str | None = None
+    gaps: list[str] = Field(default_factory=list)
+    elapsed_ms: float | None = None
+
+
+class AgentUsage(BaseModel):
+    generation_attempts: int = 0
+    generation_attempts_unknown: int = 0
+    generation_attempt_limit: int
+    tool_invocations: int = 0
+    tool_invocation_limit: int
+    time_used_ms: float = 0
+    time_limit_ms: float
+    sec_reads: int = 0
+    sec_read_limit: int
+    sec_requests: int | None = None
+    # Physical SEC requests reserved but never settled: possibly sent.
+    sec_requests_uncertain: int | None = None
+    # Gemini attempts reserved but refused at dispatch (known not sent).
+    generation_attempts_suppressed: int = 0
+    estimated_input_tokens: int = 0
+    input_tokens: int | None = None
+    output_tokens: int | None = None
+    thinking_tokens: int | None = None
+    estimated_cost_usd: Decimal | None = None
+    usage_unknown: bool = False
+
+
+class AgentOutcome(BaseModel):
+    run_id: str
+    workflow_version: str
+    prompt_version: str
+    model: str | None = None
+    phase: AgentPhase
+    stop_reason: AgentStopReason | None = None
+    collection_stop: CollectionStop | None = None
+    stop_detail: str | None = None
+    findings: list[Finding] = Field(default_factory=list)
+    parts: list[PartCoverage] = Field(default_factory=list)
+    unknowns: list[str] = Field(default_factory=list)
+    limitations: list[str] = Field(default_factory=list)
+    rejected_findings: list[str] = Field(default_factory=list)
+    evidence: list[EvidenceRecord] = Field(default_factory=list)
+    actions: list[AgentActionRecord] = Field(default_factory=list)
+    usage: AgentUsage
+    requested_years: list[int] = Field(default_factory=list)
+
+
+Investigation.model_rebuild()

@@ -110,19 +110,53 @@ class LiveSecSource:
         self.client = client
         self.sleep = sleep
         self.last_request = float("-inf")
+        # Set by a caller with a deadline (the adaptive run's BoundedSource):
+        # seconds left before no further request or retry may start.
+        self.remaining: Callable[[], float] | None = None
+        # Set by a caller that keeps a durable ledger: called immediately
+        # before each physical attempt (retries included). It reserves the
+        # attempt, re-checks the deadline, and returns a settle callback and
+        # the seconds left; it raises SecError to suppress the attempt.
+        self.dispatch: Callable[[str], tuple[Callable[[str], None], float]] | None = (
+            None
+        )
+        self.request_count = 0
 
     def get(self, url: str) -> Document:
         return _json_document(self.get_raw(url))
 
+    def _left(self, url: str) -> float:
+        left = self.remaining() if self.remaining is not None else float("inf")
+        if left <= 0:
+            raise SecError(f"The run's time limit expired before requesting {url}.")
+        return left
+
+    def _wait(self, seconds: float, url: str) -> None:
+        if seconds <= 0:
+            return
+        if seconds >= self._left(url):
+            raise SecError(f"Waiting to retry {url} would pass the run's time limit.")
+        self.sleep(seconds)
+
     def get_raw(self, url: str) -> RawDocument:
+        configured = self.client.timeout.read
         for attempt in range(3):
-            pause = 0.25 - (time.monotonic() - self.last_request)
-            if pause > 0:
-                self.sleep(pause)
+            self._wait(0.25 - (time.monotonic() - self.last_request), url)
+            left = self._left(url)
+            settle: Callable[[str], None] | None = None
+            if self.dispatch is not None:
+                settle, left = self.dispatch(url)
+            timeout = left if configured is None else min(configured, left)
             self.last_request = time.monotonic()
+            self.request_count += 1
             try:
-                response = self.client.get(url)
+                if self.remaining is None and self.dispatch is None:
+                    response = self.client.get(url)
+                else:
+                    response = self.client.get(url, timeout=timeout)
             except httpx.TransportError as exc:
+                if settle is not None:
+                    settle(f"transport error: {type(exc).__name__}")
                 if attempt == 2:
                     reason = (
                         "timed out"
@@ -132,14 +166,16 @@ class LiveSecSource:
                     raise SecError(
                         f"Request {reason} after 3 attempts for {url}."
                     ) from exc
-                self.sleep(0.5 * 2**attempt)
+                self._wait(0.5 * 2**attempt, url)
                 continue
 
+            if settle is not None:
+                settle(f"HTTP {response.status_code}")
             if response.is_success:
                 return _raw_document(url, datetime.now(UTC), response.content)
             delay = max(_retry_after(response), 0.5 * 2**attempt)
             if response.status_code in RETRYABLE_STATUS and attempt < 2 and delay <= 5:
-                self.sleep(delay)
+                self._wait(delay, url)
                 continue
             suffix = (
                 " Supply a known SEC CIK with --cik to skip ticker lookup."

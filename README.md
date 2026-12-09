@@ -40,7 +40,7 @@ The demo also includes a simulated Gemini timeout on the offline snapshot that s
 
 ## Run a live investigation
 
-With your Gemini API key and SEC contact set in `.env`, launch the workspace and ask a question in **Explore**. Gemini can clarify the question, look up the company, or prepare a research proposal. **Live SEC** and **Use Gemini** carry through to Research, and eligible drafts are reviewed automatically.
+With your Gemini API key and SEC contact set in `.env`, launch the workspace and ask a question in **Explore**. Gemini can clarify the question, look up the company, or prepare a research proposal. **Live SEC** and **Use Gemini** carry through to Research. A live investigation is adaptive: Gemini chooses each SEC research step after reading the previous result, and Python validates the scope, the figures and every citation. An interrupted run can be resumed. [Adaptive research design](docs/decisions/0013-adaptive-research-agent.md)
 
 ```sh
 uv run --locked --env-file .env --extra web --extra gemini --extra adk malamo-web

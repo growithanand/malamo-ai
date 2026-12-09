@@ -1,0 +1,99 @@
+{
+  "limit": 23,
+  "attempted": 23,
+  "estimated_cost_usd": "0.2550660",
+  "requests": [
+    {
+      "model": "gemini-4-hydrogen",
+      "stage": "adaptive-next-action-v3"
+    },
+    {
+      "model": "gemini-4-hydrogen",
+      "stage": "adaptive-next-action-v3"
+    },
+    {
+      "model": "gemini-4-hydrogen",
+      "stage": "adaptive-next-action-v3"
+    },
+    {
+      "model": "gemini-4-hydrogen",
+      "stage": "adaptive-next-action-v3"
+    },
+    {
+      "model": "gemini-4-hydrogen",
+      "stage": "adaptive-next-action-v3"
+    },
+    {
+      "model": "gemini-4-hydrogen",
+      "stage": "adaptive-next-action-v3"
+    },
+    {
+      "model": "gemini-4-hydrogen",
+      "stage": "adaptive-next-action-v3"
+    },
+    {
+      "model": "gemini-4-hydrogen",
+      "stage": "adaptive-next-action-v3"
+    },
+    {
+      "model": "gemini-4-hydrogen",
+      "stage": "adaptive-next-action-v3"
+    },
+    {
+      "model": "gemini-4-hydrogen",
+      "stage": "adaptive-next-action-v3"
+    },
+    {
+      "model": "gemini-4-hydrogen",
+      "stage": "adaptive-next-action-v3"
+    },
+    {
+      "model": "gemini-4-hydrogen",
+      "stage": "adaptive-next-action-v3"
+    },
+    {
+      "model": "gemini-4-hydrogen",
+      "stage": "adaptive-next-action-v3"
+    },
+    {
+      "model": "gemini-4-hydrogen",
+      "stage": "adaptive-next-action-v3"
+    },
+    {
+      "model": "gemini-4-hydrogen",
+      "stage": "adaptive-next-action-v3"
+    },
+    {
+      "model": "gemini-4-hydrogen",
+      "stage": "adaptive-next-action-v3"
+    },
+    {
+      "model": "gemini-4-hydrogen",
+      "stage": "adaptive-next-action-v3"
+    },
+    {
+      "model": "gemini-4-hydrogen",
+      "stage": "adaptive-next-action-v3"
+    },
+    {
+      "model": "gemini-4-hydrogen",
+      "stage": "adaptive-next-action-v3"
+    },
+    {
+      "model": "gemini-4-hydrogen",
+      "stage": "adaptive-next-action-v3"
+    },
+    {
+      "model": "gemini-4-hydrogen",
+      "stage": "adaptive-next-action-v3"
+    },
+    {
+      "model": "gemini-4-hydrogen",
+      "stage": "adaptive-next-action-v3"
+    },
+    {
+      "model": "gemini-4-hydrogen",
+      "stage": "adaptive-next-action-v3"
+    }
+  ]
+}

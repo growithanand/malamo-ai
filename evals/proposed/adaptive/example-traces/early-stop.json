@@ -1,0 +1,488 @@
+{
+  "export_version": "malamo-research-trace/1",
+  "exported_at": "2026-12-09T19:02:48.629403Z",
+  "case_id": "demo-early-stop",
+  "run_id": "4444444444444444444444444444444444444444444444444444444444444444",
+  "workflow": "adaptive",
+  "workflow_version": "adaptive-research-v3",
+  "prompt_versions": [
+    "adaptive-next-action-v3"
+  ],
+  "configuration": {
+    "max_generation_attempts": 4,
+    "max_tool_invocations": 5,
+    "time_limit_seconds": 60,
+    "max_sec_reads": 16,
+    "max_context_chars": 24000,
+    "decision_output_tokens": 4096,
+    "final_output_tokens": 6144,
+    "finalize_reserve_seconds": 8,
+    "tool_estimate_seconds": 5,
+    "min_call_seconds": 2,
+    "max_call_timeout_seconds": 12,
+    "retry_delay_seconds": 1,
+    "no_progress_limit": 2,
+    "model": "gemini-4-hydrogen",
+    "ranker": "keyword"
+  },
+  "company": "PG",
+  "issuer": {
+    "ticker": "PG",
+    "cik": 80424,
+    "name": "PROCTER & GAMBLE Co"
+  },
+  "question": "What are Procter & Gamble's five reportable segments, according to its fiscal 2025 10-K?",
+  "as_of": "2025-11-01",
+  "mode": "live",
+  "status": "complete",
+  "execution_status": "finished",
+  "phase": "finished",
+  "snapshot_seq": 13,
+  "requested_years": [
+    2025
+  ],
+  "stop_reason": "answered",
+  "collection_stop": "model_finished",
+  "stop_detail": null,
+  "findings": [
+    {
+      "kind": "management_explanation",
+      "text": "Procter & Gamble reports five segments: Beauty; Grooming; Health Care; Fabric & Home Care; and Baby, Feminine & Family Care.",
+      "part": "reportable segments",
+      "evidence_ids": [
+        "doc:0000080424-25-000076:P132"
+      ],
+      "quote": "five reportable segments (under U.S. GAAP): Beauty; Grooming; Health Care; Fabric & Home Care; and Baby, Feminine & Family Care.",
+      "requirement_ids": [
+        "R1"
+      ],
+      "verified": [],
+      "stated": null
+    }
+  ],
+  "parts": [
+    {
+      "part": "What are Procter & Gamble's five reportable segments, according to its fiscal 2025 10-K",
+      "status": "answered",
+      "finding_count": 1,
+      "requirement_id": "R1",
+      "origin": "question",
+      "detail": null
+    }
+  ],
+  "unknowns": [],
+  "limitations": [],
+  "rejected_findings": [],
+  "notes": [],
+  "evidence": [
+    {
+      "id": "doc:0000080424-25-000076:P132",
+      "kind": "filing_passage",
+      "action_id": "A1",
+      "issuer_cik": 80424,
+      "accession": "0000080424-25-000076",
+      "form": "10-K",
+      "period_start": null,
+      "period_end": "2025-06-30",
+      "fiscal_year": null,
+      "metric": null,
+      "unit": null,
+      "value": null,
+      "formula": null,
+      "inputs": [],
+      "section": "management_discussion",
+      "text": "The Company's product categories are organized into five SBUs and five reportable segments (under U.S. GAAP): Beauty; Grooming; Health Care; Fabric & Home Care; and Baby, Feminine & Family Care. The SBUs are responsible for global brand strategy, product upgrades and innovation, marketing plans and supply chain. They have direct profit responsibility for markets (referred to as Focus Markets) representing the large majority of the Company's sales and earnings and are also responsible for innovation plans, supply plans and operating frameworks to drive growth and value creation in the remaining markets (referred to as Enterprise Markets).",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/80424/000008042425000076/pg-20250630.htm#i2119da4e31884d0b92a66363db607186_46",
+      "source_sha256": "f79a7de4352bf60ef435730a910106c813090d49e3ca788c2c7847b36dc83f4e",
+      "location": "management_discussion passage P132"
+    },
+    {
+      "id": "doc:0000080424-25-000076:P4",
+      "kind": "filing_passage",
+      "action_id": "A1",
+      "issuer_cik": 80424,
+      "accession": "0000080424-25-000076",
+      "form": "10-K",
+      "period_start": null,
+      "period_end": "2025-06-30",
+      "fiscal_year": null,
+      "metric": null,
+      "unit": null,
+      "value": null,
+      "formula": null,
+      "inputs": [],
+      "section": "business",
+      "text": "Information about our reportable segments can be found in the MD&A and Note 2 to our Consolidated Financial Statements.",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/80424/000008042425000076/pg-20250630.htm#i2119da4e31884d0b92a66363db607186_13",
+      "source_sha256": "f79a7de4352bf60ef435730a910106c813090d49e3ca788c2c7847b36dc83f4e",
+      "location": "business passage P4"
+    },
+    {
+      "id": "doc:0000080424-25-000076:P134",
+      "kind": "filing_passage",
+      "action_id": "A1",
+      "issuer_cik": 80424,
+      "accession": "0000080424-25-000076",
+      "form": "10-K",
+      "period_start": null,
+      "period_end": "2025-06-30",
+      "fiscal_year": null,
+      "metric": null,
+      "unit": null,
+      "value": null,
+      "formula": null,
+      "inputs": [],
+      "section": "management_discussion",
+      "text": "The following provides additional detail on our reportable segments and the product categories and brand composition within each segment.",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/80424/000008042425000076/pg-20250630.htm#i2119da4e31884d0b92a66363db607186_46",
+      "source_sha256": "f79a7de4352bf60ef435730a910106c813090d49e3ca788c2c7847b36dc83f4e",
+      "location": "management_discussion passage P134"
+    },
+    {
+      "id": "doc:0000080424-25-000076:P136",
+      "kind": "filing_passage",
+      "action_id": "A1",
+      "issuer_cik": 80424,
+      "accession": "0000080424-25-000076",
+      "form": "10-K",
+      "period_start": null,
+      "period_end": "2025-06-30",
+      "fiscal_year": null,
+      "metric": null,
+      "unit": null,
+      "value": null,
+      "formula": null,
+      "inputs": [],
+      "section": "management_discussion",
+      "text": "(2)Effective July 1, 2024, the Beauty reportable business segment separated Skin and Personal Care into individual operating segments, Skin Care and Personal Care. This transition included separation of the management team, strategic decision-making, innovation plans, financial targets, budgets and management reporting.",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/80424/000008042425000076/pg-20250630.htm#i2119da4e31884d0b92a66363db607186_46",
+      "source_sha256": "f79a7de4352bf60ef435730a910106c813090d49e3ca788c2c7847b36dc83f4e",
+      "location": "management_discussion passage P136"
+    }
+  ],
+  "decisions": [
+    {
+      "attempt": 1,
+      "purpose": "decide",
+      "status": "completed",
+      "finalize_only": false,
+      "visible_evidence_ids": [],
+      "full_text_evidence_ids": [],
+      "open_gap_ids": [],
+      "action": "filing_search",
+      "action_purpose": "Find the passage that lists the reportable segments.",
+      "gap_id": null,
+      "rejection": null,
+      "error": null,
+      "elapsed_ms": 16.215,
+      "estimated_input_tokens": 852,
+      "input_tokens": 400,
+      "output_tokens": 60,
+      "thinking_tokens": 20
+    },
+    {
+      "attempt": 2,
+      "purpose": "decide",
+      "status": "completed",
+      "finalize_only": false,
+      "visible_evidence_ids": [
+        "doc:0000080424-25-000076:P132",
+        "doc:0000080424-25-000076:P4",
+        "doc:0000080424-25-000076:P134",
+        "doc:0000080424-25-000076:P136"
+      ],
+      "full_text_evidence_ids": [
+        "doc:0000080424-25-000076:P132",
+        "doc:0000080424-25-000076:P134",
+        "doc:0000080424-25-000076:P136",
+        "doc:0000080424-25-000076:P4"
+      ],
+      "open_gap_ids": [],
+      "action": "finish",
+      "action_purpose": "A filing passage names the five reportable segments.",
+      "gap_id": null,
+      "rejection": null,
+      "error": null,
+      "elapsed_ms": 22.436,
+      "estimated_input_tokens": 1444,
+      "input_tokens": 400,
+      "output_tokens": 60,
+      "thinking_tokens": 20
+    }
+  ],
+  "actions": [
+    {
+      "action_id": "A1",
+      "tool": "filing_search",
+      "purpose": "Find the passage that lists the reportable segments.",
+      "arguments": {
+        "query": "five reportable segments",
+        "fiscal_year": 2025
+      },
+      "outcome": "ok",
+      "error_category": null,
+      "decision_attempt": 1,
+      "input_evidence_ids": [],
+      "output_evidence_ids": [
+        "doc:0000080424-25-000076:P132",
+        "doc:0000080424-25-000076:P4",
+        "doc:0000080424-25-000076:P134",
+        "doc:0000080424-25-000076:P136"
+      ],
+      "gaps": [],
+      "elapsed_ms": 540.806
+    }
+  ],
+  "events": [
+    {
+      "seq": 1,
+      "at": "2026-12-09T19:02:47.967080+00:00",
+      "type": "run_started",
+      "data": {
+        "workflow_version": "adaptive-research-v3",
+        "prompt_version": "adaptive-next-action-v3",
+        "model": "gemini-4-hydrogen",
+        "config": {
+          "max_generation_attempts": 4,
+          "max_tool_invocations": 5,
+          "time_limit_seconds": 60,
+          "max_sec_reads": 16,
+          "max_context_chars": 24000,
+          "decision_output_tokens": 4096,
+          "final_output_tokens": 6144,
+          "finalize_reserve_seconds": 8,
+          "tool_estimate_seconds": 5,
+          "min_call_seconds": 2,
+          "max_call_timeout_seconds": 12,
+          "retry_delay_seconds": 1,
+          "no_progress_limit": 2
+        },
+        "case_id": "demo-early-stop",
+        "requirements": [
+          {
+            "id": "R1",
+            "kind": "disclosure",
+            "text": "What are Procter & Gamble's five reportable segments, according to its fiscal 2025 10-K",
+            "metric": null,
+            "metrics": [],
+            "fiscal_years": [],
+            "causal": false,
+            "gap": null,
+            "issuer_cik": null
+          }
+        ],
+        "requested_years": [
+          2025
+        ],
+        "time_limit_seconds": 60
+      }
+    },
+    {
+      "seq": 2,
+      "at": "2026-12-09T19:02:47.971651+00:00",
+      "type": "sec_read_reserved",
+      "data": {
+        "read": 1,
+        "url": "https://www.sec.gov/files/company_tickers.json",
+        "ledger_seq": 1
+      }
+    },
+    {
+      "seq": 3,
+      "at": "2026-12-09T19:02:47.984064+00:00",
+      "type": "sec_read_reserved",
+      "data": {
+        "read": 2,
+        "url": "https://data.sec.gov/submissions/CIK0000080424.json",
+        "ledger_seq": 3
+      }
+    },
+    {
+      "seq": 4,
+      "at": "2026-12-09T19:02:47.998733+00:00",
+      "type": "scope_resolved",
+      "data": {
+        "issuer": {
+          "ticker": "PG",
+          "cik": 80424,
+          "name": "PROCTER & GAMBLE Co"
+        },
+        "as_of": "2025-11-01",
+        "filings": [
+          "0000080424-25-000076",
+          "0000080424-24-000083",
+          "0000080424-23-000073"
+        ],
+        "fiscal_years": [
+          2023,
+          2024,
+          2025
+        ],
+        "fiscal_targets": [
+          2025
+        ],
+        "unavailable_requested_years": [],
+        "other_issuers": []
+      }
+    },
+    {
+      "seq": 5,
+      "at": "2026-12-09T19:02:48.003329+00:00",
+      "type": "decision_requested",
+      "data": {
+        "attempt": 1,
+        "purpose": "decide",
+        "finalize_only": false,
+        "visible_evidence_ids": [],
+        "full_text_evidence_ids": [],
+        "open_gap_ids": [],
+        "estimated_input_tokens": 852,
+        "timeout_seconds": 12.0,
+        "max_output_tokens": 4096
+      }
+    },
+    {
+      "seq": 6,
+      "at": "2026-12-09T19:02:48.023299+00:00",
+      "type": "decision_received",
+      "data": {
+        "attempt": 1,
+        "action": "filing_search",
+        "purpose": "Find the passage that lists the reportable segments.",
+        "gap_id": null,
+        "arguments": {
+          "query": "five reportable segments",
+          "fiscal_year": 2025
+        },
+        "elapsed_ms": 16.215
+      }
+    },
+    {
+      "seq": 7,
+      "at": "2026-12-09T19:02:48.026982+00:00",
+      "type": "tool_started",
+      "data": {
+        "action_id": "A1",
+        "attempt": 1,
+        "tool": "filing_search",
+        "purpose": "Find the passage that lists the reportable segments.",
+        "arguments": {
+          "query": "five reportable segments",
+          "fiscal_year": 2025
+        },
+        "gap_id": null,
+        "supporting_period": null
+      }
+    },
+    {
+      "seq": 8,
+      "at": "2026-12-09T19:02:48.030444+00:00",
+      "type": "sec_read_reserved",
+      "data": {
+        "read": 3,
+        "url": "https://www.sec.gov/Archives/edgar/data/80424/000008042425000076/pg-20250630.htm",
+        "ledger_seq": 5
+      }
+    },
+    {
+      "seq": 9,
+      "at": "2026-12-09T19:02:48.575574+00:00",
+      "type": "tool_completed",
+      "data": {
+        "action_id": "A1",
+        "tool": "filing_search",
+        "outcome": "ok",
+        "error_category": null,
+        "new_evidence_ids": [
+          "doc:0000080424-25-000076:P132",
+          "doc:0000080424-25-000076:P4",
+          "doc:0000080424-25-000076:P134",
+          "doc:0000080424-25-000076:P136"
+        ],
+        "gap_ids": [],
+        "elapsed_ms": 540.806,
+        "sec_reads": 3,
+        "sec_requests": 3
+      }
+    },
+    {
+      "seq": 10,
+      "at": "2026-12-09T19:02:48.584132+00:00",
+      "type": "decision_requested",
+      "data": {
+        "attempt": 2,
+        "purpose": "decide",
+        "finalize_only": false,
+        "visible_evidence_ids": [
+          "doc:0000080424-25-000076:P132",
+          "doc:0000080424-25-000076:P4",
+          "doc:0000080424-25-000076:P134",
+          "doc:0000080424-25-000076:P136"
+        ],
+        "full_text_evidence_ids": [
+          "doc:0000080424-25-000076:P132",
+          "doc:0000080424-25-000076:P134",
+          "doc:0000080424-25-000076:P136",
+          "doc:0000080424-25-000076:P4"
+        ],
+        "open_gap_ids": [],
+        "estimated_input_tokens": 1444,
+        "timeout_seconds": 12.0,
+        "max_output_tokens": 4096
+      }
+    },
+    {
+      "seq": 11,
+      "at": "2026-12-09T19:02:48.612343+00:00",
+      "type": "decision_received",
+      "data": {
+        "attempt": 2,
+        "action": "finish",
+        "purpose": "A filing passage names the five reportable segments.",
+        "gap_id": null,
+        "arguments": null,
+        "elapsed_ms": 22.436
+      }
+    },
+    {
+      "seq": 12,
+      "at": "2026-12-09T19:02:48.612475+00:00",
+      "type": "final_received",
+      "data": {
+        "attempt": 2,
+        "action": "finish"
+      }
+    },
+    {
+      "seq": 13,
+      "at": "2026-12-09T19:02:48.620396+00:00",
+      "type": "run_finished",
+      "data": {
+        "phase": "finished",
+        "stop_reason": "answered",
+        "collection_stop": "model_finished",
+        "status": "complete",
+        "findings": 1,
+        "rejected_findings": []
+      }
+    }
+  ],
+  "usage": {
+    "generation_attempts": 2,
+    "generation_attempts_unknown": 0,
+    "tool_invocations": 1,
+    "sec_reads": 3,
+    "sec_requests": 3,
+    "sec_requests_uncertain": 0,
+    "generation_attempts_suppressed": 0,
+    "latency_ms": 648.693,
+    "estimated_input_tokens": 2296,
+    "input_tokens": 800,
+    "output_tokens": 120,
+    "thinking_tokens": 40,
+    "estimated_cost_usd": "0.0024",
+    "usage_unknown": false
+  },
+  "injected_faults": [],
+  "note": "Scripted policy (tests/agent_demos.py) over frozen development fixtures. It tests orchestration and validation; real Gemini tool choice, answer quality, latency and cost are not measured. Token counts come from the mock. One search returns the cited segment list."
+}

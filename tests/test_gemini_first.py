@@ -371,6 +371,7 @@ def test_web_retries_synthesis_after_restart(tmp_path, monkeypatch, crash):
                 "company": "PG",
                 "question": QUESTION,
                 "mode": "live",
+                "orchestration": "plan",
             },
         )
     events = [json.loads(line) for line in response.iter_lines()]

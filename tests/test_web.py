@@ -1324,6 +1324,7 @@ def test_gemini_investigation_saves_the_plan_and_cited_summary(
             "company": "Apple",
             "question": question,
             "mode": "live",
+            "orchestration": "plan",
         },
     )
     events = [json.loads(line) for line in response.iter_lines()]

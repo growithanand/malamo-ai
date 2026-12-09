@@ -1,0 +1,702 @@
+"""The finalization contract: financial claims, findings and answer coverage.
+
+Gemini chooses which findings to make. Python decides what they may say:
+
+* Every reported fact and calculation becomes a typed ``Claim`` bound to its
+  evidence ID, issuer CIK, metric, figure type (a level for one fiscal year,
+  or a change between two), verified fiscal period or comparison endpoints,
+  unit and signed value.
+* Every figure written in a finding's prose must bind to one directly cited
+  claim with the metric named next to it, the fiscal year written next to it,
+  the figure type its wording implies, its sign and direction, and its
+  magnitude within display rounding. Citation order and unrelated matching
+  numbers cannot satisfy the binding.
+* The published text of a reported fact or calculation is rendered from the
+  bound records, so an unchecked sentence never becomes a published figure.
+  Gemini's wording is kept separately as ``stated``.
+* Coverage of the original question is derived only from accepted findings
+  and explicit gaps, never from a part name or a status Gemini declares.
+"""
+
+import re
+from dataclasses import dataclass
+from datetime import date
+from decimal import Decimal, InvalidOperation
+from typing import Annotated, Any, Literal
+
+from pydantic import BaseModel, Field, StringConstraints
+
+from malamo.agent_requirements import (
+    METRIC_LABELS,
+    PROSE_PATTERNS,
+    DirectoryEntry,
+    Requirement,
+    other_issuers,
+    prose_metrics,
+    year_mentions,
+)
+from malamo.agent_tools import RunScope, record_labels
+from malamo.evidence import EvidenceRecord, Finding, FindingKind, PartCoverage
+from malamo.explanations import _ATTRIBUTION
+
+# Generous local limits: Gemini sees no length limits in its schema (they make
+# the schema too complex to serve), so these only stop runaway output.
+_Text = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)
+]
+_Short = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)
+]
+QUANTITATIVE = {"reported_fact", "calculation"}
+
+
+class FindingDraft(BaseModel):
+    kind: FindingKind
+    text: _Text
+    part: _Short
+    evidence_ids: list[str] = Field(min_length=1, max_length=16)
+    quote: Annotated[str, StringConstraints(max_length=2000)] | None = None
+    requirement_ids: list[str] = Field(default_factory=list, max_length=16)
+
+
+class PartDraft(BaseModel):
+    part: _Short
+    status: Literal["answered", "partial", "unknown"]
+    requirement_id: str | None = None
+
+
+# Typed financial claims
+
+
+@dataclass(frozen=True)
+class Claim:
+    id: str
+    cik: int
+    metric: str
+    figure: Literal["level", "change"]
+    unit: str
+    value: Decimal
+    start: frozenset[int]
+    end: frozenset[int]
+    period_start: date | None
+    period_end: date | None
+
+    @property
+    def labels(self) -> frozenset[int]:
+        return self.start | self.end
+
+    @property
+    def sign(self) -> int:
+        return (self.value > 0) - (self.value < 0)
+
+
+def claim_of(
+    record: EvidenceRecord, evidence: dict[str, EvidenceRecord]
+) -> Claim | None:
+    if record.kind not in QUANTITATIVE or record.value is None or not record.metric:
+        return None
+    change = record.metric.startswith("change_in_")
+    inputs = [evidence[i] for i in record.inputs if i in evidence]
+    if change and len(inputs) == 2:
+        start = frozenset(record_labels(inputs[0], evidence))
+        end = frozenset(record_labels(inputs[1], evidence))
+    else:
+        start = end = frozenset(record_labels(record, evidence))
+    return Claim(
+        id=record.id,
+        cik=record.issuer_cik,
+        metric=record.metric.removeprefix("change_in_"),
+        figure="change" if change else "level",
+        unit=record.unit or "",
+        value=Decimal(record.value),
+        start=start,
+        end=end,
+        period_start=record.period_start,
+        period_end=record.period_end,
+    )
+
+
+def _amount(value: Decimal) -> str:
+    return f"{value:,.0f}" if value == value.to_integral_value() else f"{value:,}"
+
+
+def _money(value: Decimal, unit: str) -> str:
+    sign = "-" if value < 0 else ""
+    size = abs(value)
+    if unit == "percent":
+        return f"{value.normalize():f}%"
+    if unit != "USD":
+        return f"{sign}{_amount(size)} {unit}"
+    if size >= 10**9:
+        return f"{sign}${size / 10**9:,.3f} billion"
+    if size >= 10**6:
+        return f"{sign}${size / 10**6:,.1f} million"
+    return f"{sign}${_amount(size)}"
+
+
+def _period(labels: frozenset[int], end: date | None) -> str:
+    if len(labels) == 1:
+        return f"fiscal {next(iter(labels))}"
+    return f"the fiscal year ended {end}"
+
+
+def render(claim: Claim) -> str:
+    """One plain sentence stating the claim, derived only from the record."""
+    label = METRIC_LABELS.get(claim.metric, claim.metric.replace("_", " "))
+    label = label[0].upper() + label[1:]
+    if claim.figure == "level":
+        return f"{label} was {_money(claim.value, claim.unit)} in {_period(claim.end, claim.period_end)}."
+    verb = {1: "increased", -1: "decreased", 0: "was unchanged"}[claim.sign]
+    by = "" if claim.sign == 0 else f" by {_money(abs(claim.value), claim.unit)}"
+    return (
+        f"{label} {verb}{by} from {_period(claim.start, claim.period_start)} "
+        f"to {_period(claim.end, claim.period_end)}."
+    )
+
+
+def verified_line(claim: Claim) -> str:
+    return f"{render(claim)} ({_amount(claim.value)} {claim.unit}; {claim.id})"
+
+
+# Reading figures out of prose
+
+_NUMBER = re.compile(
+    r"(?<![\w.])(?P<sign>[-−+])?(?P<cur>\$|USD\s?)?\s?(?P<sign2>[-−+])?"
+    r"(?P<num>\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)"
+    r"(?:\s?(?P<scale>trillion|billion|million|thousand|bn|b|m|k)\b)?"
+    r"(?P<pct>\s?%|\s?percent\b)?",
+    re.I,
+)
+_SCALES = {
+    "trillion": 10**12,
+    "billion": 10**9,
+    "bn": 10**9,
+    "b": 10**9,
+    "million": 10**6,
+    "m": 10**6,
+    "thousand": 10**3,
+    "k": 10**3,
+}
+_CLAUSE = re.compile(
+    r"[;:]\s|\.\s|,\s|\b(?:and|while|whereas|but|although|so|because|as)\b", re.I
+)
+_UP = re.compile(
+    r"\b(?:increas\w*|rose|rise[sn]?|rising|grew|grow(?:s|ing|th)?|higher|"
+    r"improv\w*|gain\w*|expand\w*|stronger|up)\b",
+    re.I,
+)
+_DOWN = re.compile(
+    r"\b(?:decreas\w*|fell|fall(?:s|ing)?|declin\w*|lower|drop\w*|reduc\w*|"
+    r"weaker|shr[ai]nk\w*|contract\w*|down)\b",
+    re.I,
+)
+# Negation applies to the next word or the one after ("did not rise",
+# "not significantly lower"), never across a clause.
+_NEGATED = re.compile(r"\b(?:not|no|never)\s+(?:\w+\s+)?$|n't\s+(?:\w+\s+)?$", re.I)
+_CHANGE_CUE = re.compile(r"\b(?:chang\w*|difference|delta|swing)\b", re.I)
+_LEVEL_LEAD = re.compile(
+    r"\b(?:to|from|at|of|was|were|is|are|totaled|totalled|reached|reported)\s*$", re.I
+)
+_BY_LEAD = re.compile(
+    r"\b(?:by|(?:an? )?(?:increase|decrease|decline|rise|drop|gain|reduction|"
+    r"growth|fall|change|improvement|deterioration) of)\s*$",
+    re.I,
+)
+_ARITHMETIC_CAUSE = re.compile(
+    r"\b(?:due to|driven by|attributable to|because of|as a result of|owing to|"
+    r"caused by)\b",
+    re.I,
+)
+_BROAD = re.compile(
+    r"\b(?:financial (?:position|health|strength)|financially (?:stronger|weaker|"
+    r"healthier|sound)|balance sheet (?:strength|weakness)|solvency|creditworth\w*)\b",
+    re.I,
+)
+_QUALIFIED = re.compile(
+    r"\b(?:not|cannot|can't|does not|do not|alone|limited|insufficient|only)\b", re.I
+)
+
+
+@dataclass
+class _Number:
+    value: Decimal
+    tolerance: Decimal
+    percent: bool
+    sign: int
+    position: int
+
+
+def _numbers(text: str) -> list[_Number]:
+    """Monetary amounts and percentages; years and small counts are skipped."""
+    years = {position for position, _ in year_mentions(text)}
+    found = []
+    for match in _NUMBER.finditer(text):
+        if match.start("num") in years or match.start() in years:
+            continue
+        raw = match["num"].replace(",", "")
+        try:
+            number = Decimal(raw)
+        except InvalidOperation:
+            continue
+        scale = _SCALES.get((match["scale"] or "").lower(), 1)
+        percent = bool(match["pct"])
+        if not (match["cur"] or match["scale"] or percent):
+            if number == number.to_integral_value() and (
+                number < 1000 or (1900 <= number <= 2100 and "," not in match["num"])
+            ):
+                continue  # counts such as "five segments" or a bare year
+        signed = match["sign"] or match["sign2"] or ""
+        sign = 1 if signed == "+" else -1 if signed in {"-", "−"} else 0
+        decimals = len(raw.split(".")[1]) if "." in raw else 0
+        unit = Decimal(10) ** -decimals
+        found.append(
+            _Number(number * scale, unit * scale / 2, percent, sign, match.start())
+        )
+    return found
+
+
+def _clauses(text: str) -> list[str]:
+    return [part for part in _CLAUSE.split(text) if part and part.strip()]
+
+
+def _nearest(position: int, items: list[tuple[int, Any]]) -> Any:
+    if not items:
+        return None
+    return min(items, key=lambda item: abs(item[0] - position))[1]
+
+
+def _directions(clause: str) -> list[tuple[int, int, bool]]:
+    found = []
+    for pattern, sign in ((_UP, 1), (_DOWN, -1)):
+        for match in pattern.finditer(clause):
+            negated = bool(_NEGATED.search(clause[: match.start()]))
+            found.append((match.start(), sign, negated))
+    return sorted(found)
+
+
+def _allowed(sign: int, negated: bool) -> set[int]:
+    return {-sign, 0} if negated else {sign}
+
+
+def _figure(
+    clause: str, number: _Number, directions: list
+) -> Literal["level", "change"]:
+    before = clause[: number.position]
+    if _BY_LEAD.search(before):
+        return "change"
+    cue = bool(_CHANGE_CUE.search(clause))
+    if _LEVEL_LEAD.search(before) and not cue:
+        return "level"
+    return "change" if cue or directions else "level"
+
+
+def _label(metric: str | None) -> str:
+    return METRIC_LABELS.get(metric or "", metric or "the cited figure")
+
+
+def _trend(metric: str, claims: list[Claim]) -> tuple[int, Claim | None]:
+    for claim in claims:
+        if claim.figure == "change" and claim.metric == metric and claim.sign:
+            return claim.sign, claim
+    levels = sorted(
+        (
+            c
+            for c in claims
+            if c.figure == "level" and c.metric == metric and c.period_end
+        ),
+        key=lambda c: c.period_end,  # type: ignore[arg-type, return-value]
+    )
+    if len(levels) >= 2 and levels[0].period_end != levels[-1].period_end:
+        delta = levels[-1].value - levels[0].value
+        return (delta > 0) - (delta < 0), None
+    return 0, None
+
+
+def bind_text(text: str, claims: list[Claim], passage_text: str) -> str | None:
+    """Bind each figure and direction word in ``text`` to a cited claim.
+
+    Returns the first problem found, or None when every figure binds.
+    """
+    passage_numbers = _numbers(passage_text) if passage_text else []
+    carried: str | None = None
+    for clause in _clauses(text):
+        mentions = prose_metrics(clause)
+        years = year_mentions(clause)
+        directions = _directions(clause)
+        metric_here = mentions[0][1] if mentions else carried
+        for number in _numbers(clause):
+            metric = _nearest(number.position, mentions) or carried
+            figure = _figure(clause, number, directions)
+            year = _nearest(number.position, years)
+            near = [d for d in directions if abs(d[0] - number.position) <= 60]
+            direction = _nearest(number.position, [(d[0], d) for d in near])
+            year_set = {y for _, y in years}
+
+            def fits(
+                claim: Claim,
+                *,
+                check_metric: bool = True,
+                check_figure: bool = True,
+                check_year: bool = True,
+                check_sign: bool = True,
+            ) -> bool:
+                if (claim.unit == "percent") != number.percent:
+                    return False
+                if abs(abs(claim.value) - number.value) > number.tolerance + Decimal(
+                    "1e-9"
+                ):
+                    return False
+                if check_metric and metric and claim.metric != metric:
+                    return False
+                if check_figure and claim.figure != figure:
+                    return False
+                if check_year:
+                    if claim.figure == "level" and year is not None:
+                        if year not in claim.end:
+                            return False
+                    if claim.figure == "change" and year_set:
+                        if not year_set <= claim.labels:
+                            return False
+                        if len(year_set) >= 2 and not (
+                            min(year_set) in claim.start and max(year_set) in claim.end
+                        ):
+                            return False
+                if check_sign:
+                    if number.sign and claim.sign != number.sign:
+                        return False
+                    if (
+                        claim.figure == "change"
+                        and direction is not None
+                        and claim.sign
+                        and claim.sign not in _allowed(direction[1], direction[2])
+                    ):
+                        return False
+                return True
+
+            if any(fits(c) for c in claims):
+                continue
+            if any(
+                n.percent == number.percent
+                and abs(n.value - number.value) <= max(n.tolerance, number.tolerance)
+                for n in passage_numbers
+            ):
+                continue
+            written = _money(
+                number.value * (number.sign or 1),
+                "percent" if number.percent else "USD",
+            )
+            if wrong := [c for c in claims if fits(c, check_year=False)]:
+                return (
+                    f"assigns {written} to fiscal {year}, but the cited figure is for "
+                    f"{_period(wrong[0].end, wrong[0].period_end)}"
+                    if wrong[0].figure == "level"
+                    else f"states the wrong comparison years for {_label(metric)}"
+                )
+            if wrong := [c for c in claims if fits(c, check_figure=False)]:
+                return (
+                    f"presents the {_label(wrong[0].metric)} change ({written}) as an "
+                    "annual amount"
+                    if wrong[0].figure == "change"
+                    else f"presents an annual {_label(wrong[0].metric)} amount as a change"
+                )
+            if wrong := [c for c in claims if fits(c, check_sign=False)]:
+                return (
+                    f"states the wrong direction or sign for {_label(metric)} (the "
+                    f"verified change is {_amount(wrong[0].value)} {wrong[0].unit})"
+                )
+            if wrong := [c for c in claims if fits(c, check_metric=False)]:
+                return (
+                    f"attributes a figure to {_label(metric)} that belongs to "
+                    f"{_label(wrong[0].metric)}"
+                )
+            return (
+                f"states a figure ({written}) that the cited evidence does not support"
+            )
+        for position, sign, negated in directions:
+            metric = _nearest(position, mentions) or carried
+            if metric is None:
+                continue
+            trend, change = _trend(metric, claims)
+            if trend and trend not in _allowed(sign, negated):
+                detail = (
+                    f" (the verified change is {_amount(change.value)} {change.unit})"
+                    if change
+                    else ""
+                )
+                return f"states the wrong direction for {_label(metric)}{detail}"
+        carried = metric_here
+    return None
+
+
+def _normalize(text: str) -> str:
+    text = text.replace("’", "'").replace("‘", "'").replace("“", '"').replace("”", '"')
+    return re.sub(r"\s+", " ", text).strip().casefold()
+
+
+def finding_issue(
+    finding: FindingDraft,
+    evidence: dict[str, EvidenceRecord],
+    scope: RunScope,
+    directory: list[DirectoryEntry] | None = None,
+) -> str | None:
+    unknown = [i for i in finding.evidence_ids if i not in evidence]
+    if unknown:
+        return f"cites unknown evidence {', '.join(unknown)}"
+    cited = [evidence[i] for i in finding.evidence_ids]
+    if any(r.issuer_cik != scope.issuer.cik for r in cited) or any(
+        r.period_end and r.period_end > scope.as_of for r in cited
+    ):
+        return "cites evidence outside the run's issuer or cutoff"
+    if directory:
+        named = other_issuers(finding.text, directory, scope.issuer.cik, scope.aliases)
+        if named:
+            return (
+                f"attributes the claim to {named[0].display}, but the cited evidence "
+                f"is for {scope.issuer.name} ({scope.issuer.ticker})"
+            )
+    kinds = {r.kind for r in cited}
+    if finding.kind == "reported_fact" and "reported_fact" not in kinds:
+        return "a reported fact must cite a reported SEC figure"
+    if finding.kind == "calculation" and "calculation" not in kinds:
+        return "a calculation must cite an application-computed figure"
+    passages = [r for r in cited if r.kind == "filing_passage"]
+    if finding.kind == "management_explanation":
+        if not passages or not finding.quote or len(finding.quote.strip()) < 12:
+            return "a management explanation must quote a cited filing passage"
+        quote = _normalize(finding.quote)
+        if not any(quote in _normalize(r.text or "") for r in passages):
+            return "the quote does not appear in the cited passage"
+    known_years: set[int] = set()
+    for record in cited:
+        known_years |= record_labels(record, evidence)
+        known_years |= {y for _, y in year_mentions(record.text or "")}
+    known_years |= {y for _, y in year_mentions(finding.quote or "")}
+    for _, year in year_mentions(finding.text):
+        if year not in known_years:
+            return f"mentions {year}, a period absent from the cited evidence"
+    targets = scope.fiscal_targets
+    if targets:
+        for record in cited:
+            if record.kind == "filing_passage":
+                continue
+            outside = sorted(record_labels(record, evidence) - set(targets))
+            if outside:
+                return (
+                    f"uses fiscal {', '.join(map(str, outside))} data outside the "
+                    f"requested fiscal years ({', '.join(map(str, targets))})"
+                )
+    if finding.kind in QUANTITATIVE and _ARITHMETIC_CAUSE.search(finding.text):
+        return (
+            "attributes a cause inside an arithmetic finding; management's "
+            "explanation must be a separate, quoted finding"
+        )
+    if (
+        finding.kind != "management_explanation"
+        and _BROAD.search(finding.text)
+        and not _QUALIFIED.search(finding.text)
+    ):
+        return "draws a broader financial conclusion than the cited figures support"
+    claims = [c for r in cited if (c := claim_of(r, evidence)) is not None]
+    passage_text = " ".join([finding.quote or ""] + [r.text or "" for r in passages])
+    return bind_text(finding.text, claims, passage_text)
+
+
+def accept(finding: FindingDraft, evidence: dict[str, EvidenceRecord]) -> Finding:
+    """The published finding. Quantitative text is rendered from records."""
+    claims = [
+        c
+        for i in finding.evidence_ids
+        if (c := claim_of(evidence[i], evidence)) is not None
+    ]
+    data = finding.model_dump()
+    if finding.kind in QUANTITATIVE and claims:
+        data["stated"] = finding.text
+        data["text"] = " ".join(dict.fromkeys(render(c) for c in claims))
+    published = Finding(**data)
+    published.verified = [verified_line(c) for c in claims]
+    return published
+
+
+# Coverage of the original question
+
+
+def _mentions(text: str, metrics: list[str]) -> bool:
+    return any(re.search(PROSE_PATTERNS[m], text, re.I) for m in metrics)
+
+
+def _in_targets(
+    records: list[EvidenceRecord],
+    evidence: dict[str, EvidenceRecord],
+    targets: list[int],
+) -> bool:
+    if not targets:
+        return True
+    return any(record_labels(r, evidence) & set(targets) for r in records)
+
+
+def supports(
+    finding: Finding,
+    requirement: Requirement,
+    evidence: dict[str, EvidenceRecord],
+    targets: list[int],
+) -> bool:
+    """Whether an accepted finding answers a requirement, judged from the
+    evidence it cites and its kind, never from the name of its part."""
+    cited = [evidence[i] for i in finding.evidence_ids]
+    passages = [r for r in cited if r.kind == "filing_passage"]
+    if requirement.kind == "metric":
+        if finding.kind == "management_explanation":
+            return False
+        claims = [
+            c
+            for r in cited
+            if (c := claim_of(r, evidence)) is not None
+            and c.metric == requirement.metric
+        ]
+        if not claims:
+            return False
+        years = targets or requirement.fiscal_years
+        if not years:
+            return True
+        labels = set().union(*(c.labels for c in claims))
+        return set(years) <= labels <= set(years)
+    if requirement.kind in {"explanation", "definition"}:
+        if finding.kind != "management_explanation" or not _in_targets(
+            passages, evidence, targets
+        ):
+            return False
+        text = " ".join([finding.quote or ""] + [r.text or "" for r in passages])
+        if requirement.metrics:
+            if not _mentions(text, requirement.metrics):
+                return False
+        elif requirement.id not in finding.requirement_ids:
+            return False
+        return not requirement.causal or bool(_ATTRIBUTION.search(finding.quote or ""))
+    if requirement.kind in {"disclosure", "general"}:
+        # Relevance is Gemini's judgment (it links the finding); Python only
+        # requires that the linked finding is grounded and in scope.
+        if requirement.id not in finding.requirement_ids:
+            return False
+        if finding.kind == "management_explanation":
+            return _in_targets(passages, evidence, targets)
+        return finding.kind in QUANTITATIVE
+    # Another issuer cannot be answered from this run's evidence.
+    return False
+
+
+def coverage(
+    parts_claimed: list[PartDraft],
+    valid: list[Finding],
+    requirements: list[Requirement],
+    evidence: dict[str, EvidenceRecord],
+    targets: list[int],
+) -> list[PartCoverage]:
+    claims = {d.requirement_id: d for d in parts_claimed if d.requirement_id}
+    parts = []
+    for requirement in requirements:
+        support = [f for f in valid if supports(f, requirement, evidence, targets)]
+        strong = [f for f in support if f.kind != "interpretation"]
+        claim = claims.get(requirement.id)
+        detail = None
+        if requirement.gap:
+            status, detail = "unknown", requirement.gap
+        elif strong:
+            status = "answered"
+            if claim and claim.status != "answered":
+                status, detail = (
+                    claim.status,
+                    "The final answer marked this part as incomplete.",
+                )
+        elif support:
+            status, detail = (
+                "partial",
+                "Only an interpretation addresses this requirement.",
+            )
+        else:
+            status = "unknown"
+            detail = (
+                "The final answer did not account for this requirement."
+                if claim is None
+                and not any(requirement.id in f.requirement_ids for f in valid)
+                else "No validated finding supports this requirement."
+            )
+        parts.append(
+            PartCoverage(
+                part=requirement.text,
+                status=status,
+                finding_count=len(support),
+                requirement_id=requirement.id,
+                origin="question",
+                detail=detail,
+            )
+        )
+    return parts
+
+
+def validate_final(
+    final: Any,
+    evidence: dict[str, EvidenceRecord],
+    scope: RunScope,
+    requirements: list[Requirement] | None = None,
+    requested: list[int] | None = None,
+    directory: list[DirectoryEntry] | None = None,
+) -> tuple[list[Finding], list[str], list[PartCoverage]]:
+    """Validate findings and judge coverage on one path.
+
+    Coverage starts from the requirements recognized in the original question;
+    each is answered only by an accepted finding bound to its evidence. The
+    final reply's own parts are added after them and can never replace them.
+    """
+    if requested and not scope.fiscal_targets:
+        scope = scope.model_copy(update={"fiscal_targets": list(requested)})
+    valid: list[Finding] = []
+    rejected: list[str] = []
+    for index, draft in enumerate(final.findings, 1):
+        issue = finding_issue(draft, evidence, scope, directory)
+        if issue:
+            rejected.append(f"Finding {index} was removed: it {issue}.")
+        else:
+            valid.append(accept(draft, evidence))
+    requirements = requirements or []
+    known = {r.id for r in requirements}
+    parts = coverage(final.parts, valid, requirements, evidence, scope.fiscal_targets)
+    drafts = [d for d in final.parts if d.requirement_id not in known] or (
+        []
+        if final.parts
+        else [
+            PartDraft(part=part, status="answered")
+            for part in dict.fromkeys(f.part for f in final.findings)
+        ]
+    )
+    for draft in drafts:
+        key = draft.part.casefold()
+        support = [f for f in valid if f.part.casefold() == key]
+        status = draft.status
+        if status == "answered" and not support:
+            rejected.append(
+                f"Part “{draft.part}” was marked answered without a supported finding."
+            )
+            status = "unknown"
+        elif status == "answered" and all(f.kind == "interpretation" for f in support):
+            # An inference without the data it rests on does not answer a part.
+            status = "partial"
+        parts.append(
+            PartCoverage(part=draft.part, status=status, finding_count=len(support))
+        )
+    return valid, rejected, parts
+
+
+__all__ = [
+    "Claim",
+    "FindingDraft",
+    "PartDraft",
+    "accept",
+    "bind_text",
+    "claim_of",
+    "coverage",
+    "finding_issue",
+    "render",
+    "supports",
+    "validate_final",
+    "verified_line",
+]

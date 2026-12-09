@@ -1,0 +1,646 @@
+{
+  "export_version": "malamo-research-trace/1",
+  "exported_at": "2026-12-09T19:02:48.939313Z",
+  "case_id": "demo-honest-unresolved",
+  "run_id": "5555555555555555555555555555555555555555555555555555555555555555",
+  "workflow": "adaptive",
+  "workflow_version": "adaptive-research-v3",
+  "prompt_versions": [
+    "adaptive-next-action-v3"
+  ],
+  "configuration": {
+    "max_generation_attempts": 4,
+    "max_tool_invocations": 5,
+    "time_limit_seconds": 60,
+    "max_sec_reads": 16,
+    "max_context_chars": 24000,
+    "decision_output_tokens": 4096,
+    "final_output_tokens": 6144,
+    "finalize_reserve_seconds": 8,
+    "tool_estimate_seconds": 5,
+    "min_call_seconds": 2,
+    "max_call_timeout_seconds": 12,
+    "retry_delay_seconds": 1,
+    "no_progress_limit": 2,
+    "model": "gemini-4-hydrogen",
+    "ranker": "keyword"
+  },
+  "company": "MSFT",
+  "issuer": {
+    "ticker": "MSFT",
+    "cik": 789019,
+    "name": "MICROSOFT CORP"
+  },
+  "question": "What did Microsoft's management say drove the increase in cash capital expenditure in fiscal 2025?",
+  "as_of": "2025-11-01",
+  "mode": "live",
+  "status": "partial",
+  "execution_status": "finished",
+  "phase": "finished",
+  "snapshot_seq": 18,
+  "requested_years": [
+    2024,
+    2025
+  ],
+  "stop_reason": "answered",
+  "collection_stop": "model_finished",
+  "stop_detail": null,
+  "findings": [
+    {
+      "kind": "calculation",
+      "text": "Cash capital expenditure increased by $20.074 billion from fiscal 2024 to fiscal 2025.",
+      "part": "capex change",
+      "evidence_ids": [
+        "calc:change:capital_expenditure:2024-06-30:2025-06-30"
+      ],
+      "quote": null,
+      "requirement_ids": [
+        "R1"
+      ],
+      "verified": [
+        "Cash capital expenditure increased by $20.074 billion from fiscal 2024 to fiscal 2025. (20,074,000,000 USD; calc:change:capital_expenditure:2024-06-30:2025-06-30)"
+      ],
+      "stated": "Cash capital expenditure rose by $20.1 billion from fiscal 2024 to fiscal 2025."
+    }
+  ],
+  "parts": [
+    {
+      "part": "Change in cash capital expenditure from fiscal 2024 to fiscal 2025",
+      "status": "answered",
+      "finding_count": 1,
+      "requirement_id": "R1",
+      "origin": "question",
+      "detail": null
+    },
+    {
+      "part": "Management's explanation of cash capital expenditure",
+      "status": "unknown",
+      "finding_count": 0,
+      "requirement_id": "R2",
+      "origin": "question",
+      "detail": "No validated finding supports this requirement."
+    }
+  ],
+  "unknowns": [
+    "The retrieved 10-K text does not state what drove the capex increase."
+  ],
+  "limitations": [],
+  "rejected_findings": [],
+  "notes": [
+    "Unresolved: Management's explanation of cash capital expenditure. No validated finding supports this requirement.",
+    "Unknown: The retrieved 10-K text does not state what drove the capex increase."
+  ],
+  "evidence": [
+    {
+      "id": "fact:0000950170-25-100235:capital_expenditure:2024-06-30",
+      "kind": "reported_fact",
+      "action_id": "A1",
+      "issuer_cik": 789019,
+      "accession": "0000950170-25-100235",
+      "form": "10-K",
+      "period_start": "2023-07-01",
+      "period_end": "2024-06-30",
+      "fiscal_year": 2024,
+      "metric": "capital_expenditure",
+      "unit": "USD",
+      "value": 44477000000,
+      "formula": null,
+      "inputs": [],
+      "section": null,
+      "text": null,
+      "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000789019.json",
+      "source_sha256": "c00ff9a69b85a4d8d9f2657b3dc090318143cd857e0608a8cfb4edcf20052e06",
+      "location": "XBRL PaymentsToAcquirePropertyPlantAndEquipment, period ending 2024-06-30"
+    },
+    {
+      "id": "fact:0000950170-25-100235:capital_expenditure:2025-06-30",
+      "kind": "reported_fact",
+      "action_id": "A1",
+      "issuer_cik": 789019,
+      "accession": "0000950170-25-100235",
+      "form": "10-K",
+      "period_start": "2024-07-01",
+      "period_end": "2025-06-30",
+      "fiscal_year": 2025,
+      "metric": "capital_expenditure",
+      "unit": "USD",
+      "value": 64551000000,
+      "formula": null,
+      "inputs": [],
+      "section": null,
+      "text": null,
+      "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000789019.json",
+      "source_sha256": "c00ff9a69b85a4d8d9f2657b3dc090318143cd857e0608a8cfb4edcf20052e06",
+      "location": "XBRL PaymentsToAcquirePropertyPlantAndEquipment, period ending 2025-06-30"
+    },
+    {
+      "id": "calc:change:capital_expenditure:2024-06-30:2025-06-30",
+      "kind": "calculation",
+      "action_id": "A1",
+      "issuer_cik": 789019,
+      "accession": null,
+      "form": null,
+      "period_start": "2024-06-30",
+      "period_end": "2025-06-30",
+      "fiscal_year": 2025,
+      "metric": "change_in_capital_expenditure",
+      "unit": "USD",
+      "value": 20074000000,
+      "formula": "capital_expenditure for year ending 2025-06-30 - capital_expenditure for year ending 2024-06-30",
+      "inputs": [
+        "fact:0000950170-25-100235:capital_expenditure:2024-06-30",
+        "fact:0000950170-25-100235:capital_expenditure:2025-06-30"
+      ],
+      "section": null,
+      "text": null,
+      "source_url": null,
+      "source_sha256": null,
+      "location": null
+    }
+  ],
+  "decisions": [
+    {
+      "attempt": 1,
+      "purpose": "decide",
+      "status": "completed",
+      "finalize_only": false,
+      "visible_evidence_ids": [],
+      "full_text_evidence_ids": [],
+      "open_gap_ids": [],
+      "action": "annual_financials",
+      "action_purpose": "Get the cash capital expenditure change.",
+      "gap_id": null,
+      "rejection": null,
+      "error": null,
+      "elapsed_ms": 23.296,
+      "estimated_input_tokens": 897,
+      "input_tokens": 400,
+      "output_tokens": 60,
+      "thinking_tokens": 20
+    },
+    {
+      "attempt": 2,
+      "purpose": "decide",
+      "status": "completed",
+      "finalize_only": false,
+      "visible_evidence_ids": [
+        "fact:0000950170-25-100235:capital_expenditure:2024-06-30",
+        "fact:0000950170-25-100235:capital_expenditure:2025-06-30",
+        "calc:change:capital_expenditure:2024-06-30:2025-06-30"
+      ],
+      "full_text_evidence_ids": [],
+      "open_gap_ids": [],
+      "action": "filing_search",
+      "action_purpose": "Capex rose; look for management's explanation.",
+      "gap_id": null,
+      "rejection": null,
+      "error": null,
+      "elapsed_ms": 20.906,
+      "estimated_input_tokens": 1259,
+      "input_tokens": 400,
+      "output_tokens": 60,
+      "thinking_tokens": 20
+    },
+    {
+      "attempt": 3,
+      "purpose": "decide",
+      "status": "completed",
+      "finalize_only": false,
+      "visible_evidence_ids": [
+        "fact:0000950170-25-100235:capital_expenditure:2024-06-30",
+        "fact:0000950170-25-100235:capital_expenditure:2025-06-30",
+        "calc:change:capital_expenditure:2024-06-30:2025-06-30"
+      ],
+      "full_text_evidence_ids": [],
+      "open_gap_ids": [
+        "G1"
+      ],
+      "action": "finish",
+      "action_purpose": "The search found no explanation; report the gap.",
+      "gap_id": null,
+      "rejection": null,
+      "error": null,
+      "elapsed_ms": 52.351,
+      "estimated_input_tokens": 1403,
+      "input_tokens": 400,
+      "output_tokens": 60,
+      "thinking_tokens": 20
+    }
+  ],
+  "actions": [
+    {
+      "action_id": "A1",
+      "tool": "annual_financials",
+      "purpose": "Get the cash capital expenditure change.",
+      "arguments": {
+        "fiscal_years": [
+          2024,
+          2025
+        ],
+        "metrics": [
+          "capital_expenditure"
+        ]
+      },
+      "outcome": "ok",
+      "error_category": null,
+      "decision_attempt": 1,
+      "input_evidence_ids": [],
+      "output_evidence_ids": [
+        "fact:0000950170-25-100235:capital_expenditure:2024-06-30",
+        "fact:0000950170-25-100235:capital_expenditure:2025-06-30",
+        "calc:change:capital_expenditure:2024-06-30:2025-06-30"
+      ],
+      "gaps": [],
+      "elapsed_ms": 15.707
+    },
+    {
+      "action_id": "A2",
+      "tool": "filing_search",
+      "purpose": "Capex rose; look for management's explanation.",
+      "arguments": {
+        "query": "capital expenditures property and equipment cash used",
+        "fiscal_year": 2025,
+        "sections": [
+          "management_discussion"
+        ]
+      },
+      "outcome": "empty",
+      "error_category": "no_match",
+      "decision_attempt": 2,
+      "input_evidence_ids": [
+        "fact:0000950170-25-100235:capital_expenditure:2024-06-30",
+        "fact:0000950170-25-100235:capital_expenditure:2025-06-30",
+        "calc:change:capital_expenditure:2024-06-30:2025-06-30"
+      ],
+      "output_evidence_ids": [],
+      "gaps": [
+        "The requested filing sections did not provide a close match. (query: 'capital expenditures property and equipment cash used', filing 0000950170-25-100235)"
+      ],
+      "elapsed_ms": 17.299
+    }
+  ],
+  "events": [
+    {
+      "seq": 1,
+      "at": "2026-12-09T19:02:48.635243+00:00",
+      "type": "run_started",
+      "data": {
+        "workflow_version": "adaptive-research-v3",
+        "prompt_version": "adaptive-next-action-v3",
+        "model": "gemini-4-hydrogen",
+        "config": {
+          "max_generation_attempts": 4,
+          "max_tool_invocations": 5,
+          "time_limit_seconds": 60,
+          "max_sec_reads": 16,
+          "max_context_chars": 24000,
+          "decision_output_tokens": 4096,
+          "final_output_tokens": 6144,
+          "finalize_reserve_seconds": 8,
+          "tool_estimate_seconds": 5,
+          "min_call_seconds": 2,
+          "max_call_timeout_seconds": 12,
+          "retry_delay_seconds": 1,
+          "no_progress_limit": 2
+        },
+        "case_id": "demo-honest-unresolved",
+        "requirements": [
+          {
+            "id": "R1",
+            "kind": "metric",
+            "text": "Change in cash capital expenditure from fiscal 2024 to fiscal 2025",
+            "metric": "capital_expenditure",
+            "metrics": [],
+            "fiscal_years": [
+              2024,
+              2025
+            ],
+            "causal": false,
+            "gap": null,
+            "issuer_cik": null
+          },
+          {
+            "id": "R2",
+            "kind": "explanation",
+            "text": "Management's explanation of cash capital expenditure",
+            "metric": null,
+            "metrics": [
+              "capital_expenditure"
+            ],
+            "fiscal_years": [],
+            "causal": true,
+            "gap": null,
+            "issuer_cik": null
+          }
+        ],
+        "requested_years": [
+          2024,
+          2025
+        ],
+        "time_limit_seconds": 60
+      }
+    },
+    {
+      "seq": 2,
+      "at": "2026-12-09T19:02:48.641534+00:00",
+      "type": "sec_read_reserved",
+      "data": {
+        "read": 1,
+        "url": "https://www.sec.gov/files/company_tickers.json",
+        "ledger_seq": 1
+      }
+    },
+    {
+      "seq": 3,
+      "at": "2026-12-09T19:02:48.658326+00:00",
+      "type": "sec_read_reserved",
+      "data": {
+        "read": 2,
+        "url": "https://data.sec.gov/submissions/CIK0000789019.json",
+        "ledger_seq": 3
+      }
+    },
+    {
+      "seq": 4,
+      "at": "2026-12-09T19:02:48.676702+00:00",
+      "type": "scope_resolved",
+      "data": {
+        "issuer": {
+          "ticker": "MSFT",
+          "cik": 789019,
+          "name": "MICROSOFT CORP"
+        },
+        "as_of": "2025-11-01",
+        "filings": [
+          "0000950170-25-100235",
+          "0000950170-24-087843",
+          "0000950170-23-035122",
+          "0001564590-22-026876"
+        ],
+        "fiscal_years": [
+          2022,
+          2023,
+          2024,
+          2025
+        ],
+        "fiscal_targets": [
+          2024,
+          2025
+        ],
+        "unavailable_requested_years": [],
+        "other_issuers": []
+      }
+    },
+    {
+      "seq": 5,
+      "at": "2026-12-09T19:02:48.682878+00:00",
+      "type": "decision_requested",
+      "data": {
+        "attempt": 1,
+        "purpose": "decide",
+        "finalize_only": false,
+        "visible_evidence_ids": [],
+        "full_text_evidence_ids": [],
+        "open_gap_ids": [],
+        "estimated_input_tokens": 897,
+        "timeout_seconds": 12.0,
+        "max_output_tokens": 4096
+      }
+    },
+    {
+      "seq": 6,
+      "at": "2026-12-09T19:02:48.711692+00:00",
+      "type": "decision_received",
+      "data": {
+        "attempt": 1,
+        "action": "annual_financials",
+        "purpose": "Get the cash capital expenditure change.",
+        "gap_id": null,
+        "arguments": {
+          "fiscal_years": [
+            2024,
+            2025
+          ],
+          "metrics": [
+            "capital_expenditure"
+          ]
+        },
+        "elapsed_ms": 23.296
+      }
+    },
+    {
+      "seq": 7,
+      "at": "2026-12-09T19:02:48.716644+00:00",
+      "type": "tool_started",
+      "data": {
+        "action_id": "A1",
+        "attempt": 1,
+        "tool": "annual_financials",
+        "purpose": "Get the cash capital expenditure change.",
+        "arguments": {
+          "fiscal_years": [
+            2024,
+            2025
+          ],
+          "metrics": [
+            "capital_expenditure"
+          ]
+        },
+        "gap_id": null,
+        "supporting_period": null
+      }
+    },
+    {
+      "seq": 8,
+      "at": "2026-12-09T19:02:48.721031+00:00",
+      "type": "sec_read_reserved",
+      "data": {
+        "read": 3,
+        "url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000789019.json",
+        "ledger_seq": 5
+      }
+    },
+    {
+      "seq": 9,
+      "at": "2026-12-09T19:02:48.736615+00:00",
+      "type": "tool_completed",
+      "data": {
+        "action_id": "A1",
+        "tool": "annual_financials",
+        "outcome": "ok",
+        "error_category": null,
+        "new_evidence_ids": [
+          "fact:0000950170-25-100235:capital_expenditure:2024-06-30",
+          "fact:0000950170-25-100235:capital_expenditure:2025-06-30",
+          "calc:change:capital_expenditure:2024-06-30:2025-06-30"
+        ],
+        "gap_ids": [],
+        "elapsed_ms": 15.707,
+        "sec_reads": 3,
+        "sec_requests": 3
+      }
+    },
+    {
+      "seq": 10,
+      "at": "2026-12-09T19:02:48.743526+00:00",
+      "type": "decision_requested",
+      "data": {
+        "attempt": 2,
+        "purpose": "decide",
+        "finalize_only": false,
+        "visible_evidence_ids": [
+          "fact:0000950170-25-100235:capital_expenditure:2024-06-30",
+          "fact:0000950170-25-100235:capital_expenditure:2025-06-30",
+          "calc:change:capital_expenditure:2024-06-30:2025-06-30"
+        ],
+        "full_text_evidence_ids": [],
+        "open_gap_ids": [],
+        "estimated_input_tokens": 1259,
+        "timeout_seconds": 12.0,
+        "max_output_tokens": 4096
+      }
+    },
+    {
+      "seq": 11,
+      "at": "2026-12-09T19:02:48.769807+00:00",
+      "type": "decision_received",
+      "data": {
+        "attempt": 2,
+        "action": "filing_search",
+        "purpose": "Capex rose; look for management's explanation.",
+        "gap_id": null,
+        "arguments": {
+          "query": "capital expenditures property and equipment cash used",
+          "fiscal_year": 2025,
+          "sections": [
+            "management_discussion"
+          ]
+        },
+        "elapsed_ms": 20.906
+      }
+    },
+    {
+      "seq": 12,
+      "at": "2026-12-09T19:02:48.776837+00:00",
+      "type": "tool_started",
+      "data": {
+        "action_id": "A2",
+        "attempt": 2,
+        "tool": "filing_search",
+        "purpose": "Capex rose; look for management's explanation.",
+        "arguments": {
+          "query": "capital expenditures property and equipment cash used",
+          "fiscal_year": 2025,
+          "sections": [
+            "management_discussion"
+          ]
+        },
+        "gap_id": null,
+        "supporting_period": null
+      }
+    },
+    {
+      "seq": 13,
+      "at": "2026-12-09T19:02:48.781234+00:00",
+      "type": "sec_read_reserved",
+      "data": {
+        "read": 4,
+        "url": "https://www.sec.gov/Archives/edgar/data/789019/000095017025100235/msft-20250630.htm",
+        "ledger_seq": 7
+      }
+    },
+    {
+      "seq": 14,
+      "at": "2026-12-09T19:02:48.798877+00:00",
+      "type": "tool_completed",
+      "data": {
+        "action_id": "A2",
+        "tool": "filing_search",
+        "outcome": "empty",
+        "error_category": "no_match",
+        "new_evidence_ids": [],
+        "gap_ids": [
+          "G1"
+        ],
+        "elapsed_ms": 17.299,
+        "sec_reads": 4,
+        "sec_requests": 4
+      }
+    },
+    {
+      "seq": 15,
+      "at": "2026-12-09T19:02:48.808236+00:00",
+      "type": "decision_requested",
+      "data": {
+        "attempt": 3,
+        "purpose": "decide",
+        "finalize_only": false,
+        "visible_evidence_ids": [
+          "fact:0000950170-25-100235:capital_expenditure:2024-06-30",
+          "fact:0000950170-25-100235:capital_expenditure:2025-06-30",
+          "calc:change:capital_expenditure:2024-06-30:2025-06-30"
+        ],
+        "full_text_evidence_ids": [],
+        "open_gap_ids": [
+          "G1"
+        ],
+        "estimated_input_tokens": 1403,
+        "timeout_seconds": 12.0,
+        "max_output_tokens": 4096
+      }
+    },
+    {
+      "seq": 16,
+      "at": "2026-12-09T19:02:48.879160+00:00",
+      "type": "decision_received",
+      "data": {
+        "attempt": 3,
+        "action": "finish",
+        "purpose": "The search found no explanation; report the gap.",
+        "gap_id": null,
+        "arguments": null,
+        "elapsed_ms": 52.351
+      }
+    },
+    {
+      "seq": 17,
+      "at": "2026-12-09T19:02:48.880089+00:00",
+      "type": "final_received",
+      "data": {
+        "attempt": 3,
+        "action": "finish"
+      }
+    },
+    {
+      "seq": 18,
+      "at": "2026-12-09T19:02:48.909715+00:00",
+      "type": "run_finished",
+      "data": {
+        "phase": "finished",
+        "stop_reason": "answered",
+        "collection_stop": "model_finished",
+        "status": "partial",
+        "findings": 1,
+        "rejected_findings": []
+      }
+    }
+  ],
+  "usage": {
+    "generation_attempts": 3,
+    "generation_attempts_unknown": 0,
+    "tool_invocations": 2,
+    "sec_reads": 4,
+    "sec_requests": 4,
+    "sec_requests_uncertain": 0,
+    "generation_attempts_suppressed": 0,
+    "latency_ms": 249.432,
+    "estimated_input_tokens": 3559,
+    "input_tokens": 1200,
+    "output_tokens": 180,
+    "thinking_tokens": 60,
+    "estimated_cost_usd": "0.0036",
+    "usage_unknown": false
+  },
+  "injected_faults": [],
+  "note": "Scripted policy (tests/agent_demos.py) over frozen development fixtures. It tests orchestration and validation; real Gemini tool choice, answer quality, latency and cost are not measured. Token counts come from the mock. The capex increase is verified; the explanation is not in the bundled 10-K text, so it stays unresolved."
+}

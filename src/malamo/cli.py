@@ -4,12 +4,16 @@ import os
 import re
 import sys
 from collections.abc import Sequence
-from contextlib import nullcontext
+from contextlib import contextmanager, nullcontext
 from datetime import date
 from pathlib import Path
+from secrets import token_hex
 
 from pydantic import ValidationError
 
+from malamo.agent import DEFAULT_RUN_STORE, resume_run, start_run
+from malamo.agent_export import export_run
+from malamo.agent_store import RunStore, RunStoreError
 from malamo.checkpoint import Checkpoint, CheckpointError
 from malamo.comparison import compare_filings
 from malamo.evaluation import (
@@ -106,6 +110,44 @@ def _question_options(command: argparse.ArgumentParser) -> None:
     _source_options(command)
 
 
+def _adaptive(args: argparse.Namespace) -> bool:
+    if args.orchestration is not None:
+        return args.orchestration == "adaptive"
+    return args.mode == "live"
+
+
+def _run_source(state: dict) -> object:
+    mode = state["mode"]
+    fixture_dir = Path(state["fixture_dir"]) if state["fixture_dir"] else None
+
+    @contextmanager
+    def opener():
+        with _open_source(mode, fixture_dir) as source:
+            if (
+                isinstance(source, FixtureSecSource)
+                and date.fromisoformat(state["as_of"]) > source.manifest.as_of
+            ):
+                raise SecError(
+                    "The offline snapshot ends before the saved filing cutoff."
+                )
+            yield source
+
+    return opener
+
+
+def _resume_run(run_id: str, store_path: Path) -> Investigation:
+    store = RunStore(store_path)
+    if not store.exists(run_id):
+        raise RunStoreError("No research run with that ID is in the run store.")
+    state = store.state(run_id)
+    return resume_run(
+        store,
+        run_id,
+        _run_source(state),
+        api_key=os.environ.get("GEMINI_API_KEY", "").strip(),
+    )
+
+
 def _resume(path: Path) -> Investigation:
     with Checkpoint.open(path) as checkpoint:
         progress = checkpoint.read()
@@ -142,6 +184,26 @@ def _run(
             as_of,
             args.mode,
             cik=args.cik,
+        )
+    if args.command == "investigate" and _adaptive(args):
+        run_id = token_hex(32)
+        print(
+            f"Research run {run_id}. Continue an interrupted run with "
+            f"malamo resume --run {run_id}.",
+            file=sys.stderr,
+        )
+        return start_run(
+            RunStore(args.run_store),
+            args.company,
+            args.question,
+            source,
+            as_of,
+            args.mode,
+            model=os.environ.get("GEMINI_MODEL", "").strip() or DEFAULT_MODEL,
+            api_key=os.environ.get("GEMINI_API_KEY", "").strip(),
+            cik=args.cik,
+            fixture_dir=args.fixture_dir.resolve() if args.mode == "offline" else None,
+            run_id=run_id,
         )
     if args.command == "investigate":
         # Live investigations always use Gemini; without it they stop explicitly.
@@ -233,13 +295,51 @@ def main(argv: Sequence[str] | None = None) -> int:
     investigation.add_argument(
         "--checkpoint",
         type=Path,
-        help="Save the plan and completed steps to a new local file.",
+        help="Save the plan and completed steps to a new local file (plan workflow).",
     )
-    resume = commands.add_parser("resume", help="Continue a saved investigation.")
+    investigation.add_argument(
+        "--orchestration",
+        choices=("adaptive", "plan"),
+        help=(
+            "adaptive (default with --live): Gemini chooses each step after reading "
+            "the last result. plan: the Milestone 0 one-or-two-step Gemini plan."
+        ),
+    )
+    investigation.add_argument(
+        "--run-store",
+        type=Path,
+        default=DEFAULT_RUN_STORE,
+        help="SQLite file that holds adaptive runs.",
+    )
+    resume = commands.add_parser(
+        "resume", help="Continue a saved investigation or adaptive run."
+    )
     resume.add_argument(
-        "checkpoint", type=Path, help="Path to the investigation checkpoint."
+        "checkpoint",
+        type=Path,
+        nargs="?",
+        help="Path to a plan-workflow investigation checkpoint.",
     )
+    resume.add_argument("--run", help="ID of an adaptive research run.")
+    resume.add_argument("--run-store", type=Path, default=DEFAULT_RUN_STORE)
     resume.add_argument("--format", choices=("markdown", "json"), default="markdown")
+    export = commands.add_parser(
+        "export-run",
+        help="Export an adaptive run's versioned report and trace for evaluation.",
+    )
+    export.add_argument("run")
+    export.add_argument("--run-store", type=Path, default=DEFAULT_RUN_STORE)
+    export.add_argument("--case-id", help="Evaluation case ID to record.")
+    paired = commands.add_parser(
+        "compare-workflows",
+        help="Run the fixed-plan and adaptive workflows on recorded smoke cases.",
+    )
+    paired.add_argument(
+        "--suite",
+        type=Path,
+        default=Path("evals/proposed/adaptive/smoke-suite.json"),
+    )
+    paired.add_argument("--output", type=Path, help="Write the paired report here.")
     review = commands.add_parser(
         "review", help="Review a saved Gemini investigation against its SEC evidence."
     )
@@ -290,14 +390,52 @@ def main(argv: Sequence[str] | None = None) -> int:
             command.error("Provide a focused question of up to 600 characters.")
         if getattr(args, "gemini", False) and args.mode != "live":
             command.error("--gemini requires --live.")
+        if args.command == "investigate" and _adaptive(args):
+            if args.checkpoint or args.gemini:
+                command.error(
+                    "--checkpoint and --gemini belong to --orchestration plan. "
+                    "Adaptive runs are saved in --run-store."
+                )
         if args.cik is not None:
             try:
                 args.company = _ticker(args.company)
             except argparse.ArgumentTypeError:
                 command.error("Provide a ticker as the company when using --cik.")
 
+    if args.command == "resume" and (args.checkpoint is None) == (args.run is None):
+        command.error("Give a checkpoint path or --run with an adaptive run ID.")
     try:
-        if args.command == "resume":
+        if args.command == "compare-workflows":
+            from malamo.agent_eval import run_paired
+
+            paired_report = run_paired(args.suite)
+            body = paired_report.model_dump_json(indent=2) + "\n"
+            if args.output:
+                args.output.parent.mkdir(parents=True, exist_ok=True)
+                args.output.write_text(body, encoding="utf-8")
+                for summary in paired_report.summaries:
+                    print(
+                        f"{summary.arm}: {summary.complete} complete, "
+                        f"{summary.partial} partial, {summary.failed} failed; "
+                        f"{summary.generation_attempts} attempts, "
+                        f"{summary.tool_invocations} tools",
+                    )
+            else:
+                if isinstance(sys.stdout, io.TextIOWrapper):
+                    sys.stdout.reconfigure(encoding="utf-8")
+                sys.stdout.write(body)
+            return 0
+        if args.command == "export-run":
+            exported = export_run(
+                RunStore(args.run_store), args.run, case_id=args.case_id
+            )
+            if isinstance(sys.stdout, io.TextIOWrapper):
+                sys.stdout.reconfigure(encoding="utf-8")
+            sys.stdout.write(exported.model_dump_json(indent=2) + "\n")
+            return 0
+        if args.command == "resume" and args.run:
+            report = _resume_run(args.run, args.run_store)
+        elif args.command == "resume":
             report = _resume(args.checkpoint)
         elif args.command == "review":
             report = _review(args.report, args.model)
@@ -328,7 +466,13 @@ def main(argv: Sequence[str] | None = None) -> int:
                     if as_of > date.today():
                         command.error("The filing cutoff must be today or earlier.")
                 report = _run(args, source, as_of)
-    except (SecError, CheckpointError, EvaluationError, ReviewError) as exc:
+    except (
+        SecError,
+        CheckpointError,
+        EvaluationError,
+        ReviewError,
+        RunStoreError,
+    ) as exc:
         command.error(str(exc))
     except KeyboardInterrupt:
         print("Run interrupted.", file=sys.stderr)

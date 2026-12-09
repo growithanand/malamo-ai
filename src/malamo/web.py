@@ -26,6 +26,10 @@ from starlette.responses import JSONResponse, StreamingResponse
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
+from malamo.agent import resume_run, start_run
+from malamo.agent_export import export_run
+from malamo.agent_store import Event as RunEvent
+from malamo.agent_store import RunBusy, RunNotFound, RunStore, RunStoreError
 from malamo.assistant import (
     DEFAULT_EXPLORE_MODEL,
     AssistantAnswer,
@@ -117,6 +121,9 @@ class ResearchRequest(BaseModel):
     as_of: date | None = None
     use_gemini: Annotated[bool, Field(strict=True)] | None = None
     cik: Annotated[int, Field(strict=True, gt=0, le=9_999_999_999)] | None = None
+    # Live investigations default to the adaptive run; "plan" keeps the
+    # Milestone 0 one-or-two-step plan for explicit comparison.
+    orchestration: Literal["adaptive", "plan"] | None = None
 
     @model_validator(mode="after")
     def check_workflow(self) -> Self:
@@ -136,6 +143,10 @@ class ResearchRequest(BaseModel):
             and self.use_gemini is False
         ):
             raise ValueError("Live investigations require Gemini.")
+        if self.orchestration and (
+            self.workflow != "investigate" or self.mode != "live"
+        ):
+            raise ValueError("Orchestration applies to live investigations.")
         return self
 
 
@@ -223,6 +234,63 @@ def _activity(progress: InvestigationProgress) -> Event:
     }
 
 
+def _run_store(report_database: Path) -> RunStore:
+    return RunStore(report_database.with_name(f"{report_database.name}.runs.sqlite"))
+
+
+_RUN_ID = re.compile(r"[a-f0-9]{64}")
+
+
+class _AgentActivity:
+    """Turn committed run events into the workspace's activity stream."""
+
+    def __init__(self, run_id: str, emit: Callable[[Event], None]) -> None:
+        self.run_id = run_id
+        self.emit = emit
+        self.steps: dict[str, dict[str, object]] = {}
+
+    def __call__(self, event: RunEvent) -> None:
+        data, status = event.data, "running"
+        if event.type == "tool_started":
+            self.steps[data["action_id"]] = {
+                "tool": "research" if data["tool"] == "annual_financials" else "ask",
+                "focus": data["purpose"],
+                "status": "running",
+            }
+        elif event.type == "tool_completed":
+            outcome = data["outcome"]
+            step = self.steps.setdefault(
+                data["action_id"],
+                {
+                    "tool": "research"
+                    if data["tool"] == "annual_financials"
+                    else "ask",
+                    "focus": "",
+                },
+            )
+            step["status"] = (
+                "complete"
+                if outcome == "ok"
+                else "failed"
+                if outcome == "error"
+                else "partial"
+            )
+        elif event.type == "decision_requested" and data["finalize_only"]:
+            status = "summarizing"
+        elif event.type not in {"decision_requested", "run_resumed", "scope_resolved"}:
+            return
+        self.emit(
+            {
+                "type": "activity",
+                "status": status,
+                "planner": "agent",
+                "run_id": self.run_id,
+                "event": {"seq": event.seq, "type": event.type},
+                "steps": list(self.steps.values()),
+            }
+        )
+
+
 def _checkpoint_path(report_database: Path, recovery_id: str) -> Path:
     directory = report_database.with_name(f"{report_database.name}.checkpoints")
     return directory / f"{recovery_id}.sqlite"
@@ -263,6 +331,32 @@ def _run_research(
         if as_of > latest:
             raise SecError(f"The filing cutoff must be on or before {latest}.")
 
+        if (
+            request.workflow == "investigate"
+            and mode == "live"
+            and request.orchestration != "plan"
+        ):
+            run_id = token_hex(32)
+            emit(
+                {
+                    "type": "activity",
+                    "status": "planning",
+                    "planner": "agent",
+                    "run_id": run_id,
+                }
+            )
+            return start_run(
+                _run_store(report_database),
+                company,
+                question,
+                source,
+                as_of,
+                mode,
+                model=model,
+                api_key=api_key,
+                run_id=run_id,
+                on_event=_AgentActivity(run_id, emit),
+            )
         if request.workflow == "investigate":
             recovery_id = token_hex(32) if mode == "live" else None
             store = (
@@ -337,7 +431,12 @@ async def _research_events(
                     event["saved"] = True
                 except ReportHistoryError as exc:
                     event["save_error"] = str(exc)
-                if request.use_gemini and request.mode == "live":
+                # Automatic review stays outside the adaptive run's response.
+                if (
+                    request.use_gemini
+                    and request.mode == "live"
+                    and report.agent is None
+                ):
                     if gemini_draft(report) is not None:
                         emit({"type": "activity", "status": "reviewing"})
                     report_id = event.get("report_id")
@@ -358,6 +457,8 @@ async def _research_events(
                     "message": "Could not access the investigation checkpoint.",
                 }
             )
+        except RunStoreError as exc:
+            emit({"type": "error", "message": str(exc)})
         except Exception:
             LOGGER.exception("Research request failed")
             emit(
@@ -961,6 +1062,57 @@ def create_app(
             data["save_error"] = str(exc)
         return data
 
+    def continue_run(run_id: str) -> dict[str, object]:
+        if offline_only or not _RUN_ID.fullmatch(run_id):
+            raise HTTPException(404, "The research run is unavailable.")
+        try:
+            store = _run_store(report_database)
+            state = store.state(run_id)
+
+            def source():
+                return open_source(state["mode"], fixture_dir)
+
+            with gemini_budget(budget):
+                report = resume_run(
+                    store,
+                    run_id,
+                    source,
+                    api_key=os.environ.get("GEMINI_API_KEY", "").strip(),
+                )
+        except RunNotFound as exc:
+            raise HTTPException(404, str(exc)) from exc
+        except RunBusy as exc:
+            raise HTTPException(409, str(exc)) from exc
+        except (RunStoreError, SecError) as exc:
+            raise HTTPException(503, str(exc)) from exc
+        data = _report_data(report)
+        try:
+            data.update(report_id=save_report(report_database, report), saved=True)
+        except ReportHistoryError as exc:
+            data["save_error"] = str(exc)
+        return data
+
+    async def start_run_resume(request: Request) -> JSONResponse:
+        await _read_body(request, EmptyRequest)
+        return JSONResponse(
+            await run_in_threadpool(continue_run, request.path_params["run_id"]),
+            headers={"Cache-Control": "no-store"},
+        )
+
+    def run_trace(request: Request) -> JSONResponse:
+        run_id = request.path_params["run_id"]
+        if not _RUN_ID.fullmatch(run_id):
+            raise HTTPException(404, "The research run is unavailable.")
+        try:
+            exported = export_run(_run_store(report_database), run_id)
+        except RunNotFound as exc:
+            raise HTTPException(404, str(exc)) from exc
+        except RunStoreError as exc:
+            raise HTTPException(503, str(exc)) from exc
+        return JSONResponse(
+            exported.model_dump(mode="json"), headers={"Cache-Control": "no-store"}
+        )
+
     async def start_synthesis_retry(request: Request) -> JSONResponse:
         await _read_body(request, EmptyRequest)
         recovery_id = request.path_params["recovery_id"]
@@ -1007,6 +1159,8 @@ def create_app(
                 start_synthesis_retry,
                 methods=["POST"],
             ),
+            Route("/api/runs/{run_id}", run_trace),
+            Route("/api/runs/{run_id}/resume", start_run_resume, methods=["POST"]),
             Route("/api/reports", report_index),
             Route("/api/reports", save, methods=["POST"]),
             Route("/api/reports/{report_id}", report_detail),

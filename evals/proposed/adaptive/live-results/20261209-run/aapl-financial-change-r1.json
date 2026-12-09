@@ -1,0 +1,772 @@
+{
+  "export_version": "malamo-research-trace/1",
+  "exported_at": "2026-12-09T18:40:32.926710Z",
+  "case_id": "aapl-financial-change-r1",
+  "run_id": "d4c55ded635a9b49be52f2a668e219954da5de715cc4baea1926fc1c6aef9151",
+  "workflow": "adaptive",
+  "workflow_version": "adaptive-research-v3",
+  "prompt_versions": [
+    "adaptive-next-action-v3"
+  ],
+  "configuration": {
+    "max_generation_attempts": 4,
+    "max_tool_invocations": 5,
+    "time_limit_seconds": 60,
+    "max_sec_reads": 16,
+    "max_context_chars": 24000,
+    "decision_output_tokens": 4096,
+    "final_output_tokens": 6144,
+    "finalize_reserve_seconds": 8,
+    "tool_estimate_seconds": 5,
+    "min_call_seconds": 2,
+    "max_call_timeout_seconds": 12,
+    "retry_delay_seconds": 1,
+    "no_progress_limit": 2,
+    "model": "gemini-4-hydrogen",
+    "ranker": "keyword"
+  },
+  "company": "AAPL",
+  "issuer": {
+    "ticker": "AAPL",
+    "cik": 320193,
+    "name": "Apple Inc."
+  },
+  "question": "How did Apple's revenue, operating income and net income change from fiscal 2024 to fiscal 2025?",
+  "as_of": "2025-11-01",
+  "mode": "live",
+  "status": "complete",
+  "execution_status": "finished",
+  "phase": "finished",
+  "snapshot_seq": 13,
+  "requested_years": [
+    2024,
+    2025
+  ],
+  "stop_reason": "answered",
+  "collection_stop": "model_finished",
+  "stop_detail": null,
+  "findings": [
+    {
+      "kind": "reported_fact",
+      "text": "Revenue was $391.035 billion in fiscal 2024. Revenue was $416.161 billion in fiscal 2025.",
+      "part": "Change in revenue from fiscal 2024 to fiscal 2025",
+      "evidence_ids": [
+        "fact:0000320193-25-000079:revenue:2024-09-28",
+        "fact:0000320193-25-000079:revenue:2025-09-27"
+      ],
+      "quote": null,
+      "requirement_ids": [
+        "R1"
+      ],
+      "verified": [
+        "Revenue was $391.035 billion in fiscal 2024. (391,035,000,000 USD; fact:0000320193-25-000079:revenue:2024-09-28)",
+        "Revenue was $416.161 billion in fiscal 2025. (416,161,000,000 USD; fact:0000320193-25-000079:revenue:2025-09-27)"
+      ],
+      "stated": "Apple's reported revenue was $391,035,000,000 in fiscal 2024 (year ended 2024-09-28) and $416,161,000,000 in fiscal 2025 (year ended 2025-09-27)."
+    },
+    {
+      "kind": "calculation",
+      "text": "Revenue increased by $25.126 billion from fiscal 2024 to fiscal 2025.",
+      "part": "Change in revenue from fiscal 2024 to fiscal 2025",
+      "evidence_ids": [
+        "calc:change:revenue:2024-09-28:2025-09-27"
+      ],
+      "quote": null,
+      "requirement_ids": [
+        "R1"
+      ],
+      "verified": [
+        "Revenue increased by $25.126 billion from fiscal 2024 to fiscal 2025. (25,126,000,000 USD; calc:change:revenue:2024-09-28:2025-09-27)"
+      ],
+      "stated": "Apple's revenue increased by +$25,126,000,000 from fiscal 2024 to fiscal 2025."
+    },
+    {
+      "kind": "reported_fact",
+      "text": "Operating income was $123.216 billion in fiscal 2024. Operating income was $133.050 billion in fiscal 2025.",
+      "part": "Change in operating income from fiscal 2024 to fiscal 2025",
+      "evidence_ids": [
+        "fact:0000320193-25-000079:operating_income:2024-09-28",
+        "fact:0000320193-25-000079:operating_income:2025-09-27"
+      ],
+      "quote": null,
+      "requirement_ids": [
+        "R2"
+      ],
+      "verified": [
+        "Operating income was $123.216 billion in fiscal 2024. (123,216,000,000 USD; fact:0000320193-25-000079:operating_income:2024-09-28)",
+        "Operating income was $133.050 billion in fiscal 2025. (133,050,000,000 USD; fact:0000320193-25-000079:operating_income:2025-09-27)"
+      ],
+      "stated": "Apple's reported operating income was $123,216,000,000 in fiscal 2024 (year ended 2024-09-28) and $133,050,000,000 in fiscal 2025 (year ended 2025-09-27)."
+    },
+    {
+      "kind": "calculation",
+      "text": "Operating income increased by $9.834 billion from fiscal 2024 to fiscal 2025.",
+      "part": "Change in operating income from fiscal 2024 to fiscal 2025",
+      "evidence_ids": [
+        "calc:change:operating_income:2024-09-28:2025-09-27"
+      ],
+      "quote": null,
+      "requirement_ids": [
+        "R2"
+      ],
+      "verified": [
+        "Operating income increased by $9.834 billion from fiscal 2024 to fiscal 2025. (9,834,000,000 USD; calc:change:operating_income:2024-09-28:2025-09-27)"
+      ],
+      "stated": "Apple's operating income increased by +$9,834,000,000 from fiscal 2024 to fiscal 2025."
+    },
+    {
+      "kind": "reported_fact",
+      "text": "Net income was $93.736 billion in fiscal 2024. Net income was $112.010 billion in fiscal 2025.",
+      "part": "Change in net income from fiscal 2024 to fiscal 2025",
+      "evidence_ids": [
+        "fact:0000320193-25-000079:net_income:2024-09-28",
+        "fact:0000320193-25-000079:net_income:2025-09-27"
+      ],
+      "quote": null,
+      "requirement_ids": [
+        "R3"
+      ],
+      "verified": [
+        "Net income was $93.736 billion in fiscal 2024. (93,736,000,000 USD; fact:0000320193-25-000079:net_income:2024-09-28)",
+        "Net income was $112.010 billion in fiscal 2025. (112,010,000,000 USD; fact:0000320193-25-000079:net_income:2025-09-27)"
+      ],
+      "stated": "Apple's reported net income was $93,736,000,000 in fiscal 2024 (year ended 2024-09-28) and $112,010,000,000 in fiscal 2025 (year ended 2025-09-27)."
+    },
+    {
+      "kind": "calculation",
+      "text": "Net income increased by $18.274 billion from fiscal 2024 to fiscal 2025.",
+      "part": "Change in net income from fiscal 2024 to fiscal 2025",
+      "evidence_ids": [
+        "calc:change:net_income:2024-09-28:2025-09-27"
+      ],
+      "quote": null,
+      "requirement_ids": [
+        "R3"
+      ],
+      "verified": [
+        "Net income increased by $18.274 billion from fiscal 2024 to fiscal 2025. (18,274,000,000 USD; calc:change:net_income:2024-09-28:2025-09-27)"
+      ],
+      "stated": "Apple's net income increased by +$18,274,000,000 from fiscal 2024 to fiscal 2025."
+    }
+  ],
+  "parts": [
+    {
+      "part": "Change in revenue from fiscal 2024 to fiscal 2025",
+      "status": "answered",
+      "finding_count": 2,
+      "requirement_id": "R1",
+      "origin": "question",
+      "detail": null
+    },
+    {
+      "part": "Change in operating income from fiscal 2024 to fiscal 2025",
+      "status": "answered",
+      "finding_count": 2,
+      "requirement_id": "R2",
+      "origin": "question",
+      "detail": null
+    },
+    {
+      "part": "Change in net income from fiscal 2024 to fiscal 2025",
+      "status": "answered",
+      "finding_count": 2,
+      "requirement_id": "R3",
+      "origin": "question",
+      "detail": null
+    }
+  ],
+  "unknowns": [],
+  "limitations": [],
+  "rejected_findings": [],
+  "notes": [],
+  "evidence": [
+    {
+      "id": "fact:0000320193-25-000079:revenue:2024-09-28",
+      "kind": "reported_fact",
+      "action_id": "A1",
+      "issuer_cik": 320193,
+      "accession": "0000320193-25-000079",
+      "form": "10-K",
+      "period_start": "2023-10-01",
+      "period_end": "2024-09-28",
+      "fiscal_year": 2024,
+      "metric": "revenue",
+      "unit": "USD",
+      "value": 391035000000,
+      "formula": null,
+      "inputs": [],
+      "section": null,
+      "text": null,
+      "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000320193.json",
+      "source_sha256": "29671d1790387b0c51b425b10628894a6308df5bc9ee1379f9b938d88792b024",
+      "location": "XBRL RevenueFromContractWithCustomerExcludingAssessedTax, period ending 2024-09-28"
+    },
+    {
+      "id": "fact:0000320193-25-000079:operating_income:2024-09-28",
+      "kind": "reported_fact",
+      "action_id": "A1",
+      "issuer_cik": 320193,
+      "accession": "0000320193-25-000079",
+      "form": "10-K",
+      "period_start": "2023-10-01",
+      "period_end": "2024-09-28",
+      "fiscal_year": 2024,
+      "metric": "operating_income",
+      "unit": "USD",
+      "value": 123216000000,
+      "formula": null,
+      "inputs": [],
+      "section": null,
+      "text": null,
+      "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000320193.json",
+      "source_sha256": "29671d1790387b0c51b425b10628894a6308df5bc9ee1379f9b938d88792b024",
+      "location": "XBRL OperatingIncomeLoss, period ending 2024-09-28"
+    },
+    {
+      "id": "fact:0000320193-25-000079:net_income:2024-09-28",
+      "kind": "reported_fact",
+      "action_id": "A1",
+      "issuer_cik": 320193,
+      "accession": "0000320193-25-000079",
+      "form": "10-K",
+      "period_start": "2023-10-01",
+      "period_end": "2024-09-28",
+      "fiscal_year": 2024,
+      "metric": "net_income",
+      "unit": "USD",
+      "value": 93736000000,
+      "formula": null,
+      "inputs": [],
+      "section": null,
+      "text": null,
+      "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000320193.json",
+      "source_sha256": "29671d1790387b0c51b425b10628894a6308df5bc9ee1379f9b938d88792b024",
+      "location": "XBRL NetIncomeLoss, period ending 2024-09-28"
+    },
+    {
+      "id": "fact:0000320193-25-000079:revenue:2025-09-27",
+      "kind": "reported_fact",
+      "action_id": "A1",
+      "issuer_cik": 320193,
+      "accession": "0000320193-25-000079",
+      "form": "10-K",
+      "period_start": "2024-09-29",
+      "period_end": "2025-09-27",
+      "fiscal_year": 2025,
+      "metric": "revenue",
+      "unit": "USD",
+      "value": 416161000000,
+      "formula": null,
+      "inputs": [],
+      "section": null,
+      "text": null,
+      "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000320193.json",
+      "source_sha256": "29671d1790387b0c51b425b10628894a6308df5bc9ee1379f9b938d88792b024",
+      "location": "XBRL RevenueFromContractWithCustomerExcludingAssessedTax, period ending 2025-09-27"
+    },
+    {
+      "id": "fact:0000320193-25-000079:operating_income:2025-09-27",
+      "kind": "reported_fact",
+      "action_id": "A1",
+      "issuer_cik": 320193,
+      "accession": "0000320193-25-000079",
+      "form": "10-K",
+      "period_start": "2024-09-29",
+      "period_end": "2025-09-27",
+      "fiscal_year": 2025,
+      "metric": "operating_income",
+      "unit": "USD",
+      "value": 133050000000,
+      "formula": null,
+      "inputs": [],
+      "section": null,
+      "text": null,
+      "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000320193.json",
+      "source_sha256": "29671d1790387b0c51b425b10628894a6308df5bc9ee1379f9b938d88792b024",
+      "location": "XBRL OperatingIncomeLoss, period ending 2025-09-27"
+    },
+    {
+      "id": "fact:0000320193-25-000079:net_income:2025-09-27",
+      "kind": "reported_fact",
+      "action_id": "A1",
+      "issuer_cik": 320193,
+      "accession": "0000320193-25-000079",
+      "form": "10-K",
+      "period_start": "2024-09-29",
+      "period_end": "2025-09-27",
+      "fiscal_year": 2025,
+      "metric": "net_income",
+      "unit": "USD",
+      "value": 112010000000,
+      "formula": null,
+      "inputs": [],
+      "section": null,
+      "text": null,
+      "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000320193.json",
+      "source_sha256": "29671d1790387b0c51b425b10628894a6308df5bc9ee1379f9b938d88792b024",
+      "location": "XBRL NetIncomeLoss, period ending 2025-09-27"
+    },
+    {
+      "id": "calc:change:net_income:2024-09-28:2025-09-27",
+      "kind": "calculation",
+      "action_id": "A1",
+      "issuer_cik": 320193,
+      "accession": null,
+      "form": null,
+      "period_start": "2024-09-28",
+      "period_end": "2025-09-27",
+      "fiscal_year": 2025,
+      "metric": "change_in_net_income",
+      "unit": "USD",
+      "value": 18274000000,
+      "formula": "net_income for year ending 2025-09-27 - net_income for year ending 2024-09-28",
+      "inputs": [
+        "fact:0000320193-25-000079:net_income:2024-09-28",
+        "fact:0000320193-25-000079:net_income:2025-09-27"
+      ],
+      "section": null,
+      "text": null,
+      "source_url": null,
+      "source_sha256": null,
+      "location": null
+    },
+    {
+      "id": "calc:change:operating_income:2024-09-28:2025-09-27",
+      "kind": "calculation",
+      "action_id": "A1",
+      "issuer_cik": 320193,
+      "accession": null,
+      "form": null,
+      "period_start": "2024-09-28",
+      "period_end": "2025-09-27",
+      "fiscal_year": 2025,
+      "metric": "change_in_operating_income",
+      "unit": "USD",
+      "value": 9834000000,
+      "formula": "operating_income for year ending 2025-09-27 - operating_income for year ending 2024-09-28",
+      "inputs": [
+        "fact:0000320193-25-000079:operating_income:2024-09-28",
+        "fact:0000320193-25-000079:operating_income:2025-09-27"
+      ],
+      "section": null,
+      "text": null,
+      "source_url": null,
+      "source_sha256": null,
+      "location": null
+    },
+    {
+      "id": "calc:change:revenue:2024-09-28:2025-09-27",
+      "kind": "calculation",
+      "action_id": "A1",
+      "issuer_cik": 320193,
+      "accession": null,
+      "form": null,
+      "period_start": "2024-09-28",
+      "period_end": "2025-09-27",
+      "fiscal_year": 2025,
+      "metric": "change_in_revenue",
+      "unit": "USD",
+      "value": 25126000000,
+      "formula": "revenue for year ending 2025-09-27 - revenue for year ending 2024-09-28",
+      "inputs": [
+        "fact:0000320193-25-000079:revenue:2024-09-28",
+        "fact:0000320193-25-000079:revenue:2025-09-27"
+      ],
+      "section": null,
+      "text": null,
+      "source_url": null,
+      "source_sha256": null,
+      "location": null
+    }
+  ],
+  "decisions": [
+    {
+      "attempt": 1,
+      "purpose": "decide",
+      "status": "completed",
+      "finalize_only": false,
+      "visible_evidence_ids": [],
+      "full_text_evidence_ids": [],
+      "open_gap_ids": [],
+      "action": "annual_financials",
+      "action_purpose": "Retrieve Apple's reported revenue, operating income, and net income for fiscal 2024 and fiscal 2025, along with year-over-year changes.",
+      "gap_id": null,
+      "rejection": null,
+      "error": null,
+      "elapsed_ms": 2574.741,
+      "estimated_input_tokens": 905,
+      "input_tokens": 1970,
+      "output_tokens": 109,
+      "thinking_tokens": 130
+    },
+    {
+      "attempt": 2,
+      "purpose": "decide",
+      "status": "completed",
+      "finalize_only": false,
+      "visible_evidence_ids": [
+        "fact:0000320193-25-000079:revenue:2024-09-28",
+        "fact:0000320193-25-000079:operating_income:2024-09-28",
+        "fact:0000320193-25-000079:net_income:2024-09-28",
+        "fact:0000320193-25-000079:revenue:2025-09-27",
+        "fact:0000320193-25-000079:operating_income:2025-09-27",
+        "fact:0000320193-25-000079:net_income:2025-09-27",
+        "calc:change:net_income:2024-09-28:2025-09-27",
+        "calc:change:operating_income:2024-09-28:2025-09-27",
+        "calc:change:revenue:2024-09-28:2025-09-27"
+      ],
+      "full_text_evidence_ids": [],
+      "open_gap_ids": [],
+      "action": "finish",
+      "action_purpose": "Present the changes in Apple's revenue, operating income, and net income from fiscal 2024 to fiscal 2025.",
+      "gap_id": null,
+      "rejection": null,
+      "error": null,
+      "elapsed_ms": 6962.572,
+      "estimated_input_tokens": 1789,
+      "input_tokens": 3883,
+      "output_tokens": 1316,
+      "thinking_tokens": 651
+    }
+  ],
+  "actions": [
+    {
+      "action_id": "A1",
+      "tool": "annual_financials",
+      "purpose": "Retrieve Apple's reported revenue, operating income, and net income for fiscal 2024 and fiscal 2025, along with year-over-year changes.",
+      "arguments": {
+        "fiscal_years": [
+          2024,
+          2025
+        ],
+        "metrics": [
+          "net_income",
+          "operating_income",
+          "revenue"
+        ]
+      },
+      "outcome": "ok",
+      "error_category": null,
+      "decision_attempt": 1,
+      "input_evidence_ids": [],
+      "output_evidence_ids": [
+        "fact:0000320193-25-000079:revenue:2024-09-28",
+        "fact:0000320193-25-000079:operating_income:2024-09-28",
+        "fact:0000320193-25-000079:net_income:2024-09-28",
+        "fact:0000320193-25-000079:revenue:2025-09-27",
+        "fact:0000320193-25-000079:operating_income:2025-09-27",
+        "fact:0000320193-25-000079:net_income:2025-09-27",
+        "calc:change:net_income:2024-09-28:2025-09-27",
+        "calc:change:operating_income:2024-09-28:2025-09-27",
+        "calc:change:revenue:2024-09-28:2025-09-27"
+      ],
+      "gaps": [],
+      "elapsed_ms": 17.944
+    }
+  ],
+  "events": [
+    {
+      "seq": 1,
+      "at": "2026-12-09T18:40:23.248275+00:00",
+      "type": "run_started",
+      "data": {
+        "workflow_version": "adaptive-research-v3",
+        "prompt_version": "adaptive-next-action-v3",
+        "model": "gemini-4-hydrogen",
+        "config": {
+          "max_generation_attempts": 4,
+          "max_tool_invocations": 5,
+          "time_limit_seconds": 60,
+          "max_sec_reads": 16,
+          "max_context_chars": 24000,
+          "decision_output_tokens": 4096,
+          "final_output_tokens": 6144,
+          "finalize_reserve_seconds": 8,
+          "tool_estimate_seconds": 5,
+          "min_call_seconds": 2,
+          "max_call_timeout_seconds": 12,
+          "retry_delay_seconds": 1,
+          "no_progress_limit": 2
+        },
+        "case_id": "aapl-financial-change-r1",
+        "requirements": [
+          {
+            "id": "R1",
+            "kind": "metric",
+            "text": "Change in revenue from fiscal 2024 to fiscal 2025",
+            "metric": "revenue",
+            "metrics": [],
+            "fiscal_years": [
+              2024,
+              2025
+            ],
+            "causal": false,
+            "gap": null,
+            "issuer_cik": null
+          },
+          {
+            "id": "R2",
+            "kind": "metric",
+            "text": "Change in operating income from fiscal 2024 to fiscal 2025",
+            "metric": "operating_income",
+            "metrics": [],
+            "fiscal_years": [
+              2024,
+              2025
+            ],
+            "causal": false,
+            "gap": null,
+            "issuer_cik": null
+          },
+          {
+            "id": "R3",
+            "kind": "metric",
+            "text": "Change in net income from fiscal 2024 to fiscal 2025",
+            "metric": "net_income",
+            "metrics": [],
+            "fiscal_years": [
+              2024,
+              2025
+            ],
+            "causal": false,
+            "gap": null,
+            "issuer_cik": null
+          }
+        ],
+        "requested_years": [
+          2024,
+          2025
+        ],
+        "time_limit_seconds": 60
+      }
+    },
+    {
+      "seq": 2,
+      "at": "2026-12-09T18:40:23.252746+00:00",
+      "type": "sec_read_reserved",
+      "data": {
+        "read": 1,
+        "url": "https://www.sec.gov/files/company_tickers.json",
+        "ledger_seq": 1
+      }
+    },
+    {
+      "seq": 3,
+      "at": "2026-12-09T18:40:23.267131+00:00",
+      "type": "sec_read_reserved",
+      "data": {
+        "read": 2,
+        "url": "https://data.sec.gov/submissions/CIK0000320193.json",
+        "ledger_seq": 3
+      }
+    },
+    {
+      "seq": 4,
+      "at": "2026-12-09T18:40:23.284070+00:00",
+      "type": "scope_resolved",
+      "data": {
+        "issuer": {
+          "ticker": "AAPL",
+          "cik": 320193,
+          "name": "Apple Inc."
+        },
+        "as_of": "2025-11-01",
+        "filings": [
+          "0000320193-25-000079",
+          "0000320193-24-000123",
+          "0000320193-23-000106",
+          "0000320193-22-000108"
+        ],
+        "fiscal_years": [
+          2022,
+          2023,
+          2024,
+          2025
+        ],
+        "fiscal_targets": [
+          2024,
+          2025
+        ],
+        "unavailable_requested_years": [],
+        "other_issuers": []
+      }
+    },
+    {
+      "seq": 5,
+      "at": "2026-12-09T18:40:23.289272+00:00",
+      "type": "decision_requested",
+      "data": {
+        "attempt": 1,
+        "purpose": "decide",
+        "finalize_only": false,
+        "visible_evidence_ids": [],
+        "full_text_evidence_ids": [],
+        "open_gap_ids": [],
+        "estimated_input_tokens": 905,
+        "timeout_seconds": 12.0,
+        "max_output_tokens": 4096
+      }
+    },
+    {
+      "seq": 6,
+      "at": "2026-12-09T18:40:25.869328+00:00",
+      "type": "decision_received",
+      "data": {
+        "attempt": 1,
+        "action": "annual_financials",
+        "purpose": "Retrieve Apple's reported revenue, operating income, and net income for fiscal 2024 and fiscal 2025, along with year-over-year changes.",
+        "gap_id": null,
+        "arguments": {
+          "fiscal_years": [
+            2024,
+            2025
+          ],
+          "metrics": [
+            "revenue",
+            "operating_income",
+            "net_income"
+          ]
+        },
+        "elapsed_ms": 2574.741
+      }
+    },
+    {
+      "seq": 7,
+      "at": "2026-12-09T18:40:25.873864+00:00",
+      "type": "tool_started",
+      "data": {
+        "action_id": "A1",
+        "attempt": 1,
+        "tool": "annual_financials",
+        "purpose": "Retrieve Apple's reported revenue, operating income, and net income for fiscal 2024 and fiscal 2025, along with year-over-year changes.",
+        "arguments": {
+          "fiscal_years": [
+            2024,
+            2025
+          ],
+          "metrics": [
+            "net_income",
+            "operating_income",
+            "revenue"
+          ]
+        },
+        "gap_id": null,
+        "supporting_period": null
+      }
+    },
+    {
+      "seq": 8,
+      "at": "2026-12-09T18:40:25.877707+00:00",
+      "type": "sec_read_reserved",
+      "data": {
+        "read": 3,
+        "url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000320193.json",
+        "ledger_seq": 5
+      }
+    },
+    {
+      "seq": 9,
+      "at": "2026-12-09T18:40:25.896100+00:00",
+      "type": "tool_completed",
+      "data": {
+        "action_id": "A1",
+        "tool": "annual_financials",
+        "outcome": "ok",
+        "error_category": null,
+        "new_evidence_ids": [
+          "fact:0000320193-25-000079:revenue:2024-09-28",
+          "fact:0000320193-25-000079:operating_income:2024-09-28",
+          "fact:0000320193-25-000079:net_income:2024-09-28",
+          "fact:0000320193-25-000079:revenue:2025-09-27",
+          "fact:0000320193-25-000079:operating_income:2025-09-27",
+          "fact:0000320193-25-000079:net_income:2025-09-27",
+          "calc:change:net_income:2024-09-28:2025-09-27",
+          "calc:change:operating_income:2024-09-28:2025-09-27",
+          "calc:change:revenue:2024-09-28:2025-09-27"
+        ],
+        "gap_ids": [],
+        "elapsed_ms": 17.944,
+        "sec_reads": 3,
+        "sec_requests": 3
+      }
+    },
+    {
+      "seq": 10,
+      "at": "2026-12-09T18:40:25.902219+00:00",
+      "type": "decision_requested",
+      "data": {
+        "attempt": 2,
+        "purpose": "decide",
+        "finalize_only": false,
+        "visible_evidence_ids": [
+          "fact:0000320193-25-000079:revenue:2024-09-28",
+          "fact:0000320193-25-000079:operating_income:2024-09-28",
+          "fact:0000320193-25-000079:net_income:2024-09-28",
+          "fact:0000320193-25-000079:revenue:2025-09-27",
+          "fact:0000320193-25-000079:operating_income:2025-09-27",
+          "fact:0000320193-25-000079:net_income:2025-09-27",
+          "calc:change:net_income:2024-09-28:2025-09-27",
+          "calc:change:operating_income:2024-09-28:2025-09-27",
+          "calc:change:revenue:2024-09-28:2025-09-27"
+        ],
+        "full_text_evidence_ids": [],
+        "open_gap_ids": [],
+        "estimated_input_tokens": 1789,
+        "timeout_seconds": 12.0,
+        "max_output_tokens": 4096
+      }
+    },
+    {
+      "seq": 11,
+      "at": "2026-12-09T18:40:32.881348+00:00",
+      "type": "decision_received",
+      "data": {
+        "attempt": 2,
+        "action": "finish",
+        "purpose": "Present the changes in Apple's revenue, operating income, and net income from fiscal 2024 to fiscal 2025.",
+        "gap_id": null,
+        "arguments": null,
+        "elapsed_ms": 6962.572
+      }
+    },
+    {
+      "seq": 12,
+      "at": "2026-12-09T18:40:32.881736+00:00",
+      "type": "final_received",
+      "data": {
+        "attempt": 2,
+        "action": "finish"
+      }
+    },
+    {
+      "seq": 13,
+      "at": "2026-12-09T18:40:32.914224+00:00",
+      "type": "run_finished",
+      "data": {
+        "phase": "finished",
+        "stop_reason": "answered",
+        "collection_stop": "model_finished",
+        "status": "complete",
+        "findings": 6,
+        "rejected_findings": []
+      }
+    }
+  ],
+  "usage": {
+    "generation_attempts": 2,
+    "generation_attempts_unknown": 0,
+    "tool_invocations": 1,
+    "sec_reads": 3,
+    "sec_requests": 3,
+    "sec_requests_uncertain": 0,
+    "generation_attempts_suppressed": 0,
+    "latency_ms": 9638.605,
+    "estimated_input_tokens": 2694,
+    "input_tokens": 5853,
+    "output_tokens": 1425,
+    "thinking_tokens": 781,
+    "estimated_cost_usd": "0.0253245",
+    "usage_unknown": false
+  },
+  "injected_faults": []
+}

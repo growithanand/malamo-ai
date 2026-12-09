@@ -1,0 +1,774 @@
+{
+  "export_version": "malamo-research-trace/1",
+  "exported_at": "2026-12-09T18:41:35.728451Z",
+  "case_id": "ko-cash-flow-explanation-r2",
+  "run_id": "562a24c3e6d64a94efa23a6bccae4075c6e12d5c1fd4c6878831227aae78228f",
+  "workflow": "adaptive",
+  "workflow_version": "adaptive-research-v3",
+  "prompt_versions": [
+    "adaptive-next-action-v3"
+  ],
+  "configuration": {
+    "max_generation_attempts": 4,
+    "max_tool_invocations": 5,
+    "time_limit_seconds": 60,
+    "max_sec_reads": 16,
+    "max_context_chars": 24000,
+    "decision_output_tokens": 4096,
+    "final_output_tokens": 6144,
+    "finalize_reserve_seconds": 8,
+    "tool_estimate_seconds": 5,
+    "min_call_seconds": 2,
+    "max_call_timeout_seconds": 12,
+    "retry_delay_seconds": 1,
+    "no_progress_limit": 2,
+    "model": "gemini-4-hydrogen",
+    "ranker": "keyword"
+  },
+  "company": "KO",
+  "issuer": {
+    "ticker": "KO",
+    "cik": 21344,
+    "name": "COCA COLA CO"
+  },
+  "question": "Why did Coca-Cola's operating cash flow fall in 2024?",
+  "as_of": "2025-11-01",
+  "mode": "live",
+  "status": "complete",
+  "execution_status": "finished",
+  "phase": "finished",
+  "snapshot_seq": 18,
+  "requested_years": [
+    2023,
+    2024
+  ],
+  "stop_reason": "answered",
+  "collection_stop": "model_finished",
+  "stop_detail": null,
+  "findings": [
+    {
+      "kind": "reported_fact",
+      "text": "Operating cash flow was $11.599 billion in fiscal 2023. Operating cash flow was $6.805 billion in fiscal 2024.",
+      "part": "Change in operating cash flow from fiscal 2023 to fiscal 2024",
+      "evidence_ids": [
+        "fact:0000021344-25-000011:operating_cash_flow:2023-12-31",
+        "fact:0000021344-25-000011:operating_cash_flow:2024-12-31"
+      ],
+      "quote": null,
+      "requirement_ids": [
+        "R1"
+      ],
+      "verified": [
+        "Operating cash flow was $11.599 billion in fiscal 2023. (11,599,000,000 USD; fact:0000021344-25-000011:operating_cash_flow:2023-12-31)",
+        "Operating cash flow was $6.805 billion in fiscal 2024. (6,805,000,000 USD; fact:0000021344-25-000011:operating_cash_flow:2024-12-31)"
+      ],
+      "stated": "Coca-Cola's operating cash flow was $11,599,000,000 in fiscal 2023 and $6,805,000,000 in fiscal 2024."
+    },
+    {
+      "kind": "calculation",
+      "text": "Operating cash flow decreased by $4.794 billion from fiscal 2023 to fiscal 2024.",
+      "part": "Change in operating cash flow from fiscal 2023 to fiscal 2024",
+      "evidence_ids": [
+        "calc:change:operating_cash_flow:2023-12-31:2024-12-31"
+      ],
+      "quote": null,
+      "requirement_ids": [
+        "R1"
+      ],
+      "verified": [
+        "Operating cash flow decreased by $4.794 billion from fiscal 2023 to fiscal 2024. (-4,794,000,000 USD; calc:change:operating_cash_flow:2023-12-31:2024-12-31)"
+      ],
+      "stated": "Operating cash flow decreased by $4,794,000,000 (a change of -$4,794,000,000) from fiscal 2023 to fiscal 2024."
+    },
+    {
+      "kind": "management_explanation",
+      "text": "Management explained that the $4,794 million (41%) decrease in net cash provided by operating activities in 2024 was primarily driven by the $6.0 billion IRS Tax Litigation Deposit, unfavorable foreign currency exchange rate fluctuations, higher other tax payments, increased charitable donations, reduced operating cash flows from refranchising bottling operations, and additional annual incentive payments in 2024 due to improved prior-year business performance.",
+      "part": "Management's explanation of operating cash flow",
+      "evidence_ids": [
+        "doc:0000021344-25-000011:P515"
+      ],
+      "quote": "This decrease was primarily driven by the $6.0 billion IRS Tax Litigation Deposit, an unfavorable impact due to foreign currency exchange rate fluctuations, higher other tax payments, increased charitable donations, and the reduced operating cash flows resulting from the refranchising of our bottling operations. The decrease was also impacted by additional annual incentive payments in the current year due to improved business performance in the prior year.",
+      "requirement_ids": [
+        "R2"
+      ],
+      "verified": [],
+      "stated": null
+    }
+  ],
+  "parts": [
+    {
+      "part": "Change in operating cash flow from fiscal 2023 to fiscal 2024",
+      "status": "answered",
+      "finding_count": 2,
+      "requirement_id": "R1",
+      "origin": "question",
+      "detail": null
+    },
+    {
+      "part": "Management's explanation of operating cash flow",
+      "status": "answered",
+      "finding_count": 1,
+      "requirement_id": "R2",
+      "origin": "question",
+      "detail": null
+    }
+  ],
+  "unknowns": [],
+  "limitations": [],
+  "rejected_findings": [],
+  "notes": [],
+  "evidence": [
+    {
+      "id": "fact:0000021344-25-000011:operating_cash_flow:2023-12-31",
+      "kind": "reported_fact",
+      "action_id": "A1",
+      "issuer_cik": 21344,
+      "accession": "0000021344-25-000011",
+      "form": "10-K",
+      "period_start": "2023-01-01",
+      "period_end": "2023-12-31",
+      "fiscal_year": 2023,
+      "metric": "operating_cash_flow",
+      "unit": "USD",
+      "value": 11599000000,
+      "formula": null,
+      "inputs": [],
+      "section": null,
+      "text": null,
+      "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000021344.json",
+      "source_sha256": "2a795ec91f42033234fc92a38480a7e133e5bb6c8e5e8980c9646b5de711abb5",
+      "location": "XBRL NetCashProvidedByUsedInOperatingActivities, period ending 2023-12-31"
+    },
+    {
+      "id": "fact:0000021344-25-000011:operating_cash_flow:2024-12-31",
+      "kind": "reported_fact",
+      "action_id": "A1",
+      "issuer_cik": 21344,
+      "accession": "0000021344-25-000011",
+      "form": "10-K",
+      "period_start": "2024-01-01",
+      "period_end": "2024-12-31",
+      "fiscal_year": 2024,
+      "metric": "operating_cash_flow",
+      "unit": "USD",
+      "value": 6805000000,
+      "formula": null,
+      "inputs": [],
+      "section": null,
+      "text": null,
+      "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000021344.json",
+      "source_sha256": "2a795ec91f42033234fc92a38480a7e133e5bb6c8e5e8980c9646b5de711abb5",
+      "location": "XBRL NetCashProvidedByUsedInOperatingActivities, period ending 2024-12-31"
+    },
+    {
+      "id": "calc:change:operating_cash_flow:2023-12-31:2024-12-31",
+      "kind": "calculation",
+      "action_id": "A1",
+      "issuer_cik": 21344,
+      "accession": null,
+      "form": null,
+      "period_start": "2023-12-31",
+      "period_end": "2024-12-31",
+      "fiscal_year": 2024,
+      "metric": "change_in_operating_cash_flow",
+      "unit": "USD",
+      "value": -4794000000,
+      "formula": "operating_cash_flow for year ending 2024-12-31 - operating_cash_flow for year ending 2023-12-31",
+      "inputs": [
+        "fact:0000021344-25-000011:operating_cash_flow:2023-12-31",
+        "fact:0000021344-25-000011:operating_cash_flow:2024-12-31"
+      ],
+      "section": null,
+      "text": null,
+      "source_url": null,
+      "source_sha256": null,
+      "location": null
+    },
+    {
+      "id": "doc:0000021344-25-000011:P515",
+      "kind": "filing_passage",
+      "action_id": "A2",
+      "issuer_cik": 21344,
+      "accession": "0000021344-25-000011",
+      "form": "10-K",
+      "period_start": null,
+      "period_end": "2024-12-31",
+      "fiscal_year": null,
+      "metric": null,
+      "unit": null,
+      "value": null,
+      "formula": null,
+      "inputs": [],
+      "section": "management_discussion",
+      "text": "Net cash provided by operating activities for the years ended December 31, 2024 and 2023 was $6,805 million and $11,599 million, respectively, a decrease of $4,794 million, or 41%. This decrease was primarily driven by the $6.0 billion IRS Tax Litigation Deposit, an unfavorable impact due to foreign currency exchange rate fluctuations, higher other tax payments, increased charitable donations, and the reduced operating cash flows resulting from the refranchising of our bottling operations. The decrease was also impacted by additional annual incentive payments in the current year due to improved business performance in the prior year.",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/21344/000002134425000011/ko-20241231.htm#i9dbdca2a3d754daa96efadd0a7b755b5_49",
+      "source_sha256": "6d29fdccc835e84ab92849705f165b6bfe1634dc9f4e33b9d7e5533505f11ef0",
+      "location": "management_discussion passage P515"
+    },
+    {
+      "id": "doc:0000021344-25-000011:P554",
+      "kind": "filing_passage",
+      "action_id": "A2",
+      "issuer_cik": 21344,
+      "accession": "0000021344-25-000011",
+      "form": "10-K",
+      "period_start": null,
+      "period_end": "2024-12-31",
+      "fiscal_year": null,
+      "metric": null,
+      "unit": null,
+      "value": null,
+      "formula": null,
+      "inputs": [],
+      "section": "management_discussion",
+      "text": "3We calculated estimated interest payments for our long-term debt based on the applicable rates and payment dates. For our variable-rate debt, we have assumed the December 31, 2024 rate for all periods presented. We expect to fund such interest payments with cash flows from operating activities and/or short-term borrowings.",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/21344/000002134425000011/ko-20241231.htm#i9dbdca2a3d754daa96efadd0a7b755b5_49",
+      "source_sha256": "6d29fdccc835e84ab92849705f165b6bfe1634dc9f4e33b9d7e5533505f11ef0",
+      "location": "management_discussion passage P554"
+    },
+    {
+      "id": "doc:0000021344-25-000011:P500",
+      "kind": "filing_passage",
+      "action_id": "A2",
+      "issuer_cik": 21344,
+      "accession": "0000021344-25-000011",
+      "form": "10-K",
+      "period_start": null,
+      "period_end": "2024-12-31",
+      "fiscal_year": null,
+      "metric": null,
+      "unit": null,
+      "value": null,
+      "formula": null,
+      "inputs": [],
+      "section": "management_discussion",
+      "text": "We believe our ability to generate cash flows from operating activities is one of the fundamental strengths of our business. Refer to the heading “Cash Flows from Operating Activities” below. The Company does not typically raise capital through the issuance of stock. Instead, we use debt financing to lower our overall cost of capital and increase our return on shareowners’ equity. Refer to the heading “Cash Flows from Financing Activities” below. We have a history of borrowing funds both domestically and internationally at reasonable interest rates, and we expect to be able to continue to borrow funds at reasonable rates over the long term. Our debt financing also includes the use of a commercial paper program.",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/21344/000002134425000011/ko-20241231.htm#i9dbdca2a3d754daa96efadd0a7b755b5_49",
+      "source_sha256": "6d29fdccc835e84ab92849705f165b6bfe1634dc9f4e33b9d7e5533505f11ef0",
+      "location": "management_discussion passage P500"
+    },
+    {
+      "id": "doc:0000021344-25-000011:P505",
+      "kind": "filing_passage",
+      "action_id": "A2",
+      "issuer_cik": 21344,
+      "accession": "0000021344-25-000011",
+      "form": "10-K",
+      "period_start": null,
+      "period_end": "2024-12-31",
+      "fiscal_year": null,
+      "metric": null,
+      "unit": null,
+      "value": null,
+      "formula": null,
+      "inputs": [],
+      "section": "management_discussion",
+      "text": "The cash received from the financial institutions is classified within the operating activities section in our consolidated statement of cash flows.",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/21344/000002134425000011/ko-20241231.htm#i9dbdca2a3d754daa96efadd0a7b755b5_49",
+      "source_sha256": "6d29fdccc835e84ab92849705f165b6bfe1634dc9f4e33b9d7e5533505f11ef0",
+      "location": "management_discussion passage P505"
+    }
+  ],
+  "decisions": [
+    {
+      "attempt": 1,
+      "purpose": "decide",
+      "status": "completed",
+      "finalize_only": false,
+      "visible_evidence_ids": [],
+      "full_text_evidence_ids": [],
+      "open_gap_ids": [],
+      "action": "annual_financials",
+      "action_purpose": "Retrieve reported operating cash flow for fiscal 2023 and 2024 and its year-over-year change.",
+      "gap_id": null,
+      "rejection": null,
+      "error": null,
+      "elapsed_ms": 2235.021,
+      "estimated_input_tokens": 847,
+      "input_tokens": 1857,
+      "output_tokens": 81,
+      "thinking_tokens": 106
+    },
+    {
+      "attempt": 2,
+      "purpose": "decide",
+      "status": "completed",
+      "finalize_only": false,
+      "visible_evidence_ids": [
+        "fact:0000021344-25-000011:operating_cash_flow:2023-12-31",
+        "fact:0000021344-25-000011:operating_cash_flow:2024-12-31",
+        "calc:change:operating_cash_flow:2023-12-31:2024-12-31"
+      ],
+      "full_text_evidence_ids": [],
+      "open_gap_ids": [],
+      "action": "filing_search",
+      "action_purpose": "Search the 2024 10-K MD&A for management's explanation of the decrease in operating cash flow in 2024.",
+      "gap_id": null,
+      "rejection": null,
+      "error": null,
+      "elapsed_ms": 2000.798,
+      "estimated_input_tokens": 1222,
+      "input_tokens": 2604,
+      "output_tokens": 99,
+      "thinking_tokens": 160
+    },
+    {
+      "attempt": 3,
+      "purpose": "decide",
+      "status": "completed",
+      "finalize_only": false,
+      "visible_evidence_ids": [
+        "fact:0000021344-25-000011:operating_cash_flow:2023-12-31",
+        "fact:0000021344-25-000011:operating_cash_flow:2024-12-31",
+        "calc:change:operating_cash_flow:2023-12-31:2024-12-31",
+        "doc:0000021344-25-000011:P515",
+        "doc:0000021344-25-000011:P554",
+        "doc:0000021344-25-000011:P500",
+        "doc:0000021344-25-000011:P505"
+      ],
+      "full_text_evidence_ids": [
+        "doc:0000021344-25-000011:P500",
+        "doc:0000021344-25-000011:P505",
+        "doc:0000021344-25-000011:P515",
+        "doc:0000021344-25-000011:P554"
+      ],
+      "open_gap_ids": [],
+      "action": "finish",
+      "action_purpose": "Summarize the 2024 decrease in Coca-Cola's operating cash flow and management's explanation.",
+      "gap_id": null,
+      "rejection": null,
+      "error": null,
+      "elapsed_ms": 3979.705,
+      "estimated_input_tokens": 2005,
+      "input_tokens": 3642,
+      "output_tokens": 813,
+      "thinking_tokens": 340
+    }
+  ],
+  "actions": [
+    {
+      "action_id": "A1",
+      "tool": "annual_financials",
+      "purpose": "Retrieve reported operating cash flow for fiscal 2023 and 2024 and its year-over-year change.",
+      "arguments": {
+        "fiscal_years": [
+          2023,
+          2024
+        ],
+        "metrics": [
+          "operating_cash_flow"
+        ]
+      },
+      "outcome": "ok",
+      "error_category": null,
+      "decision_attempt": 1,
+      "input_evidence_ids": [],
+      "output_evidence_ids": [
+        "fact:0000021344-25-000011:operating_cash_flow:2023-12-31",
+        "fact:0000021344-25-000011:operating_cash_flow:2024-12-31",
+        "calc:change:operating_cash_flow:2023-12-31:2024-12-31"
+      ],
+      "gaps": [],
+      "elapsed_ms": 19.365
+    },
+    {
+      "action_id": "A2",
+      "tool": "filing_search",
+      "purpose": "Search the 2024 10-K MD&A for management's explanation of the decrease in operating cash flow in 2024.",
+      "arguments": {
+        "query": "operating activities cash flow 2024 2023",
+        "fiscal_year": 2024,
+        "sections": [
+          "management_discussion"
+        ]
+      },
+      "outcome": "ok",
+      "error_category": null,
+      "decision_attempt": 2,
+      "input_evidence_ids": [
+        "fact:0000021344-25-000011:operating_cash_flow:2023-12-31",
+        "fact:0000021344-25-000011:operating_cash_flow:2024-12-31",
+        "calc:change:operating_cash_flow:2023-12-31:2024-12-31"
+      ],
+      "output_evidence_ids": [
+        "doc:0000021344-25-000011:P515",
+        "doc:0000021344-25-000011:P554",
+        "doc:0000021344-25-000011:P500",
+        "doc:0000021344-25-000011:P505"
+      ],
+      "gaps": [],
+      "elapsed_ms": 1250.183
+    }
+  ],
+  "events": [
+    {
+      "seq": 1,
+      "at": "2026-12-09T18:41:26.017494+00:00",
+      "type": "run_started",
+      "data": {
+        "workflow_version": "adaptive-research-v3",
+        "prompt_version": "adaptive-next-action-v3",
+        "model": "gemini-4-hydrogen",
+        "config": {
+          "max_generation_attempts": 4,
+          "max_tool_invocations": 5,
+          "time_limit_seconds": 60,
+          "max_sec_reads": 16,
+          "max_context_chars": 24000,
+          "decision_output_tokens": 4096,
+          "final_output_tokens": 6144,
+          "finalize_reserve_seconds": 8,
+          "tool_estimate_seconds": 5,
+          "min_call_seconds": 2,
+          "max_call_timeout_seconds": 12,
+          "retry_delay_seconds": 1,
+          "no_progress_limit": 2
+        },
+        "case_id": "ko-cash-flow-explanation-r2",
+        "requirements": [
+          {
+            "id": "R1",
+            "kind": "metric",
+            "text": "Change in operating cash flow from fiscal 2023 to fiscal 2024",
+            "metric": "operating_cash_flow",
+            "metrics": [],
+            "fiscal_years": [
+              2023,
+              2024
+            ],
+            "causal": false,
+            "gap": null,
+            "issuer_cik": null
+          },
+          {
+            "id": "R2",
+            "kind": "explanation",
+            "text": "Management's explanation of operating cash flow",
+            "metric": null,
+            "metrics": [
+              "operating_cash_flow"
+            ],
+            "fiscal_years": [],
+            "causal": true,
+            "gap": null,
+            "issuer_cik": null
+          }
+        ],
+        "requested_years": [
+          2023,
+          2024
+        ],
+        "time_limit_seconds": 60
+      }
+    },
+    {
+      "seq": 2,
+      "at": "2026-12-09T18:41:26.022339+00:00",
+      "type": "sec_read_reserved",
+      "data": {
+        "read": 1,
+        "url": "https://www.sec.gov/files/company_tickers.json",
+        "ledger_seq": 1
+      }
+    },
+    {
+      "seq": 3,
+      "at": "2026-12-09T18:41:26.050175+00:00",
+      "type": "sec_read_reserved",
+      "data": {
+        "read": 2,
+        "url": "https://data.sec.gov/submissions/CIK0000021344.json",
+        "ledger_seq": 3
+      }
+    },
+    {
+      "seq": 4,
+      "at": "2026-12-09T18:41:26.068871+00:00",
+      "type": "scope_resolved",
+      "data": {
+        "issuer": {
+          "ticker": "KO",
+          "cik": 21344,
+          "name": "COCA COLA CO"
+        },
+        "as_of": "2025-11-01",
+        "filings": [
+          "0000021344-25-000011",
+          "0000021344-24-000009",
+          "0000021344-23-000011"
+        ],
+        "fiscal_years": [
+          2022,
+          2023,
+          2024
+        ],
+        "fiscal_targets": [
+          2023,
+          2024
+        ],
+        "unavailable_requested_years": [],
+        "other_issuers": []
+      }
+    },
+    {
+      "seq": 5,
+      "at": "2026-12-09T18:41:26.076491+00:00",
+      "type": "decision_requested",
+      "data": {
+        "attempt": 1,
+        "purpose": "decide",
+        "finalize_only": false,
+        "visible_evidence_ids": [],
+        "full_text_evidence_ids": [],
+        "open_gap_ids": [],
+        "estimated_input_tokens": 847,
+        "timeout_seconds": 12.0,
+        "max_output_tokens": 4096
+      }
+    },
+    {
+      "seq": 6,
+      "at": "2026-12-09T18:41:28.331908+00:00",
+      "type": "decision_received",
+      "data": {
+        "attempt": 1,
+        "action": "annual_financials",
+        "purpose": "Retrieve reported operating cash flow for fiscal 2023 and 2024 and its year-over-year change.",
+        "gap_id": null,
+        "arguments": {
+          "fiscal_years": [
+            2023,
+            2024
+          ],
+          "metrics": [
+            "operating_cash_flow"
+          ]
+        },
+        "elapsed_ms": 2235.021
+      }
+    },
+    {
+      "seq": 7,
+      "at": "2026-12-09T18:41:28.345760+00:00",
+      "type": "tool_started",
+      "data": {
+        "action_id": "A1",
+        "attempt": 1,
+        "tool": "annual_financials",
+        "purpose": "Retrieve reported operating cash flow for fiscal 2023 and 2024 and its year-over-year change.",
+        "arguments": {
+          "fiscal_years": [
+            2023,
+            2024
+          ],
+          "metrics": [
+            "operating_cash_flow"
+          ]
+        },
+        "gap_id": null,
+        "supporting_period": null
+      }
+    },
+    {
+      "seq": 8,
+      "at": "2026-12-09T18:41:28.357090+00:00",
+      "type": "sec_read_reserved",
+      "data": {
+        "read": 3,
+        "url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000021344.json",
+        "ledger_seq": 5
+      }
+    },
+    {
+      "seq": 9,
+      "at": "2026-12-09T18:41:28.375944+00:00",
+      "type": "tool_completed",
+      "data": {
+        "action_id": "A1",
+        "tool": "annual_financials",
+        "outcome": "ok",
+        "error_category": null,
+        "new_evidence_ids": [
+          "fact:0000021344-25-000011:operating_cash_flow:2023-12-31",
+          "fact:0000021344-25-000011:operating_cash_flow:2024-12-31",
+          "calc:change:operating_cash_flow:2023-12-31:2024-12-31"
+        ],
+        "gap_ids": [],
+        "elapsed_ms": 19.365,
+        "sec_reads": 3,
+        "sec_requests": 3
+      }
+    },
+    {
+      "seq": 10,
+      "at": "2026-12-09T18:41:28.381619+00:00",
+      "type": "decision_requested",
+      "data": {
+        "attempt": 2,
+        "purpose": "decide",
+        "finalize_only": false,
+        "visible_evidence_ids": [
+          "fact:0000021344-25-000011:operating_cash_flow:2023-12-31",
+          "fact:0000021344-25-000011:operating_cash_flow:2024-12-31",
+          "calc:change:operating_cash_flow:2023-12-31:2024-12-31"
+        ],
+        "full_text_evidence_ids": [],
+        "open_gap_ids": [],
+        "estimated_input_tokens": 1222,
+        "timeout_seconds": 12.0,
+        "max_output_tokens": 4096
+      }
+    },
+    {
+      "seq": 11,
+      "at": "2026-12-09T18:41:30.395191+00:00",
+      "type": "decision_received",
+      "data": {
+        "attempt": 2,
+        "action": "filing_search",
+        "purpose": "Search the 2024 10-K MD&A for management's explanation of the decrease in operating cash flow in 2024.",
+        "gap_id": null,
+        "arguments": {
+          "query": "operating activities cash flow 2024 2023",
+          "fiscal_year": 2024,
+          "sections": [
+            "management_discussion"
+          ]
+        },
+        "elapsed_ms": 2000.798
+      }
+    },
+    {
+      "seq": 12,
+      "at": "2026-12-09T18:41:30.409433+00:00",
+      "type": "tool_started",
+      "data": {
+        "action_id": "A2",
+        "attempt": 2,
+        "tool": "filing_search",
+        "purpose": "Search the 2024 10-K MD&A for management's explanation of the decrease in operating cash flow in 2024.",
+        "arguments": {
+          "query": "operating activities cash flow 2024 2023",
+          "fiscal_year": 2024,
+          "sections": [
+            "management_discussion"
+          ]
+        },
+        "gap_id": null,
+        "supporting_period": null
+      }
+    },
+    {
+      "seq": 13,
+      "at": "2026-12-09T18:41:30.414571+00:00",
+      "type": "sec_read_reserved",
+      "data": {
+        "read": 4,
+        "url": "https://www.sec.gov/Archives/edgar/data/21344/000002134425000011/ko-20241231.htm",
+        "ledger_seq": 7
+      }
+    },
+    {
+      "seq": 14,
+      "at": "2026-12-09T18:41:31.679905+00:00",
+      "type": "tool_completed",
+      "data": {
+        "action_id": "A2",
+        "tool": "filing_search",
+        "outcome": "ok",
+        "error_category": null,
+        "new_evidence_ids": [
+          "doc:0000021344-25-000011:P515",
+          "doc:0000021344-25-000011:P554",
+          "doc:0000021344-25-000011:P500",
+          "doc:0000021344-25-000011:P505"
+        ],
+        "gap_ids": [],
+        "elapsed_ms": 1250.183,
+        "sec_reads": 4,
+        "sec_requests": 4
+      }
+    },
+    {
+      "seq": 15,
+      "at": "2026-12-09T18:41:31.694107+00:00",
+      "type": "decision_requested",
+      "data": {
+        "attempt": 3,
+        "purpose": "decide",
+        "finalize_only": false,
+        "visible_evidence_ids": [
+          "fact:0000021344-25-000011:operating_cash_flow:2023-12-31",
+          "fact:0000021344-25-000011:operating_cash_flow:2024-12-31",
+          "calc:change:operating_cash_flow:2023-12-31:2024-12-31",
+          "doc:0000021344-25-000011:P515",
+          "doc:0000021344-25-000011:P554",
+          "doc:0000021344-25-000011:P500",
+          "doc:0000021344-25-000011:P505"
+        ],
+        "full_text_evidence_ids": [
+          "doc:0000021344-25-000011:P500",
+          "doc:0000021344-25-000011:P505",
+          "doc:0000021344-25-000011:P515",
+          "doc:0000021344-25-000011:P554"
+        ],
+        "open_gap_ids": [],
+        "estimated_input_tokens": 2005,
+        "timeout_seconds": 12.0,
+        "max_output_tokens": 4096
+      }
+    },
+    {
+      "seq": 16,
+      "at": "2026-12-09T18:41:35.701467+00:00",
+      "type": "decision_received",
+      "data": {
+        "attempt": 3,
+        "action": "finish",
+        "purpose": "Summarize the 2024 decrease in Coca-Cola's operating cash flow and management's explanation.",
+        "gap_id": null,
+        "arguments": null,
+        "elapsed_ms": 3979.705
+      }
+    },
+    {
+      "seq": 17,
+      "at": "2026-12-09T18:41:35.702017+00:00",
+      "type": "final_received",
+      "data": {
+        "attempt": 3,
+        "action": "finish"
+      }
+    },
+    {
+      "seq": 18,
+      "at": "2026-12-09T18:41:35.717446+00:00",
+      "type": "run_finished",
+      "data": {
+        "phase": "finished",
+        "stop_reason": "answered",
+        "collection_stop": "model_finished",
+        "status": "complete",
+        "findings": 3,
+        "rejected_findings": []
+      }
+    }
+  ],
+  "usage": {
+    "generation_attempts": 3,
+    "generation_attempts_unknown": 0,
+    "tool_invocations": 2,
+    "sec_reads": 4,
+    "sec_requests": 4,
+    "sec_requests_uncertain": 0,
+    "generation_attempts_suppressed": 0,
+    "latency_ms": 9688.482,
+    "estimated_input_tokens": 4074,
+    "input_tokens": 8103,
+    "output_tokens": 993,
+    "thinking_tokens": 606,
+    "estimated_cost_usd": "0.0241470",
+    "usage_unknown": false
+  },
+  "injected_faults": []
+}
