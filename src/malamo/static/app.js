@@ -11,7 +11,7 @@ const ui = Object.fromEntries([
   "result", "result-content", "config-note", "announcement", "composer-heading",
   "composer", "research-heading", "view-label", "research-view",
   "company-options", "company-status", "run-hint", "research-progress", "starters",
-  "starter-list", "examples-line", "new-research", "recent-reports", "theme-toggle", "follow-up-context", "follow-up-question", "follow-up-clear",
+  "starter-list", "examples-line", "new-research", "recent-reports", "theme-switch", "follow-up-context", "follow-up-question", "follow-up-clear",
   "research-options",
 ].map((id) => [id, byId(id)]));
 
@@ -1005,15 +1005,45 @@ function refreshStarterQuestion() {
   syncRunState();
 }
 
-function currentTheme() {
-  return document.documentElement.dataset.theme
-    || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+// Appearance: an explicit light or dark choice, or the system preference.
+// theme.js applies the saved choice before the first paint.
+const THEME_KEY = "malamo-theme";
+const THEME_BARS = { light: "#f3f2ec", dark: "#181b1a" };
+
+function themeChoice() {
+  const theme = document.documentElement.dataset.theme;
+  return theme === "light" || theme === "dark" ? theme : "system";
 }
 
-function syncThemeToggle() {
-  const next = currentTheme() === "dark" ? "light" : "dark";
-  ui["theme-toggle"].setAttribute("aria-label", `Switch to ${next} theme`);
-  ui["theme-toggle"].title = `Switch to ${next} theme`;
+function applyTheme(choice) {
+  const root = document.documentElement;
+  if (choice === "light" || choice === "dark") root.dataset.theme = choice;
+  else delete root.dataset.theme;
+  // The browser's own chrome follows the page, not just the system.
+  for (const meta of document.querySelectorAll('meta[name="theme-color"]')) {
+    const system = meta.media.includes("dark") ? "dark" : "light";
+    meta.content = THEME_BARS[choice === "system" ? system : choice];
+  }
+  syncThemeSwitch();
+}
+
+function syncThemeSwitch() {
+  const choice = themeChoice();
+  for (const button of ui["theme-switch"].querySelectorAll("[data-theme-choice]")) {
+    const selected = button.dataset.themeChoice === choice;
+    button.setAttribute("aria-checked", String(selected));
+    button.tabIndex = selected ? 0 : -1;
+  }
+}
+
+function chooseTheme(choice) {
+  applyTheme(choice);
+  try {
+    if (choice === "system") localStorage.removeItem(THEME_KEY);
+    else localStorage.setItem(THEME_KEY, choice);
+  } catch {
+    // The choice still applies for this visit.
+  }
 }
 
 function localDate() {
@@ -2986,17 +3016,28 @@ document.querySelector(".brand").addEventListener("click", (event) => {
   event.preventDefault();
   startNewResearch();
 });
-ui["theme-toggle"].addEventListener("click", () => {
-  const theme = currentTheme() === "dark" ? "light" : "dark";
-  document.documentElement.dataset.theme = theme;
-  try {
-    localStorage.setItem("malamo-theme", theme);
-  } catch {
-    // The choice still applies for this visit.
-  }
-  syncThemeToggle();
+ui["theme-switch"].addEventListener("click", (event) => {
+  const button = event.target.closest("[data-theme-choice]");
+  if (button) chooseTheme(button.dataset.themeChoice);
 });
-matchMedia("(prefers-color-scheme: dark)").addEventListener("change", syncThemeToggle);
+ui["theme-switch"].addEventListener("keydown", (event) => {
+  // A radio group: arrow keys move and select, as in a native one.
+  const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+  if (!step) return;
+  event.preventDefault();
+  const buttons = [...ui["theme-switch"].querySelectorAll("[data-theme-choice]")];
+  const index = buttons.findIndex((button) => button.dataset.themeChoice === themeChoice());
+  const next = buttons[(index + step + buttons.length) % buttons.length];
+  chooseTheme(next.dataset.themeChoice);
+  next.focus();
+});
+// Another tab changed the appearance.
+addEventListener("storage", (event) => {
+  if (event.key === THEME_KEY || event.key === null) {
+    const value = event.key ? event.newValue : null;
+    applyTheme(value === "light" || value === "dark" ? value : "system");
+  }
+});
 document.addEventListener("click", (event) => {
   // The path still holds elements a click handler has just replaced.
   const path = event.composedPath();
@@ -3086,7 +3127,7 @@ document.querySelectorAll("[data-example]").forEach((button) => {
 
 renderStarters();
 renderChatStarters();
-syncThemeToggle();
+syncThemeSwitch();
 switchView(recall(VIEW_KEY) === "assistant" ? "assistant" : "research");
 setStage("compose");
 syncForm();
