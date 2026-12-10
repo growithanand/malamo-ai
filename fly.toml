@@ -1,0 +1,38 @@
+# Fly.io deployment for the MALAMO web workspace. See docs/deployment.md.
+# Set the app name and region before the first `fly launch --copy-config`.
+app = "malamo"
+primary_region = "iad"
+
+[build]
+
+[env]
+  PORT = "8080"
+  MALAMO_HOST = "0.0.0.0"
+  MALAMO_DATA_DIR = "/data"
+  MALAMO_MAX_GEMINI_REQUESTS = "60"
+  # Requests reach the app only through Fly's proxy, which sets X-Forwarded-Proto.
+  FORWARDED_ALLOW_IPS = "*"
+  # Set MALAMO_ALLOWED_HOSTS to the app's hostname, e.g. "malamo.fly.dev".
+
+# SQLite run store, saved reports, checkpoints and the embedding cache.
+[mounts]
+  source = "malamo_data"
+  destination = "/data"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [[http_service.checks]]
+    grace_period = "20s"
+    interval = "30s"
+    timeout = "5s"
+    method = "GET"
+    path = "/healthz"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

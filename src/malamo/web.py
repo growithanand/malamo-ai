@@ -1,10 +1,13 @@
 import argparse
 import asyncio
+import binascii
+import hmac
 import json
 import logging
 import os
 import re
-from collections.abc import AsyncIterator, Callable
+from base64 import b64decode
+from collections.abc import AsyncIterator, Callable, Sequence
 from contextlib import nullcontext
 from datetime import date
 from functools import lru_cache
@@ -22,9 +25,10 @@ from starlette.exceptions import HTTPException
 from starlette.middleware import Middleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.requests import Request
-from starlette.responses import JSONResponse, StreamingResponse
+from starlette.responses import JSONResponse, PlainTextResponse, StreamingResponse
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
+from starlette.types import ASGIApp, Receive, Scope, Send
 
 from malamo.agent import resume_run, semantic_search, start_run
 from malamo.agent_export import export_run
@@ -99,6 +103,7 @@ type Event = dict[str, object]
 STATIC_DIR = Path(__file__).with_name("static")
 FIXTURE_DIR = Path("tests/fixtures/sec")
 REPORT_DATABASE = Path("reports/history.sqlite")
+LOOPBACK_HOSTS = ("127.0.0.1", "localhost")
 DEFAULT_REVIEW_MODEL = "gemini-3.8-flash"
 DEFAULT_WEB_GEMINI_BUDGET = 60
 REPORT_TYPES = {
@@ -501,12 +506,61 @@ async def _read_body[Model: BaseModel](request: Request, model: type[Model]) -> 
         ) from exc
 
 
+class HealthCheck:
+    """Answer /healthz before host and password checks, for the host's probes."""
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] == "http" and scope["path"] == "/healthz":
+            response = PlainTextResponse("ok", headers={"Cache-Control": "no-store"})
+            await response(scope, receive, send)
+            return
+        await self.app(scope, receive, send)
+
+
+class AccessPassword:
+    """HTTP Basic authentication with one shared password for a hosted workspace.
+
+    Any user name is accepted; only the password is checked.
+    """
+
+    def __init__(self, app: ASGIApp, password: str) -> None:
+        self.app = app
+        self.password = password.encode()
+
+    def _authorized(self, scope: Scope) -> bool:
+        header = dict(scope["headers"]).get(b"authorization", b"")
+        scheme, _, value = header.partition(b" ")
+        if scheme.lower() != b"basic":
+            return False
+        try:
+            _, _, password = b64decode(value, validate=True).partition(b":")
+        except (binascii.Error, ValueError):
+            return False
+        return hmac.compare_digest(password, self.password)
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http" or self._authorized(scope):
+            await self.app(scope, receive, send)
+            return
+        response = PlainTextResponse(
+            "Sign in to use this MALAMO workspace.",
+            status_code=401,
+            headers={"WWW-Authenticate": 'Basic realm="MALAMO", charset="UTF-8"'},
+        )
+        await response(scope, receive, send)
+
+
 def create_app(
     fixture_dir: Path = FIXTURE_DIR,
     report_database: Path = REPORT_DATABASE,
     *,
     offline_only: bool = False,
     max_gemini_requests: int = DEFAULT_WEB_GEMINI_BUDGET,
+    allowed_hosts: Sequence[str] = (),
+    access_password: str = "",
 ) -> Starlette:
     reviews_in_progress: set[str] = set()
     review_lock = Lock()
@@ -1172,23 +1226,53 @@ def create_app(
             Mount("/", StaticFiles(directory=STATIC_DIR, html=True, check_dir=False)),
         ],
         middleware=[
-            Middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
+            Middleware(HealthCheck),
+            Middleware(
+                TrustedHostMiddleware,
+                allowed_hosts=[*LOOPBACK_HOSTS, *allowed_hosts],
+            ),
+            *(
+                [Middleware(AccessPassword, password=access_password)]
+                if access_password
+                else []
+            ),
         ],
         exception_handlers={HTTPException: error},
     )
 
 
+def _env_list(name: str) -> list[str]:
+    return [
+        item.strip() for item in os.environ.get(name, "").split(",") if item.strip()
+    ]
+
+
 def main(argv: list[str] | None = None) -> None:
     import uvicorn
 
-    parser = argparse.ArgumentParser(description="Start the local MALAMO workspace.")
-    parser.add_argument("--port", type=int, default=8512)
+    data_dir = os.environ.get("MALAMO_DATA_DIR", "").strip()
+    parser = argparse.ArgumentParser(description="Start the MALAMO workspace.")
+    parser.add_argument(
+        "--host",
+        default=os.environ.get("MALAMO_HOST", "").strip() or "127.0.0.1",
+        help="Interface to bind. A non-loopback host requires MALAMO_ACCESS_PASSWORD.",
+    )
+    parser.add_argument(
+        "--port", type=int, default=int(os.environ.get("PORT", "") or 8512)
+    )
     parser.add_argument("--fixture-dir", type=Path, default=FIXTURE_DIR)
-    parser.add_argument("--report-database", type=Path, default=REPORT_DATABASE)
+    parser.add_argument(
+        "--report-database",
+        type=Path,
+        default=Path(data_dir) / "history.sqlite" if data_dir else REPORT_DATABASE,
+    )
     parser.add_argument(
         "--max-gemini-requests",
         type=int,
-        default=DEFAULT_WEB_GEMINI_BUDGET,
+        default=int(
+            os.environ.get("MALAMO_MAX_GEMINI_REQUESTS", "")
+            or DEFAULT_WEB_GEMINI_BUDGET
+        ),
         help="Cap paid Gemini requests for this workspace process.",
     )
     parser.add_argument(
@@ -1199,15 +1283,26 @@ def main(argv: list[str] | None = None) -> None:
     args = parser.parse_args(argv)
     if args.max_gemini_requests < 0:
         parser.error("--max-gemini-requests must be zero or greater")
+    password = os.environ.get("MALAMO_ACCESS_PASSWORD", "").strip()
+    if args.host not in LOOPBACK_HOSTS and not password:
+        parser.error(
+            "Set MALAMO_ACCESS_PASSWORD before binding to a non-loopback host."
+        )
     uvicorn.run(
         create_app(
             fixture_dir=args.fixture_dir,
             report_database=args.report_database,
             offline_only=args.offline_only,
             max_gemini_requests=args.max_gemini_requests,
+            allowed_hosts=_env_list("MALAMO_ALLOWED_HOSTS"),
+            access_password=password,
         ),
-        host="127.0.0.1",
+        host=args.host,
         port=args.port,
+        # The host's TLS proxy sets X-Forwarded-Proto, so the same-origin
+        # check compares https with https.
+        proxy_headers=True,
+        forwarded_allow_ips=os.environ.get("FORWARDED_ALLOW_IPS", "127.0.0.1"),
     )
 
 

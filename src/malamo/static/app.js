@@ -198,7 +198,8 @@ function syncAssistant() {
   ui["assistant-start"].hidden = scoped;
   ui["assistant-context"].hidden = !scoped;
   ui["assistant-prompts"].hidden = assistant.context.kind !== "report";
-  ui["assistant-lookup-option"].hidden = !state.config?.live_configured;
+  // The workspace chooses its data source: Live SEC when configured.
+  ui["assistant-lookup-option"].hidden = true;
   ui["assistant-submit"].disabled = assistant.busy;
   ui["assistant-submit"].textContent = assistant.busy ? "Working…" : "Ask Assistant";
   ui["assistant-company-submit"].disabled = assistant.busy;
@@ -454,7 +455,8 @@ function syncForm(resetDate = false) {
   }
 
   const supportsGemini = ui.workflow.value === "ask" && !state.config?.offline_only;
-  ui["gemini-field"].hidden = !supportsGemini;
+  // Gemini is used whenever it is configured; there is no per-request switch.
+  ui["gemini-field"].hidden = true;
   ui.gemini.disabled = !supportsGemini || offline || !state.config?.gemini_configured;
   ui.gemini.checked = !ui.gemini.disabled && state.useGemini;
   ui["gemini-note"].textContent = offline || !state.config?.gemini_configured
@@ -767,6 +769,10 @@ async function retrySynthesis(recoveryId) {
   }
 }
 
+function liveReady() {
+  return Boolean(state.config?.live_configured && state.config?.gemini_configured);
+}
+
 function runExample(name) {
   const example = Object.hasOwn(examples, name) ? examples[name] : null;
   if (!example || state.busy) return;
@@ -775,8 +781,7 @@ function runExample(name) {
   ui.workflow.value = example.workflow;
   ui.company.value = example.company;
   ui.question.value = example.question;
-  ui.source.value = "offline";
-  ui.gemini.checked = false;
+  ui.source.value = liveReady() ? "live" : "offline";
   syncForm(true);
   void runResearch();
 }
@@ -1861,7 +1866,7 @@ void fetchJSON("/api/config").then((config) => {
   ui["assistant-lookup-mode"].value = config.live_configured ? "live" : "offline";
   showSnapshotExamples(config.snapshot_tickers ?? []);
   if (config.offline_only) ui.source.querySelector('[value="live"]').hidden = true;
-  if (!state.busy && !state.sourceChanged && config.live_configured && config.gemini_configured) {
+  if (!state.busy && !state.sourceChanged && liveReady()) {
     ui.source.value = "live";
     syncForm(true);
   } else {

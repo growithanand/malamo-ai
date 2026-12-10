@@ -252,7 +252,7 @@ blockquote { white-space: pre-line; }
 .button-outline, .button-secondary { border-color: var(--divider); color: var(--accent-strong); }
 .button-quiet { color: var(--muted); }
 .button-compact { min-height: 32px; padding: 5px 9px; font-size: 12px; }
-.input-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1fr); gap: 9px; }
+.input-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 9px; }
 .field { display: grid; gap: 4px; color: var(--muted); font-size: 12px; font-weight: 640; }
 .field input, .field select, .field textarea, .trace-controls select {
   width: 100%;
@@ -644,7 +644,6 @@ blockquote { white-space: pre-line; }
   .workbench:has(.results[hidden]) { grid-template-areas: "compose" "inspector"; }
   .comparison-grid { grid-template-columns: minmax(0, 1fr); }
   .input-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .input-grid label:last-child { grid-column: 1 / -1; }
 }
 @media (max-width: 470px) {
   .change-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
