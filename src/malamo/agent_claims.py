@@ -48,6 +48,8 @@ _Short = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)
 ]
 QUANTITATIVE = {"reported_fact", "calculation"}
+# Findings grounded in filing text: each must quote a cited passage.
+QUOTED = {"management_explanation", "filing_statement"}
 
 
 class FindingDraft(BaseModel):
@@ -460,9 +462,14 @@ def finding_issue(
     if finding.kind == "calculation" and "calculation" not in kinds:
         return "a calculation must cite an application-computed figure"
     passages = [r for r in cited if r.kind == "filing_passage"]
-    if finding.kind == "management_explanation":
+    if finding.kind in QUOTED:
         if not passages or not finding.quote or len(finding.quote.strip()) < 12:
-            return "a management explanation must quote a cited filing passage"
+            label = (
+                "a management explanation"
+                if finding.kind == "management_explanation"
+                else "a statement from the filing"
+            )
+            return f"{label} must quote a cited filing passage"
         quote = _normalize(finding.quote)
         if not any(quote in _normalize(r.text or "") for r in passages):
             return "the quote does not appear in the cited passage"
@@ -491,7 +498,7 @@ def finding_issue(
             "explanation must be a separate, quoted finding"
         )
     if (
-        finding.kind != "management_explanation"
+        finding.kind not in QUOTED
         and _BROAD.search(finding.text)
         and not _QUALIFIED.search(finding.text)
     ):
@@ -561,9 +568,10 @@ def supports(
         labels = set().union(*(c.labels for c in claims))
         return set(years) <= labels <= set(years)
     if requirement.kind in {"explanation", "definition"}:
-        if finding.kind != "management_explanation" or not _in_targets(
-            passages, evidence, targets
-        ):
+        allowed = (
+            QUOTED if requirement.kind == "definition" else {"management_explanation"}
+        )
+        if finding.kind not in allowed or not _in_targets(passages, evidence, targets):
             return False
         text = " ".join([finding.quote or ""] + [r.text or "" for r in passages])
         if requirement.metrics:
@@ -577,7 +585,7 @@ def supports(
         # requires that the linked finding is grounded and in scope.
         if requirement.id not in finding.requirement_ids:
             return False
-        if finding.kind == "management_explanation":
+        if finding.kind in QUOTED:
             return _in_targets(passages, evidence, targets)
         return finding.kind in QUANTITATIVE
     # Another issuer cannot be answered from this run's evidence.

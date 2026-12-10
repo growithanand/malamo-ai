@@ -290,8 +290,42 @@ def _matchers(
     return pattern, by_core, tickers
 
 
+_TICKER = r"([A-Z][A-Z.\-]{0,5})(?![\w.\-])"
+# A ticker counts only where it is written as one. Bare capitals are too often
+# ordinary abbreviations (AI, IT, API, CRM, NET) that are also listed tickers.
+_EXCHANGE_TICKER = re.compile(
+    r"\b(?:NYSE|NASDAQ|Nasdaq|AMEX|ticker|symbol)\s*:?\s*" + _TICKER
+)
+_CASHTAG = re.compile(r"(?<![\w$])\$" + _TICKER)
+_PAREN_TICKER = re.compile(r"\(\s*" + _TICKER + r"\s*\)")
+_MINOR_WORDS = {"of", "and", "the", "for", "&"}
+
+
+def _defines_abbreviation(before: str, token: str) -> bool:
+    """Whether ``before (TOKEN)`` defines an abbreviation, as in
+    "artificial intelligence (AI)", rather than naming a company's ticker."""
+    words = re.findall(r"[^\W_][\w'.\-]*|&", before)
+    if not words or not words[-1][0].isupper():
+        return True
+    letters = token.replace(".", "").replace("-", "")
+    initials = [w[0].upper() for w in words if w.casefold() not in _MINOR_WORDS]
+    return "".join(initials[-len(letters) :]) == letters
+
+
+def _written_tickers(text: str) -> list[str]:
+    found = [m[1] for m in _EXCHANGE_TICKER.finditer(text)]
+    found += [m[1] for m in _CASHTAG.finditer(text)]
+    found += [
+        m[1]
+        for m in _PAREN_TICKER.finditer(text)
+        if not _defines_abbreviation(text[: m.start()], m[1])
+    ]
+    return found
+
+
 def issuers_named(text: str, directory: list[DirectoryEntry]) -> list[DirectoryEntry]:
-    """Directory entries named in ``text`` by name (capitalized) or ticker."""
+    """Directory entries named in ``text`` by name (capitalized) or by a ticker
+    written as one: "Name (TICKER)", "NYSE: TICKER" or "$TICKER"."""
     if not directory:
         return []
     pattern, by_core, tickers = _matchers(tuple(directory))
@@ -303,7 +337,7 @@ def issuers_named(text: str, directory: list[DirectoryEntry]) -> list[DirectoryE
             key = re.sub(r"[\s\-]+", " ", match[0].casefold())
             for entry in by_core.get(key, []):
                 found.setdefault(entry.cik, entry)
-    for token in re.findall(r"(?<![\w$])[A-Z][A-Z.\-]{1,5}(?![\w])", text):
+    for token in _written_tickers(text):
         entry = tickers.get(token)
         if entry is not None:
             found.setdefault(entry.cik, entry)

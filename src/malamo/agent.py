@@ -80,7 +80,7 @@ from malamo.gemini import (
 from malamo.sec import TICKERS_URL, SecError, SecSource
 
 WORKFLOW_VERSION = "adaptive-research-v3"
-PROMPT_VERSION = "adaptive-next-action-v3"
+PROMPT_VERSION = "adaptive-next-action-v4"
 DEFAULT_RUN_STORE = Path("reports/runs.sqlite")
 
 _INSTRUCTIONS = (
@@ -101,9 +101,12 @@ _INSTRUCTIONS = (
     "already used should set gap_id to the open_gaps entry it addresses. "
     "recall_evidence brings the full text of earlier evidence IDs back into view. "
     "finish returns findings; abstain returns the unknowns when the evidence cannot "
-    "support an answer. Each finding has a kind: reported_fact (cite fact IDs), "
-    "calculation (cite calc IDs; never compute new figures yourself), "
-    "management_explanation (cite a passage and copy an exact quote from it), or "
+    "support an answer. Each finding has a kind: reported_fact (a figure from cited "
+    "fact IDs), calculation (cite calc IDs; never compute new figures yourself), "
+    "filing_statement (what the filing says about the business, products, revenue "
+    "sources, strategy, plans or risks: cite passages and copy an exact quote from "
+    "one), management_explanation (management's stated reasons for a result: cite a "
+    "passage and copy an exact quote from it), or "
     "interpretation (an inference that cites the observations it rests on, and states its "
     "limits). Keep management's explanation separate from arithmetic. Use only numbers "
     "and periods present in the cited evidence. List each part of the question in parts "

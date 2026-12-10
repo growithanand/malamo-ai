@@ -369,7 +369,11 @@ class InvestigationProgress(BaseModel):
 AgentTool = Literal["annual_financials", "filing_search"]
 EvidenceKind = Literal["reported_fact", "calculation", "filing_passage"]
 FindingKind = Literal[
-    "reported_fact", "calculation", "management_explanation", "interpretation"
+    "reported_fact",
+    "calculation",
+    "filing_statement",
+    "management_explanation",
+    "interpretation",
 ]
 AgentPhase = Literal["collecting", "finalizing", "finished", "interrupted"]
 AgentStopReason = Literal[

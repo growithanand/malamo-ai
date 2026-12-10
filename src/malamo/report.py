@@ -272,6 +272,7 @@ def _financial_links(report: FinancialReport, evidence_ids: list[str]) -> str:
 _FINDING_TITLES = {
     "reported_fact": "Reported facts",
     "calculation": "Calculations (computed by MALAMO)",
+    "filing_statement": "From the filing",
     "management_explanation": "Management's explanation",
     "interpretation": "Interpretation",
 }
