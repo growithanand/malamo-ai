@@ -4,12 +4,15 @@ const ui = Object.fromEntries([
   "assistant-view", "assistant-start", "assistant-context", "assistant-prompts", "assistant-messages",
   "assistant-form", "assistant-question",
   "assistant-submit", "assistant-status", "assistant-library", "assistant-example",
-  "assistant-companies", "assistant-company-form", "assistant-company", "assistant-lookup-mode",
-  "assistant-lookup-option", "assistant-company-submit", "assistant-example-companies", "assistant-browse-companies",
+  "assistant-companies", "assistant-company-form", "assistant-company",
+  "assistant-company-submit", "assistant-browse-companies",
   "research-form", "workflow", "company", "question", "question-field", "source",
   "cutoff", "gemini", "gemini-field", "gemini-note", "run-button", "activity", "form-error",
   "result", "result-content", "config-note", "announcement", "composer-heading",
-  "composer", "evidence-preview", "research-heading", "view-label",
+  "composer", "research-heading", "view-label", "research-view",
+  "company-options", "company-status", "run-hint", "research-progress", "starters",
+  "starter-list", "examples-line", "new-research", "recent-reports", "theme-toggle", "follow-up-context", "follow-up-question", "follow-up-clear",
+  "research-options",
 ].map((id) => [id, byId(id)]));
 
 const workflows = {
@@ -58,31 +61,31 @@ const sectionNames = {
 };
 const examples = {
   microsoft: {
-    label: "Try Microsoft example",
+    label: "Microsoft cash flow",
     workflow: "investigate",
     company: "MSFT",
     question: "How did Microsoft's operating cash flow change, and what did management report about it?",
   },
   apple: {
-    label: "Try Apple",
+    label: "Apple supply risks",
     workflow: "investigate",
     company: "AAPL",
     question: "What does Apple disclose about component supply risks?",
   },
   homeDepot: {
-    label: "Try Home Depot example",
+    label: "Home Depot cash flow",
     workflow: "investigate",
     company: "HD",
     question: "How did Home Depot's operating cash flow change, and what did management say drove the change?",
   },
   unionPacific: {
-    label: "Try Union Pacific",
+    label: "Union Pacific free cash flow",
     workflow: "ask",
     company: "UNP",
     question: "How does Union Pacific define free cash flow in its latest 10-K?",
   },
 };
-const state = { config: null, busy: false, view: "assistant", followUp: null, exploreDraft: null, libraryLoad: 0, useGemini: true, sourceChanged: false };
+const state = { config: null, busy: false, view: "research", run: null, current: null, timer: 0, followUp: null, exploreDraft: null, libraryLoad: 0, useGemini: true, sourceChanged: false };
 const assistant = { context: { kind: "unscoped" }, questions: [], history: [], topics: [], browse: null, performanceMeasure: null, busy: false };
 const compactNumber = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 2 });
 const dateLabel = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: "UTC" });
@@ -160,7 +163,9 @@ function failure(error) {
 async function checkResponse(response) {
   if (response.ok) return response;
   const payload = await response.json().catch(() => null);
-  throw new Error(payload?.message || `Request failed (${response.status}).`);
+  const error = new Error(payload?.message || `Request failed (${response.status}).`);
+  error.status = response.status;
+  throw error;
 }
 
 async function fetchJSON(url, options) {
@@ -187,9 +192,37 @@ function switchView(view) {
   ui["assistant-view"].hidden = view !== "assistant";
   ui["research-view"].hidden = view !== "research";
   ui["library-view"].hidden = view !== "library";
-  ui["view-label"].textContent = { assistant: "Explore", research: "Research workspace", library: "Report library" }[view];
+  ui["view-label"].textContent = { assistant: "Explore", research: "Research", library: "Saved reports" }[view];
   if (view !== "library") state.libraryLoad++;
+  markRecent();
   syncConnection();
+}
+
+function setStage(stage) {
+  ui["research-view"].dataset.stage = stage;
+  ui["new-research"].hidden = stage !== "report";
+  ui["research-progress"].hidden = stage !== "running";
+  ui.result.hidden = stage !== "report";
+  if (stage !== "report") state.current = null;
+  markRecent();
+}
+
+function clearFollowUp() {
+  if (!state.followUp) return;
+  state.followUp = null;
+  syncForm();
+}
+
+function startNewResearch() {
+  if (state.busy) {
+    switchView("research");
+    return;
+  }
+  clearFollowUp();
+  switchView("research");
+  setStage("compose");
+  window.scrollTo({ top: 0 });
+  (issuerReady() ? ui.question : ui.company).focus();
 }
 
 function syncAssistant() {
@@ -197,13 +230,11 @@ function syncAssistant() {
   ui["assistant-start"].hidden = scoped;
   ui["assistant-context"].hidden = !scoped;
   ui["assistant-prompts"].hidden = assistant.context.kind !== "report";
-  // The workspace chooses its data source: Live SEC when configured.
-  ui["assistant-lookup-option"].hidden = true;
   ui["assistant-submit"].disabled = assistant.busy;
-  ui["assistant-submit"].textContent = assistant.busy ? "Working…" : "Ask Assistant";
+  ui["assistant-submit"].textContent = assistant.busy ? "Working…" : "Ask";
   ui["assistant-company-submit"].disabled = assistant.busy;
   ui["assistant-form"].setAttribute("aria-busy", String(assistant.busy));
-  for (const button of ui["assistant-view"].querySelectorAll("[data-assistant-action], [data-learn-prompt], [data-company-example]")) {
+  for (const button of ui["assistant-view"].querySelectorAll("[data-assistant-action], [data-learn-prompt], [data-company-choice]")) {
     button.disabled = assistant.busy;
   }
   syncConnection();
@@ -235,7 +266,6 @@ function setAssistantContext(context, payload = null) {
       actions.append(
         action("Open report", () => {
           switchView("research");
-          renderReportActivity(payload);
           renderResult(payload, { saved: true, focus: true });
         }, "button-secondary button-compact"),
       );
@@ -277,15 +307,20 @@ function renderAssistantAnswer(answer) {
   }
   if (answer.message) item.append(element("p", "", answer.message));
   if (answer.general_explanation) {
-    const section = element("div", "assistant-claim");
-    section.append(
-      element("h4", "assistant-speaker", "Gemini explanation · general knowledge"),
-      element("p", "", answer.general_explanation),
-    );
+    const section = element("div", "assistant-knowledge");
+    section.append(element("p", "knowledge-tag", "General knowledge"));
+    for (const paragraph of answer.general_explanation.split(/\n{2,}/)) {
+      if (paragraph.trim()) section.append(element("p", "", paragraph.trim()));
+    }
+    section.append(element("p", "knowledge-note", "From Gemini’s general knowledge, not checked against SEC filings. Details may be out of date."));
     item.append(section);
   }
   const evidence = new Map(answer.evidence.map((entry) => [entry.id, entry]));
   const cited = new Set();
+  const secBacked = answer.claims.some((claim) => ["filing", "figure"].includes(evidence.get(claim.evidence_id)?.kind));
+  if (answer.claims.length) {
+    item.append(element("p", "knowledge-tag knowledge-tag-sec", secBacked ? "From SEC filings" : "From MALAMO’s learning notes"));
+  }
   for (const claim of answer.claims) {
     const source = evidence.get(claim.evidence_id);
     if (!source) continue;
@@ -310,13 +345,35 @@ function renderAssistantAnswer(answer) {
     item.append(example);
   }
   if (answer.companies.length) {
-    const list = element("div", "assistant-actions assistant-claim");
+    const mode = answer.browse?.mode;
+    const list = element("ul", "company-results");
     for (const company of answer.companies) {
-      list.append(action(`${company.name} (${company.ticker})`, () => {
-        void askAssistant(company.ticker, "company", answer.browse?.mode || ui["assistant-lookup-mode"].value);
-      }, "button-secondary button-compact"));
+      const row = element("li", "company-result");
+      const name = element("span", "company-result-name", company.name);
+      name.append(" ", element("span", "issuer-ticker", company.ticker));
+      const explore = action("Explore", () => void askAssistant(company.ticker, "company", mode), "button-quiet button-compact");
+      const investigate = action("Investigate", () => {
+        prepareExploreResearch(company, "", mode || "live", "", "investigate");
+      }, "button-secondary button-compact");
+      explore.dataset.companyChoice = investigate.dataset.companyChoice = company.ticker;
+      row.append(name, explore, investigate);
+      list.append(row);
     }
-    item.append(list);
+    item.append(element("h4", "assistant-speaker", "Eligible for research"), list);
+  }
+  if (answer.ineligible_companies?.length) {
+    const details = element("details", "company-ineligible");
+    details.append(element("summary", "", `SEC-registered but outside research scope (${answer.ineligible_companies.length})`));
+    const list = element("ul", "company-results");
+    for (const { issuer, reason } of answer.ineligible_companies) {
+      const row = element("li", "company-result");
+      const name = element("span", "company-result-name", issuer.name);
+      name.append(" ", element("span", "issuer-ticker", issuer.ticker));
+      row.append(name, element("span", "result-meta", reason));
+      list.append(row);
+    }
+    details.append(list);
+    item.append(details);
   }
   if (answer.has_more_companies) {
     item.append(action("Show more companies", () => {
@@ -346,19 +403,22 @@ function renderAssistantAnswer(answer) {
   }
   if (answer.proposal || (context.issuer && answer.research_question)) {
     const proposal = answer.proposal || {
-      workflow: "investigate", issuer: context.issuer, question: answer.research_question,
-      mode: context.mode, as_of: context.as_of,
+      issuer: context.issuer, question: answer.research_question,
+      mode: context.mode, as_of: context.as_of, optional: true,
     };
-    const suggestion = element("div", "assistant-suggestion");
+    const suggestion = element("div", `assistant-suggestion ${proposal.optional ? "" : "assistant-handoff"}`.trim());
+    const name = displayName(proposal.issuer.name);
     suggestion.append(
-      element("p", "", proposal.question || "Review annual financial figures"),
-      action(proposal.workflow === "investigate" ? "Prepare investigation" : `Prepare ${workflows[proposal.workflow].toLowerCase()}`, () => {
-        prepareExploreResearch(proposal.issuer.ticker, proposal.question, proposal.mode, proposal.as_of, proposal.workflow);
-      }, "button-secondary button-compact"),
+      element("p", "knowledge-tag knowledge-tag-sec", proposal.optional ? "Optional: verify with SEC-based research" : "SEC-based research"),
+      element("p", "suggestion-question", proposal.question || `Annual financial figures for ${name}`),
+      element("p", "result-meta", `${name} (${proposal.issuer.ticker}) · Filings through ${dateText(proposal.as_of)}`),
+      // Explore hands off only to the adaptive investigation; the user confirms in Research.
+      action("Review in Research", () => {
+        prepareExploreResearch(proposal.issuer, proposal.question, proposal.mode, proposal.as_of, "investigate");
+      }, proposal.optional ? "button-secondary button-compact" : "button-primary button-compact"),
     );
     item.append(suggestion);
   }
-  if (answer.model_requests) item.append(element("p", "result-meta", `Gemini requests: ${answer.model_requests}`));
   return item;
 }
 
@@ -381,7 +441,7 @@ async function askAssistant(question, intent = "question", lookupMode = undefine
       body: JSON.stringify({
         context, question: text, action: intent, prior_questions: prior, prior_topics: assistant.topics,
         history: assistant.history, browse, performance_measure: assistant.performanceMeasure,
-        lookup_mode: lookupMode || (context.kind === "unscoped" ? ui["assistant-lookup-mode"].value : undefined),
+        lookup_mode: lookupMode,
       }),
     });
     if (assistant.context !== context) return;
@@ -424,6 +484,71 @@ async function askAssistant(question, intent = "question", lookupMode = undefine
   }
 }
 
+const starters = [
+  ["Business model", "What the company sells and how it makes money",
+    (company) => `What does ${company} do, and how does it make money?`],
+  ["Revenue and profitability", "How sales and operating income changed",
+    (company) => `How did ${company}'s revenue and operating income change over the last two fiscal years?`],
+  ["Cash flow", "Cash generation, capital spending and free cash flow",
+    (company) => `How did ${company}'s operating cash flow and free cash flow change, and what did management say drove it?`],
+  ["Management strategy", "The priorities and plans management describes",
+    (company) => `What strategic priorities and plans does ${company}'s management describe?`],
+  ["Business risks", "The risks the company itself highlights",
+    (company) => `What are the most significant risks ${company} discloses?`],
+  ["Competition", "Who it competes with and on what terms",
+    (company) => `How does ${company} describe its competition and competitive position?`],
+];
+
+function starterCompany() {
+  return issuerPicker.selected ? displayName(issuerPicker.selected.name) : "the company";
+}
+
+function renderStarters() {
+  ui["starter-list"].replaceChildren(...starters.map(([title, text, template], index) => {
+    const button = element("button", "starter");
+    button.type = "button";
+    button.append(element("span", "starter-title", title), element("span", "starter-text", text));
+    button.addEventListener("click", () => {
+      if (state.busy) return;
+      ui.workflow.value = "investigate";
+      state.followUp = null;
+      syncForm();
+      const question = template(starterCompany());
+      state.starter = { index, question };
+      ui.question.value = question;
+      syncRunState();
+      if (issuerReady()) {
+        ui.question.focus();
+        ui.question.setSelectionRange(question.length, question.length);
+      } else {
+        ui.company.focus();
+        setIssuerStatus("Choose the company to research. The question will use its name.");
+      }
+    });
+    return button;
+  }));
+}
+
+function refreshStarterQuestion() {
+  const starter = state.starter;
+  if (!starter || ui.question.value !== starter.question) return;
+  const question = starters[starter.index][2](starterCompany());
+  state.starter = { index: starter.index, question };
+  ui.question.value = question;
+  syncRunState();
+}
+
+function currentTheme() {
+  return document.documentElement.dataset.theme
+    || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+}
+
+function syncThemeToggle() {
+  const next = currentTheme() === "dark" ? "light" : "dark";
+  ui["theme-toggle"].setAttribute("aria-label", `Switch to ${next} theme`);
+  ui["theme-toggle"].title = `Switch to ${next} theme`;
+}
+
 function localDate() {
   const clock = new Date();
   return [clock.getFullYear(), clock.getMonth() + 1, clock.getDate()]
@@ -431,18 +556,16 @@ function localDate() {
 }
 
 function updateRunLabel() {
-  const arrow = element("span", "", "→");
-  arrow.setAttribute("aria-hidden", "true");
-  ui["run-button"].replaceChildren(
-    document.createTextNode(state.busy ? "Running…" : runLabels[ui.workflow.value] || "Run research"),
-    arrow,
-  );
+  ui["run-button"].textContent = state.busy ? "Researching…" : runLabels[ui.workflow.value] || "Run research";
 }
 
 function syncForm(resetDate = false) {
   const isBrief = ui.workflow.value === "research";
   ui["composer-heading"].textContent = state.followUp
     ? "Follow-up question" : `New ${(workflows[ui.workflow.value] || "research").toLowerCase()}`;
+  const earlier = state.followUp?.question;
+  ui["follow-up-context"].hidden = !earlier;
+  ui["follow-up-question"].textContent = earlier || "";
   updateRunLabel();
   ui["question-field"].hidden = isBrief;
   ui.question.required = !isBrief;
@@ -462,13 +585,14 @@ function syncForm(resetDate = false) {
     ? "Requires Live SEC and a Gemini API key."
     : "One API request when supporting excerpts are available.";
   syncConnection();
+  syncRunState();
 }
 
 function syncConnection() {
   const config = state.config;
-  let label = "Live SEC";
-  let mode = "live";
-  let detail = "";
+  let label = config ? "Ready to research" : "Connecting";
+  let mode = config ? "live" : "";
+  let detail = config ? "Research reads live SEC filings. Gemini plans the research and writes findings that MALAMO checks against the evidence." : "";
   if (config && !config.gemini_configured) {
     label = "Gemini not configured";
     mode = "setup";
@@ -477,9 +601,6 @@ function syncConnection() {
     label = "Live SEC setup needed";
     mode = "setup";
     detail = "Set MALAMO_SEC_USER_AGENT before using live SEC data.";
-  } else if (state.view === "assistant" && config) {
-    label = "Gemini active";
-    detail = "Gemini answers conversational questions. Company facts require SEC evidence.";
   }
   ui["config-note"].textContent = label;
   ui["config-note"].dataset.mode = mode;
@@ -487,85 +608,138 @@ function syncConnection() {
   return detail;
 }
 
+const stepTitles = {
+  research: "Retrieve annual financial figures",
+  ask: "Search the annual filings",
+};
+const phaseLines = {
+  deciding: "Gemini is choosing the next step",
+  finalizing: "Writing findings from the evidence",
+  validating: "Checking each finding against its cited evidence",
+};
+const workflowLines = {
+  research: "Retrieving annual figures from SEC Company Facts",
+  ask: "Searching the selected 10-K for relevant passages",
+  compare: "Comparing passages across two annual filings",
+};
+
+function elapsedText(ms) {
+  const seconds = Math.max(0, Math.floor(ms / 1000));
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+}
+
+function progressHeader(run, live) {
+  const header = element("header", "progress-header");
+  const company = element("p", "progress-company", run.issuer ? displayName(run.issuer.name) : "");
+  if (run.issuer) company.append(element("span", "issuer-ticker", run.issuer.ticker));
+  const heading = element("h2", "progress-question", run.question || workflows[run.workflow]);
+  heading.id = "progress-heading";
+  heading.tabIndex = -1;
+  const meta = element("p", "progress-meta");
+  if (live) meta.append(element("span", "pulse"));
+  meta.append(element("span", "", live ? "Researching" : "Stopped"));
+  const clock = element("span", "progress-clock", elapsedText((run.ended || Date.now()) - run.started));
+  clock.setAttribute("aria-label", "Elapsed time");
+  meta.append(clock);
+  header.append(company, heading, meta);
+  return header;
+}
+
+function progressStep(status, title, detail, outcome) {
+  const row = element("li", `progress-step step-${status}`);
+  const dot = element("span", "step-dot");
+  dot.setAttribute("aria-hidden", "true");
+  const body = element("div");
+  const label = { complete: "done", running: "in progress", partial: "partly done", failed: "failed" }[status];
+  const heading = element("p", "step-title", title);
+  if (label) heading.append(element("span", "visually-hidden", ` (${label})`));
+  body.append(heading);
+  if (detail) body.append(element("p", "step-detail", detail));
+  if (outcome) body.append(element("p", "step-outcome", outcome));
+  row.append(dot, body);
+  return row;
+}
+
+function stepOutcome(step) {
+  if (step.status === "running") return "";
+  if (step.status === "failed") return "This step failed.";
+  const count = step.evidence ?? 0;
+  if (step.tool === "research") {
+    return count ? `${count} reported ${count === 1 ? "figure or calculation" : "figures and calculations"} added.` : "No new figures were added.";
+  }
+  const method = step.retrieval === "hybrid" ? " using keyword and semantic search"
+    : step.retrieval === "keyword_fallback" ? " using keyword search only" : "";
+  return count ? `${count} relevant ${count === 1 ? "passage" : "passages"} found${method}.` : `No new passages found${method}.`;
+}
+
 function renderActivity(event) {
-  const content = document.createDocumentFragment();
-  ui.activity.dataset.status = event.status;
-  if (event.planner) {
-    const planner = event.planner === "agent" ? "Gemini research agent"
-      : event.planner === "gemini" ? "Gemini planner" : "Local planner";
-    content.append(element("p", "planner-label", planner));
-  }
-  if (event.steps?.length) {
-    const list = element("ol", "timeline");
-    for (const step of event.steps) {
-      const row = element("li", `timeline-item step-${step.status}`);
-      const icon = element("span", "step-icon", toolMarks[step.tool] || "•");
-      icon.setAttribute("aria-hidden", "true");
-      const body = element("div", "step-body");
-      body.append(element("strong", "step-title", toolNames[step.tool] || workflows[step.tool] || "Research"));
-      if (step.focus) body.append(element("p", "step-focus", step.focus));
-      row.append(icon, body, pill(step.status));
-      list.append(row);
+  const run = state.run;
+  if (!run) return;
+  const steps = element("ol", "progress-steps");
+  if (event.planner === "agent" || run.workflow === "investigate") {
+    const scope = event.scope;
+    if (scope) {
+      const years = scope.fiscal_years?.length ? ` covering fiscal ${scope.fiscal_years[0]} to ${scope.fiscal_years[1]}` : "";
+      steps.append(progressStep(
+        "complete",
+        "Confirmed the company and its filings",
+        `${scope.issuer.name} (${scope.issuer.ticker})`,
+        `${scope.filings} annual 10-K ${scope.filings === 1 ? "filing" : "filings"}${years}, filed by ${dateText(scope.as_of)}.`,
+      ));
+    } else {
+      steps.append(progressStep("running", "Confirming the company and its eligible filings"));
     }
-    content.append(list);
+    for (const step of event.steps || []) {
+      steps.append(progressStep(step.status, stepTitles[step.tool] || "Research step", step.focus, stepOutcome(step)));
+    }
+    const toolRunning = (event.steps || []).some((step) => step.status === "running");
+    const phase = phaseLines[event.phase] || (event.status === "summarizing" ? phaseLines.finalizing : "");
+    if (scope && !toolRunning && phase) steps.append(progressStep("running", phase));
   } else {
-    const line = element("div", "activity-state");
-    line.append(pill(event.status));
-    if (event.message) line.append(element("p", "", event.message));
-    content.append(line);
+    const line = event.status === "summarizing" ? "Gemini is summarizing the passages it found"
+      : workflowLines[run.workflow] || "Reading SEC filings";
+    steps.append(progressStep("running", line));
   }
-  ui.activity.replaceChildren(content);
+  ui.activity.replaceChildren(progressHeader(run, true), steps);
 }
 
-function renderEvidencePreview(kind, report) {
-  const preview = ui["evidence-preview"];
-  const answer = kind === "ask" ? report : report.results?.find(({ tool }) => tool === "ask")?.result;
-  const cited = report.metric_explanations?.[0] || report.synthesis?.claims?.[0] || report.claims?.[0];
-  const passageId = cited?.passage_id ?? cited?.evidence_id;
-  const passage = answer?.passages?.find(({ id }) => id === passageId) ?? (!cited ? answer?.passages?.[0] : null);
-  const text = cited?.quote || passage?.text;
-  const link = secLink(cited?.url || passage?.url, "Open in SEC filing");
-  preview.hidden = !text || !link;
-  if (preview.hidden) return;
-
-  const period = cited?.period_end ?? (passage ? answer.filing?.period_end : null);
-  const heading = element("h2", "", "Filing evidence");
-  heading.id = "evidence-heading";
-  preview.replaceChildren(
-    heading,
-    element("p", "evidence-meta", period ? `10-K · Year ended ${dateText(period)}` : "SEC filing excerpt"),
-    element("blockquote", "evidence-quote", filingQuote(text)),
-    link,
-  );
+function startProgress(issuer, question, workflow) {
+  clearInterval(state.timer);
+  state.run = { issuer, question, workflow, started: Date.now(), ended: 0 };
+  setStage("running");
+  window.scrollTo({ top: 0 });
+  renderActivity({ status: "planning", planner: workflow === "investigate" ? "agent" : null });
+  ui["research-progress"].querySelector(".progress-question")?.focus({ preventScroll: true });
+  state.timer = setInterval(() => {
+    const clock = ui.activity.querySelector(".progress-clock");
+    if (clock && state.run) clock.textContent = elapsedText(Date.now() - state.run.started);
+  }, 1000);
 }
 
-function renderReportActivity(payload) {
-  const { kind, report } = payload;
-  const steps = (report.results || []).map(({ tool, focus, result }) => ({ tool, focus, status: result.status }));
-  renderActivity({
-    status: report.status,
-    planner: kind === "investigate" && steps.length ? report.planner : null,
-    steps,
-    message: workflows[kind],
-  });
-  renderEvidencePreview(kind, report);
+function stopProgress() {
+  clearInterval(state.timer);
+  if (state.run) state.run.ended = Date.now();
+}
 
-  const documents = new Map((report.sources || []).map(({ url }) => [url, sourceTitle(url)]));
-  if (!documents.size) return;
-  const evidence = element("details", "activity-evidence");
-  evidence.open = ui["evidence-preview"].hidden;
-  const heading = element("summary", "", "SEC sources");
-  heading.append(element("span", "source-count", documents.size));
-  const list = element("ul");
-  for (const [url, label] of documents) {
-    const link = secLink(url, label);
-    if (!link) continue;
-    const row = element("li");
-    row.append(link);
-    list.append(row);
+function renderProgressFailure(message, runId) {
+  stopProgress();
+  const run = state.run;
+  if (!run) return;
+  const steps = ui.activity.querySelector(".progress-steps");
+  for (const step of steps?.querySelectorAll(".step-running") || []) {
+    step.classList.replace("step-running", "step-partial");
   }
-  evidence.append(heading, list);
-  ui.activity.append(evidence);
+  const box = element("div", "form-error", message);
+  box.setAttribute("role", "alert");
+  const actions = element("div", "assistant-actions");
+  if (runId) actions.append(action("Resume investigation", () => resumeRun(runId), "button-primary"));
+  actions.append(action("Edit the question", () => {
+    setStage("compose");
+    ui.question.focus();
+  }, "button-secondary"));
+  const failureBlock = element("div", "progress-failure");
+  failureBlock.append(box, actions);
+  ui.activity.replaceChildren(progressHeader(run, false), ...(steps ? [steps] : []), failureBlock);
 }
 
 async function readResearch(payload, onEvent) {
@@ -601,13 +775,219 @@ async function readResearch(payload, onEvent) {
 
 function setBusy(busy) {
   state.busy = busy;
-  ui["run-button"].disabled = busy;
+  syncRunState();
   updateRunLabel();
   ui["research-form"].setAttribute("aria-busy", String(busy));
   document.querySelectorAll("[data-example]").forEach((button) => { button.disabled = busy; });
 }
 
-function prepareExploreResearch(company, question, mode, cutoff, workflow = "investigate") {
+const DEFAULT_QUESTION_PLACEHOLDER = "e.g. How did operating cash flow change, and what did management say drove it?";
+const issuerPicker = { selected: null, label: "", status: "idle", options: [], active: -1, timer: 0, search: 0, check: 0, cache: new Map() };
+
+function issuerReady() {
+  return Boolean(issuerPicker.selected) && issuerPicker.status === "eligible";
+}
+
+function displayName(name) {
+  const trimmed = name.replace(/\s*\/[A-Z]{2,}\/?$/, "")
+    .replace(/[,.]?\s+(inc|incorporated|corp|corporation|co|company|ltd|limited|plc|llc|n\.?v|s\.?a)\.?$/i, "");
+  return trimmed === trimmed.toUpperCase()
+    ? trimmed.toLowerCase().replace(/\b[a-z]/g, (letter) => letter.toUpperCase())
+    : trimmed;
+}
+
+function setIssuerStatus(message, tone = "") {
+  ui["company-status"].textContent = message;
+  ui["company-status"].dataset.tone = tone;
+}
+
+function syncRunState() {
+  const needsQuestion = ui.workflow.value !== "research";
+  const missing = !issuerReady() ? "Choose a company from the SEC directory"
+    : needsQuestion && !ui.question.value.trim() ? "Enter a research question" : "";
+  ui["run-button"].disabled = state.busy || Boolean(missing);
+  ui["run-hint"].textContent = missing && !state.busy ? `${missing}.` : "";
+  ui["run-hint"].hidden = !ui["run-hint"].textContent;
+  ui.question.placeholder = issuerPicker.selected
+    ? `e.g. How did ${displayName(issuerPicker.selected.name)}'s operating cash flow change, and what did management say drove it?`
+    : DEFAULT_QUESTION_PLACEHOLDER;
+}
+
+function closeIssuerOptions() {
+  ui["company-options"].hidden = true;
+  ui.company.setAttribute("aria-expanded", "false");
+  ui.company.removeAttribute("aria-activedescendant");
+}
+
+function setActiveIssuer(index) {
+  const options = [...ui["company-options"].children];
+  if (!options.length) return;
+  issuerPicker.active = (index + options.length) % options.length;
+  options.forEach((option, position) => option.setAttribute("aria-selected", String(position === issuerPicker.active)));
+  const active = options[issuerPicker.active];
+  ui.company.setAttribute("aria-activedescendant", active.id);
+  active.scrollIntoView({ block: "nearest" });
+}
+
+function renderIssuerOptions(issuers, query) {
+  issuerPicker.options = issuers;
+  ui["company-options"].replaceChildren(...issuers.map((issuer, index) => {
+    const option = element("li", "issuer-option");
+    option.id = `company-option-${index}`;
+    option.setAttribute("role", "option");
+    option.append(
+      element("span", "issuer-name", issuer.name),
+      element("span", "issuer-ticker", issuer.ticker),
+      element("span", "issuer-cik", `CIK ${String(issuer.cik).padStart(10, "0")}`),
+    );
+    option.addEventListener("mousedown", (event) => event.preventDefault());
+    option.addEventListener("click", () => void selectIssuer(issuer));
+    option.addEventListener("mousemove", () => { if (issuerPicker.active !== index) setActiveIssuer(index); });
+    return option;
+  }));
+  if (!issuers.length) {
+    closeIssuerOptions();
+    setIssuerStatus(`No SEC-registered company matches “${query}”. Check the spelling or try the ticker.`, "warning");
+    return;
+  }
+  ui["company-options"].hidden = false;
+  ui.company.setAttribute("aria-expanded", "true");
+  setActiveIssuer(0);
+  setIssuerStatus(`${issuers.length === 1 ? "1 company matches" : `${issuers.length} companies match`}. Choose one to continue.`);
+}
+
+function searchIssuers() {
+  const query = ui.company.value.trim();
+  clearTimeout(issuerPicker.timer);
+  const search = ++issuerPicker.search;
+  if (!query) {
+    closeIssuerOptions();
+    setIssuerStatus("");
+    return;
+  }
+  issuerPicker.timer = setTimeout(async () => {
+    const key = `${ui.source.value}:${query.toLowerCase()}`;
+    let issuers = issuerPicker.cache.get(key);
+    if (!issuers) {
+      try {
+        ({ issuers } = await fetchJSON(`/api/issuers?${new URLSearchParams({ q: query, mode: ui.source.value })}`));
+        issuerPicker.cache.set(key, issuers);
+      } catch (error) {
+        if (search !== issuerPicker.search) return;
+        closeIssuerOptions();
+        setIssuerStatus(failure(error), "error");
+        return;
+      }
+    }
+    if (search === issuerPicker.search) renderIssuerOptions(issuers, query);
+  }, 150);
+}
+
+function clearIssuer() {
+  issuerPicker.selected = null;
+  issuerPicker.status = "idle";
+  issuerPicker.check += 1;
+  delete ui.company.dataset.state;
+  syncRunState();
+}
+
+async function checkIssuer() {
+  const issuer = issuerPicker.selected;
+  if (!issuer) return false;
+  const check = ++issuerPicker.check;
+  issuerPicker.status = "checking";
+  ui.company.dataset.state = "checking";
+  setIssuerStatus(`Checking ${issuer.name}'s SEC filings…`);
+  syncRunState();
+  const params = new URLSearchParams({ ticker: issuer.ticker, mode: ui.source.value });
+  if (ui.cutoff.value) params.set("as_of", ui.cutoff.value);
+  try {
+    const result = await fetchJSON(`/api/issuers/${issuer.cik}?${params}`);
+    if (check !== issuerPicker.check) return false;
+    const filing = result.latest_filing;
+    issuerPicker.status = "eligible";
+    ui.company.dataset.state = "eligible";
+    refreshStarterQuestion();
+    setIssuerStatus(`${result.issuer.name}, CIK ${String(issuer.cik).padStart(10, "0")}. Latest eligible ${filing.form} filed ${dateText(filing.filed_on)}.`, "ok");
+  } catch (error) {
+    if (check !== issuerPicker.check) return false;
+    issuerPicker.status = "ineligible";
+    ui.company.dataset.state = "ineligible";
+    setIssuerStatus(
+      error.status === 422 ? `MALAMO can't research ${issuer.name}: ${failure(error)}` : failure(error),
+      error.status === 422 ? "warning" : "error",
+    );
+  }
+  syncRunState();
+  return issuerPicker.status === "eligible";
+}
+
+function selectIssuer(issuer) {
+  clearTimeout(issuerPicker.timer);
+  issuerPicker.search += 1;
+  issuerPicker.selected = issuer;
+  issuerPicker.label = `${displayName(issuer.name)} (${issuer.ticker})`;
+  ui.company.value = issuerPicker.label;
+  closeIssuerOptions();
+  return checkIssuer();
+}
+
+async function selectIssuerByTicker(ticker) {
+  clearIssuer();
+  ui.company.value = ticker;
+  try {
+    const { issuers } = await fetchJSON(`/api/issuers?${new URLSearchParams({ q: ticker, mode: ui.source.value })}`);
+    const issuer = issuers.find((item) => item.ticker === ticker.toUpperCase());
+    if (issuer) return selectIssuer(issuer);
+    setIssuerStatus(`No SEC-registered company has the ticker ${ticker}.`, "warning");
+  } catch (error) {
+    setIssuerStatus(failure(error), "error");
+  }
+  return false;
+}
+
+ui.company.addEventListener("input", () => {
+  if (issuerPicker.selected && ui.company.value !== issuerPicker.label) {
+    clearIssuer();
+    if (state.followUp) {
+      state.followUp = null;
+      syncForm();
+    }
+  }
+  if (!issuerPicker.selected) searchIssuers();
+});
+ui.company.addEventListener("keydown", (event) => {
+  const open = !ui["company-options"].hidden;
+  if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+    event.preventDefault();
+    if (!open) {
+      if (issuerPicker.options.length && !issuerPicker.selected) {
+        ui["company-options"].hidden = false;
+        ui.company.setAttribute("aria-expanded", "true");
+        setActiveIssuer(event.key === "ArrowDown" ? 0 : -1);
+      }
+      return;
+    }
+    setActiveIssuer(issuerPicker.active + (event.key === "ArrowDown" ? 1 : -1));
+  } else if (event.key === "Enter" && open && issuerPicker.active >= 0) {
+    event.preventDefault();
+    void selectIssuer(issuerPicker.options[issuerPicker.active]);
+  } else if (event.key === "Escape" && open) {
+    event.preventDefault();
+    closeIssuerOptions();
+  }
+});
+ui.company.addEventListener("blur", closeIssuerOptions);
+ui.company.addEventListener("focus", () => {
+  if (!issuerPicker.selected && issuerPicker.options.length && ui.company.value.trim()) {
+    ui["company-options"].hidden = false;
+    ui.company.setAttribute("aria-expanded", "true");
+  }
+});
+ui.question.addEventListener("input", syncRunState);
+ui.cutoff.addEventListener("change", () => { if (issuerPicker.selected) void checkIssuer(); });
+
+function prepareExploreResearch(issuer, question, mode, cutoff, workflow = "investigate") {
   if (state.busy) {
     ui["assistant-status"].textContent = "Wait for the current investigation to finish.";
     ui["assistant-status"].hidden = false;
@@ -617,24 +997,32 @@ function prepareExploreResearch(company, question, mode, cutoff, workflow = "inv
   state.followUp = null;
   state.sourceChanged = true;
   ui.workflow.value = workflow;
-  ui.company.value = company;
   ui.question.value = question;
   ui.source.value = mode;
   ui.cutoff.value = cutoff || "";
   state.useGemini = Boolean(state.config?.gemini_configured);
   syncForm();
+  void (typeof issuer === "string" ? selectIssuerByTicker(issuer) : selectIssuer(issuer));
   switchView("research");
-  ui.composer.open = true;
+  setStage("compose");
+  window.scrollTo({ top: 0 });
   showError();
   (workflow === "research" ? ui.company : ui.question).focus();
   announce("Review the company, question, and filing cutoff. Confirm to start research.");
 }
 
 async function runResearch() {
-  if (state.busy || !ui["research-form"].reportValidity()) return;
+  if (state.busy) return;
+  if (!issuerReady()) {
+    showError("Choose a company from the SEC directory before running research.");
+    ui.company.focus();
+    return;
+  }
+  if (!ui["research-form"].reportValidity()) return;
   const payload = {
     workflow: ui.workflow.value,
-    company: ui.company.value.trim(),
+    company: issuerPicker.selected.ticker,
+    cik: issuerPicker.selected.cik,
     question: ui.question.value.trim(),
     mode: ui.source.value,
     as_of: ui.cutoff.value || undefined,
@@ -642,31 +1030,27 @@ async function runResearch() {
       ? undefined
       : ui.gemini.checked && !ui.gemini.disabled,
   };
-  if (!payload.company || (payload.workflow !== "research" && !payload.question)) {
-    showError("Enter a company and a research question.");
+  const followUp = state.followUp;
+  if (followUp?.question && payload.workflow === "investigate" && followUp.issuer.cik === payload.cik) {
+    payload.follow_up = { question: followUp.question, findings: followUp.findings };
+  }
+  if (payload.workflow !== "research" && !payload.question) {
+    showError("Enter a research question.");
     return;
   }
   if (payload.workflow === "research") delete payload.question;
-  if (state.followUp?.ticker === payload.company.toUpperCase() && payload.workflow === "ask") {
-    payload.cik = state.followUp.cik;
-  }
   const exploreDraft = state.exploreDraft;
   showError();
   setBusy(true);
-  ui["evidence-preview"].hidden = true;
-  renderActivity({ status: "running", message: "Starting research." });
-  announce("Starting research.");
+  startProgress(issuerPicker.selected, payload.question, payload.workflow);
+  announce("Research started.");
   let result;
   let runId;
   try {
     await readResearch(payload, (event) => {
       if (event.type === "activity") {
         if (event.run_id) runId = event.run_id;
-        renderActivity({
-          ...event,
-          message: event.status === "summarizing" ? "Gemini is drafting a summary from the retrieved excerpts."
-            : event.status === "planning" ? "Resolving the company and choosing research tools." : "Retrieving SEC material.",
-        });
+        renderActivity(event);
       } else if (event.type === "result") {
         result = event;
       } else if (event.type === "error") {
@@ -682,8 +1066,9 @@ async function runResearch() {
         result.save_error = failure(error);
       }
     }
-    renderReportActivity(result);
+    stopProgress();
     renderResult(result, { saved: result.saved, focus: state.view === "research" });
+    if (result.report_id) void loadRecent();
     if (exploreDraft && state.exploreDraft === exploreDraft) {
       state.exploreDraft = null;
       if (result.report_id && result.report.issuer && assistant.context === exploreDraft) {
@@ -703,12 +1088,8 @@ async function runResearch() {
     announce(`Research ${statuses[result.report.status]?.toLowerCase() || "finished"}.`);
   } catch (error) {
     const message = failure(error);
-    showError(message);
-    renderActivity({ status: "failed", message });
-    if (runId) {
-      ui.activity.append(action("Resume investigation", () => resumeRun(runId)));
-    }
-    announce("Research failed.");
+    renderProgressFailure(message, runId);
+    announce(`Research stopped. ${message}`);
   } finally {
     setBusy(false);
   }
@@ -716,20 +1097,25 @@ async function runResearch() {
 
 async function resumeRun(runId) {
   if (state.busy) return;
+  const previous = state.current?.report;
   showError();
   setBusy(true);
+  switchView("research");
+  startProgress(previous?.issuer || state.run?.issuer || issuerPicker.selected, previous?.question || state.run?.question || "", "investigate");
+  renderActivity({ status: "running", planner: "agent", phase: "deciding" });
+  announce("Resuming the investigation.");
   try {
     const result = await fetchJSON(`/api/runs/${runId}/resume`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: "{}",
     });
-    switchView("research");
-    renderReportActivity(result);
+    stopProgress();
     renderResult(result, { saved: result.saved, focus: true });
+    if (result.report_id) void loadRecent();
     announce(result.report.interruption ? "Investigation interrupted." : "Investigation finished.");
   } catch (error) {
-    showError(failure(error));
+    renderProgressFailure(failure(error), runId);
     announce("Resuming the investigation failed.");
   } finally {
     setBusy(false);
@@ -740,17 +1126,19 @@ function liveReady() {
   return Boolean(state.config?.live_configured && state.config?.gemini_configured);
 }
 
-function runExample(name) {
+async function runExample(name) {
   const example = Object.hasOwn(examples, name) ? examples[name] : null;
   if (!example || state.busy) return;
   state.exploreDraft = null;
   state.followUp = null;
+  state.starter = null;
   ui.workflow.value = example.workflow;
-  ui.company.value = example.company;
   ui.question.value = example.question;
   ui.source.value = "live";
   syncForm(true);
-  void runResearch();
+  setStage("compose");
+  if (await selectIssuerByTicker(example.company)) ui["run-button"].focus();
+  announce("Example loaded. Review the company and question, then run the investigation.");
 }
 
 function showSnapshotExamples(tickers) {
@@ -766,30 +1154,36 @@ function showSnapshotExamples(tickers) {
     }
   });
   const [first] = choices;
-  const company = first?.[1].company || tickers[0] || "";
-  if (ui.company.value === ui.company.defaultValue) ui.company.value = company;
-  ui.company.placeholder = company ? `e.g. ${company}` : "Company or ticker";
-  ui.question.placeholder = first?.[1].question || "Ask about the company's filings";
-  ui["assistant-example-companies"].replaceChildren(...tickers.slice(0, 6).map((ticker) => {
-    const option = action(ticker, () => void askAssistant(ticker, "company", "live"), "button-quiet button-compact");
-    option.dataset.companyExample = ticker;
-    return option;
-  }));
   ui["assistant-example"].hidden = !first;
+  ui["examples-line"].hidden = !first;
+}
+
+// Validated findings of a report, as plain sentences for follow-up context.
+function reportFindings(report) {
+  const texts = report.agent
+    ? report.agent.findings.map((finding) => finding.text)
+    : (report.synthesis?.claims || []).map((claim) => claim.text);
+  return texts.filter(Boolean).slice(0, 12).map((text) => text.slice(0, 800));
 }
 
 function beginFollowUp(report) {
   if (!report.issuer) return;
   state.exploreDraft = null;
-  state.followUp = report.issuer;
-  ui.workflow.value = "ask";
-  ui.company.value = report.issuer.ticker;
+  state.starter = null;
+  state.followUp = {
+    issuer: report.issuer,
+    question: (report.question || "").slice(0, 600),
+    findings: reportFindings(report),
+  };
+  ui.workflow.value = "investigate";
   ui.question.value = "";
   ui.source.value = report.mode;
   ui.cutoff.value = report.as_of;
   syncForm();
+  void selectIssuer(report.issuer);
   switchView("research");
-  ui.composer.open = true;
+  setStage("compose");
+  window.scrollTo({ top: 0 });
   showError();
   ui.question.focus();
   announce(`Ask a follow-up about ${report.issuer.ticker} using filings through ${dateText(report.as_of)}.`);
@@ -831,11 +1225,12 @@ function resultActions(payload, saved) {
     try {
       const { report_id } = await saveReportPayload(payload);
       reportId = report_id;
+      payload.report_id = report_id;
       save.textContent = "Saved";
-      discuss.textContent = "Discuss with Assistant";
-      save.classList.remove("button-primary", "button-secondary");
-      save.classList.add("button-quiet");
+      discuss.textContent = "Discuss with Explore";
+      save.classList.replace("button-secondary", "button-quiet");
       feedback.textContent = "Added to saved reports.";
+      void loadRecent();
       return reportId;
     } catch (error) {
       feedback.textContent = failure(error);
@@ -845,19 +1240,776 @@ function resultActions(payload, saved) {
     }
   }
   const save = action(saved ? "Saved" : "Save report", persist, saved ? "button-quiet" : "button-secondary");
-  const discuss = action(reportId ? "Discuss with Assistant" : "Save and discuss", async () => {
+  const discuss = action(reportId ? "Discuss with Explore" : "Save and discuss", async () => {
     const id = await persist();
     if (id) openAssistant({ ...payload, report_id: id });
   }, "button-primary");
   save.disabled = saved;
-  if (canFollowUp) actions.append(discuss, action("Search filings", () => beginFollowUp(report)));
+  if (canFollowUp) actions.append(discuss, action("Ask a follow-up", () => beginFollowUp(report), "button-secondary"));
   actions.append(save);
-  actions.append(
-    action("Download Markdown", () => download(`${filename}.md`, markdown, "text/markdown;charset=utf-8")),
-    action("Download JSON", () => download(`${filename}.json`, JSON.stringify(report, null, 2) + "\n", "application/json")),
-    feedback,
+  const menu = element("details", "menu");
+  const summary = element("summary", "button button-quiet", "Download");
+  const items = element("div", "menu-items");
+  items.append(
+    action("Markdown report", () => {
+      menu.open = false;
+      download(`${filename}.md`, markdown, "text/markdown;charset=utf-8");
+    }, "button-quiet"),
+    action("JSON data", () => {
+      menu.open = false;
+      download(`${filename}.json`, JSON.stringify(report, null, 2) + "\n", "application/json");
+    }, "button-quiet"),
   );
+  menu.append(summary, items);
+  actions.append(menu, feedback);
   return actions;
+}
+
+// Citations: every cited record gets one number, in order of first use.
+function normalizeText(text) {
+  return String(text || "").replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, " ").trim();
+}
+
+function sentenceCase(text) {
+  const value = String(text || "").trim();
+  return value ? value[0].toUpperCase() + value.slice(1) : value;
+}
+
+function createCitations() {
+  const records = [];
+  const byKey = new Map();
+  const buttons = [];
+  let open = () => {};
+  return {
+    records,
+    buttons,
+    bind(handler) { open = handler; },
+    cite(record, quote = "") {
+      if (!record) return null;
+      let entry = byKey.get(record.key);
+      if (!entry) {
+        entry = { number: records.length + 1, record, quotes: new Set() };
+        records.push(entry);
+        byKey.set(record.key, entry);
+      }
+      if (quote) entry.quotes.add(normalizeText(quote));
+      const button = element("button", "cite", String(entry.number));
+      button.type = "button";
+      button.dataset.source = String(entry.number);
+      button.setAttribute("aria-label", `Source ${entry.number}: ${record.label}`);
+      button.setAttribute("aria-controls", "evidence-panel");
+      button.setAttribute("aria-expanded", "false");
+      button.addEventListener("click", () => open(entry.number, button));
+      buttons.push(button);
+      return button;
+    },
+  };
+}
+
+function appendCitations(node, buttons) {
+  const cited = buttons.filter(Boolean);
+  if (cited.length) node.append(" ", ...cited);
+}
+
+function agentRecord(record, evidence) {
+  const period = record.period_end ? `fiscal year ended ${dateText(record.period_end)}` : "";
+  if (record.kind === "filing_passage") {
+    return {
+      key: record.id,
+      label: sectionNames[record.section] || "Filing passage",
+      sub: period ? `10-K, ${period}` : "10-K passage",
+      text: record.text,
+      links: [[record.source_url, "Open in SEC filing"]],
+    };
+  }
+  const metric = metricNames[record.metric] || String(record.metric || "Figure").replaceAll("_", " ");
+  if (record.kind === "reported_fact") {
+    return {
+      key: record.id,
+      label: metric,
+      sub: period ? `Reported in the 10-K, ${period}` : "Reported in a 10-K",
+      value: amount(record.value, record.unit, { exact: true }),
+      facts: [
+        ["Period", record.period_start ? `${dateText(record.period_start)} to ${dateText(record.period_end)}` : dateText(record.period_end)],
+        ["SEC data", record.location],
+      ],
+      links: [[record.source_url, "SEC Company Facts data"]],
+    };
+  }
+  const change = record.id.startsWith("calc:change");
+  const base = String(record.metric || "").replace(/^change_in_/, "");
+  const name = metricNames[base] || base.replaceAll("_", " ") || "Figure";
+  const inputs = (record.inputs || []).map((id) => evidence.get(id)).filter(Boolean).map((input) => [
+    `${metricNames[input.metric] || input.metric}, ${dateText(input.period_end)}`,
+    amount(input.value, input.unit, { exact: true }),
+  ]);
+  return {
+    key: record.id,
+    label: change ? `Change in ${name.toLowerCase()}` : `${name}, calculated`,
+    sub: "Calculated by MALAMO from reported figures",
+    value: amount(record.value, record.unit, { exact: true, delta: change }),
+    facts: [["Formula", record.formula], ...inputs],
+  };
+}
+
+function factRecord(id, fact, metric) {
+  if (!fact) return null;
+  return {
+    key: `fact:${id}`,
+    label: metricNames[metric] || fact.concept,
+    sub: `${fact.filing.form}, fiscal year ended ${dateText(fact.period_end)}`,
+    value: amount(fact.normalized_value ?? fact.original_value, fact.unit, { exact: true }),
+    facts: [
+      ["XBRL concept", fact.concept],
+      ["Period", fact.period_start ? `${dateText(fact.period_start)} to ${dateText(fact.period_end)}` : dateText(fact.period_end)],
+      ["Filed", dateText(fact.filing.filed_on)],
+    ],
+    links: [[fact.statement_url || fact.filing.url, `${fact.filing.form} filed ${dateText(fact.filing.filed_on)}`], [fact.source?.url, "Raw SEC data"]],
+  };
+}
+
+function passageRecord(passage, filing) {
+  if (!passage) return null;
+  return {
+    key: `passage:${passage.url}:${passage.id}`,
+    label: sectionNames[passage.section] || "Filing passage",
+    sub: filing?.period_end ? `${filing.form || "10-K"}, fiscal year ended ${dateText(filing.period_end)}` : "SEC filing excerpt",
+    text: passage.text,
+    links: [[passage.url, "Open in SEC filing"]],
+  };
+}
+
+function appendHighlighted(node, text, quotes) {
+  const lower = text.toLowerCase();
+  const ranges = [];
+  for (const quote of quotes) {
+    const at = quote.length >= 8 ? lower.indexOf(quote.toLowerCase()) : -1;
+    if (at >= 0) ranges.push([at, at + quote.length]);
+  }
+  ranges.sort((a, b) => a[0] - b[0]);
+  let cursor = 0;
+  for (const [start, end] of ranges) {
+    if (start < cursor) continue;
+    node.append(text.slice(cursor, start), element("mark", "", text.slice(start, end)));
+    cursor = end;
+  }
+  node.append(text.slice(cursor));
+}
+
+function fillSourceBody(body, entry) {
+  const { record } = entry;
+  if (record.value) body.append(element("p", "source-figure", record.value));
+  if (record.text) {
+    const text = element("p", "source-text");
+    appendHighlighted(text, normalizeText(record.text), [...entry.quotes]);
+    body.append(text);
+  }
+  const facts = (record.facts || []).filter(([, value]) => value);
+  if (facts.length) {
+    const list = element("dl", "source-facts");
+    for (const [term, value] of facts) list.append(element("dt", "", term), element("dd", "", value));
+    body.append(list);
+  }
+  appendLinks(body, (record.links || []).filter(([url]) => url));
+}
+
+function renderEvidencePanel(citations) {
+  const panel = element("aside", "evidence-panel");
+  panel.id = "evidence-panel";
+  panel.setAttribute("aria-labelledby", "evidence-heading");
+  const head = element("div", "evidence-head");
+  const heading = element("h2", "", citations.records.length ? `Sources (${citations.records.length})` : "Sources");
+  heading.id = "evidence-heading";
+  heading.tabIndex = -1;
+  const close = element("button", "icon-button evidence-close");
+  close.type = "button";
+  close.setAttribute("aria-label", "Close sources");
+  close.innerHTML = '<svg aria-hidden="true"><use href="#icon-close"/></svg>';
+  head.append(heading, close);
+  const list = element("ol", "evidence-list");
+  const items = new Map();
+  for (const entry of citations.records) {
+    const item = element("li", "source-item");
+    const toggle = element("button", "source-toggle");
+    toggle.type = "button";
+    toggle.setAttribute("aria-expanded", "false");
+    const label = element("span", "source-label", entry.record.label);
+    if (entry.record.sub) label.append(element("span", "source-sub", entry.record.sub));
+    toggle.append(element("span", "source-number", String(entry.number)), label);
+    const body = element("div", "source-body");
+    body.id = `source-body-${entry.number}`;
+    body.hidden = true;
+    toggle.setAttribute("aria-controls", body.id);
+    fillSourceBody(body, entry);
+    toggle.addEventListener("click", () => select(entry.number, toggle.getAttribute("aria-expanded") !== "true"));
+    item.append(toggle, body);
+    list.append(item);
+    items.set(entry.number, { item, toggle, body });
+  }
+  if (!citations.records.length) {
+    list.append(element("li", "evidence-empty", "This report does not cite SEC passages or figures."));
+  }
+  panel.append(head, list);
+  const scrim = element("div", "evidence-scrim");
+  let returnFocus = null;
+  const drawer = () => matchMedia("(max-width: 1180px)").matches;
+  function setOpen(open) {
+    panel.dataset.open = String(open);
+    scrim.dataset.open = String(open);
+    if (open) heading.focus({ preventScroll: true });
+    else if (returnFocus) {
+      returnFocus.focus();
+      returnFocus = null;
+    }
+  }
+  function select(number, expand = true, trigger = null) {
+    for (const [n, parts] of items) {
+      const on = expand && n === number;
+      parts.item.dataset.open = String(on);
+      parts.toggle.setAttribute("aria-expanded", String(on));
+      parts.body.hidden = !on;
+    }
+    for (const button of citations.buttons) {
+      button.setAttribute("aria-expanded", String(expand && button.dataset.source === String(number)));
+    }
+    if (trigger && drawer()) {
+      returnFocus = trigger;
+      setOpen(true);
+    }
+    const target = items.get(number);
+    if (expand && target) {
+      const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      target.item.scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" });
+    }
+  }
+  citations.bind((number, trigger) => select(number, true, trigger));
+  close.addEventListener("click", () => setOpen(false));
+  scrim.addEventListener("click", () => setOpen(false));
+  panel.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && panel.dataset.open === "true") {
+      event.preventDefault();
+      setOpen(false);
+    }
+  });
+  return {
+    panel,
+    scrim,
+    openList(trigger) {
+      returnFocus = trigger;
+      setOpen(true);
+    },
+  };
+}
+
+const findingLabels = {
+  reported_fact: "Reported figure",
+  calculation: "Calculated by MALAMO",
+  filing_statement: "From the filing",
+  management_explanation: "Management’s explanation",
+  interpretation: "Interpretation",
+};
+const coverageLabels = { answered: "Answered", partial: "Partly answered", unknown: "Not answered" };
+const REMOVED_NOTE = /^Finding \d+ was removed/;
+
+// How much of the question the validated evidence answers, independent of
+// whether the run finished or was interrupted.
+function answerCoverage({ kind, report }) {
+  if (report.agent) {
+    if (!report.agent.findings.length) return "none";
+    return report.status === "complete" ? "answered" : "partial";
+  }
+  if (report.status === "failed") return "none";
+  if (kind === "ask" && !report.claims?.length && !report.passages?.length) return "none";
+  return report.status === "complete" ? "answered" : "partial";
+}
+const coverageBadges = {
+  answered: ["Answered", "status-complete"],
+  partial: ["Partly answered", "status-partial"],
+  none: ["No supported answer", "status-none"],
+};
+const UNRESOLVED_NOTE = /^Unresolved: /;
+
+function reportSection(title, note = "") {
+  const section = element("section", "report-section");
+  const heading = element("div", "section-heading");
+  heading.append(element("h2", "", title));
+  if (note) heading.append(element("p", "section-note", note));
+  section.append(heading);
+  return section;
+}
+
+function renderFinding(finding, recordFor, citations) {
+  const item = element("div", "finding");
+  item.append(element("p", "finding-kind", findingLabels[finding.kind] || "Finding"));
+  const text = element("p", "finding-text", finding.text);
+  appendCitations(text, finding.evidence_ids.map((id) => citations.cite(recordFor(id), finding.quote)));
+  item.append(text);
+  if (finding.kind === "management_explanation" && finding.quote) {
+    item.append(element("blockquote", "finding-quote", `“${normalizeText(finding.quote)}”`));
+  }
+  return item;
+}
+
+function listText(items) {
+  if (items.length < 2) return items.join("");
+  return `${items.slice(0, -1).join("; ")} and ${items.at(-1)}`;
+}
+
+function renderCoverage(parts) {
+  const list = element("ul", "coverage-list");
+  list.setAttribute("aria-label", "Question coverage");
+  for (const part of parts) {
+    const row = element("li", `coverage-item coverage-${part.status}`);
+    const mark = element("span", "coverage-mark");
+    mark.setAttribute("aria-hidden", "true");
+    const copy = element("span", "coverage-copy", sentenceCase(part.part));
+    if (part.detail && part.status !== "answered") copy.append(element("span", "coverage-detail", part.detail));
+    row.append(mark, copy, element("span", "coverage-status", coverageLabels[part.status] || part.status));
+    list.append(row);
+  }
+  return list;
+}
+
+function renderAgentAnswer(agent, citations) {
+  const section = reportSection("Answer");
+  const evidence = new Map(agent.evidence.map((record) => [record.id, record]));
+  const records = new Map();
+  const recordFor = (id) => {
+    if (!evidence.has(id)) return null;
+    if (!records.has(id)) records.set(id, agentRecord(evidence.get(id), evidence));
+    return records.get(id);
+  };
+  const questionParts = agent.parts.filter((part) => part.origin === "question");
+  const unanswered = questionParts.some((part) => part.status !== "answered");
+  if (questionParts.length > 1 || unanswered) section.append(renderCoverage(questionParts));
+
+  // Findings are grouped under the part they answer, in the order of the parts.
+  const order = new Map(agent.parts.map((part, index) => [part.requirement_id ? `req:${part.requirement_id}` : `part:${part.part.toLowerCase()}`, index]));
+  const statusOf = new Map(agent.parts.map((part) => [part.requirement_id ? `req:${part.requirement_id}` : `part:${part.part.toLowerCase()}`, part.status]));
+  const groups = new Map();
+  for (const finding of agent.findings) {
+    const requirement = finding.requirement_ids?.find((id) => order.has(`req:${id}`));
+    const key = requirement ? `req:${requirement}` : `part:${finding.part.toLowerCase()}`;
+    if (!groups.has(key)) groups.set(key, { title: finding.part, items: [] });
+    groups.get(key).items.push(finding);
+  }
+  const sorted = [...groups].sort(([a], [b]) => (order.get(a) ?? 999) - (order.get(b) ?? 999));
+  if (!sorted.length) {
+    section.append(element("p", "empty-answer", "MALAMO could not support an answer to this question with validated evidence."));
+  }
+  for (const [key, group] of sorted) {
+    const block = element("div", "answer-part");
+    if (sorted.length > 1) {
+      const heading = element("div", "part-heading");
+      heading.append(element("h3", "", sentenceCase(group.title)));
+      const status = statusOf.get(key);
+      if (status && status !== "answered") heading.append(element("span", `coverage coverage-${status}`, coverageLabels[status]));
+      block.append(heading);
+    }
+    for (const finding of group.items) block.append(renderFinding(finding, recordFor, citations));
+    section.append(block);
+  }
+  return section;
+}
+
+function renderKeyFigures(changes, financial, citations) {
+  const section = reportSection("Key figures", "Reported in 10-K filings; changes calculated by MALAMO");
+  const table = element("table", "figures-table");
+  const [first] = changes;
+  const sameYears = changes.every((c) => c.earlier_end === first.earlier_end && c.later_end === first.later_end);
+  const head = element("tr");
+  const columns = ["Metric", sameYears ? `FY ${first.earlier_end.slice(0, 4)}` : "Earlier", sameYears ? `FY ${first.later_end.slice(0, 4)}` : "Later", "Change", ""];
+  for (const label of columns) {
+    const cell = element("th", label ? "" : "figure-bar-cell", label);
+    cell.scope = "col";
+    if (!label) cell.append(element("span", "visually-hidden", "Comparison"));
+    head.append(cell);
+  }
+  const thead = element("thead");
+  thead.append(head);
+  const body = element("tbody");
+  for (const change of changes) {
+    const row = element("tr");
+    const name = element("th", "", metricNames[change.metric] || change.metric);
+    name.scope = "row";
+    const ids = [...change.earlier_evidence_ids, ...change.later_evidence_ids];
+    appendCitations(name, ids.map((id) => citations.cite(factRecord(id, financial?.evidence?.[id], change.metric))));
+    const earlier = element("td", "", amount(change.earlier_value, change.unit));
+    earlier.title = amount(change.earlier_value, change.unit, { exact: true });
+    const later = element("td", "", amount(change.later_value, change.unit));
+    later.title = amount(change.later_value, change.unit, { exact: true });
+    const delta = Number(change.absolute_change);
+    const diff = element("td", `figure-change ${delta > 0 ? "gain" : delta < 0 ? "loss" : ""}`.trim(), amount(change.absolute_change, change.unit, { delta: true }));
+    diff.title = amount(change.absolute_change, change.unit, { exact: true, delta: true });
+    const bars = element("td", "figure-bar-cell");
+    const values = [Number(change.earlier_value), Number(change.later_value)];
+    if (values.every((value) => Number.isFinite(value) && value >= 0) && Math.max(...values) > 0) {
+      const top = Math.max(...values);
+      const pair = element("div", "figure-bars");
+      pair.setAttribute("aria-hidden", "true");
+      values.forEach((value, index) => {
+        const bar = element("span", `figure-bar ${index ? "later" : ""}`.trim());
+        bar.style.width = `${Math.max(2, (value / top) * 100)}%`;
+        pair.append(bar);
+      });
+      bars.append(pair);
+    }
+    row.append(name, earlier, later, diff, bars);
+    body.append(row);
+  }
+  table.append(thead, body);
+  const wrap = element("div", "fact-table-wrap");
+  wrap.append(table);
+  section.append(wrap);
+  const ends = [...new Set(changes.flatMap((c) => [c.earlier_end, c.later_end]))].sort().map(dateText);
+  const caption = element("p", "figures-caption", `Fiscal years ended ${listText(ends)}.`);
+  caption.append(element("span", "bar-note", " The lighter bar is the earlier year."));
+  section.append(caption);
+  return section;
+}
+
+function renderLimits(items) {
+  const unique = [...new Set(items.filter(Boolean))];
+  if (!unique.length) return null;
+  const section = reportSection("What this report can’t tell you");
+  const list = element("ul", "limits");
+  for (const item of unique) list.append(element("li", "", item));
+  section.append(list);
+  return section;
+}
+
+function renderNotice(payload) {
+  const { report } = payload;
+  const stop = report.interruption;
+  if (report.status === "complete" && !payload.research_fallback) return null;
+  const failed = report.status === "failed";
+  const coverage = answerCoverage(payload);
+  const notice = element("div", `notice ${failed ? "notice-failed" : ""}`.trim());
+  let title = "Partial answer";
+  let text = "Parts of the question are not supported by the evidence MALAMO found. They are marked below.";
+  if (coverage === "none") {
+    title = "No supported answer";
+    text = "MALAMO did not find SEC evidence that supports an answer to this question, so this report has no findings."
+      + (stop ? ` The run also stopped early: ${stop.reason}` : "")
+      + (stop?.retryable ? " You can resume it when Gemini is available." : "");
+  } else if (stop) {
+    title = failed ? "This research could not finish" : "This investigation stopped early";
+    text = `${stop.reason}${stop.retryable ? " You can resume it when Gemini is available." : ""}`;
+  } else if (failed) {
+    title = "Research unavailable";
+    text = "MALAMO could not produce findings for this question.";
+  } else if (report.status === "complete") {
+    title = "Showing the filing evidence";
+    text = payload.research_fallback;
+  }
+  notice.append(element("p", "notice-title", title), element("p", "", text));
+  if (report.agent && stop?.recovery_id && stop.retryable) {
+    notice.append(action("Resume investigation", () => resumeRun(stop.recovery_id), "button-secondary button-compact"));
+  }
+  return notice;
+}
+
+function disclosure(title, content) {
+  const details = element("details", "disclosure");
+  details.append(element("summary", "", title));
+  const body = element("div", "disclosure-body");
+  body.append(content);
+  details.append(body);
+  return details;
+}
+
+function renderAgentSteps(agent) {
+  const wrap = element("div");
+  const usage = agent.usage;
+  const summary = element("dl", "run-details");
+  const rows = [
+    ["Outcome", (agent.stop_reason || agent.phase).replaceAll("_", " ")],
+    ["Gemini requests", `${usage.generation_attempts} of ${usage.generation_attempt_limit} allowed`
+      + (usage.generation_attempts_unknown ? ` (${usage.generation_attempts_unknown} unknown)` : "")],
+    ["Tool calls", `${usage.tool_invocations} of ${usage.tool_invocation_limit} allowed`],
+    ["Time", `${(usage.time_used_ms / 1000).toFixed(1)} s of ${(usage.time_limit_ms / 1000).toFixed(0)} s`],
+    ["Reported tokens", usage.input_tokens == null ? null
+      : `${usage.input_tokens.toLocaleString("en-US")} in, ${(usage.output_tokens ?? 0).toLocaleString("en-US")} out, ${(usage.thinking_tokens ?? 0).toLocaleString("en-US")} thinking`],
+    ["Model", agent.model],
+    ["Run ID", agent.run_id],
+  ];
+  for (const [label, value] of rows) {
+    if (value != null) summary.append(element("dt", "", label), element("dd", "", value));
+  }
+  const steps = element("ol", "run-steps");
+  for (const step of agent.actions) {
+    const row = element("li");
+    const retrieval = { hybrid: "Keyword and semantic search.", keyword_fallback: "Keyword search only; semantic search was unavailable." }[step.retrieval] || "";
+    const found = step.new_evidence_ids.length;
+    row.append(
+      element("strong", "", step.tool === "annual_financials" ? stepTitles.research : stepTitles.ask),
+      element("p", "", step.purpose),
+      element("p", "result-meta", `${sentenceCase(step.outcome)}. ${found} new ${found === 1 ? "item" : "items"} of evidence. ${retrieval}`.trim()),
+    );
+    steps.append(row);
+  }
+  wrap.append(summary);
+  if (steps.childElementCount) wrap.append(steps);
+  return wrap;
+}
+
+function renderMethod(payload, trace, validation) {
+  const { report } = payload;
+  const method = element("section", "method");
+  method.append(
+    element("h2", "", "How this report was built"),
+    element("p", "", "The research steps, exact figures and SEC documents behind this report."),
+  );
+  let traceDetails = null;
+  if (report.agent) method.append(disclosure("Research steps", renderAgentSteps(report.agent)));
+  if (trace) {
+    traceDetails = disclosure("Trace a reported figure", trace.section);
+    method.append(traceDetails);
+  }
+  if (report.planning_trace && !report.agent) method.append(disclosure("Run details", renderRunDetails(report)));
+  if (validation.length) {
+    const list = element("ul", "limits");
+    for (const note of validation) list.append(element("li", "", note));
+    const wrap = element("div");
+    wrap.append(element("p", "result-meta", "MALAMO removes any finding that its evidence does not support."), list);
+    method.append(disclosure(`Findings removed during validation (${validation.length})`, wrap));
+  }
+  const sources = new Set((report.sources || []).map((source) => `${source.url} ${source.sha256}`));
+  method.append(disclosure(`SEC documents retrieved (${sources.size})`, renderSources(report.sources)));
+  return { method, traceDetails };
+}
+
+function renderLegacyAnswer(payload, citations, reports) {
+  const { report } = payload;
+  const ask = reports.find(([tool]) => tool === "ask")?.[1];
+  const passages = new Map((ask?.passages || []).map((passage) => [passage.id, passage]));
+  const claims = report.synthesis?.claims?.length ? report.synthesis.claims : ask?.claims || [];
+  const explanations = report.metric_explanations || [];
+  if (!claims.length && !explanations.length) return [];
+  const section = reportSection("Answer");
+  for (const claim of claims) {
+    const item = element("div", "finding");
+    item.append(element("p", "finding-kind", "Summary by Gemini"));
+    const text = element("p", "finding-text", claim.text);
+    const passage = passages.get(claim.passage_id ?? claim.evidence_id);
+    const record = passage ? passageRecord(passage, ask.filing)
+      : claim.url ? {
+        key: `claim:${claim.url}:${claim.quote || claim.text}`,
+        label: "Filing passage",
+        sub: claim.period_end ? `10-K, fiscal year ended ${dateText(claim.period_end)}` : "SEC filing",
+        text: claim.quote || "",
+        links: [[claim.url, "Open in SEC filing"]],
+      } : null;
+    appendCitations(text, [citations.cite(record, claim.quote)]);
+    item.append(text);
+    section.append(item);
+  }
+  for (const explanation of explanations) {
+    const item = element("div", "finding");
+    item.append(element("p", "finding-kind", `Management’s explanation of ${(metricNames[explanation.metric] || explanation.metric).toLowerCase()}`));
+    const quote = element("blockquote", "finding-quote", `“${normalizeText(explanation.quote)}”`);
+    const passage = passages.get(explanation.passage_id);
+    const record = passage ? passageRecord(passage, ask?.filing) : {
+      key: `explanation:${explanation.url}:${explanation.quote}`,
+      label: "Management discussion",
+      sub: explanation.period_end ? `10-K, fiscal year ended ${dateText(explanation.period_end)}` : "SEC filing",
+      text: explanation.quote,
+      links: [[explanation.url, "Open in SEC filing"]],
+    };
+    appendCitations(quote, [citations.cite(record, explanation.quote)]);
+    item.append(quote);
+    section.append(item);
+  }
+  return [section];
+}
+
+function renderResult(payload, { saved = false, focus = false } = {}) {
+  const { kind, report } = payload;
+  const citations = createCitations();
+  const reports = kind === "investigate" ? (report.results || []).map(({ tool, result }) => [tool, result]) : [[kind, report]];
+  const financial = reports.find(([tool]) => tool === "research")?.[1];
+  const trace = financial?.fiscal_years?.length ? renderTrace(financial) : null;
+  let traceDetails = null;
+  const openTrace = trace ? (metric, periodEnd) => {
+    trace.selectFigure(metric, periodEnd);
+    traceDetails.open = true;
+    traceDetails.scrollIntoView({ block: "start" });
+  } : null;
+
+  const body = [];
+  const agent = report.agent;
+  if (agent) body.push(renderAgentAnswer(agent, citations));
+  else body.push(...renderLegacyAnswer(payload, citations, reports));
+  if (report.metric_changes?.length) body.push(renderKeyFigures(report.metric_changes, financial, citations));
+  for (const [tool, item] of reports) {
+    if (tool === "research" && !report.metric_changes?.length && item.fiscal_years?.length) {
+      const section = reportSection(kind === "research" ? "Annual financials" : "Annual figures");
+      section.append(renderFinancial(item, openTrace));
+      body.push(section);
+    } else if (tool === "research" && item.fiscal_years?.length > 2) {
+      const section = reportSection("Annual trend");
+      section.append(renderAnnualTrend(item.fiscal_years));
+      body.push(section);
+    } else if (tool === "ask" && !agent && !(report.synthesis?.claims?.length || item.claims?.length) && item.passages?.length) {
+      const section = reportSection("Relevant filing passages", item.filing ? `${item.filing.form} filed ${dateText(item.filing.filed_on)}` : "");
+      for (const passage of item.passages) section.append(renderPassage(passage));
+      body.push(section);
+    } else if (tool === "compare") {
+      const section = reportSection("How the filings differ");
+      section.append(renderComparison(item));
+      body.push(section);
+    }
+  }
+
+  const notes = new Set(report.notes || []);
+  for (const [, item] of reports) for (const note of item.notes || []) notes.add(note);
+  const validation = [...notes].filter((note) => REMOVED_NOTE.test(note));
+  const general = [...notes].filter((note) => !REMOVED_NOTE.test(note) && !(agent && UNRESOLVED_NOTE.test(note)));
+  const limits = renderLimits([...(agent?.unknowns || []), ...(agent?.limitations || []), ...general]);
+  if (limits) body.push(limits);
+  if (!body.length) body.push(element("p", "empty-answer", "This run did not return findings."));
+
+  const built = renderMethod(payload, trace, validation);
+  traceDetails = built.traceDetails;
+  const evidence = renderEvidencePanel(citations);
+  const header = renderReportHeader(payload, saved, citations, evidence);
+  const main = element("article", "report-main");
+  main.setAttribute("aria-labelledby", "report-question");
+  const notice = renderNotice(payload);
+  main.append(header, ...(notice ? [notice] : []), ...body, built.method);
+  const layout = element("div", "report-layout");
+  layout.append(main, evidence.panel);
+  ui["result-content"].replaceChildren(layout, evidence.scrim);
+  setStage("report");
+  state.current = payload;
+  markRecent();
+  window.scrollTo({ top: 0 });
+  if (focus) header.querySelector(".report-question").focus({ preventScroll: true });
+}
+
+function renderReportHeader(payload, saved, citations, evidence) {
+  const { kind, report } = payload;
+  const header = element("header", "report-header");
+  const company = element("p", "report-company");
+  const name = report.issuer?.name ? displayName(report.issuer.name) : report.ticker || report.company_query || "Research report";
+  company.append(element("span", "", name));
+  if (report.issuer?.ticker) company.append(element("span", "issuer-ticker", report.issuer.ticker));
+  const [label, tone] = coverageBadges[answerCoverage(payload)];
+  company.append(element("span", `status-badge ${tone}`, label));
+  if (report.interruption) company.append(element("span", "status-badge status-partial", "Interrupted"));
+  const question = element("h1", "report-question", report.question || (kind === "research" ? "Annual financial brief" : workflows[kind]));
+  question.id = "report-question";
+  question.tabIndex = -1;
+  const facts = element("p", "report-facts");
+  facts.append(element("span", "", workflows[kind]));
+  if (report.as_of) facts.append(element("span", "", `Filings through ${dateText(report.as_of)}`));
+  if (report.mode === "offline") facts.append(element("span", "", "Offline snapshot"));
+  header.append(company, question, facts);
+  const earlier = report.agent?.earlier_research?.question;
+  if (earlier) {
+    const context = element("p", "report-follow-up", "Follow-up to ");
+    context.append(element("q", "", earlier));
+    header.append(context);
+  }
+  const actions = resultActions(payload, saved);
+  if (citations.records.length) {
+    const open = element("button", "button button-quiet evidence-open", `Sources (${citations.records.length})`);
+    open.type = "button";
+    open.setAttribute("aria-controls", "evidence-panel");
+    open.addEventListener("click", () => evidence.openList(open));
+    actions.insertBefore(open, actions.querySelector(".menu"));
+  }
+  header.append(actions);
+  if (payload.save_error) header.append(element("p", "result-meta", payload.save_error));
+  return header;
+}
+
+async function openReport(reportId, { feedback = null, button = null } = {}) {
+  if (state.busy) {
+    const message = "Wait for the current investigation to finish.";
+    if (feedback) feedback.textContent = message;
+    else announce(message);
+    return;
+  }
+  if (button) button.disabled = true;
+  try {
+    const payload = await fetchJSON(`/api/reports/${encodeURIComponent(reportId)}`);
+    switchView("research");
+    renderResult(payload, { saved: true, focus: true });
+    announce("Saved report opened.");
+  } catch (error) {
+    if (feedback) feedback.textContent = failure(error);
+    else announce(failure(error));
+  } finally {
+    if (button) button.disabled = false;
+  }
+}
+
+function markRecent() {
+  const current = state.view === "research" ? state.current?.report_id : null;
+  for (const link of ui["recent-reports"].querySelectorAll(".recent-link")) {
+    link.setAttribute("aria-current", String(Boolean(current) && link.dataset.reportId === current));
+  }
+}
+
+async function loadRecent() {
+  let entries;
+  try {
+    entries = await fetchJSON("/api/reports");
+  } catch {
+    return;
+  }
+  const recent = entries.slice(0, 6);
+  ui["recent-reports"].closest(".sidebar-recent").hidden = !recent.length;
+  ui["recent-reports"].replaceChildren(...recent.map((entry) => {
+    const item = element("li");
+    const link = element("button", "recent-link");
+    link.type = "button";
+    link.dataset.reportId = entry.report_id;
+    link.title = entry.question || workflows[entry.kind];
+    link.append(element("span", "recent-company", entry.company), element("span", "recent-question", entry.question || workflows[entry.kind]));
+    link.addEventListener("click", () => void openReport(entry.report_id));
+    item.append(link);
+    return item;
+  }));
+  markRecent();
+}
+
+async function showLibrary() {
+  switchView("library");
+  const currentLoad = ++state.libraryLoad;
+  ui["saved-list"].replaceChildren(element("p", "empty-state", "Loading saved reports…"));
+  try {
+    const entries = await fetchJSON("/api/reports");
+    if (state.view !== "library" || state.libraryLoad !== currentLoad) return;
+    if (!entries.length) {
+      ui["saved-list"].replaceChildren(element("p", "card empty-state", "Reports you save appear here. Run an investigation to create your first one."));
+      return;
+    }
+    const rows = document.createDocumentFragment();
+    for (const entry of entries) {
+      const row = element("article", "library-row");
+      const copy = element("div", "library-copy");
+      const feedback = element("p", "library-meta");
+      feedback.setAttribute("role", "status");
+      copy.append(
+        element("h2", "section-title", `${entry.company}, ${workflows[entry.kind].toLowerCase()}`),
+        element("p", "library-meta", `Saved ${dateText(entry.saved_at)}`),
+      );
+      if (entry.question) copy.append(element("p", "question-summary", entry.question));
+      copy.append(feedback);
+      const open = action("Open report", () => void openReport(entry.report_id, { feedback, button: open }), "button-secondary button-compact");
+      row.append(copy, open);
+      rows.append(row);
+    }
+    ui["saved-list"].replaceChildren(rows);
+  } catch (error) {
+    if (state.view === "library" && state.libraryLoad === currentLoad) {
+      const notice = element("p", "card empty-state state-error", failure(error));
+      notice.setAttribute("role", "alert");
+      ui["saved-list"].replaceChildren(notice);
+    }
+  }
 }
 
 function metricCard(label, value, context, { tone = "", fraction = null, trace = null } = {}) {
@@ -900,35 +2052,6 @@ function changeSources(change, financial) {
   return [...filings].map(([url, dates]) => [
     url, `10-K ${dates.size === 1 ? "figure" : "figures"} for ${[...dates].join(" and ")}`,
   ]);
-}
-
-function renderInvestigationAnswer(report, financial) {
-  const section = element("div", "result-card investigation-answer");
-  section.append(element("h3", "section-title", "Answer"));
-  const explanations = new Map(report.metric_explanations.map((item) => [item.metric, item]));
-  for (const change of report.metric_changes) {
-    const item = element("div", "answer-item");
-    const name = metricNames[change.metric] || change.metric;
-    const before = amount(change.earlier_value, change.unit, { exact: true });
-    const after = amount(change.later_value, change.unit, { exact: true });
-    const delta = Number(change.absolute_change);
-    const direction = delta > 0 ? "rose" : "fell";
-    const size = change.unit === "percent"
-      ? `${Math.abs(delta).toLocaleString("en-US", { maximumFractionDigits: 4 })} percentage points`
-      : amount(String(change.absolute_change).replace(/^-/, ""), change.unit, { exact: true });
-    const changeText = delta === 0 ? "was unchanged" : `${direction} by ${size}`;
-    item.append(element("p", "", `${name} ${changeText}, from ${before} for the year ended ${dateText(change.earlier_end)} to ${after} for the year ended ${dateText(change.later_end)}.`));
-    appendLinks(item, changeSources(change, financial));
-    const explanation = explanations.get(change.metric);
-    if (explanation) {
-      const quote = element("div", "excerpt");
-      quote.append(element("h4", "section-title", "Management’s explanation"), element("blockquote", "", filingQuote(explanation.quote)));
-      appendLinks(quote, [[explanation.url, "Read in SEC filing"]]);
-      item.append(quote);
-    }
-    section.append(item);
-  }
-  return section;
 }
 
 function renderChanges(changes, financial, openTrace) {
@@ -1017,7 +2140,6 @@ function renderAnnualTrend(years) {
 
 function renderFinancial(report, openTrace) {
   const section = element("div", "result-card");
-  section.append(element("h3", "section-title", "Annual financials"));
   const years = report.fiscal_years || [];
   if (!years.length) {
     section.append(element("p", "empty-state", "No financial figures were available for this run."));
@@ -1107,7 +2229,6 @@ function renderFilingAnswer(report) {
 
 function renderComparison(report) {
   const section = element("div", "result-card comparison-card");
-  section.append(element("h3", "section-title", "Annual filing comparison"));
   if (!report.filings?.length) {
     section.append(element("p", "empty-state", "No comparable filings were available."));
     return section;
@@ -1152,163 +2273,8 @@ function renderComparison(report) {
   return section;
 }
 
-const findingTitles = {
-  reported_fact: "Reported facts",
-  calculation: "Calculations by MALAMO",
-  management_explanation: "Management's explanation",
-  interpretation: "Interpretation",
-};
-
-function agentEvidenceLabel(record) {
-  if (record.kind === "calculation") return `${record.metric.replaceAll("_", " ")} · ${record.formula}`;
-  if (record.kind === "reported_fact") return `10-K figure for ${dateText(record.period_end)}`;
-  return `10-K passage for year ended ${dateText(record.period_end)}`;
-}
-
-function renderAgentFindings(agent) {
-  const section = element("div", "result-card investigation-answer");
-  section.append(element("h3", "section-title", "Findings"));
-  const evidence = new Map(agent.evidence.map((record) => [record.id, record]));
-  if (!agent.findings.length) section.append(element("p", "empty-state", "No supported findings."));
-  for (const [kind, title] of Object.entries(findingTitles)) {
-    const items = agent.findings.filter((finding) => finding.kind === kind);
-    if (!items.length) continue;
-    const list = element("ul", "report-content answer-claims");
-    for (const finding of items) {
-      const row = element("li", "", finding.text);
-      if (finding.quote) row.append(element("div", "excerpt", filingQuote(finding.quote)));
-      // Facts and calculations are already rendered from the cited records.
-      const rendered = finding.kind === "reported_fact" || finding.kind === "calculation";
-      for (const line of rendered ? [] : finding.verified || []) row.append(element("p", "result-meta", `Verified: ${line}`));
-      const links = [];
-      for (const id of finding.evidence_ids) {
-        const record = evidence.get(id);
-        if (record?.source_url) links.push([record.source_url, agentEvidenceLabel(record)]);
-        else if (record) row.append(element("p", "result-meta", agentEvidenceLabel(record)));
-      }
-      appendLinks(row, links);
-      list.append(row);
-    }
-    section.append(element("h4", "result-meta", title), list);
-  }
-  const extra = [
-    ...agent.parts
-      .filter((part) => part.status !== "answered")
-      .map((part) => `${part.part}: ${part.status}${part.detail ? ` (${part.detail})` : ""}`),
-    ...agent.unknowns.map((item) => `Unknown: ${item}`),
-    ...agent.limitations,
-  ];
-  if (extra.length) {
-    const list = element("ul", "report-content");
-    for (const item of extra) list.append(element("li", "", item));
-    section.append(element("h4", "result-meta", "Limits of this answer"), list);
-  }
-  return section;
-}
-
-function renderAgentTrace(agent) {
-  const section = element("div", "result-card");
-  section.append(element("h3", "section-title", "Investigation trace"));
-  const usage = agent.usage;
-  const summary = element("dl", "run-details");
-  const rows = [
-    ["Run ID", agent.run_id],
-    ["Stopped", (agent.stop_reason || agent.phase).replaceAll("_", " ")],
-    ["Collection ended", agent.collection_stop?.replaceAll("_", " ")],
-    ["Generation attempts", `${usage.generation_attempts} of ${usage.generation_attempt_limit}`
-      + (usage.generation_attempts_unknown ? ` (${usage.generation_attempts_unknown} unknown)` : "")],
-    ["Tool invocations", `${usage.tool_invocations} of ${usage.tool_invocation_limit}`],
-    ["Time", `${(usage.time_used_ms / 1000).toFixed(1)} s of ${(usage.time_limit_ms / 1000).toFixed(0)} s`],
-    ["Reported tokens", usage.input_tokens == null ? null
-      : `${usage.input_tokens} in · ${usage.output_tokens ?? "?"} out · ${usage.thinking_tokens ?? "?"} thinking`],
-  ];
-  for (const [label, value] of rows) {
-    if (value == null) continue;
-    summary.append(element("dt", "", label), element("dd", "", value));
-  }
-  section.append(summary);
-  const steps = element("ol", "run-steps");
-  for (const step of agent.actions) {
-    const row = element("li");
-    row.append(
-      element("strong", "", step.tool === "annual_financials" ? toolNames.research : toolNames.ask),
-      element("p", "", step.purpose),
-      element("p", "result-meta", `${step.outcome} · ${step.new_evidence_ids.length} new evidence`
-        + ({ hybrid: " · hybrid search", keyword_fallback: " · keyword search only (semantic search unavailable)" }[step.retrieval] || "")),
-    );
-    steps.append(row);
-  }
-  if (steps.childElementCount) section.append(steps);
-  return section;
-}
-
-function renderFindings(payload, openTrace) {
-  const { kind, report } = payload;
-  const findings = element("div", "finding-grid");
-  const reports = kind === "investigate"
-    ? report.results.map(({ tool, result }) => [tool, result])
-    : [[kind, report]];
-  if (report.agent) findings.append(renderAgentFindings(report.agent));
-  const hasSummary = Boolean(report.synthesis?.claims?.length);
-  const financial = reports.find(([tool]) => tool === "research")?.[1];
-  const answer = report.metric_explanations?.length ? renderInvestigationAnswer(report, financial) : null;
-  if (hasSummary) {
-    const section = element("div", "result-card investigation-answer");
-    const claims = element("ul", "report-content answer-claims");
-    for (const claim of report.synthesis.claims) {
-      const row = element("li", "", claim.text);
-      const label = claim.period_end ? `10-K for year ended ${dateText(claim.period_end)}` : "Read supporting passage";
-      appendLinks(row, [[claim.url, label]]);
-      claims.append(row);
-    }
-    section.append(element("h3", "section-title", "Gemini summary"), claims);
-    findings.append(section);
-  } else if (answer) {
-    findings.append(answer);
-  }
-  const notes = new Set(report.notes);
-  for (const [, item] of reports) for (const note of item.notes || []) notes.add(note);
-  const hasGap = report.status === "partial" || report.status === "failed";
-  if (hasGap) {
-    const gap = element("div", `result-card coverage-gap coverage-${report.status}`);
-    const title = report.status === "failed" ? "Research unavailable"
-      : report.interruption ? "Research interrupted" : "Evidence gap";
-    gap.append(element("h3", "section-title", title));
-    if (!notes.size) notes.add("The available evidence is incomplete.");
-    if (notes.size === 1) {
-      gap.append(element("p", "report-content", notes.values().next().value));
-    } else {
-      const list = element("ul", "report-content");
-      for (const note of notes) list.append(element("li", "", note));
-      gap.append(list);
-    }
-    findings.append(gap);
-  }
-  for (const [tool, item] of reports) {
-    if (tool === "research") {
-      findings.append(report.metric_changes?.length
-        ? renderChanges(report.metric_changes, item, openTrace) : renderFinancial(item, openTrace));
-    } else if (tool === "ask" && (item.filing || item.claims?.length || item.passages?.length)) {
-      findings.append(renderFilingAnswer(item));
-    } else if (tool === "compare") {
-      findings.append(renderComparison(item));
-    }
-  }
-  if (answer && hasSummary) findings.append(answer);
-  if (!hasGap && notes.size) {
-    const card = element("div", "result-card analysis-notes");
-    const list = element("ul", "report-content");
-    for (const note of notes) list.append(element("li", "", note));
-    card.append(element("h3", "section-title", "Coverage notes"), list);
-    findings.append(card);
-  }
-  if (!findings.childElementCount) findings.append(element("p", "empty-state", "This run did not return findings."));
-  return findings;
-}
-
 function renderTrace(report) {
   const section = element("div", "result-card");
-  section.append(element("h3", "section-title", "Trace figures"));
   const controls = element("div", "trace-controls");
   const yearLabel = element("label", "", "Fiscal year ended");
   const yearPicker = element("select");
@@ -1387,7 +2353,6 @@ function sourceTitle(url) {
 
 function renderSources(sources) {
   const section = element("div", "result-card");
-  section.append(element("h3", "section-title", "SEC source documents"));
   const list = element("ul", "source-list");
   const shown = new Set();
   for (const source of sources || []) {
@@ -1413,7 +2378,6 @@ function renderRunDetails(report) {
   const trace = report.planning_trace;
   const usage = report.planning_usage;
   const section = element("div", "result-card");
-  section.append(element("h3", "section-title", "Run details"));
   const summary = element("dl", "run-details");
   const planner = { rules: "Local rules", gemini: "Gemini", fallback: "Local fallback", provided: "Provided plan", interrupted: "Interrupted" };
   const cost = (value) => value == null
@@ -1461,163 +2425,40 @@ function renderRunDetails(report) {
   return section;
 }
 
-function renderTabs(tabs) {
-  const wrapper = element("div");
-  const strip = element("div", "findings-tabs");
-  strip.setAttribute("role", "tablist");
-  strip.setAttribute("aria-label", "Report details");
-  const buttons = [];
-  const panels = [];
-  const activate = (selected, focus = false) => {
-    buttons.forEach((button, index) => {
-      const active = index === selected;
-      button.setAttribute("aria-selected", String(active));
-      button.tabIndex = active ? 0 : -1;
-      panels[index].hidden = !active;
-    });
-    if (focus) buttons[selected].focus();
-  };
-  tabs.forEach(([label, content], index) => {
-    const button = action(label, () => activate(index), "findings-tab");
-    const panel = element("div", "result-panel");
-    button.id = `findings-tab-${index}`;
-    button.setAttribute("role", "tab");
-    button.setAttribute("aria-controls", `findings-panel-${index}`);
-    panel.id = `findings-panel-${index}`;
-    panel.setAttribute("role", "tabpanel");
-    panel.setAttribute("aria-labelledby", button.id);
-    panel.tabIndex = 0;
-    panel.append(content);
-    button.addEventListener("keydown", (event) => {
-      const target = {
-        ArrowLeft: (index + tabs.length - 1) % tabs.length,
-        ArrowRight: (index + 1) % tabs.length,
-        Home: 0,
-        End: tabs.length - 1,
-      }[event.key];
-      if (target === undefined) return;
-      event.preventDefault();
-      activate(target, true);
-    });
-    buttons.push(button);
-    panels.push(panel);
-    strip.append(button);
-  });
-  wrapper.append(strip, ...panels);
-  activate(0);
-  return {
-    node: wrapper,
-    open(label) {
-      const index = tabs.findIndex(([title]) => title === label);
-      if (index >= 0) activate(index, true);
-    },
-  };
-}
-
-function renderResult(payload, { saved = false, focus = false } = {}) {
-  const { kind, report } = payload;
-  const header = element("header", "result-header");
-  const title = element("div");
-  const company = report.issuer?.name || report.ticker || report.company_query || "Research report";
-  const heading = element("h2", "result-title", company);
-  heading.tabIndex = -1;
-  const meta = [workflows[kind], report.mode === "offline" ? "Offline snapshot" : "Live SEC"];
-  if (report.as_of) meta.push(`Filings through ${dateText(report.as_of)}`);
-  const identity = element("div", "result-identity");
-  if (report.issuer?.ticker) identity.append(element("span", "report-ticker", report.issuer.ticker));
-  identity.append(heading, pill(report.status));
-  title.append(element("p", "result-meta", meta.join(" · ")), identity);
-  if (report.question) title.append(element("p", "question-summary", report.question));
-  if (payload.research_fallback) title.append(element("p", "assistant-notice", `Research fallback · ${payload.research_fallback}`));
-  if (report.interruption) {
-    const stop = report.interruption;
-    const retry = stop.retryable ? " Retry when Gemini is available." : "";
-    title.append(element("p", "assistant-notice", `Interrupted at ${stop.stage} · ${stop.reason}${retry}`));
-    if (report.agent && stop.recovery_id && stop.retryable) {
-      title.append(action("Resume investigation", () => resumeRun(stop.recovery_id)));
-    }
-  }
-  if (payload.save_error) title.append(element("p", "result-meta", payload.save_error));
-  const financial = kind === "research" ? report : report.results?.find((step) => step.tool === "research")?.result;
-  const trace = financial?.fiscal_years?.length ? renderTrace(financial) : null;
-  const openTrace = trace ? (metric, periodEnd) => {
-    trace.selectFigure(metric, periodEnd);
-    reportTabs.open("Trace figures");
-  } : null;
-  header.append(title, resultActions(payload, saved));
-  const tabs = [["Findings", renderFindings(payload, openTrace)]];
-  if (trace) tabs.push(["Trace figures", trace.section]);
-  if (report.planning_trace) tabs.push(["Run details", renderRunDetails(report)]);
-  if (report.agent) tabs.push(["Investigation trace", renderAgentTrace(report.agent)]);
-  tabs.push(["Sources", renderSources(report.sources)]);
-  const reportTabs = renderTabs(tabs);
-  ui["result-content"].replaceChildren(header, reportTabs.node);
-  ui["research-heading"].classList.add("visually-hidden");
-  ui.composer.open = false;
-  ui.result.hidden = false;
-  if (focus) heading.focus();
-}
-
-async function openSaved(reportId, button, feedback) {
-  if (state.busy) {
-    feedback.textContent = "Wait for the current investigation to finish.";
-    return;
-  }
-  const currentLoad = state.libraryLoad;
-  button.disabled = true;
-  feedback.textContent = "";
-  try {
-    const payload = await fetchJSON(`/api/reports/${encodeURIComponent(reportId)}`);
-    if (state.view !== "library" || state.libraryLoad !== currentLoad) return;
-    switchView("research");
-    renderReportActivity(payload);
-    renderResult(payload, { saved: true, focus: true });
-    announce("Saved report opened.");
-  } catch (error) {
-    feedback.textContent = failure(error);
-  } finally {
-    button.disabled = false;
-  }
-}
-
-async function showLibrary() {
-  switchView("library");
-  const currentLoad = ++state.libraryLoad;
-  ui["saved-list"].replaceChildren(element("p", "empty-state", "Loading saved reports…"));
-  try {
-    const entries = await fetchJSON("/api/reports");
-    if (state.view !== "library" || state.libraryLoad !== currentLoad) return;
-    if (!entries.length) {
-      ui["saved-list"].replaceChildren(element("p", "card empty-state", "Save a research report to find it here."));
-      return;
-    }
-    const rows = document.createDocumentFragment();
-    for (const entry of entries) {
-      const row = element("article", "library-row");
-      const copy = element("div", "library-copy");
-      const feedback = element("p", "library-meta");
-      feedback.setAttribute("role", "status");
-      copy.append(
-        element("h3", "section-title", `${entry.company} · ${workflows[entry.kind]}`),
-        element("p", "library-meta", `Saved ${dateText(entry.saved_at)}`),
-      );
-      if (entry.question) copy.append(element("p", "question-summary", entry.question));
-      copy.append(feedback);
-      const open = action("Open report", () => { void openSaved(entry.report_id, open, feedback); });
-      row.append(copy, open);
-      rows.append(row);
-    }
-    ui["saved-list"].replaceChildren(rows);
-  } catch (error) {
-    if (state.view === "library" && state.libraryLoad === currentLoad) {
-      const notice = element("p", "card empty-state state-error", failure(error));
-      notice.setAttribute("role", "alert");
-      ui["saved-list"].replaceChildren(notice);
-    }
-  }
-}
-
 ui["nav-research"].addEventListener("click", () => switchView("research"));
+ui["new-research"].addEventListener("click", startNewResearch);
+ui["follow-up-clear"].addEventListener("click", () => {
+  clearFollowUp();
+  ui.question.focus();
+});
+document.querySelector(".brand").addEventListener("click", (event) => {
+  event.preventDefault();
+  startNewResearch();
+});
+ui["theme-toggle"].addEventListener("click", () => {
+  const theme = currentTheme() === "dark" ? "light" : "dark";
+  document.documentElement.dataset.theme = theme;
+  try {
+    localStorage.setItem("malamo-theme", theme);
+  } catch {
+    // The choice still applies for this visit.
+  }
+  syncThemeToggle();
+});
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", syncThemeToggle);
+document.addEventListener("click", (event) => {
+  for (const open of document.querySelectorAll("details.menu[open], details.research-options[open]")) {
+    if (!open.contains(event.target)) open.open = false;
+  }
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape") return;
+  for (const open of document.querySelectorAll("details.menu[open], details.research-options[open]")) {
+    open.open = false;
+    open.querySelector("summary").focus();
+  }
+});
+ui.question.addEventListener("input", () => { if (state.starter && ui.question.value !== state.starter.question) state.starter = null; });
 ui["nav-assistant"].addEventListener("click", () => switchView("assistant"));
 ui["nav-library"].addEventListener("click", () => { void showLibrary(); });
 ui["assistant-library"].addEventListener("click", () => { void showLibrary(); });
@@ -1630,10 +2471,10 @@ ui["assistant-example"].addEventListener("click", () => {
 });
 ui["assistant-company-form"].addEventListener("submit", (event) => {
   event.preventDefault();
-  void askAssistant(ui["assistant-company"].value, "company_search", ui["assistant-lookup-mode"].value, null);
+  void askAssistant(ui["assistant-company"].value, "company_search", undefined, null);
 });
 ui["assistant-browse-companies"].addEventListener("click", () => {
-  void askAssistant("Browse companies", "company_more", ui["assistant-lookup-mode"].value, null);
+  void askAssistant("Browse companies", "company_more", undefined, null);
 });
 for (const button of ui["assistant-start"].querySelectorAll("[data-learn-prompt]")) {
   button.addEventListener("click", () => void askAssistant(button.textContent));
@@ -1650,25 +2491,25 @@ ui["research-form"].addEventListener("submit", (event) => {
   void runResearch();
 });
 ui.workflow.addEventListener("change", () => {
-  if (ui.workflow.value !== "ask") state.followUp = null;
+  if (ui.workflow.value !== "investigate") state.followUp = null;
   syncForm();
 });
 ui.source.addEventListener("change", () => {
   state.sourceChanged = true;
   syncForm(true);
+  if (issuerPicker.selected) void checkIssuer();
 });
 ui.gemini.addEventListener("change", () => { state.useGemini = ui.gemini.checked; });
-ui.company.addEventListener("input", () => {
-  if (state.followUp && ui.company.value.trim().toUpperCase() !== state.followUp.ticker) {
-    state.followUp = null;
-    syncForm();
-  }
-});
 document.querySelectorAll("[data-example]").forEach((button) => {
   button.addEventListener("click", () => runExample(button.dataset.example));
 });
 
+renderStarters();
+syncThemeToggle();
+switchView("research");
+setStage("compose");
 syncForm();
+void loadRecent();
 void fetchJSON("/api/config").then((config) => {
   state.config = config;
   showSnapshotExamples(config.snapshot_tickers ?? []);

@@ -208,21 +208,38 @@ _RUN_ID = re.compile(r"[a-f0-9]{64}")
 
 
 class _AgentActivity:
-    """Turn committed run events into the workspace's activity stream."""
+    """Turn committed run events into the workspace's activity stream.
+
+    Each update carries only facts the run has recorded: the resolved issuer
+    and filings, each tool call with its stated purpose and outcome, and the
+    phase the agent is in.
+    """
 
     def __init__(self, run_id: str, emit: Callable[[Event], None]) -> None:
         self.run_id = run_id
         self.emit = emit
         self.steps: dict[str, dict[str, object]] = {}
+        self.scope: dict[str, object] | None = None
+        self.phase = "planning"
 
     def __call__(self, event: RunEvent) -> None:
         data, status = event.data, "running"
-        if event.type == "tool_started":
+        if event.type == "scope_resolved":
+            issuer, years = data["issuer"], sorted(data.get("fiscal_years") or [])
+            self.scope = {
+                "issuer": issuer,
+                "as_of": data.get("as_of"),
+                "filings": len(data.get("filings") or []),
+                "fiscal_years": [years[0], years[-1]] if years else [],
+            }
+            self.phase = "scoped"
+        elif event.type == "tool_started":
             self.steps[data["action_id"]] = {
                 "tool": "research" if data["tool"] == "annual_financials" else "ask",
                 "focus": data["purpose"],
                 "status": "running",
             }
+            self.phase = "tool"
         elif event.type == "tool_completed":
             outcome = data["outcome"]
             step = self.steps.setdefault(
@@ -241,9 +258,20 @@ class _AgentActivity:
                 if outcome == "error"
                 else "partial"
             )
-        elif event.type == "decision_requested" and data["finalize_only"]:
+            step["evidence"] = len(data.get("new_evidence_ids") or [])
+            retrieval = data.get("retrieval") or {}
+            if retrieval.get("method"):
+                step["retrieval"] = retrieval["method"]
+        elif event.type == "decision_requested":
+            if data["finalize_only"]:
+                status = "summarizing"
+                self.phase = "finalizing"
+            else:
+                self.phase = "deciding"
+        elif event.type == "final_received":
             status = "summarizing"
-        elif event.type not in {"decision_requested", "run_resumed", "scope_resolved"}:
+            self.phase = "validating"
+        elif event.type != "run_resumed":
             return
         self.emit(
             {
@@ -252,6 +280,8 @@ class _AgentActivity:
                 "planner": "agent",
                 "run_id": self.run_id,
                 "event": {"seq": event.seq, "type": event.type},
+                "phase": self.phase,
+                "scope": self.scope,
                 "steps": list(self.steps.values()),
             }
         )

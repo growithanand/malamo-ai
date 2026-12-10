@@ -3,50 +3,68 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Understand company research using SEC filings and traceable financial figures.">
-  <meta name="theme-color" content="#0b0c0e">
-  <title>MALAMO | Company research</title>
-  <link rel="icon" type="image/png" href="/assets/favicon.png">
-  <link rel="stylesheet" href="/styles.css?v=9">
-  <script src="/app.js?v=10" defer></script>
+  <meta name="description" content="Research U.S. public companies with answers grounded in SEC filings, exact figures and cited passages.">
+  <meta name="theme-color" content="#f3f2ec" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#181b1a" media="(prefers-color-scheme: dark)">
+  <title>MALAMO | Company research from SEC filings</title>
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/assets/favicon.png" type="image/png" sizes="64x64">
+  <link rel="preload" href="/assets/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <script src="/theme.js?v=1"></script>
+  <link rel="stylesheet" href="/styles.css?v=21">
+  <script src="/app.js?v=18" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
+  <svg width="0" height="0" class="visually-hidden" aria-hidden="true" focusable="false">
+    <symbol id="malamo-mark" viewBox="0 0 32 32">
+      <path d="M12 7H8v18h4M20 7h4v18h-4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square"/>
+      <circle cx="16" cy="16" r="3.4" fill="var(--mark-point)"/>
+    </symbol>
+    <symbol id="icon-research" viewBox="0 0 20 20"><path d="M8.5 3.5a5 5 0 1 0 0 10 5 5 0 0 0 0-10Zm3.6 8.6 4.4 4.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="icon-explore" viewBox="0 0 20 20"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h9A1.5 1.5 0 0 1 16 5.5v6a1.5 1.5 0 0 1-1.5 1.5H9l-3.5 3v-3h0A1.5 1.5 0 0 1 4 11.5Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+    <symbol id="icon-library" viewBox="0 0 20 20"><path d="M6 3.5h8a1 1 0 0 1 1 1v12l-5-3.2L5 16.5v-12a1 1 0 0 1 1-1Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+    <symbol id="icon-theme" viewBox="0 0 20 20"><circle cx="10" cy="10" r="6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 4a6 6 0 0 1 0 12Z" fill="currentColor"/></symbol>
+    <symbol id="icon-close" viewBox="0 0 20 20"><path d="m5.5 5.5 9 9m0-9-9 9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  </svg>
   <div class="app-shell">
-    <aside class="sidebar">
-      <div class="brand" aria-label="MALAMO">
-        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
-        <span>MALAMO<span class="brand-period">.</span></span>
-      </div>
+    <aside class="sidebar" aria-label="MALAMO">
+      <a class="brand" href="/" aria-label="MALAMO, start new research">
+        <svg class="brand-mark" aria-hidden="true"><use href="#malamo-mark"/></svg>
+        <span class="wordmark">malamo</span>
+      </a>
       <nav class="navigation" aria-label="Workspace">
-        <button class="nav-button" id="nav-assistant" type="button" aria-current="page">
-          <span class="nav-icon icon-chat" aria-hidden="true"></span> Explore
-        </button>
         <button class="nav-button" id="nav-research" type="button">
-          <span class="nav-icon icon-grid" aria-hidden="true"></span> Research
+          <svg class="nav-icon" aria-hidden="true"><use href="#icon-research"/></svg>Research
+        </button>
+        <button class="nav-button" id="nav-assistant" type="button">
+          <svg class="nav-icon" aria-hidden="true"><use href="#icon-explore"/></svg>Explore
         </button>
         <button class="nav-button" id="nav-library" type="button">
-          <span class="nav-icon icon-bookmark" aria-hidden="true"></span> Saved reports
+          <svg class="nav-icon" aria-hidden="true"><use href="#icon-library"/></svg>Saved reports
         </button>
       </nav>
+      <section class="sidebar-recent" aria-labelledby="recent-heading" hidden>
+        <h2 id="recent-heading" class="sidebar-heading">Recent reports</h2>
+        <ul id="recent-reports" class="recent-list"></ul>
+      </section>
       <div class="sidebar-footer">
-        <span class="local-icon" aria-hidden="true"></span>
-        <div><strong>MALAMO workspace</strong><span>Reports saved in this workspace</span></div>
+        <p class="connection" id="config-note" role="status">Connecting</p>
+        <button type="button" class="icon-button" id="theme-toggle" aria-label="Switch to dark theme" title="Switch theme">
+          <svg aria-hidden="true"><use href="#icon-theme"/></svg>
+        </button>
       </div>
     </aside>
     <main id="main-content" class="workspace" tabindex="-1">
-      <div class="topbar">
-        <span class="topbar-title" id="view-label">Explore</span>
-        <p class="connection" id="config-note" role="status">Loading workspace</p>
-      </div>
-      <section id="assistant-view" class="assistant-view" aria-labelledby="assistant-heading">
+      <span class="visually-hidden" id="view-label">Research</span>
+      <section id="assistant-view" class="assistant-view" aria-labelledby="assistant-heading" hidden>
         <header class="page-heading">
-          <h1 id="assistant-heading">Explore assistant</h1>
-          <p>Ask a financial question, find a company to explore, or discuss a saved report.</p>
+          <h1 id="assistant-heading">Explore</h1>
+          <p>Talk through finance, businesses, industries and the economy. Answers come from general knowledge; Research verifies a U.S. public company against its SEC filings.</p>
         </header>
         <section id="assistant-start" class="card assistant-start" aria-labelledby="assistant-start-heading">
           <h2 id="assistant-start-heading">Start with a question</h2>
-          <p>Learn how public companies work, discover companies to explore, and investigate them using evidence from SEC filings.</p>
+          <p>Ask about a financial concept, a company and its competitors, an industry, or how to read company performance.</p>
           <div class="assistant-actions">
             <button type="button" class="button button-secondary button-compact" data-learn-prompt>Is profit the same as cash?</button>
             <button type="button" class="button button-secondary button-compact" data-learn-prompt>What is an annual report?</button>
@@ -63,21 +81,11 @@
             <label class="field" for="assistant-company">Company name or ticker
               <input id="assistant-company" maxlength="160" placeholder="e.g. Microsoft" required>
             </label>
-            <label class="field" for="assistant-lookup-mode" id="assistant-lookup-option" hidden>Data source
-              <select id="assistant-lookup-mode">
-                <option value="offline">Offline snapshot</option>
-                <option value="live">Live SEC</option>
-              </select>
-            </label>
             <button id="assistant-company-submit" type="submit" class="button button-secondary">Search</button>
           </form>
           <div class="assistant-actions">
             <button id="assistant-browse-companies" type="button" class="button button-secondary button-compact">Browse companies</button>
           </div>
-          <details>
-            <summary>Starter examples</summary>
-            <div id="assistant-example-companies" class="assistant-actions"></div>
-          </details>
         </details>
         <div id="assistant-prompts" class="assistant-actions" aria-label="Suggested questions" hidden>
           <button type="button" class="button button-secondary button-compact" data-assistant-action="overview">Summarize the findings</button>
@@ -90,25 +98,46 @@
             <textarea id="assistant-question" rows="2" maxlength="600" required placeholder="Why can a profitable company run short of cash?"></textarea>
           </label>
           <div class="assistant-actions assistant-form-actions">
-            <button id="assistant-submit" type="submit" class="button button-primary">Ask Assistant</button>
+            <button id="assistant-submit" type="submit" class="button button-primary">Ask</button>
           </div>
           <p id="assistant-status" class="result-meta" role="status" hidden></p>
         </form>
       </section>
-      <section id="research-view" aria-label="Research workspace" hidden>
-        <header class="page-heading" id="research-heading">
-          <h1>Equity research</h1>
-          <p>Investigate U.S. companies with figures and evidence from SEC filings.</p>
-        </header>
-        <div class="workbench">
-          <details class="card composer" id="composer" open>
-            <summary><h2 id="composer-heading">New investigation</h2></summary>
-            <form id="research-form">
-              <div class="input-grid">
-                <label class="field" for="company"><span>Company or ticker</span>
-                  <input id="company" name="company" value="MSFT" placeholder="e.g. MSFT" required maxlength="160" autocomplete="off" spellcheck="false">
-                </label>
-                <label class="field" for="workflow"><span>Research type</span>
+
+      <section id="research-view" class="research-view" data-stage="compose" aria-label="Research">
+        <div class="research-top" id="research-top">
+          <header class="research-intro" id="research-heading">
+            <h1>Research a public company</h1>
+            <p>SEC-based research on U.S. public companies. MALAMO reads a company’s annual 10-K filings and reported financial data, calculates figures exactly and cites the evidence behind every finding.</p>
+          </header>
+          <button type="button" class="button button-secondary new-research" id="new-research" hidden>New research</button>
+        </div>
+
+        <section class="composer" id="composer" aria-labelledby="composer-heading">
+          <h2 id="composer-heading" class="visually-hidden">New investigation</h2>
+          <form id="research-form" novalidate>
+            <div class="composer-body">
+              <div class="field issuer-field">
+                <label id="company-label" for="company">Company</label>
+                <div class="issuer-combobox">
+                  <svg class="field-icon" aria-hidden="true"><use href="#icon-research"/></svg>
+                  <input id="company" name="company" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="company-options" aria-describedby="company-status" placeholder="Search by company name or ticker" required maxlength="160" autocomplete="off" spellcheck="false">
+                  <ul id="company-options" class="issuer-options" role="listbox" aria-labelledby="company-label" hidden></ul>
+                </div>
+                <p id="company-status" class="issuer-status" aria-live="polite"></p>
+              </div>
+              <div id="follow-up-context" class="follow-up-context" hidden>
+                <p><span>Follow-up to</span> <q id="follow-up-question"></q></p>
+                <button type="button" class="button button-quiet button-compact" id="follow-up-clear">Start fresh</button>
+              </div>
+              <label class="field question-field" id="question-field" for="question">
+                <span>Question</span>
+                <textarea id="question" name="question" rows="3" maxlength="600" required placeholder="e.g. How did operating cash flow change, and what did management say drove it?"></textarea>
+              </label>
+            </div>
+            <div class="composer-footer">
+              <div class="composer-options">
+                <label class="inline-select" for="workflow"><span class="visually-hidden">Research type</span>
                   <select id="workflow" name="workflow">
                     <option value="investigate">Investigation</option>
                     <option value="research">Financial brief</option>
@@ -116,6 +145,15 @@
                     <option value="compare">Compare filings</option>
                   </select>
                 </label>
+                <details class="research-options" id="research-options">
+                  <summary>Filing cutoff</summary>
+                  <div class="options-popover">
+                    <label class="field" for="cutoff"><span>Include filings through</span>
+                      <input type="date" id="cutoff" name="cutoff">
+                    </label>
+                    <p class="field-note">Research uses only 10-K filings filed on or before this date. Leave it at today for the latest filings.</p>
+                  </div>
+                </details>
                 <label class="field" for="source" hidden><span>Data source</span>
                   <select id="source" name="source">
                     <option value="offline">Offline snapshot</option>
@@ -123,59 +161,43 @@
                   </select>
                 </label>
               </div>
-              <label class="field question-field" id="question-field" for="question">
-                <span>Research question</span>
-                <textarea id="question" name="question" rows="3" maxlength="600" required placeholder="How did Microsoft's operating cash flow change, and what did management report about it?"></textarea>
+              <div class="composer-submit">
+                <p id="run-hint" class="run-hint" hidden></p>
+                <button type="submit" class="button button-primary run-button" id="run-button">Run investigation</button>
+              </div>
+            </div>
+            <div class="gemini-setting" id="gemini-field" hidden>
+              <label class="checkbox-field" for="gemini">
+                <input type="checkbox" id="gemini" name="gemini" aria-describedby="gemini-note"> Use Gemini
               </label>
-              <details class="research-options">
-                <summary>Research settings</summary>
-                <label class="field settings-grid" for="cutoff"><span>Include filings through</span>
-                  <input type="date" id="cutoff" name="cutoff">
-                </label>
-              </details>
-              <div class="gemini-setting" id="gemini-field" hidden>
-                <label class="checkbox-field" for="gemini">
-                  <input type="checkbox" id="gemini" name="gemini" aria-describedby="gemini-note"> Use Gemini
-                </label>
-                <p id="gemini-note"></p>
-              </div>
-              <div id="form-error" class="form-error" role="alert" hidden></div>
-              <div class="composer-actions">
-                <button type="submit" class="button button-primary" id="run-button">
-                  Run investigation <span aria-hidden="true">→</span>
-                </button>
-                <button class="button button-outline button-compact" type="button" data-example="microsoft" hidden>
-                  <span class="example-label">Try Microsoft example</span>
-                </button>
-                <button class="button button-quiet button-compact" type="button" data-example="apple" hidden><span class="example-label">Try Apple</span></button>
-              </div>
-            </form>
-          </details>
-          <section id="result" class="results" tabindex="-1" aria-label="Research findings" hidden>
-            <div id="result-content"></div>
-          </section>
-          <aside class="report-sidebar" aria-label="Research evidence and activity">
-            <section id="evidence-preview" class="card evidence-preview" aria-labelledby="evidence-heading" hidden></section>
-            <section class="card activity-card" aria-labelledby="activity-heading">
-              <div class="card-heading">
-                <h2 id="activity-heading">Research activity</h2>
-              </div>
-              <div id="activity" aria-live="polite" aria-atomic="true">
-                <p class="activity-instruction">Run an investigation to see each step.</p>
-                <ol class="timeline preview-timeline">
-                  <li class="timeline-item"><span class="step-icon" aria-hidden="true">1</span><strong class="step-title">Plan the research</strong></li>
-                  <li class="timeline-item"><span class="step-icon" aria-hidden="true">2</span><strong class="step-title">Gather evidence</strong></li>
-                  <li class="timeline-item"><span class="step-icon" aria-hidden="true">3</span><strong class="step-title">Assemble findings</strong></li>
-                </ol>
-              </div>
-            </section>
-          </aside>
-        </div>
+              <p id="gemini-note"></p>
+            </div>
+          </form>
+        </section>
+        <div id="form-error" class="form-error" role="alert" hidden></div>
+
+        <section class="starters" id="starters" aria-labelledby="starters-heading">
+          <h2 id="starters-heading" class="starters-heading">Start from a research angle</h2>
+          <div class="starter-list" id="starter-list"></div>
+          <p class="examples-line" id="examples-line" hidden>Or run a worked example:
+            <button class="text-button" type="button" data-example="microsoft" hidden><span class="example-label">Microsoft cash flow</span></button>
+            <button class="text-button" type="button" data-example="apple" hidden><span class="example-label">Apple supply risks</span></button>
+          </p>
+        </section>
+
+        <section id="research-progress" class="progress" aria-labelledby="progress-heading" hidden>
+          <div id="activity" aria-live="polite"></div>
+        </section>
+
+        <section id="result" class="results" tabindex="-1" aria-label="Research report" hidden>
+          <div id="result-content"></div>
+        </section>
       </section>
-      <section id="library-view" aria-labelledby="library-heading" hidden>
-        <header class="library-heading">
+
+      <section id="library-view" class="library-view" aria-labelledby="library-heading" hidden>
+        <header class="page-heading">
           <h1 id="library-heading">Saved reports</h1>
-          <p>Reopen your research and the SEC evidence that supports it.</p>
+          <p>Reopen your research and the SEC evidence behind it.</p>
         </header>
         <div id="saved-list" class="saved-list" aria-live="polite"></div>
       </section>
