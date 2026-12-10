@@ -370,6 +370,8 @@ The full rerun used 20 Gemini requests, took a median of **6.26 seconds** per re
 
 ## Paired Google ADK review pilot
 
+The ADK reviewer was removed from MALAMO in December 2026: adaptive investigations do not produce the draft summary it reviewed. The results below stay as a record. The commands need the code at commit `a8a8dcf` or earlier (`src/malamo/review.py`, `scripts/evaluate_reviews.py`, `scripts/prepare_review_omissions.py`).
+
 The pilot replays seven saved investigations with Gemini 4 Hydrogen as reviewer and reviser. Each pair uses the same original report and saved SEC evidence. The score compares the original answer with the answer the review workflow would return. A validated full revision replaces the draft for scoring. Acceptance, a partial result, a failed review, or a skipped review keeps the original as the scored answer. Judgments cite the relevant facts from the existing answer keys and filing passages. [Frozen reports](../evals/fixtures/adk-review) · [Per-case decisions, judgments, and request usage](../evals/results/adk-review-pilot.json)
 
 | Metric | Pilot result |

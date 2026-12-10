@@ -32,7 +32,6 @@ const toolNames = {
 const toolMarks = { research: "↗", ask: "≡", compare: "⇄" };
 const statuses = {
   planning: "Planning",
-  reviewing: "Reviewing answer",
   summarizing: "Drafting summary",
   queued: "Queued",
   running: "Running",
@@ -454,7 +453,7 @@ function syncForm(resetDate = false) {
     ui.cutoff.value = upperBound || "";
   }
 
-  const supportsGemini = ui.workflow.value === "ask" && !state.config?.offline_only;
+  const supportsGemini = ui.workflow.value === "ask";
   // Gemini is used whenever it is configured; there is no per-request switch.
   ui["gemini-field"].hidden = true;
   ui.gemini.disabled = !supportsGemini || offline || !state.config?.gemini_configured;
@@ -466,28 +465,26 @@ function syncForm(resetDate = false) {
 }
 
 function syncConnection() {
-  const offline = ui.source.value === "offline";
-  const upperBound = offline ? state.config?.snapshot_date : localDate();
-  let label = offline ? "Offline snapshot" : "Live SEC";
-  let mode = offline ? "offline" : "live";
-  let detail = offline && upperBound ? `Filings through ${dateText(upperBound)}` : "";
-  if (!offline && state.config?.live_configured === false) {
+  const config = state.config;
+  let label = "Live SEC";
+  let mode = "live";
+  let detail = "";
+  if (config && !config.gemini_configured) {
+    label = "Gemini not configured";
+    mode = "setup";
+    detail = "Set GEMINI_API_KEY and install the Gemini extra.";
+  } else if (config && !config.live_configured) {
     label = "Live SEC setup needed";
     mode = "setup";
     detail = "Set MALAMO_SEC_USER_AGENT before using live SEC data.";
-  }
-  if (state.view === "assistant" && state.config) {
-    const gemini = state.config.gemini_configured;
-    label = state.config.offline_only ? "Offline demo" : gemini ? "Gemini active" : "Gemini unavailable";
-    mode = gemini ? "live" : state.config.offline_only ? "offline" : "setup";
-    detail = gemini
-      ? "Gemini answers conversational questions. Company facts require SEC evidence."
-      : state.config.offline_only ? "Local examples and saved SEC evidence."
-        : "Load your Gemini key for live Explore answers.";
+  } else if (state.view === "assistant" && config) {
+    label = "Gemini active";
+    detail = "Gemini answers conversational questions. Company facts require SEC evidence.";
   }
   ui["config-note"].textContent = label;
   ui["config-note"].dataset.mode = mode;
   ui["config-note"].title = detail;
+  return detail;
 }
 
 function renderActivity(event) {
@@ -660,17 +657,14 @@ async function runResearch() {
   renderActivity({ status: "running", message: "Starting research." });
   announce("Starting research.");
   let result;
-  let recoveryId;
   let runId;
   try {
     await readResearch(payload, (event) => {
       if (event.type === "activity") {
-        if (event.recovery_id) recoveryId = event.recovery_id;
         if (event.run_id) runId = event.run_id;
         renderActivity({
           ...event,
-          message: event.status === "reviewing" ? "The reviewer is checking the draft against the evidence."
-            : event.status === "summarizing" ? "Gemini is drafting a summary from the retrieved excerpts."
+          message: event.status === "summarizing" ? "Gemini is drafting a summary from the retrieved excerpts."
             : event.status === "planning" ? "Resolving the company and choosing research tools." : "Retrieving SEC material.",
         });
       } else if (event.type === "result") {
@@ -700,9 +694,6 @@ async function runResearch() {
           element("p", "", result.report.question || "Annual financial figures"),
           element("p", "result-meta", `Report attached · Filings through ${dateText(result.report.as_of)}`),
         );
-        if (result.review) {
-          reply.append(element("p", "result-meta", reviewOutcomes[result.review.outcome][1]));
-        }
         if (result.research_fallback) {
           reply.append(element("p", "assistant-notice", `Research fallback · ${result.research_fallback}`));
         }
@@ -716,8 +707,6 @@ async function runResearch() {
     renderActivity({ status: "failed", message });
     if (runId) {
       ui.activity.append(action("Resume investigation", () => resumeRun(runId)));
-    } else if (recoveryId) {
-      ui.activity.append(action("Retry synthesis", () => retrySynthesis(recoveryId)));
     }
     announce("Research failed.");
   } finally {
@@ -747,28 +736,6 @@ async function resumeRun(runId) {
   }
 }
 
-async function retrySynthesis(recoveryId) {
-  if (state.busy) return;
-  showError();
-  setBusy(true);
-  try {
-    const result = await fetchJSON(`/api/investigations/${recoveryId}/synthesis`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: "{}",
-    });
-    switchView("research");
-    renderReportActivity(result);
-    renderResult(result, { saved: result.saved, focus: true });
-    announce(result.report.interruption ? "Synthesis interrupted." : "Synthesis finished.");
-  } catch (error) {
-    showError(failure(error));
-    announce("Synthesis retry failed.");
-  } finally {
-    setBusy(false);
-  }
-}
-
 function liveReady() {
   return Boolean(state.config?.live_configured && state.config?.gemini_configured);
 }
@@ -781,7 +748,7 @@ function runExample(name) {
   ui.workflow.value = example.workflow;
   ui.company.value = example.company;
   ui.question.value = example.question;
-  ui.source.value = liveReady() ? "live" : "offline";
+  ui.source.value = "live";
   syncForm(true);
   void runResearch();
 }
@@ -804,7 +771,7 @@ function showSnapshotExamples(tickers) {
   ui.company.placeholder = company ? `e.g. ${company}` : "Company or ticker";
   ui.question.placeholder = first?.[1].question || "Ask about the company's filings";
   ui["assistant-example-companies"].replaceChildren(...tickers.slice(0, 6).map((ticker) => {
-    const option = action(ticker, () => void askAssistant(ticker, "company", "offline"), "button-quiet button-compact");
+    const option = action(ticker, () => void askAssistant(ticker, "company", "live"), "button-quiet button-compact");
     option.dataset.companyExample = ticker;
     return option;
   }));
@@ -847,7 +814,7 @@ function saveReportPayload({ kind, report }) {
   });
 }
 
-function resultActions(payload, saved, onSaved) {
+function resultActions(payload, saved) {
   const { kind, report, markdown } = payload;
   const actions = element("div", "result-actions");
   const ticker = (report.issuer?.ticker || report.ticker || "malamo").replace(/[^a-zA-Z0-9.-]/g, "-");
@@ -869,7 +836,6 @@ function resultActions(payload, saved, onSaved) {
       save.classList.remove("button-primary", "button-secondary");
       save.classList.add("button-quiet");
       feedback.textContent = "Added to saved reports.";
-      onSaved?.(report_id);
       return reportId;
     } catch (error) {
       feedback.textContent = failure(error);
@@ -1184,159 +1150,6 @@ function renderComparison(report) {
     section.append(matches);
   }
   return section;
-}
-
-function reviewCitation(id, quote, url, periodEnd) {
-  const citation = element("details", "review-citation");
-  const period = periodEnd ? ` · 10-K for year ended ${dateText(periodEnd)}` : "";
-  citation.append(
-    element("summary", "", `${id}${period}`),
-    element("blockquote", "", filingQuote(quote)),
-  );
-  appendLinks(citation, [[url, "Read in SEC filing"]]);
-  return citation;
-}
-
-const reviewOutcomes = {
-  accepted: ["complete", "Original accepted"],
-  revised: ["complete", "Revision proposed"],
-  partial: ["partial", "Coverage incomplete"],
-  review_failed: ["failed", "Review failed"],
-  skipped: ["partial", "Review skipped"],
-};
-
-function renderReviewResult(review, report, openTrace) {
-  const coverageLabels = {
-    answered: "Answered in original",
-    missing_from_draft: "Missing from original",
-    missing_from_evidence: "Missing from saved evidence",
-  };
-  const result = element("div", "review-result report-content");
-  const [tone, label] = reviewOutcomes[review.outcome];
-  const status = element("div", "review-status");
-  status.append(
-    element("span", `status-pill status-${tone}`, label),
-    element("span", "result-meta", "Original retained"),
-  );
-  result.append(status);
-
-  if (review.assessment?.decision === "revise" && review.claims?.length) {
-    const claims = element("ul", "review-list");
-    for (const claim of review.claims) {
-      const row = element("li");
-      row.append(
-        element("p", "", claim.text),
-        reviewCitation(claim.evidence_id, claim.quote, claim.url, claim.period_end),
-      );
-      claims.append(row);
-    }
-    const title = review.outcome === "partial" ? "Partial revision" : "Proposed revision";
-    result.append(element("h4", "review-subheading", title), claims);
-  }
-
-  const checks = review.assessment?.coverage || [];
-  if (checks.length) {
-    const excerpts = new Map();
-    for (const { result: step } of report.results) {
-      const filings = step.filing ? [step] : step.filings || [];
-      for (const { filing, passages } of filings) {
-        for (const passage of passages) excerpts.set(passage.id, { passage, filing });
-      }
-    }
-    const calculations = new Map(report.metric_changes.map((change, index) => [`C${index + 1}`, change]));
-    const coverage = element("ul", "review-list");
-    for (const check of checks) {
-      const row = element("li");
-      row.append(
-        element("strong", "", check.requested_part),
-        element("p", "result-meta", coverageLabels[check.status]),
-        element("p", "", check.detail),
-      );
-      for (const id of check.evidence_ids) {
-        const excerpt = excerpts.get(id);
-        const change = calculations.get(id);
-        if (excerpt) {
-          const { passage, filing } = excerpt;
-          row.append(reviewCitation(id, passage.text, passage.url, filing.period_end));
-        } else if (change) {
-          const title = `${id} · ${metricNames[change.metric] || change.metric}`;
-          row.append(openTrace
-            ? action(title, () => openTrace(change.metric, change.later_end))
-            : element("p", "result-meta", title));
-        }
-      }
-      coverage.append(row);
-    }
-    result.append(element("h4", "review-subheading", "Question coverage"), coverage);
-  }
-
-  if (review.notes.length) {
-    const notes = element("ul", "review-list");
-    for (const note of review.notes) notes.append(element("li", "", note));
-    result.append(element("h4", "review-subheading", "Review notes"), notes);
-  }
-  if (review.requests.length) {
-    const requests = review.requests.map(({ stage, model, elapsed_ms }) =>
-      `${stage === "revision" ? "Revision" : "Review"} · ${model} · ${(elapsed_ms / 1000).toFixed(1)} s`);
-    result.append(element("p", "result-meta", requests.join(" / ")));
-  }
-  return result;
-}
-
-function renderAnswerReview(payload, openTrace) {
-  const config = state.config;
-  const available = config?.review_configured && payload.review_eligible
-    && (!payload.review || payload.review.outcome === "review_failed");
-  if (!available && !payload.review && !payload.review_load_error) return null;
-
-  const card = element("section", "result-card review-card");
-  const heading = element("h3", "section-title", "Answer review");
-  const toolbar = element("div", "review-toolbar");
-  const status = element("p", "result-meta");
-  const output = element("div", "review-output");
-  status.setAttribute("role", "status");
-  status.textContent = payload.review_save_error || payload.review_load_error || "";
-  toolbar.append(heading);
-  card.append(toolbar);
-
-  let reportId = payload.report_id;
-  const detail = element("p", "result-meta");
-  function showReview(review) {
-    output.replaceChildren(renderReviewResult(review, payload.report, openTrace));
-  }
-  if (payload.review) showReview(payload.review);
-
-  const button = action(payload.review ? "Retry review" : "Review saved answer", async () => {
-    button.disabled = true;
-    status.textContent = "Reviewing the saved SEC evidence…";
-    try {
-      const { review, review_save_error } = await fetchJSON(
-        `/api/reports/${encodeURIComponent(reportId)}/review`,
-        { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" },
-      );
-      showReview(review);
-      status.textContent = review_save_error || "Review saved.";
-      if (review.outcome !== "review_failed") button.remove();
-    } catch (error) {
-      status.textContent = failure(error);
-    } finally {
-      button.disabled = false;
-    }
-  });
-  function setReportId(id) {
-    reportId = id;
-    button.disabled = !reportId;
-    detail.textContent = reportId
-      ? `Checks saved SEC evidence using up to ${config.review_request_limit} Gemini requests.`
-      : "Save the investigation to enable review.";
-  }
-  if (available) {
-    setReportId(reportId);
-    toolbar.append(button);
-    card.append(detail);
-  }
-  card.append(status, output);
-  return { card, setReportId: available ? setReportId : null };
 }
 
 const findingTitles = {
@@ -1722,8 +1535,6 @@ function renderResult(payload, { saved = false, focus = false } = {}) {
     title.append(element("p", "assistant-notice", `Interrupted at ${stop.stage} · ${stop.reason}${retry}`));
     if (report.agent && stop.recovery_id && stop.retryable) {
       title.append(action("Resume investigation", () => resumeRun(stop.recovery_id)));
-    } else if (!report.agent && stop.recovery_id) {
-      title.append(action("Retry synthesis", () => retrySynthesis(stop.recovery_id)));
     }
   }
   if (payload.save_error) title.append(element("p", "result-meta", payload.save_error));
@@ -1733,11 +1544,9 @@ function renderResult(payload, { saved = false, focus = false } = {}) {
     trace.selectFigure(metric, periodEnd);
     reportTabs.open("Trace figures");
   } : null;
-  const review = renderAnswerReview(payload, openTrace);
-  header.append(title, resultActions(payload, saved, review?.setReportId));
+  header.append(title, resultActions(payload, saved));
   const tabs = [["Findings", renderFindings(payload, openTrace)]];
   if (trace) tabs.push(["Trace figures", trace.section]);
-  if (review) tabs.push(["Answer review", review.card]);
   if (report.planning_trace) tabs.push(["Run details", renderRunDetails(report)]);
   if (report.agent) tabs.push(["Investigation trace", renderAgentTrace(report.agent)]);
   tabs.push(["Sources", renderSources(report.sources)]);
@@ -1816,8 +1625,7 @@ ui["assistant-example"].addEventListener("click", () => {
   const button = document.querySelector("[data-example]:not([hidden])");
   const example = examples[button?.dataset.example];
   if (example) {
-    const live = state.config?.live_configured;
-    prepareExploreResearch(example.company, example.question, live ? "live" : "offline", live ? "" : state.config?.snapshot_date);
+    prepareExploreResearch(example.company, example.question, "live", "");
   }
 });
 ui["assistant-company-form"].addEventListener("submit", (event) => {
@@ -1863,16 +1671,15 @@ document.querySelectorAll("[data-example]").forEach((button) => {
 syncForm();
 void fetchJSON("/api/config").then((config) => {
   state.config = config;
-  ui["assistant-lookup-mode"].value = config.live_configured ? "live" : "offline";
   showSnapshotExamples(config.snapshot_tickers ?? []);
-  if (config.offline_only) ui.source.querySelector('[value="live"]').hidden = true;
-  if (!state.busy && !state.sourceChanged && liveReady()) {
+  if (!state.busy && !state.sourceChanged) {
     ui.source.value = "live";
     syncForm(true);
   } else {
     syncForm();
   }
   syncAssistant();
+  if (!liveReady()) showError(`Live research is not configured. ${syncConnection()}`);
 }).catch((error) => {
   showError(failure(error));
   ui["assistant-status"].textContent = failure(error);

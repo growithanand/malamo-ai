@@ -4,15 +4,14 @@ MALAMO runs as a single small container on [Fly.io](https://fly.io), with a pers
 
 ## What runs
 
-- **Server.** `malamo-web` (Starlette and Uvicorn) serves the workspace and its API. The image installs only the `gemini` and `web` extras. Archive review needs the ADK extra, so the hosted workspace hides it.
+- **Server.** `malamo-web` (Starlette and Uvicorn) serves the workspace and its API. The image installs the `gemini` and `web` extras.
 - **Research.** Live investigations use the adaptive Gemini agent. Its filing searches use hybrid retrieval (H1), with a keyword fallback that is disclosed when it is used. [Hybrid filing search](usage.md#hybrid-filing-search)
-- **Storage.** Everything persistent lives in `MALAMO_DATA_DIR` (`/data`, the Fly volume):
+- **Storage.** All persistent data lives in `MALAMO_DATA_DIR` (`/data`, the Fly volume):
 
   | Path | Contents |
   | --- | --- |
   | `history.sqlite` | Saved reports |
   | `history.sqlite.runs.sqlite` | Adaptive run store (resume, trace, export) |
-  | `history.sqlite.checkpoints/` | Fixed-plan recovery checkpoints |
   | `embedding-cache/` | Gemini passage vectors, reused across runs |
 
 SQLite on one volume means one machine. Do not scale past one instance.
@@ -52,7 +51,7 @@ fly deploy
 | --- | --- |
 | Machine (shared-cpu-1x, 512 MB), billed only while running | about $3.30 a month if always on; usually much less with auto-stop |
 | Volume, 1 GB | about $0.15 a month |
-| Gemini, per investigation | about $0.03 of model requests (8 live investigations cost $0.255 on December 9, 2026), plus about $0.01–0.02 the first time a filing is embedded |
+| Gemini, per investigation | about $0.03 of model requests (9 live runs cost $0.255 on December 9, 2026), plus about $0.01–0.02 the first time a filing is embedded |
 | Gemini, per Explore turn | one or two requests |
 
 Expected total for a portfolio app with light traffic: **about $1–5 a month for hosting** plus a few cents per investigation. Prices are approximate and change. Check Fly's and Google's pricing pages, and set a budget alert on the Gemini API project.
@@ -73,5 +72,4 @@ If step 3 shows the fallback, the report note gives the reason, for example a ti
 
 - One shared password, no per-user accounts or quotas. The Gemini cap is per process and resets on restart.
 - Single instance with SQLite. No backups beyond Fly's volume snapshots.
-- Archive review (ADK) is not installed in the hosted image.
 - The documented retrieval limits still apply. H1 has not been compared with keyword ranking inside the agent, live or on held-out data. [ADR 0010](decisions/0010-rrf-hybrid-retrieval.md)

@@ -1,7 +1,7 @@
 """Versioned report-and-trace exports for a separate evaluator.
 
-Both orchestration arms, the adaptive run and the Milestone 0 fixed plan,
-export the same shape, so a judge or a human reviewer can compare them on the
+Both orchestration arms, the adaptive run and the fixed plan, export the
+same shape, so a judge or a human reviewer can compare them on the
 same case. Exports hold sanitized tool arguments, evidence references, action
 outcomes, stop reasons, timings, attempts and token usage. They never hold
 credentials, private model reasoning or the raw prompts sent to Gemini.
@@ -338,7 +338,7 @@ def export_investigation(
     injected_faults: list[str] | None = None,
     configuration: dict[str, Any] | None = None,
 ) -> RunExport:
-    """Export a Milestone 0 fixed-plan investigation in the shared format."""
+    """Export a fixed-plan investigation in the shared format."""
     evidence = _fixed_evidence(report)
     findings = [
         Finding(

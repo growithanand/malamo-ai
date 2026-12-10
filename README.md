@@ -1,49 +1,38 @@
-# MALAMO AI
+# MALAMO
 
-MALAMO is a research assistant for U.S. public companies. Gemini plans the search and writes a cited answer from retrieved SEC filings. Python calculates the financial figures, and the workspace saves the plan, evidence, and answer together so you can reopen the report and check how it was produced.
+MALAMO answers research questions about U.S. public companies from their SEC filings. A Gemini research agent decides which evidence to gather and writes the answer. Python fixes the scope, retrieves the filings, computes every figure and checks every citation before a report is published.
 
-## Why did UPS’s operating cash flow fall?
+## An investigation
 
-> How much did UPS's operating cash flow change in 2024, and what two factors did management list as reducing it?
+> Why did Coca-Cola's operating cash flow fall in 2024?
 
-Gemini split the question into two tool calls. The financial tool calculated a **$116 million decline**, from $10.238 billion in 2023 to $10.122 billion in 2024. The filing search found management’s two explanations, lower net income and increased 401(k) plan contributions. Gemini used that passage in its summary. [Open the saved report](examples/ups-operating-cash-flow.md) · [UPS’s 2024 10-K](https://www.sec.gov/Archives/edgar/data/1090727/000109072725000019/ups-20241231.htm#ic898c058b5624d8ab283092902191392_79)
+In a live run on December 9, 2026, Gemini requested Coca-Cola's annual operating cash flow, read the result, then searched the Management's Discussion and Analysis of the 2024 10-K. The report states the $4.794 billion decline, computed by MALAMO from the reported $11.599 billion and $6.805 billion, and quotes management's explanation, led by the $6.0 billion IRS tax litigation deposit. The run used 3 Gemini requests, 2 tools and 10.3 seconds. [Full report](evals/proposed/adaptive/live-results/20261209-run/ko-cash-flow-explanation-r1.md)
 
-The first benchmark run got the dollar change right but missed the explanation. The parser discarded a short bullet that said UPS increased its 401(k) contributions. It also missed Amazon’s Business sections because their headings were inside layout tables. Preserving those headings and keeping bullets with the sentences that introduce them recovered the evidence in both cases. [Extraction failures and fixes](docs/evaluation.md#first-run-on-four-new-issuers)
+## How it works
 
-## What the evaluation found
+- **Adaptive research.** Gemini chooses one action at a time: annual financial evidence, a search of one eligible 10-K, a final answer or an abstention. It sees each result before choosing the next step. [ADR 0013](docs/decisions/0013-adaptive-research-agent.md)
+- **Python owns the facts.** The issuer, filing cutoff and fiscal periods are fixed before the run starts. Figures come from SEC Company Facts, derived values are calculated in Python, and each figure in the answer must match a cited record. A report is complete only when every part of the question is supported.
+- **Hybrid filing search.** Filing searches fuse keyword ranking with Gemini embeddings by Reciprocal Rank Fusion. Embeddings are cached on disk; if they are unavailable, the search uses keywords and the report says so. [Hybrid filing search](docs/usage.md#hybrid-filing-search)
+- **Bounded and recoverable.** Each run is limited to four generation attempts, five tool calls, 16 SEC reads and 60 seconds. Runs are saved step by step and can be resumed. Without Gemini, a run stops with an explicit interruption.
 
-| Gemini 4 Hydrogen on 12 filing questions | Passed | Correctly left unanswered | Median time | Estimated total cost |
-| --- | ---: | ---: | ---: | ---: |
-| First run across four previously untested issuers | 8/12 | 3/3 | 4.14 s | $0.063 |
-| Rerun after extraction fixes, using the same questions and filings | 10/12 | 3/3 | 5.08 s | $0.074 |
+## Results
 
-Each saved report was checked against an answer key written before the first run. A pass required a complete, supported answer or a correct partial report when evidence was missing. The rerun verified the fixes on known cases. Two summaries still failed citation checks, so those reports showed the retrieved evidence and stayed partial. [Review criteria and measurements](docs/evaluation.md#first-run-on-four-new-issuers) · [Per-question rerun results](evals/results/investigation-unseen-parser-regression.json)
+- **Live adaptive runs.** Nine runs across five cases on December 9, 2026, $0.255 in total. Every published figure was correct. The unanswerable question was correctly declined. Texas Instruments was partial in both runs; the cause was fixed and a separate rerun completed it. One run was stopped by the request cap. [Results and failures](docs/evaluation-adaptive.md#results-december-9-2026)
+- **Retrieval.** On the development benchmark (51 queries over full 10-K filings), hybrid search reached recall@4 0.961 against 0.922 for keyword ranking, with recall@1 0.833 against 0.784. The independent holdout has not been used. [ADR 0010](docs/decisions/0010-rrf-hybrid-retrieval.md)
+- **Earlier workflows.** Benchmarks of the fixed-plan workflow, extraction fixes and the retrieval experiments are recorded in [docs/evaluation.md](docs/evaluation.md) and the [decision records](docs/decisions/).
 
-On a later benchmark across six new issuers, the Gemini workflow delivered **19/23** complete, supported answers or appropriate evidence gaps. The local workflow delivered **11/23** and retrieved the expected evidence in all 23 scored cases. Both workflows used the same frozen filings. [Paired investor benchmark](docs/evaluation.md#investor-question-release-benchmark)
+## Run it
 
-A stricter benchmark on four additional issuers scored **5/12** for Gemini on the first run. Fixes to planning, evidence selection, and report status brought the same cases to **11/12** in a full rerun, with the expected evidence in **12/12** and zero planning fallbacks. The remaining Adobe comparison passed a separate live retest. [First-run rubric and regression results](docs/evaluation.md#first-run-gemini-benchmark)
-
-## Open the demo without an API key
-
-From the repository root, install the locked dependencies and launch the offline workspace.
+Set `GEMINI_API_KEY` and `MALAMO_SEC_USER_AGENT` (an identifying name and contact address for SEC requests) in `.env`, then start the workspace at <http://127.0.0.1:8512>.
 
 ```sh
-uv sync --locked --extra gemini --extra web --extra mcp
-uv run --locked --offline --no-sync python scripts/portfolio_demo.py --serve
+uv run --locked --env-file .env --extra web --extra gemini malamo-web
 ```
 
-Choose **Saved reports** and open the UPS investigation from the recorded Gemini run. **Discuss with Assistant** opens a conversation grounded in that saved report. **Run details** shows the model calls and timings. **Trace figures** links the cash-flow change to the reported amounts and the source 10-K. [Open the local workspace](http://127.0.0.1:8512) · [Demo and live rerun instructions](docs/demo.md)
+The command line offers the same research workflows, an offline SEC snapshot for testing, and run export for evaluation. An MCP server exposes filing search to MCP clients. [Usage](docs/usage.md) · [Deployment](docs/deployment.md) · [Roadmap](ROADMAP.md)
 
-![MALAMO showing a Microsoft cash-flow investigation, the tools it ran, and a cited SEC excerpt](docs/images/workspace.jpg)
+## Limitations
 
-The demo also includes a simulated Gemini timeout on the offline snapshot that switches to local planning (live investigations now stop with an explicit interruption instead; see [ADR 0012](docs/decisions/0012-gemini-first-direction.md)), a question the filing leaves unanswered, and a read-only MCP check that compares its response with the local filing search. [75-second fallback walkthrough](docs/demo.mp4) · [MCP setup](docs/usage.md#mcp-client-setup)
-
-## Run a live investigation
-
-With your Gemini API key and SEC contact set in `.env`, launch the workspace and ask a question in **Explore**. Gemini can clarify the question, look up the company, or prepare a research proposal. **Live SEC** and **Use Gemini** carry through to Research. A live investigation is adaptive: Gemini chooses each SEC research step after reading the previous result, and Python validates the scope, the figures and every citation. An interrupted run can be resumed. [Adaptive research design](docs/decisions/0013-adaptive-research-agent.md)
-
-```sh
-uv run --locked --env-file .env --extra web --extra gemini --extra adk malamo-web
-```
-
-[CLI commands and setup](docs/usage.md) · [Roadmap](ROADMAP.md)
+- Annual 10-K filings of domestic, exchange-listed issuers outside finance, insurance and real estate. No market data.
+- One company per investigation.
+- Live answer quality has been measured on a small set of cases; the hybrid search has not been compared with keyword ranking inside the agent.

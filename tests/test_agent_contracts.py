@@ -1,8 +1,7 @@
-"""Regressions for the seven Milestone 1 contract failures.
+"""Contract regressions for the adaptive investigation.
 
-Each section reproduces a failure found by independent review of the second
-Milestone 1 tree and checks the invariant behind it with related wordings,
-tool outcomes and crash points. Gemini replies are scripted.
+Each section reproduces a failure found in review and checks the invariant
+behind it with related wordings, tool outcomes and crash points. Gemini replies are scripted.
 """
 
 import threading

@@ -363,7 +363,7 @@ class InvestigationProgress(BaseModel):
         return self
 
 
-# Adaptive research (Milestone 1). These models describe what a finished or
+# Adaptive research. These models describe what a finished or
 # interrupted adaptive run returns. The run state itself lives in agent_store.
 
 AgentTool = Literal["annual_financials", "filing_search"]

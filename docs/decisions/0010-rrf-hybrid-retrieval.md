@@ -18,7 +18,7 @@ Add two evaluation-only hybrids, selected with `use_retrieval_method()`. The key
 - **Identity and provenance.** Passages are fused by passage ID within one filing's extraction; duplicate IDs are refused. The original passage objects are returned, so sections, URLs and anchors are unchanged.
 - **Ties.** Fused score, then the better rank in any component, then document order.
 - **Attribution.** A passage outside both components' top 20 is recorded as `fusion_depth` and attributed to the ranking stage.
-- **Cache only.** The experiment reads the vectors cached on December 9 with a zero request budget and a placeholder key; a missing vector stops the run. It made no API request (37,731 cache hits).
+- **Cache only.** The experiment reads the vectors cached on December 9 with a zero request budget and a placeholder key; a missing vector stops the run. It made no API request (37,731 cache hits). `scripts/compare_hybrid.py` reruns the comparison from that cache.
 
 ## Result on the development benchmark
 

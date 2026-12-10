@@ -8,13 +8,11 @@ import os
 import re
 from base64 import b64decode
 from collections.abc import AsyncIterator, Callable, Sequence
-from contextlib import nullcontext
 from datetime import date
 from functools import lru_cache
 from importlib.util import find_spec
 from pathlib import Path
 from secrets import token_hex
-from threading import Lock
 from time import monotonic
 from typing import Annotated, Literal, Self
 
@@ -47,21 +45,18 @@ from malamo.assistant import (
     answer_assistant,
     company_mention,
 )
-from malamo.checkpoint import Checkpoint, CheckpointError
 from malamo.comparison import compare_filings
 from malamo.evidence import (
     FilingAnswer,
     FilingComparison,
     FinancialReport,
     Investigation,
-    InvestigationProgress,
     Issuer,
     Mode,
     Report,
 )
 from malamo.explore import ExploreFailure, explore
 from malamo.gemini import DEFAULT_MODEL, GeminiBudget, gemini_budget
-from malamo.investigation import investigate, resume_investigation, summary_evidence
 from malamo.questions import answer_question
 from malamo.report import (
     render_comparison,
@@ -72,19 +67,10 @@ from malamo.report import (
 from malamo.report_history import (
     ReportHistoryError,
     list_reports,
-    load_latest_review,
     load_report,
     save_report,
-    save_review,
 )
 from malamo.research import research
-from malamo.review import (
-    MAX_REVIEW_REQUESTS,
-    ReportReview,
-    ReviewError,
-    gemini_draft,
-    review_report,
-)
 from malamo.sec import (
     TICKERS_URL,
     FixtureSecSource,
@@ -104,7 +90,6 @@ STATIC_DIR = Path(__file__).with_name("static")
 FIXTURE_DIR = Path("tests/fixtures/sec")
 REPORT_DATABASE = Path("reports/history.sqlite")
 LOOPBACK_HOSTS = ("127.0.0.1", "localhost")
-DEFAULT_REVIEW_MODEL = "gemini-3.8-flash"
 DEFAULT_WEB_GEMINI_BUDGET = 60
 REPORT_TYPES = {
     "research": FinancialReport,
@@ -126,9 +111,6 @@ class ResearchRequest(BaseModel):
     as_of: date | None = None
     use_gemini: Annotated[bool, Field(strict=True)] | None = None
     cik: Annotated[int, Field(strict=True, gt=0, le=9_999_999_999)] | None = None
-    # Live investigations default to the adaptive run; "plan" keeps the
-    # Milestone 0 one-or-two-step plan for explicit comparison.
-    orchestration: Literal["adaptive", "plan"] | None = None
 
     @model_validator(mode="after")
     def check_workflow(self) -> Self:
@@ -142,16 +124,8 @@ class ResearchRequest(BaseModel):
             self.mode != "live" or self.workflow not in {"ask", "investigate"}
         ):
             raise ValueError("Gemini requires a live investigation or filing question.")
-        if (
-            self.workflow == "investigate"
-            and self.mode == "live"
-            and self.use_gemini is False
-        ):
-            raise ValueError("Live investigations require Gemini.")
-        if self.orchestration and (
-            self.workflow != "investigate" or self.mode != "live"
-        ):
-            raise ValueError("Orchestration applies to live investigations.")
+        if self.workflow == "investigate" and self.use_gemini is False:
+            raise ValueError("Investigations require Gemini.")
         return self
 
 
@@ -194,8 +168,6 @@ def _report_data(report: Report) -> dict[str, object]:
         "markdown": markdown,
     }
     if isinstance(report, Investigation):
-        if gemini_draft(report) is not None:
-            data["review_eligible"] = True
         trace = report.planning_trace
         if trace and trace.outcome == "fallback":
             data["research_fallback"] = (
@@ -216,27 +188,6 @@ def _report_data(report: Report) -> dict[str, object]:
                 "Gemini did not produce a verified summary. The saved evidence is available."
             )
     return data
-
-
-def _activity(progress: InvestigationProgress) -> Event:
-    steps = []
-    report = progress.report
-    if progress.plan is not None:
-        for index, step in enumerate(progress.plan.steps):
-            if index < len(report.results):
-                status = report.results[index].result.status
-            elif index == len(report.results):
-                status = "running"
-            else:
-                status = "queued"
-            steps.append({"tool": step.tool, "focus": step.focus, "status": status})
-    return {
-        "type": "activity",
-        "status": "running",
-        "execution_status": report.execution_status,
-        "planner": report.planner,
-        "steps": steps,
-    }
 
 
 def _run_store(report_database: Path) -> RunStore:
@@ -296,11 +247,6 @@ class _AgentActivity:
         )
 
 
-def _checkpoint_path(report_database: Path, recovery_id: str) -> Path:
-    directory = report_database.with_name(f"{report_database.name}.checkpoints")
-    return directory / f"{recovery_id}.sqlite"
-
-
 def _run_research(
     request: ResearchRequest,
     fixture_dir: Path,
@@ -312,7 +258,7 @@ def _run_research(
         if not _gemini_configured():
             if request.workflow == "investigate":
                 raise SecError(
-                    "Live investigations require Gemini. Install the Gemini extra, "
+                    "Investigations require Gemini. Install the Gemini extra, "
                     "configure GEMINI_API_KEY and retry."
                 )
             raise SecError("Install the Gemini extra and configure GEMINI_API_KEY.")
@@ -336,11 +282,7 @@ def _run_research(
         if as_of > latest:
             raise SecError(f"The filing cutoff must be on or before {latest}.")
 
-        if (
-            request.workflow == "investigate"
-            and mode == "live"
-            and request.orchestration != "plan"
-        ):
+        if request.workflow == "investigate":
             run_id = token_hex(32)
             emit(
                 {
@@ -364,36 +306,6 @@ def _run_research(
                 on_event=_AgentActivity(run_id, emit),
                 semantic=semantic_search(api_key, runs.path),
             )
-        if request.workflow == "investigate":
-            recovery_id = token_hex(32) if mode == "live" else None
-            store = (
-                Checkpoint.create(_checkpoint_path(report_database, recovery_id))
-                if recovery_id
-                else nullcontext()
-            )
-            with store as checkpoint:
-                report = investigate(
-                    company,
-                    question,
-                    source,
-                    as_of,
-                    mode,
-                    model=model,
-                    api_key=api_key,
-                    checkpoint=checkpoint,
-                    on_progress=lambda progress: emit(_activity(progress)),
-                    on_synthesis=lambda: emit(
-                        {
-                            "type": "activity",
-                            "status": "summarizing",
-                            "planner": "gemini",
-                            "recovery_id": recovery_id,
-                        }
-                    ),
-                )
-            if report.interruption and report.interruption.stage == "synthesis":
-                report.interruption.recovery_id = recovery_id
-            return report
         if request.workflow == "compare":
             return compare_filings(company, question, source, as_of, mode)
         if request.workflow == "research":
@@ -419,7 +331,6 @@ async def _research_events(
     fixture_dir: Path,
     report_database: Path,
     budget: GeminiBudget,
-    auto_review: Callable[[Investigation, str | None], dict[str, object]],
 ) -> AsyncIterator[str]:
     queue: asyncio.Queue[Event] = asyncio.Queue()
     loop = asyncio.get_running_loop()
@@ -438,32 +349,9 @@ async def _research_events(
                     event["saved"] = True
                 except ReportHistoryError as exc:
                     event["save_error"] = str(exc)
-                # Automatic review stays outside the adaptive run's response.
-                if (
-                    request.use_gemini
-                    and request.mode == "live"
-                    and report.agent is None
-                ):
-                    if gemini_draft(report) is not None:
-                        emit({"type": "activity", "status": "reviewing"})
-                    report_id = event.get("report_id")
-                    with gemini_budget(budget):
-                        event.update(
-                            auto_review(
-                                report,
-                                report_id if isinstance(report_id, str) else None,
-                            )
-                        )
             emit(event)
         except SecError as exc:
             emit({"type": "error", "message": str(exc)})
-        except CheckpointError:
-            emit(
-                {
-                    "type": "error",
-                    "message": "Could not access the investigation checkpoint.",
-                }
-            )
         except RunStoreError as exc:
             emit({"type": "error", "message": str(exc)})
         except Exception:
@@ -557,14 +445,11 @@ def create_app(
     fixture_dir: Path = FIXTURE_DIR,
     report_database: Path = REPORT_DATABASE,
     *,
-    offline_only: bool = False,
     max_gemini_requests: int = DEFAULT_WEB_GEMINI_BUDGET,
     allowed_hosts: Sequence[str] = (),
     access_password: str = "",
 ) -> Starlette:
-    reviews_in_progress: set[str] = set()
-    review_lock = Lock()
-    budget = GeminiBudget(0 if offline_only else max_gemini_requests)
+    budget = GeminiBudget(max_gemini_requests)
 
     @lru_cache(maxsize=3)
     def company_index(mode: Mode, cache_hour: int):
@@ -577,8 +462,6 @@ def create_app(
             return source.get(TICKERS_URL), latest
 
     def resolve_explore_company(query: str, mode: Mode, cutoff: date | None):
-        if offline_only and mode == "live":
-            raise HTTPException(422, "This workspace only uses the offline snapshot.")
         if len(query) > 160:
             raise HTTPException(
                 422, "Enter a company name or ticker up to 160 characters."
@@ -636,33 +519,23 @@ def create_app(
                 if isinstance(entry, dict) and isinstance(entry.get("ticker"), str)
             }
         )
-        gemini = not offline_only and _gemini_configured()
         return JSONResponse(
             {
                 "snapshot_date": snapshot.manifest.as_of.isoformat(),
                 "snapshot_tickers": tickers,
-                "gemini_configured": gemini,
-                "review_configured": gemini and find_spec("google.adk") is not None,
-                "review_request_limit": MAX_REVIEW_REQUESTS,
-                "live_configured": not offline_only and _live_sec_configured(),
-                "offline_only": offline_only,
+                "gemini_configured": _gemini_configured(),
+                "live_configured": _live_sec_configured(),
             }
         )
 
     async def start_research(request: Request) -> StreamingResponse:
         payload = await _read_body(request, ResearchRequest)
-        if offline_only and payload.mode == "live":
-            raise HTTPException(422, "This workspace only uses the offline snapshot.")
         if payload.use_gemini is None:
-            # A live investigation always requests Gemini; if it is not
-            # configured the request stops with an explicit error instead of
-            # running the local rules.
-            live_investigation = (
-                payload.mode == "live" and payload.workflow == "investigate"
-            )
+            # An investigation always requests Gemini; if it is not configured
+            # the request stops with an explicit error.
             payload = payload.model_copy(
                 update={
-                    "use_gemini": live_investigation
+                    "use_gemini": payload.workflow == "investigate"
                     or bool(
                         payload.mode == "live"
                         and payload.workflow == "ask"
@@ -671,9 +544,7 @@ def create_app(
                 }
             )
         return StreamingResponse(
-            _research_events(
-                payload, fixture_dir, report_database, budget, automatic_review
-            ),
+            _research_events(payload, fixture_dir, report_database, budget),
             media_type="application/x-ndjson",
             headers={"Cache-Control": "no-store"},
         )
@@ -697,36 +568,25 @@ def create_app(
         report_id = request.path_params["report_id"]
         report = saved_report(report_id)
         data = {"report_id": report_id, **_report_data(report)}
-        if isinstance(report, Investigation):
-            try:
-                review = load_latest_review(report_database, report_id)
-            except ReportHistoryError as exc:
-                data["review_load_error"] = str(exc)
-            else:
-                if review is not None:
-                    data["review"] = review.model_dump(mode="json")
         return JSONResponse(data, headers={"Cache-Control": "no-store"})
 
     def explore_turn(payload: AssistantRequest):
         if payload.action in {"company_search", "company_more"}:
             answer = live_explore_turn(payload)
-            answer.response_mode = "offline" if offline_only else "local"
+            answer.response_mode = "local"
             return answer
-        if payload.action == "question" and not offline_only:
+        if payload.action == "question":
             if not _gemini_configured():
                 raise HTTPException(
                     503,
-                    "Gemini is unavailable. Configure GEMINI_API_KEY and the Gemini extra, or open the offline demo.",
+                    "Gemini is unavailable. Configure GEMINI_API_KEY and install the Gemini extra.",
                 )
             if payload.use_gemini is False:
-                raise HTTPException(
-                    422,
-                    "Live Explore requires Gemini. Use the offline demo for local answers.",
-                )
+                raise HTTPException(422, "Explore questions require Gemini.")
             with gemini_budget(budget):
                 return live_explore_turn(payload)
         answer = local_explore_turn(payload)
-        answer.response_mode = "offline" if offline_only else "local"
+        answer.response_mode = "local"
         return answer
 
     def local_explore_turn(payload: AssistantRequest):
@@ -746,9 +606,8 @@ def create_app(
                 if report is not None
                 else current.mode
                 if isinstance(current, CompanyContextRef)
-                else "offline"
+                else "live"
             )
-            # An archived report can reference an issuer absent from this demo bundle.
             already_attached = (
                 not choose
                 and report is not None
@@ -781,16 +640,6 @@ def create_app(
             selecting_company=selected,
             named_company_question=named_question,
         )
-        if payload.action == "question" and re.search(
-            r"\b(?:which|what) companies (?:can|could)\b|\blist (?:the )?companies\b",
-            payload.question,
-            re.I,
-        ):
-            answer.outcome = "company_list"
-            answer.companies = example_companies()
-            answer.message = "Here are companies in the local SEC snapshot."
-            answer.evidence = []
-            answer.claims = []
         return answer
 
     def live_explore_turn(payload: AssistantRequest) -> AssistantAnswer:
@@ -810,7 +659,7 @@ def create_app(
             scope = CompanyContext(**verified.model_dump(), issuer=issuer)
         else:
             scope = UnscopedContext()
-        live_sec = not offline_only and _live_sec_configured()
+        live_sec = _live_sec_configured()
         mode = payload.lookup_mode or (
             scope.mode
             if isinstance(scope, CompanyContext | ReportContext)
@@ -998,128 +847,8 @@ def create_app(
             answer.model_dump(mode="json"), headers={"Cache-Control": "no-store"}
         )
 
-    def perform_review(report: Investigation, report_id: str | None) -> ReportReview:
-        with review_lock:
-            if report_id and report_id in reviews_in_progress:
-                raise ReviewError("A review is already running for this report.")
-            if report_id:
-                reviews_in_progress.add(report_id)
-        try:
-            return review_report(
-                report,
-                api_key=os.environ.get("GEMINI_API_KEY", "").strip(),
-                review_model=os.environ.get("GEMINI_REVIEW_MODEL", "").strip()
-                or DEFAULT_REVIEW_MODEL,
-                revision_model=os.environ.get("GEMINI_MODEL", "").strip()
-                or DEFAULT_MODEL,
-            )
-        finally:
-            if report_id:
-                with review_lock:
-                    reviews_in_progress.discard(report_id)
-
-    def publish_review(
-        review: ReportReview, report_id: str | None
-    ) -> dict[str, object]:
-        data: dict[str, object] = {"review": review.model_dump(mode="json")}
-        if report_id:
-            try:
-                save_review(report_database, report_id, review)
-            except ReportHistoryError:
-                LOGGER.warning("Could not save result of review for %s", report_id)
-                data["review_save_error"] = (
-                    "Could not save this review to report history."
-                )
-        return data
-
-    def automatic_review(
-        report: Investigation, report_id: str | None
-    ) -> dict[str, object]:
-        draft = gemini_draft(report)
-        outcome: Literal["skipped", "review_failed"] = "skipped"
-        detail = (
-            "Review requires an eligible Gemini draft with validated filing citations."
-        )
-        if draft is not None:
-            outcome = "review_failed"
-            try:
-                return publish_review(perform_review(report, report_id), report_id)
-            except ReviewError as exc:
-                detail = str(exc)
-            except Exception:
-                LOGGER.exception("Automatic answer review failed")
-                detail = "The reviewer encountered an unexpected error. The original research remains available."
-        review = ReportReview(
-            company=report.issuer.name if report.issuer else report.company_query,
-            question=report.question,
-            as_of=report.as_of,
-            original_status=report.status,
-            original_claims=draft.claims if draft else [],
-            original_notes=report.notes,
-            evidence_ids=[],
-            outcome=outcome,
-            notes=[detail],
-        )
-        return publish_review(review, report_id)
-
-    def run_saved_review(report_id: str) -> dict[str, object]:
-        report = saved_report(report_id)
-        if not isinstance(report, Investigation) or gemini_draft(report) is None:
-            raise HTTPException(
-                422, "Review requires a saved investigation with a Gemini summary."
-            )
-        try:
-            with gemini_budget(budget):
-                return publish_review(perform_review(report, report_id), report_id)
-        except ReviewError as exc:
-            raise HTTPException(422, str(exc)) from exc
-
-    async def start_review(request: Request) -> JSONResponse:
-        await _read_body(request, EmptyRequest)
-        if offline_only:
-            raise HTTPException(
-                422, "Reviews are unavailable in the offline workspace."
-            )
-        if not _gemini_configured() or find_spec("google.adk") is None:
-            raise HTTPException(
-                503, "Install the ADK extra and configure GEMINI_API_KEY."
-            )
-        report_id = request.path_params["report_id"]
-        return JSONResponse(await run_in_threadpool(run_saved_review, report_id))
-
-    def retry_synthesis(recovery_id: str) -> dict[str, object]:
-        if offline_only or not re.fullmatch(r"[a-f0-9]{64}", recovery_id):
-            raise HTTPException(404, "The investigation checkpoint is unavailable.")
-        path = _checkpoint_path(report_database, recovery_id)
-        if not path.is_file():
-            raise HTTPException(404, "The investigation checkpoint is unavailable.")
-        try:
-            with Checkpoint.open(path) as checkpoint:
-                progress = checkpoint.read()
-                if (
-                    not progress.tools_finished
-                    or not summary_evidence(progress.report)[0]
-                ):
-                    raise HTTPException(422, "There is no saved evidence to summarize.")
-                model = os.environ.get("GEMINI_MODEL", "").strip() or None
-                api_key = os.environ.get("GEMINI_API_KEY", "").strip()
-                with gemini_budget(budget):
-                    report = resume_investigation(
-                        checkpoint, model=model, api_key=api_key
-                    )
-        except CheckpointError as exc:
-            raise HTTPException(409, str(exc)) from exc
-        if report.interruption and report.interruption.stage == "synthesis":
-            report.interruption.recovery_id = recovery_id
-        data = _report_data(report)
-        try:
-            data.update(report_id=save_report(report_database, report), saved=True)
-        except ReportHistoryError as exc:
-            data["save_error"] = str(exc)
-        return data
-
     def continue_run(run_id: str) -> dict[str, object]:
-        if offline_only or not _RUN_ID.fullmatch(run_id):
+        if not _RUN_ID.fullmatch(run_id):
             raise HTTPException(404, "The research run is unavailable.")
         try:
             store = _run_store(report_database)
@@ -1171,14 +900,6 @@ def create_app(
             exported.model_dump(mode="json"), headers={"Cache-Control": "no-store"}
         )
 
-    async def start_synthesis_retry(request: Request) -> JSONResponse:
-        await _read_body(request, EmptyRequest)
-        recovery_id = request.path_params["recovery_id"]
-        return JSONResponse(
-            await run_in_threadpool(retry_synthesis, recovery_id),
-            headers={"Cache-Control": "no-store"},
-        )
-
     def usage(_request: Request) -> JSONResponse:
         return JSONResponse(budget.snapshot(), headers={"Cache-Control": "no-store"})
 
@@ -1212,17 +933,11 @@ def create_app(
             Route("/api/usage", usage),
             Route("/api/assistant", assistant_turn, methods=["POST"]),
             Route("/api/research", start_research, methods=["POST"]),
-            Route(
-                "/api/investigations/{recovery_id}/synthesis",
-                start_synthesis_retry,
-                methods=["POST"],
-            ),
             Route("/api/runs/{run_id}", run_trace),
             Route("/api/runs/{run_id}/resume", start_run_resume, methods=["POST"]),
             Route("/api/reports", report_index),
             Route("/api/reports", save, methods=["POST"]),
             Route("/api/reports/{report_id}", report_detail),
-            Route("/api/reports/{report_id}/review", start_review, methods=["POST"]),
             Mount("/", StaticFiles(directory=STATIC_DIR, html=True, check_dir=False)),
         ],
         middleware=[
@@ -1275,11 +990,6 @@ def main(argv: list[str] | None = None) -> None:
         ),
         help="Cap paid Gemini requests for this workspace process.",
     )
-    parser.add_argument(
-        "--offline-only",
-        action="store_true",
-        help="Disable live SEC and Gemini in this workspace.",
-    )
     args = parser.parse_args(argv)
     if args.max_gemini_requests < 0:
         parser.error("--max-gemini-requests must be zero or greater")
@@ -1292,7 +1002,6 @@ def main(argv: list[str] | None = None) -> None:
         create_app(
             fixture_dir=args.fixture_dir,
             report_database=args.report_database,
-            offline_only=args.offline_only,
             max_gemini_requests=args.max_gemini_requests,
             allowed_hosts=_env_list("MALAMO_ALLOWED_HOSTS"),
             access_password=password,

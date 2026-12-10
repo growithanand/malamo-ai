@@ -9,7 +9,6 @@ import pytest
 from malamo import explore
 from malamo.evidence import ModelUsage
 from malamo.gemini import GeminiReply, GeminiRequestError
-from malamo.review import ReportReview
 
 TestClient = pytest.importorskip("starlette.testclient").TestClient
 web = pytest.importorskip("malamo.web")
@@ -24,10 +23,8 @@ def make_client(tmp_path, monkeypatch):
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     monkeypatch.delenv("MALAMO_SEC_USER_AGENT", raising=False)
 
-    def create(*, offline_only=False):
-        app = web.create_app(
-            FIXTURES, tmp_path / "history.sqlite", offline_only=offline_only
-        )
+    def create():
+        app = web.create_app(FIXTURES, tmp_path / "history.sqlite")
         return TestClient(app, base_url="http://127.0.0.1")
 
     return create
@@ -39,21 +36,12 @@ def client(make_client):
         yield client
 
 
-@pytest.fixture
-def offline_client(make_client):
-    with make_client(offline_only=True) as client:
-        yield client
-
-
 def test_config_shows_the_local_snapshot(client):
     assert client.get("/api/config").json() == {
         "snapshot_date": "2025-11-01",
         "snapshot_tickers": ["AAPL", "CAT", "COST", "MSFT"],
         "gemini_configured": False,
-        "review_configured": False,
-        "review_request_limit": 2,
         "live_configured": False,
-        "offline_only": False,
     }
 
 
@@ -85,95 +73,6 @@ def test_missing_gemini_refuses_live_explore_without_a_scripted_reply(
     response = client.post("/api/assistant", json={"question": "What is revenue?"})
     assert response.status_code == 503
     assert "Gemini is unavailable" in response.json()["message"]
-
-
-def test_offline_assistant_teaches_without_research_or_gemini(
-    offline_client, monkeypatch
-):
-    def unexpected_call(*args, **kwargs):
-        pytest.fail("The unscoped Assistant must not access external services.")
-
-    monkeypatch.setattr(explore, "request_json", unexpected_call)
-    monkeypatch.setattr(web, "open_source", unexpected_call)
-    response = offline_client.post(
-        "/api/assistant", json={"question": "What is revenue?", "use_gemini": True}
-    )
-    assert response.status_code == 200
-    answer = response.json()
-    assert answer["context"] == {"kind": "unscoped"}
-    assert answer["outcome"] == "education"
-    assert answer["response_mode"] == "offline"
-    assert answer["model_requests"] == 0
-    assert answer["education_version"] == "1.0.0"
-    assert answer["claims"][0]["evidence_id"] == "education:revenue-profit"
-    assert answer["evidence"][0]["sources"][0]["url"].startswith("https://www.sec.gov/")
-
-
-@pytest.mark.parametrize(
-    ("question", "expected", "point"),
-    [
-        (
-            "Can a profitable company run short of cash?",
-            "profit-and-cash",
-            "Timing differences",
-        ),
-        (
-            "If sales go up, does that mean earnings always rise?",
-            "revenue-profit",
-            "profit falls",
-        ),
-        (
-            "Does a lower share price make a business smaller?",
-            "market-cap",
-            "shares outstanding",
-        ),
-        (
-            "What is the money left after buying equipment?",
-            "free-cash-flow",
-            "define the measure differently",
-        ),
-        ("What does a quarterly report tell me?", "sec-filings", "Form 10-Q"),
-        (
-            "Why does its financial year end in June?",
-            "fiscal-periods",
-            "differ from December 31",
-        ),
-        (
-            "What happens if I put all my money in one stock?",
-            "investment-risk",
-            "cannot guarantee gains",
-        ),
-    ],
-)
-def test_explore_answers_beginner_paraphrases(
-    offline_client, question, expected, point
-):
-    answer = offline_client.post("/api/assistant", json={"question": question}).json()
-    assert answer["outcome"] == "education"
-    assert answer["topic_ids"][0] == expected
-    assert point in answer["claims"][0]["text"]
-    assert answer["model_requests"] == 0
-
-
-def test_explore_resolves_a_concept_follow_up_and_labels_hypothetical(offline_client):
-    original = offline_client.post(
-        "/api/assistant", json={"question": "Can a business have profit but no cash?"}
-    ).json()
-    example = offline_client.post(
-        "/api/assistant",
-        json={
-            "question": "Can you give me an example?",
-            "prior_topics": original["topic_ids"],
-        },
-    ).json()
-    assert example["topic_ids"][0] == "profit-and-cash"
-    assert "$100" in example["hypothetical_example"]
-    assert all("$100" not in claim["text"] for claim in example["claims"])
-    assert all(item["kind"] == "education" for item in example["evidence"])
-    assert all(
-        item["text"] != example["hypothetical_example"] for item in example["evidence"]
-    )
-    assert len(offline_client.get("/api/reports").json()) == 0
 
 
 def test_explore_default_answers_beyond_the_learning_library(client, monkeypatch):
@@ -577,59 +476,6 @@ def test_explore_uses_configured_flash_and_reports_provider_or_verification_erro
         assert answer["hypothetical_example"] is None
 
 
-def test_explore_separates_company_evidence_and_respects_new_periods(offline_client):
-    client = offline_client
-    ups_context = save_ups_report(client)
-    mixed = client.post(
-        "/api/assistant",
-        json={
-            "context": ups_context,
-            "question": "What does operating cash flow mean, and what was operating cash flow in 2024?",
-        },
-    ).json()
-    assert mixed["claims"][0]["evidence_id"] == "education:operating-cash-flow"
-    assert any(
-        item["id"] == "figure:operating_cash_flow:2024-12-31"
-        for item in mixed["evidence"]
-    )
-    after_research = client.post(
-        "/api/assistant",
-        json={
-            "context": ups_context,
-            "question": "What does this mean?",
-            "prior_topics": ["market-cap"],
-        },
-    ).json()
-    assert after_research["outcome"] == "saved_evidence"
-    assert all(item["kind"] != "education" for item in after_research["evidence"])
-    assert any("-$116,000,000" in item["text"] for item in after_research["evidence"])
-    previous_period = client.post(
-        "/api/assistant",
-        json={
-            "context": ups_context,
-            "question": "What about 2023?",
-            "prior_questions": ["What was operating cash flow in 2024?"],
-        },
-    ).json()
-    assert previous_period["context"]["issuer"]["ticker"] == "UPS"
-    assert [
-        item["id"] for item in previous_period["evidence"] if item["kind"] == "figure"
-    ] == ["figure:operating_cash_flow:2023-12-31"]
-    for question in [
-        "What was operating cash flow in 2010?",
-        "What did management say about operating cash flow in 2010?",
-        "What was operating cash flow as of 2023-02-01?",
-        "What was operating cash flow in Q2 2024?",
-    ]:
-        answer = client.post(
-            "/api/assistant",
-            json={"context": ups_context, "question": question},
-        ).json()
-        assert answer["outcome"] == "no_evidence"
-        assert answer["claims"] == answer["evidence"] == []
-        assert answer["model_requests"] == 0
-
-
 def test_gemini_can_read_saved_management_evidence_from_a_short_follow_up(
     client, ups_context, monkeypatch
 ):
@@ -785,46 +631,6 @@ def test_explore_company_switch_does_not_reuse_prior_company_evidence(
     assert len(client.get("/api/reports").json()) == 1
 
 
-def test_explore_company_lookup_prepares_then_uses_the_existing_investigation(
-    offline_client,
-):
-    client = offline_client
-    selected = client.post(
-        "/api/assistant",
-        json={
-            "question": "Can we look at Microsoft?",
-            "prior_topics": ["operating-cash-flow"],
-        },
-    ).json()
-    assert selected["outcome"] == "company_selected"
-    context = selected["context"]
-    assert context["issuer"]["cik"] == 789019
-    assert len(client.get("/api/reports").json()) == 0
-    result = client.post(
-        "/api/research",
-        json={
-            "workflow": "investigate",
-            "company": context["ticker"],
-            "question": selected["research_question"],
-            "mode": context["mode"],
-            "as_of": context["as_of"],
-        },
-    )
-    saved = json.loads(list(result.iter_lines())[-1])
-    assert saved["type"] == "result"
-    assert saved["saved"]
-    follow_up = client.post(
-        "/api/assistant",
-        json={
-            "context": {"kind": "report", "report_id": saved["report_id"]},
-            "question": "What was operating cash flow in 2024?",
-        },
-    ).json()
-    assert follow_up["outcome"] == "saved_evidence"
-    assert follow_up["context"]["issuer"]["ticker"] == "MSFT"
-    assert any("$118,548,000,000" in item["text"] for item in follow_up["evidence"])
-
-
 def test_assistant_reuses_stored_figures_and_filing_evidence(
     client, ups_context, monkeypatch
 ):
@@ -862,34 +668,8 @@ def test_assistant_reuses_stored_figures_and_filing_evidence(
     assert len(client.get("/api/reports").json()) == 1
 
 
-def test_offline_report_follow_ups_reuse_saved_evidence(offline_client):
-    client = offline_client
-    ups_context = save_ups_report(client)
-    follow_up = client.post(
-        "/api/assistant",
-        json={
-            "context": ups_context,
-            "question": "Why did it fall?",
-            "prior_questions": ["What changed in operating cash flow in 2024?"],
-        },
-    ).json()
-    assert follow_up["outcome"] == "saved_evidence"
-    assert follow_up["response_mode"] == "offline"
-    assert follow_up["evidence"][0]["id"].startswith("change:operating_cash_flow:")
-    single_year = client.post(
-        "/api/assistant",
-        json={
-            "context": ups_context,
-            "question": "What was operating cash flow in 2024?",
-        },
-    ).json()
-    assert [
-        item["id"] for item in single_year["evidence"] if item["kind"] == "figure"
-    ] == ["figure:operating_cash_flow:2024-12-31"]
-
-
-def test_assistant_validates_report_context_and_history(offline_client):
-    client = offline_client
+def test_assistant_validates_report_context_and_history(client):
+    client = client
     ups_context = save_ups_report(client)
     url = "/api/assistant"
     assert (
@@ -922,7 +702,8 @@ def test_assistant_validates_report_context_and_history(offline_client):
             url,
             json={
                 "context": {**ups_context, "report_id": "0" * 64},
-                "question": "What changed?",
+                "question": "Summarize the findings",
+                "action": "overview",
             },
         ).status_code
         == 404
@@ -1011,59 +792,12 @@ def test_report_assistant_checks_claims_and_uses_at_most_two_requests(
         assert result["claims"] == result["evidence"] == []
 
 
-def test_offline_demo_assistant_keeps_external_calls_disabled(tmp_path, monkeypatch):
-    def unexpected_call(*args, **kwargs):
-        pytest.fail("The offline demo must never call Gemini.")
-
-    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
-    monkeypatch.setattr(web, "_gemini_configured", lambda: True)
-    monkeypatch.setattr(explore, "request_json", unexpected_call)
-    app = web.create_app(FIXTURES, tmp_path / "offline.sqlite", offline_only=True)
-    with TestClient(app, base_url="http://127.0.0.1") as offline:
-        lesson = offline.post(
-            "/api/assistant",
-            json={"question": "What is free cash flow?", "use_gemini": True},
-        ).json()
-        assert lesson["outcome"] == "education"
-        assert lesson["model_requests"] == 0
-        save = offline.post(
-            "/api/reports",
-            json={
-                "kind": "investigate",
-                "report": json.loads(UPS_REPORT.read_text(encoding="utf-8")),
-            },
-        ).json()
-        context = {"kind": "report", "report_id": save["report_id"]}
-        response = offline.post(
-            "/api/assistant",
-            json={
-                "context": context,
-                "question": "What was operating cash flow?",
-                "use_gemini": True,
-            },
-        ).json()
-        assert response["outcome"] == "saved_evidence"
-        assert response["model_requests"] == 0
-        missing = offline.post(
-            "/api/assistant",
-            json={
-                "context": context,
-                "question": "What is UPS's current stock price?",
-                "use_gemini": True,
-            },
-        ).json()
-        assert missing["outcome"] == "no_evidence"
-        assert missing["evidence"] == []
-        assert "market data" in missing["message"]
-
-
 @pytest.mark.parametrize(
     ("workflow", "question"),
     [
         ("research", ""),
         ("ask", "What does Apple sell?"),
         ("compare", "How did component supply risks change?"),
-        ("investigate", "What does Apple sell?"),
     ],
 )
 def test_research_uses_existing_reports_and_can_be_saved(client, workflow, question):
@@ -1116,32 +850,6 @@ def test_research_uses_existing_reports_and_can_be_saved(client, workflow, quest
     assert overview["model_requests"] == 0
     expected_kind = "figure" if workflow == "research" else "filing"
     assert any(item["kind"] == expected_kind for item in overview["evidence"])
-
-
-def test_investigation_stream_tracks_both_steps(client):
-    response = client.post(
-        "/api/research",
-        json={
-            "workflow": "investigate",
-            "company": "MSFT",
-            "question": (
-                "How did Microsoft's operating cash flow change, "
-                "and what did management report about it?"
-            ),
-        },
-    )
-    events = [json.loads(line) for line in response.iter_lines()]
-    assert events[0] == {"type": "activity", "status": "planning"}
-    assert [
-        tuple(step["status"] for step in event["steps"]) for event in events[1:-1]
-    ] == [
-        ("running", "queued"),
-        ("complete", "running"),
-        ("complete", "complete"),
-    ]
-    assert (
-        events[-1]["report"]["metric_changes"][0]["absolute_change"] == 17_614_000_000
-    )
 
 
 def test_follow_up_uses_the_existing_issuer_and_cutoff(client):
@@ -1202,306 +910,6 @@ def test_live_research_defaults_to_gemini_and_keeps_explicit_fallback(
         == 200
     )
     assert calls == [True]
-
-
-@pytest.mark.parametrize(
-    ("valid_citation", "transient_503", "review_unavailable"),
-    [
-        (True, False, False),
-        (False, False, False),
-        (True, True, False),
-        (True, False, True),
-    ],
-)
-def test_gemini_investigation_saves_the_plan_and_cited_summary(
-    client, monkeypatch, valid_citation, transient_503, review_unavailable
-):
-    pytest.importorskip("google.genai")
-    pytest.importorskip("google.adk")
-    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
-    monkeypatch.setattr(
-        web, "open_source", lambda _mode, path: nullcontext(web.FixtureSecSource(path))
-    )
-    requests = []
-    delays = []
-    monkeypatch.setattr("malamo.gemini.sleep", delays.append)
-    question = "What does Apple sell?"
-    quote = "smartphones, personal computers, tablets, wearables and accessories"
-
-    def reply(request):
-        assert request.url.path == "/v1/interactions"
-        body = json.loads(request.content)
-        assert body["store"] is False
-        prompt = json.loads(body["input"])
-        requests.append(prompt)
-        if "calculations" in prompt and "claims" in prompt:
-            if review_unavailable:
-                return httpx.Response(
-                    503, json={"error": {"message": "Unavailable", "code": 503}}
-                )
-            [claim] = prompt["claims"]
-            payload = {
-                "coverage": [
-                    {
-                        "requested_part": "Products sold by the company",
-                        "status": "answered",
-                        "detail": "The original answer lists the products described in the filing.",
-                        "evidence_ids": [claim["evidence_id"]],
-                        "draft_quote": claim["text"],
-                    }
-                ]
-            }
-        elif "excerpts" in prompt:
-            if transient_503 and len(requests) == 2:
-                return httpx.Response(
-                    503, json={"error": {"message": "Unavailable", "code": 503}}
-                )
-            assert prompt["question"] == question
-            excerpt = next(item for item in prompt["excerpts"] if quote in item["text"])
-            payload = {
-                "unanswered": [],
-                "claims": [
-                    {
-                        "text": "Apple sells smartphones, personal computers, tablets, wearables and accessories.",
-                        "evidence_id": excerpt["id"]
-                        if valid_citation
-                        else "made-up-id",
-                        "quote": quote,
-                    }
-                ],
-            }
-        else:
-            assert set(prompt) == {"company", "question"}
-            payload = {
-                "steps": [
-                    {
-                        "tool": "ask",
-                        "focus": "What smartphones, personal computers and tablets does Apple sell?",
-                    }
-                ]
-            }
-        return httpx.Response(
-            200,
-            json={
-                "id": "test-response",
-                "object": "interaction",
-                "status": "completed",
-                "model": web.DEFAULT_MODEL,
-                "steps": [
-                    {
-                        "type": "model_output",
-                        "content": [{"type": "text", "text": json.dumps(payload)}],
-                    }
-                ],
-                "usage": {
-                    "total_input_tokens": 90,
-                    "total_output_tokens": 25,
-                    "total_tokens": 115,
-                },
-            },
-        )
-
-    investigate = web.investigate
-    monkeypatch.setattr(
-        web,
-        "investigate",
-        lambda *args, **kwargs: investigate(
-            *args, **kwargs, transport=httpx.MockTransport(reply)
-        ),
-    )
-    from malamo.gemini import request_json
-
-    monkeypatch.setattr(
-        "malamo.review.request_json",
-        lambda *args, **kwargs: request_json(
-            *args, **kwargs, transport=httpx.MockTransport(reply)
-        ),
-    )
-    response = client.post(
-        "/api/research",
-        json={
-            "workflow": "investigate",
-            "company": "Apple",
-            "question": question,
-            "mode": "live",
-            "orchestration": "plan",
-        },
-    )
-    events = [json.loads(line) for line in response.iter_lines()]
-    expected_requests = 2 + transient_503 + valid_citation
-    assert len(requests) == expected_requests
-    if transient_503:
-        assert requests[1] == requests[2]
-    assert delays == ([1.0] if transient_503 else [])
-    assert events[-2]["status"] == ("reviewing" if valid_citation else "summarizing")
-    result = events[-1]
-    assert result["saved"] is True
-    assert result.get("review_eligible", False) is valid_citation
-    report = result["report"]
-    assert report["status"] == ("complete" if valid_citation else "partial")
-    assert report["execution_status"] == (
-        "finished" if valid_citation else "interrupted"
-    )
-    assert any(
-        event.get("execution_status") == "awaiting_synthesis" for event in events
-    )
-    assert all(event.get("status") != "complete" for event in events[:-1])
-    assert report["planner"] == "gemini"
-    [step] = report["results"]
-    assert (
-        step["focus"]
-        == "What smartphones, personal computers and tablets does Apple sell?"
-    )
-    synthesis = report["synthesis"]
-    assert synthesis["request_attempts"] == (2 if transient_503 else 1)
-    assert synthesis["usage"]["total_tokens"] == 115
-    assert synthesis["outcome"] == (
-        "written" if valid_citation else "invalid_citations"
-    )
-    if valid_citation:
-        [claim] = synthesis["claims"]
-        assert claim["quote"] == quote
-        assert claim["url"] == next(
-            passage["url"]
-            for passage in step["result"]["passages"]
-            if passage["id"] == claim["evidence_id"]
-        )
-        assert "## Gemini summary" in result["markdown"]
-    else:
-        assert synthesis["claims"] == []
-        assert quote in result["markdown"]
-    [saved] = client.get("/api/reports").json()
-    reopened = client.get(f"/api/reports/{saved['report_id']}").json()
-    assert reopened["report"] == report
-    assert reopened["review"] == result["review"]
-    expected_review = (
-        "skipped"
-        if not valid_citation
-        else "review_failed"
-        if review_unavailable
-        else "accepted"
-    )
-    assert reopened["review"]["outcome"] == expected_review
-    if review_unavailable:
-        assert any("503" in note for note in reopened["review"]["notes"])
-    usage = client.get("/api/usage").json()
-    assert usage["attempted"] == expected_requests
-    assert sum(
-        entry["stage"] == "report-review-v2" for entry in usage["requests"]
-    ) == int(valid_citation)
-    assert len(requests) == expected_requests
-
-
-def test_saved_gemini_review_requires_opt_in_and_preserves_original(
-    client, monkeypatch
-):
-    draft_path = (
-        FIXTURES.parents[2]
-        / "evals/fixtures/adk-review-holdout-retry/oracle-cloud-infrastructure-offerings.json"
-    )
-    draft = web.Investigation.model_validate_json(draft_path.read_bytes())
-    payload = {"kind": "investigate", "report": draft.model_dump(mode="json")}
-    saved = client.post("/api/reports", json=payload).json()
-    url = f"/api/reports/{saved['report_id']}"
-    calls = []
-
-    def fake_review(report, **settings):
-        assert report == draft
-        calls.append(settings)
-        return ReportReview(
-            company=draft.company_query,
-            question=draft.question,
-            as_of=draft.as_of,
-            original_status=draft.status,
-            original_claims=draft.synthesis.claims,
-            original_notes=draft.notes,
-            evidence_ids=[claim.evidence_id for claim in draft.synthesis.claims],
-            outcome="accepted" if len(calls) == 1 else "review_failed",
-        )
-
-    monkeypatch.setattr(web, "review_report", fake_review)
-    original = client.get(url).json()
-    assert original["review_eligible"]
-    assert client.post(f"{url}/review", json={}).status_code == 503
-    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
-    monkeypatch.delenv("GEMINI_MODEL", raising=False)
-    monkeypatch.delenv("GEMINI_REVIEW_MODEL", raising=False)
-    monkeypatch.setattr(web, "find_spec", lambda _: object())
-    assert client.get("/api/config").json()["review_configured"]
-    assert client.get(f"{url}/review").status_code == 404
-    assert client.post(f"{url}/review", data={"review": "yes"}).status_code == 415
-    assert client.post(f"{url}/review", json={"model": "override"}).status_code == 422
-    assert client.get(url).json() == original
-    assert not calls
-
-    response = client.post(f"{url}/review", json={})
-    assert response.status_code == 200
-    review = response.json()["review"]
-    assert review["outcome"] == "accepted"
-    assert client.get(url).json() == {**original, "review": review}
-    assert calls == [
-        {
-            "api_key": "test-key",
-            "review_model": "gemini-3.8-flash",
-            "revision_model": web.DEFAULT_MODEL,
-        }
-    ]
-
-    monkeypatch.setenv("GEMINI_REVIEW_MODEL", "review-override")
-    monkeypatch.setenv("GEMINI_MODEL", "revision-override")
-    latest = client.post(f"{url}/review", json={}).json()["review"]
-    assert latest["outcome"] == "review_failed"
-    assert calls[-1]["review_model"] == "review-override"
-    assert calls[-1]["revision_model"] == "revision-override"
-    assert client.get(url).json() == {**original, "review": latest}
-
-
-def test_review_rejects_missing_reports_and_local_answers(client, monkeypatch):
-    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
-    monkeypatch.setattr(web, "find_spec", lambda _: object())
-    monkeypatch.setattr(
-        web, "review_report", lambda *_, **__: pytest.fail("Called Gemini")
-    )
-    assert client.post(f"/api/reports/{'a' * 64}/review", json={}).status_code == 404
-    response = client.post(
-        "/api/research",
-        json={
-            "workflow": "investigate",
-            "company": "AAPL",
-            "question": "What does Apple sell?",
-        },
-    )
-    report_id = json.loads(list(response.iter_lines())[-1])["report_id"]
-    response = client.post(f"/api/reports/{report_id}/review", json={})
-    assert response.status_code == 422
-    assert "Gemini summary" in response.json()["message"]
-
-
-def test_offline_demo_has_no_live_research_even_with_configured_keys(
-    tmp_path, monkeypatch
-):
-    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
-    monkeypatch.setenv("MALAMO_SEC_USER_AGENT", "MALAMO contact@example.com")
-    app = web.create_app(FIXTURES, tmp_path / "demo.sqlite", offline_only=True)
-    with TestClient(app, base_url="http://127.0.0.1") as client:
-        config = client.get("/api/config").json()
-        assert config["offline_only"]
-        assert not config["live_configured"] and not config["gemini_configured"]
-        assert not config["review_configured"]
-        assert (
-            client.post(f"/api/reports/{'a' * 64}/review", json={}).status_code == 422
-        )
-        response = client.post(
-            "/api/research",
-            json={
-                "workflow": "investigate",
-                "company": "Apple",
-                "question": "What does Apple sell?",
-                "mode": "live",
-                "use_gemini": True,
-            },
-        )
-        assert response.status_code == 422
 
 
 def test_write_endpoints_accept_only_json_and_validate_report_kind(client):

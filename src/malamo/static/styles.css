@@ -431,18 +431,6 @@ blockquote { white-space: pre-line; }
 .run-fallback { margin-top: 12px; color: var(--warning); }
 .run-steps { margin-bottom: 0; }
 .run-steps li + li { margin-top: 8px; }
-.review-toolbar, .review-status { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 12px; }
-.review-toolbar { justify-content: space-between; margin-bottom: 6px; }
-.review-toolbar .section-title { margin: 0; }
-.review-card > [role="status"]:not(:empty) { margin-top: 8px; }
-.review-output:not(:empty) { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--divider); }
-.review-result { display: grid; gap: 9px; }
-.review-subheading { margin: 5px 0 0; font-size: 15px; }
-.review-list { margin: 0; padding-inline-start: 20px; }
-.review-list li + li { margin-top: 10px; }
-.review-citation { margin-top: 6px; padding: 6px 9px; border: 1px solid var(--divider); border-radius: 6px; background: var(--control); }
-.review-citation summary { color: var(--accent-strong); cursor: pointer; font-size: 13px; }
-.review-citation blockquote { margin-top: 5px; }
 .answer-item + .answer-item { margin-top: 12px; }
 .answer-item > .citation-row { margin-top: 5px; }
 .answer-claims { margin: 0; padding: 0; list-style: none; }

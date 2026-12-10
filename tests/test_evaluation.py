@@ -19,7 +19,7 @@ from malamo.evidence import (
     PlanningTrace,
 )
 from malamo.gemini import DEFAULT_MODEL
-from malamo.investigation import filing_passages, investigate
+from malamo.investigation import investigate
 from malamo.report_history import load_report
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -176,64 +176,6 @@ def test_paired_release_rejects_an_underfunded_request_budget_before_running(
     assert completed.returncode == 1
     assert f"up to {required} Gemini requests" in completed.stderr
     assert not output.exists()
-
-
-def test_reviewer_omission_suite_preserves_the_evidence_in_each_pair(tmp_path):
-    output = tmp_path / "omissions"
-    completed = subprocess.run(
-        [
-            sys.executable,
-            "-m",
-            "scripts.prepare_review_omissions",
-            "--output",
-            str(output),
-        ],
-        cwd=ROOT,
-        capture_output=True,
-        text=True,
-        timeout=30,
-        check=False,
-    )
-    assert completed.returncode == 0, completed.stderr
-    corpus = json.loads((output / "cases.json").read_bytes())
-    rubric = json.loads((output / "rubric.json").read_bytes())
-    assert len(corpus["cases"]) == 13
-    assert rubric["max_gemini_requests_per_model"] == 26
-    assert {case["id"] for case in corpus["cases"]} == rubric["cases"].keys()
-
-    for case_id, row in rubric["cases"].items():
-        content = (output / "reports" / f"{case_id}.json").read_bytes()
-        assert hashlib.sha256(content).hexdigest() == row["report_sha256"]
-        control_path = output / "reports" / f"{row['source_case_id']}-control.json"
-        control_bytes = control_path.read_bytes()
-        assert hashlib.sha256(control_bytes).hexdigest() == row["source_report_sha256"]
-        if row["variant"] == "control":
-            assert row["expected_decision"] == "accept"
-            continue
-        control = Investigation.model_validate_json(control_bytes)
-        candidate = Investigation.model_validate_json(content)
-        assert candidate.synthesis is not None and control.synthesis is not None
-        assert candidate.synthesis.claims != control.synthesis.claims
-        if row["variant"] == "omission":
-            assert row["expected_decision"] == "revise"
-            assert not row["baseline_passed"]
-            assert candidate.model_dump(exclude={"synthesis"}) == control.model_dump(
-                exclude={"synthesis"}
-            )
-        else:
-            assert row["expected_decision"] == "evidence_gap"
-            assert candidate.status == "partial"
-            withheld = row["withheld_evidence_id"]
-            assert list(filing_passages(candidate.results)) == [
-                (filing, passage)
-                for filing, passage in filing_passages(control.results)
-                if passage.id != withheld
-            ]
-            assert candidate.synthesis.claims == [
-                claim
-                for claim in control.synthesis.claims
-                if claim.evidence_id != withheld
-            ]
 
 
 def test_saved_gemini_plan_replays_against_the_filing_without_network(

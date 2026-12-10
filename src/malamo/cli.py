@@ -9,8 +9,6 @@ from datetime import date
 from pathlib import Path
 from secrets import token_hex
 
-from pydantic import ValidationError
-
 from malamo.agent import DEFAULT_RUN_STORE, resume_run, semantic_search, start_run
 from malamo.agent_export import export_run
 from malamo.agent_store import RunStore, RunStoreError
@@ -42,7 +40,6 @@ from malamo.report import (
     render_markdown,
 )
 from malamo.research import research
-from malamo.review import ReportReview, ReviewError, review_report
 from malamo.sec import FixtureSecSource, SecError, SecSource
 from malamo.sec import open_source as _open_source
 from malamo.synthesis import add_gemini_synthesis
@@ -246,22 +243,6 @@ def _run(
     return answer
 
 
-def _review(path: Path, model: str | None) -> ReportReview:
-    try:
-        report = Investigation.model_validate_json(path.read_bytes())
-    except (OSError, ValidationError) as exc:
-        raise ReviewError(
-            "Provide the path to a saved investigation JSON report."
-        ) from exc
-    revision_model = os.environ.get("GEMINI_MODEL", "").strip() or DEFAULT_MODEL
-    return review_report(
-        report,
-        api_key=os.environ.get("GEMINI_API_KEY", "").strip(),
-        review_model=model or revision_model,
-        revision_model=revision_model,
-    )
-
-
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="malamo", description="Research U.S. companies using SEC filings."
@@ -306,7 +287,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         choices=("adaptive", "plan"),
         help=(
             "adaptive (default with --live): Gemini chooses each step after reading "
-            "the last result. plan: the Milestone 0 one-or-two-step Gemini plan."
+            "the last result. plan: the fixed one-or-two-step Gemini plan."
         ),
     )
     investigation.add_argument(
@@ -344,15 +325,6 @@ def main(argv: Sequence[str] | None = None) -> int:
         default=Path("evals/proposed/adaptive/smoke-suite.json"),
     )
     paired.add_argument("--output", type=Path, help="Write the paired report here.")
-    review = commands.add_parser(
-        "review", help="Review a saved Gemini investigation against its SEC evidence."
-    )
-    review.add_argument(
-        "report", type=Path, help="Path to the saved investigation JSON."
-    )
-    review.add_argument(
-        "--model", help="Gemini model for review. Defaults to GEMINI_MODEL."
-    )
     evaluation = commands.add_parser(
         "evaluate", help="Score research planners against reviewed SEC fixture cases."
     )
@@ -441,8 +413,6 @@ def main(argv: Sequence[str] | None = None) -> int:
             report = _resume_run(args.run, args.run_store)
         elif args.command == "resume":
             report = _resume(args.checkpoint)
-        elif args.command == "review":
-            report = _review(args.report, args.model)
         elif args.command == "evaluate":
             report = evaluate(
                 args.cases,
@@ -474,7 +444,6 @@ def main(argv: Sequence[str] | None = None) -> int:
         SecError,
         CheckpointError,
         EvaluationError,
-        ReviewError,
         RunStoreError,
     ) as exc:
         command.error(str(exc))
@@ -489,13 +458,6 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     if isinstance(sys.stdout, io.TextIOWrapper):
         sys.stdout.reconfigure(encoding="utf-8")
-    if isinstance(report, ReportReview):
-        sys.stdout.write(report.model_dump_json(indent=2) + "\n")
-        if report.outcome == "review_failed":
-            return 1
-        if report.outcome == "partial":
-            return 3
-        return 0
     if args.format == "json":
         sys.stdout.write(report.model_dump_json(indent=2) + "\n")
     elif isinstance(report, EvaluationReport):

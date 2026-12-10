@@ -1,8 +1,7 @@
-"""Regressions for the eight Milestone 1 review findings.
+"""Regressions for defects found in review of the adaptive investigation.
 
-Each test reproduces a defect seen on the first Milestone 1 tree through the
-normal runner, resume or export path, and stays as an ordinary test after the
-fix. Gemini replies are scripted; they test orchestration and validation,
+Each test reproduces a defect through the normal runner, resume or export
+path. Gemini replies are scripted; they test orchestration and validation,
 not model quality.
 """
 

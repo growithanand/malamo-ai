@@ -27,7 +27,6 @@ from malamo.gemini import DEFAULT_MODEL
 from malamo.investigation import investigate
 from malamo.sec import FixtureSecSource
 
-SUITE_VERSION = "malamo-adaptive-smoke/1"
 Arm = Literal["fixed_plan", "adaptive"]
 
 

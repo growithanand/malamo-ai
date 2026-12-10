@@ -1,27 +1,28 @@
 # MALAMO roadmap
 
-Milestone 1 is complete: the adaptive Gemini investigation runs live with verified figures, cited management explanations and honest partial answers. A live second search that recovers missing evidence has not yet been demonstrated. Hybrid retrieval (H1) now ranks the adaptive investigation's filing searches, with a persistent embedding cache and a disclosed keyword fallback. [Hybrid filing search](docs/usage.md#hybrid-filing-search). Next: a simple cloud deployment. [ADR 0013](docs/decisions/0013-adaptive-research-agent.md) · [Live results](docs/evaluation-adaptive.md#results-december-9-2026)
+## Current state
 
-| Milestone | Research experience | Acceptance |
-| --- | --- | --- |
-| 0 · Durable finalization | A live investigation can recover from a failed or interrupted synthesis using saved evidence. | Checkpoint the pending state before calling Gemini. Exercise crash recovery, missing credentials, and duplicate resume on the real CLI and web paths. Keep execution and coverage visible. |
-| 1 · One adaptive investigation | Investigate earnings, cash from operations, and capital spending with two scoped SEC tools and one Gemini research agent. | Use the structured SDK path. Verify original-question coverage, issuer and fiscal scope, evidence-bound financial claims, and deadline and budget enforcement across dispatch and recovery. Retain the scripted recovery, changed-direction, early-stop, and unresolved cases. |
-| 2 · Invite-only cloud pilot | Run annual investigations for a published issuer set, inspect evidence, and reopen run history. | Add authenticated ownership, a bounded worker and queue, resumable event delivery, cancellation, a persistent quota ledger, and backup and restore checks. Ship the pilot after approved live smoke tests. |
-| 3 · Indexed hybrid retrieval | Follow leads across indexed annual filings. | A warm run makes zero document embedding requests. Surface lexical degradation and compare H1 with the keyword baseline under a frozen protocol. Use the independent holdout only with separate approval. |
-| 4 · Broader financial research | Compare two companies, follow disclosures into tables and notes, and handle historical issuer identities. | Validate comparable metric definitions and period alignment. Expand coverage when benchmark cases establish a need. |
+- Live investigations run as an adaptive Gemini agent with verified figures, cited management explanations and explicit partial answers. [ADR 0013](docs/decisions/0013-adaptive-research-agent.md) · [Live results](docs/evaluation-adaptive.md#results-december-9-2026)
+- Filing searches use hybrid retrieval (H1) with a persistent embedding cache and a disclosed keyword fallback. [Hybrid filing search](docs/usage.md#hybrid-filing-search)
+- The web workspace is ready for a single-instance deployment behind a shared password. [Deployment](docs/deployment.md)
 
-## Research orchestration
+## Next
 
-| Option | Execution and tools | Context, persistence, and recovery | Tracing and operating cost |
-| --- | --- | --- | --- |
-| Structured next action through the existing Gemini SDK | Gemini returns a validated tool request, final answer, or abstention. Python owns the dispatch, deduplication, and before-call limits. A small action set reuses the current structured client and test transport. | Build each prompt from the persisted evidence and open questions. Reconstruct the next request directly from application state after a crash. MALAMO maintains context selection and action schemas as tools grow. | Add explicit model and tool spans at the current boundaries. Reuses the existing runtime and SQLite. A short loop is easy to review, while a larger tool catalog or branching runner increases maintenance. |
-| Native Gemini function calling | Declare typed tools and handle returned calls and results explicitly. Keep scope, parallelism, budgets, validation, and final report approval with the application. | Persist call IDs and the provider steps required to continue, including signatures where applicable. With the current stateless Interactions setup, replay the required history and measure context growth. Provider-stored interactions are a separate retention decision. | Normalize native call and result events to the same trace shape. The deployment remains an SDK client, with additional tests for malformed calls, incomplete streams, and stateless restart. |
-| Google ADK as the research runtime | Let an ADK runner schedule model and tool calls through agents, tool wrappers, callbacks, and run configuration. Enforce financial scope and reserve attempts in MALAMO tools and provider middleware. ADK's model call ceiling covers one part of the budget. | ADK offers session events, compaction, and invocation resume. Keep source evidence and the paid-call ledger in MALAMO. Verify that compaction retains provenance and that a crash between a tool result and its session event can reuse the saved result. | ADK provides tracing integration and can run alongside Starlette. A persistent ADK database session service adds the `google-adk[db]` dependencies and a session schema. The existing in-memory reviewer gives local experience with the runner. |
+| Work | Done when |
+| --- | --- |
+| Deploy | The hosted workspace passes the post-deploy smoke test, including a filing search that runs hybrid retrieval without fallback. |
+| Workspace polish | Manual testing of the main flows is complete and the interface reflects the live-only product. |
+| Evidence recovery | A live run shows a second search recovering evidence the first one missed. |
+| Measure H1 in the agent | Hybrid and keyword ranking are compared inside the agent on the same reviewed questions, under a frozen protocol and an approved budget. |
 
-Use the **structured next-action path for the first two-tool slice**. It reuses the existing model transport and keeps the new code focused on validating an action, committing evidence, and feeding the next turn. Use a single shared contract for tool inputs, evidence IDs, attempt counters, and event records. Exercise a useful follow-up, an invalid tool argument, a duplicate action, and a crash at finalization through all three candidate paths before growing the orchestration layer. Select native calls if they simplify the interaction or improve tool selection without sacrificing replay and budgets. Select ADK if its scheduling and persistence materially reduce application code while meeting the same safety and recovery checks. Evaluate any live variants only after approval. [Gemini function calling](https://aistudio.google.com/docs/function-calling) · [Gemini Interactions state](https://aistudio.google.com/docs/interactions-overview) · [ADK run configuration](https://github.com/google/adk-docs/blob/main/docs/runtime/runconfig.md) · [ADK invocation recovery](https://github.com/google/adk-python/blob/main/docs/guides/apps/resumability/index.md)
+## Later
 
-## Investigation evaluation
+- **Wider access.** Per-user accounts, a persistent quota ledger, a bounded worker queue and backups, if the workspace is opened beyond a shared password.
+- **Indexed filings.** Pre-embed a published issuer set so a warm run makes no document embedding requests.
+- **Broader research.** Compare two companies, follow disclosures into tables and notes, and handle historical issuer identities, once benchmark cases establish the need.
 
-Continue using MALAMO's existing evaluation tools, development cases, scripted demonstrations, and versioned report and trace exports. Keep deterministic financial, scope, citation, and recovery checks as release gates. Run the existing keyword retrieval baseline and preserve grouped evidence annotations, historical records, and the independent holdout. Extend the development evaluations when a new case or measure can establish a meaningful product improvement.
+## Evaluation rules
 
-After separate approval for live evaluation, compare the fixed-plan and adaptive workflows on the same reviewed questions, SEC snapshots, model, keyword ranker, and review setting. Use the same reviewed answer criteria for both arms. Grade completeness, financial accuracy, evidence support, analytical depth, and appropriate abstention. Use the traces to assess whether a follow-up closed a material gap and whether additional work justified its latency and cost. Freeze the protocol and estimate the run budget before seeking approval. [Adaptive evaluation plan](docs/evaluation-adaptive.md)
+- Deterministic financial, scope, citation and recovery checks are release gates.
+- Live evaluations need a frozen protocol and an approved budget. The fixed-plan workflow remains the comparator. [Adaptive evaluation plan](docs/evaluation-adaptive.md)
+- The independent retrieval holdout is used only with separate approval.
