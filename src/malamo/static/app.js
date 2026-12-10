@@ -51,6 +51,7 @@ const metricNames = {
   capital_expenditure: "Cash capital expenditure",
   revenue_growth: "Revenue growth",
   operating_margin: "Operating margin",
+  net_margin: "Net margin",
   free_cash_flow: "Free cash flow",
 };
 const trendMetrics = ["revenue", "operating_cash_flow", "free_cash_flow"];
@@ -1619,7 +1620,7 @@ function reportFindings(report) {
   return texts.filter(Boolean).slice(0, 12).map((text) => text.slice(0, 800));
 }
 
-function beginFollowUp(report) {
+function beginFollowUp(report, question = "") {
   if (!report.issuer) return;
   state.exploreDraft = null;
   state.starter = null;
@@ -1629,7 +1630,7 @@ function beginFollowUp(report) {
     findings: reportFindings(report),
   };
   ui.workflow.value = "investigate";
-  ui.question.value = "";
+  ui.question.value = question.slice(0, 600);
   ui.source.value = report.mode;
   ui.cutoff.value = report.as_of;
   syncForm();
@@ -1790,7 +1791,8 @@ function agentRecord(record, evidence) {
     };
   }
   const change = record.id.startsWith("calc:change");
-  const base = String(record.metric || "").replace(/^change_in_/, "");
+  const relative = record.id.startsWith("calc:pct_change");
+  const base = String(record.metric || "").replace(/^(?:pct_)?change_in_/, "");
   const name = metricNames[base] || base.replaceAll("_", " ") || "Figure";
   const inputs = (record.inputs || []).map((id) => evidence.get(id)).filter(Boolean).map((input) => [
     `${metricNames[input.metric] || input.metric}, ${dateText(input.period_end)}`,
@@ -1798,9 +1800,9 @@ function agentRecord(record, evidence) {
   ]);
   return {
     key: record.id,
-    label: change ? `Change in ${name.toLowerCase()}` : `${name}, calculated`,
+    label: relative ? `Percentage change in ${name.toLowerCase()}` : change ? `Change in ${name.toLowerCase()}` : `${name}, calculated`,
     sub: "Calculated by MALAMO from reported figures",
-    value: amount(record.value, record.unit, { exact: true, delta: change }),
+    value: relative ? `${Number(record.value) > 0 ? "+" : ""}${record.value}%` : amount(record.value, record.unit, { exact: true, delta: change }),
     facts: [["Formula", record.formula], ...inputs],
   };
 }
@@ -1962,14 +1964,16 @@ const findingLabels = {
   interpretation: "Interpretation",
 };
 const coverageLabels = { answered: "Answered", partial: "Partly answered", unknown: "Not answered" };
-const REMOVED_NOTE = /^Finding \d+ was removed/;
+const REMOVED_NOTE = /^(?:Finding \d+|The summary) was removed/;
 
 // How much of the question the validated evidence answers, independent of
 // whether the run finished or was interrupted.
 function answerCoverage({ kind, report }) {
   if (report.agent) {
-    if (!report.agent.findings.length) return "none";
-    return report.status === "complete" ? "answered" : "partial";
+    const { agent } = report;
+    if (!agent.findings.length) return "none";
+    const open = agent.parts.some((part) => part.origin === "question" && part.status !== "answered");
+    return open || agent.unknowns.length || report.interruption ? "partial" : "answered";
   }
   if (report.status === "failed") return "none";
   if (kind === "ask" && !report.claims?.length && !report.passages?.length) return "none";
@@ -2023,18 +2027,29 @@ function renderCoverage(parts) {
   return list;
 }
 
-function renderAgentAnswer(agent, citations) {
-  const section = reportSection("Answer");
+function agentRecords(agent) {
   const evidence = new Map(agent.evidence.map((record) => [record.id, record]));
   const records = new Map();
-  const recordFor = (id) => {
+  return (id) => {
     if (!evidence.has(id)) return null;
     if (!records.has(id)) records.set(id, agentRecord(evidence.get(id), evidence));
     return records.get(id);
   };
+}
+
+function renderAgentAnswer(agent, citations, recordFor) {
+  const answer = reportSection("Answer");
+  if (agent.summary) {
+    answer.append(
+      element("p", "answer-summary", agent.summary),
+      element("p", "answer-summary-note", "Written by Gemini from the validated findings below. Every figure in it was checked against them."),
+    );
+  }
   const questionParts = agent.parts.filter((part) => part.origin === "question");
   const unanswered = questionParts.some((part) => part.status !== "answered");
-  if (questionParts.length > 1 || unanswered) section.append(renderCoverage(questionParts));
+  if (questionParts.length > 1 || unanswered) answer.append(renderCoverage(questionParts));
+  // With a summary, the findings support it in their own section.
+  const section = agent.summary ? reportSection("Findings", "Each checked against its cited SEC evidence") : answer;
 
   // Findings are grouped under the part they answer, in the order of the parts.
   const order = new Map(agent.parts.map((part, index) => [part.requirement_id ? `req:${part.requirement_id}` : `part:${part.part.toLowerCase()}`, index]));
@@ -2062,18 +2077,41 @@ function renderAgentAnswer(agent, citations) {
     for (const finding of group.items) block.append(renderFinding(finding, recordFor, citations));
     section.append(block);
   }
-  return section;
+  return section === answer ? { answer } : { answer, findings: section };
 }
 
-function renderKeyFigures(changes, financial, citations) {
+function percentText(value) {
+  if (value === null || value === undefined || value === "") return null;
+  const number = Number(value);
+  if (!Number.isFinite(number)) return null;
+  return `${number > 0 ? "+" : number < 0 ? "-" : ""}${Math.abs(number).toFixed(1)}%`;
+}
+
+function changeTone(value) {
+  const number = Number(value);
+  return number > 0 ? "gain" : number < 0 ? "loss" : "";
+}
+
+// The agent's own record for a figure, so the table and the findings share
+// one numbered source; saved fixed-plan reports cite the financial facts.
+function keyFigureSource(change, end, ids, financial, agentRecord) {
+  if (agentRecord) {
+    const found = agentRecord(`calc:${change.metric}:${end}`)
+      || agentRecord.byFigure?.(change.metric, end);
+    if (found) return [found];
+  }
+  return ids.map((id) => factRecord(id, financial?.evidence?.[id], change.metric));
+}
+
+function renderKeyFigures(changes, financial, citations, agentRecord = null) {
   const section = reportSection("Key figures", "Reported in 10-K filings; changes calculated by MALAMO");
   const table = element("table", "figures-table");
   const [first] = changes;
   const sameYears = changes.every((c) => c.earlier_end === first.earlier_end && c.later_end === first.later_end);
   const head = element("tr");
-  const columns = ["Metric", sameYears ? `FY ${first.earlier_end.slice(0, 4)}` : "Earlier", sameYears ? `FY ${first.later_end.slice(0, 4)}` : "Later", "Change", ""];
+  const columns = ["Metric", sameYears ? `FY ${first.earlier_end.slice(0, 4)}` : "Earlier", sameYears ? `FY ${first.later_end.slice(0, 4)}` : "Later", "Change", "% change", ""];
   for (const label of columns) {
-    const cell = element("th", label ? "" : "figure-bar-cell", label);
+    const cell = element("th", label ? (label === "% change" ? "figure-percent" : "") : "figure-bar-cell", label);
     cell.scope = "col";
     if (!label) cell.append(element("span", "visually-hidden", "Comparison"));
     head.append(cell);
@@ -2081,22 +2119,35 @@ function renderKeyFigures(changes, financial, citations) {
   const thead = element("thead");
   thead.append(head);
   const body = element("tbody");
+  let ratios = false;
   for (const change of changes) {
     const row = element("tr");
     const name = element("th", "", metricNames[change.metric] || change.metric);
     name.scope = "row";
-    const ids = [...change.earlier_evidence_ids, ...change.later_evidence_ids];
-    appendCitations(name, ids.map((id) => citations.cite(factRecord(id, financial?.evidence?.[id], change.metric))));
+    const sources = [
+      ...keyFigureSource(change, change.earlier_end, change.earlier_evidence_ids, financial, agentRecord),
+      ...keyFigureSource(change, change.later_end, change.later_evidence_ids, financial, agentRecord),
+    ];
+    appendCitations(name, sources.map((record) => citations.cite(record)));
     const earlier = element("td", "", amount(change.earlier_value, change.unit));
     earlier.title = amount(change.earlier_value, change.unit, { exact: true });
     const later = element("td", "", amount(change.later_value, change.unit));
     later.title = amount(change.later_value, change.unit, { exact: true });
-    const delta = Number(change.absolute_change);
-    const diff = element("td", `figure-change ${delta > 0 ? "gain" : delta < 0 ? "loss" : ""}`.trim(), amount(change.absolute_change, change.unit, { delta: true }));
+    const diff = element("td", `figure-change ${changeTone(change.absolute_change)}`.trim(), amount(change.absolute_change, change.unit, { delta: true }));
     diff.title = amount(change.absolute_change, change.unit, { exact: true, delta: true });
+    const relative = percentText(change.percent_change);
+    const percent = element("td", `figure-change figure-percent ${relative ? changeTone(change.percent_change) : "figure-na"}`.trim(), relative || "—");
+    if (relative) percent.title = `${change.percent_change}%`;
+    else {
+      percent.title = change.unit === "percent" ? "Ratios change in percentage points" : "Not meaningful from a zero or negative base";
+      percent.setAttribute("aria-label", "Not applicable");
+    }
+    // Narrow screens show the percentage under the amount, in one column.
+    if (relative) diff.append(element("span", `figure-change-stacked ${changeTone(change.percent_change)}`.trim(), relative));
+    if (change.unit === "percent") ratios = true;
     const bars = element("td", "figure-bar-cell");
     const values = [Number(change.earlier_value), Number(change.later_value)];
-    if (values.every((value) => Number.isFinite(value) && value >= 0) && Math.max(...values) > 0) {
+    if (change.unit === "USD" && values.every((value) => Number.isFinite(value) && value >= 0) && Math.max(...values) > 0) {
       const top = Math.max(...values);
       const pair = element("div", "figure-bars");
       pair.setAttribute("aria-hidden", "true");
@@ -2107,7 +2158,7 @@ function renderKeyFigures(changes, financial, citations) {
       });
       bars.append(pair);
     }
-    row.append(name, earlier, later, diff, bars);
+    row.append(name, earlier, later, diff, percent, bars);
     body.append(row);
   }
   table.append(thead, body);
@@ -2116,8 +2167,23 @@ function renderKeyFigures(changes, financial, citations) {
   section.append(wrap);
   const ends = [...new Set(changes.flatMap((c) => [c.earlier_end, c.later_end]))].sort().map(dateText);
   const caption = element("p", "figures-caption", `Fiscal years ended ${listText(ends)}.`);
+  if (ratios) caption.append(" Margins change in percentage points (pp).");
   caption.append(element("span", "bar-note", " The lighter bar is the earlier year."));
   section.append(caption);
+  return section;
+}
+
+function renderFollowUps(report) {
+  const questions = report.agent?.follow_up_questions || [];
+  if (!questions.length || !report.issuer) return null;
+  const section = reportSection("Suggested follow-up questions", "Opens Research with the question filled in");
+  const list = element("ul", "follow-up-list");
+  for (const question of questions) {
+    const item = element("li");
+    item.append(action(question, () => beginFollowUp(report, question), "follow-up-question"));
+    list.append(item);
+  }
+  section.append(list);
   return section;
 }
 
@@ -2134,12 +2200,19 @@ function renderLimits(items) {
 function renderNotice(payload) {
   const { report } = payload;
   const stop = report.interruption;
-  if (report.status === "complete" && !payload.research_fallback) return null;
-  const failed = report.status === "failed";
   const coverage = answerCoverage(payload);
+  if (report.agent ? coverage === "answered" && !stop : report.status === "complete" && !payload.research_fallback) return null;
+  const failed = report.status === "failed";
   const notice = element("div", `notice ${failed ? "notice-failed" : ""}`.trim());
-  let title = "Partial answer";
+  let title = "Partly answered";
   let text = "Parts of the question are not supported by the evidence MALAMO found. They are marked below.";
+  if (report.agent) {
+    const parts = report.agent.parts.filter((part) => part.origin === "question");
+    const open = parts.filter((part) => part.status !== "answered").length;
+    text = open
+      ? `${open} of ${parts.length} ${parts.length === 1 ? "part" : "parts"} of the question ${open === 1 ? "isn't" : "aren't"} supported by validated evidence. ${open === 1 ? "It's" : "They're"} marked in the answer below.`
+      : "The evidence leaves some questions open. They're listed under What this report can't tell you.";
+  }
   if (coverage === "none") {
     title = "No supported answer";
     text = "MALAMO did not find SEC evidence that supports an answer to this question, so this report has no findings."
@@ -2171,12 +2244,25 @@ function disclosure(title, content) {
   return details;
 }
 
-function renderAgentSteps(agent) {
+const runOutcomes = {
+  answered: "Finished. Gemini completed its answer.",
+  abstained: "Finished. Gemini found the evidence insufficient to answer.",
+  invalid_final: "Stopped. No finding in Gemini's answer passed validation.",
+  attempt_budget: "Stopped at the Gemini request limit.",
+  deadline: "Stopped at the time limit.",
+  context_limit: "Stopped at the context size limit.",
+  model_error: "Stopped by a Gemini error.",
+  invalid_scope: "Stopped. The question is outside the research scope.",
+  configuration: "Stopped. The run could not be configured.",
+};
+
+function renderAgentSteps(agent, coverage) {
   const wrap = element("div");
   const usage = agent.usage;
   const summary = element("dl", "run-details");
   const rows = [
-    ["Outcome", (agent.stop_reason || agent.phase).replaceAll("_", " ")],
+    ["Execution", runOutcomes[agent.stop_reason] || sentenceCase((agent.stop_reason || agent.phase).replaceAll("_", " "))],
+    ["Answer coverage", coverageBadges[coverage]?.[0]],
     ["Gemini requests", `${usage.generation_attempts} of ${usage.generation_attempt_limit} allowed`
       + (usage.generation_attempts_unknown ? ` (${usage.generation_attempts_unknown} unknown)` : "")],
     ["Tool calls", `${usage.tool_invocations} of ${usage.tool_invocation_limit} allowed`],
@@ -2214,7 +2300,7 @@ function renderMethod(payload, trace, validation) {
     element("p", "", "The research steps, exact figures and SEC documents behind this report."),
   );
   let traceDetails = null;
-  if (report.agent) method.append(disclosure("Research steps", renderAgentSteps(report.agent)));
+  if (report.agent) method.append(disclosure("Research steps", renderAgentSteps(report.agent, answerCoverage(payload))));
   if (trace) {
     traceDetails = disclosure("Trace a reported figure", trace.section);
     method.append(traceDetails);
@@ -2224,8 +2310,8 @@ function renderMethod(payload, trace, validation) {
     const list = element("ul", "limits");
     for (const note of validation) list.append(element("li", "", note));
     const wrap = element("div");
-    wrap.append(element("p", "result-meta", "MALAMO removes any finding that its evidence does not support."), list);
-    method.append(disclosure(`Findings removed during validation (${validation.length})`, wrap));
+    wrap.append(element("p", "result-meta", "MALAMO removes any statement that its cited evidence does not support. Removed statements don't change the answer coverage unless a part of the question is left unanswered."), list);
+    method.append(disclosure(`Statements removed during validation (${validation.length})`, wrap));
   }
   const sources = new Set((report.sources || []).map((source) => `${source.url} ${source.sha256}`));
   method.append(disclosure(`SEC documents retrieved (${sources.size})`, renderSources(report.sources)));
@@ -2291,9 +2377,19 @@ function renderResult(payload, { saved = false, focus = false } = {}) {
 
   const body = [];
   const agent = report.agent;
-  if (agent) body.push(renderAgentAnswer(agent, citations));
+  const recordFor = agent ? agentRecords(agent) : null;
+  if (recordFor) {
+    const figures = new Map();
+    for (const record of agent.evidence) {
+      if (record.kind === "reported_fact" && record.metric && record.period_end) figures.set(`${record.metric}:${record.period_end}`, record.id);
+    }
+    recordFor.byFigure = (metric, end) => (figures.has(`${metric}:${end}`) ? recordFor(figures.get(`${metric}:${end}`)) : null);
+  }
+  const answer = agent ? renderAgentAnswer(agent, citations, recordFor) : null;
+  if (answer) body.push(answer.answer);
   else body.push(...renderLegacyAnswer(payload, citations, reports));
-  if (report.metric_changes?.length) body.push(renderKeyFigures(report.metric_changes, financial, citations));
+  if (report.metric_changes?.length) body.push(renderKeyFigures(report.metric_changes, financial, citations, recordFor));
+  if (answer?.findings) body.push(answer.findings);
   for (const [tool, item] of reports) {
     if (tool === "research" && !report.metric_changes?.length && item.fiscal_years?.length) {
       const section = reportSection(kind === "research" ? "Annual financials" : "Annual figures");
@@ -2320,6 +2416,8 @@ function renderResult(payload, { saved = false, focus = false } = {}) {
   const general = [...notes].filter((note) => !REMOVED_NOTE.test(note) && !(agent && UNRESOLVED_NOTE.test(note)));
   const limits = renderLimits([...(agent?.unknowns || []), ...(agent?.limitations || []), ...general]);
   if (limits) body.push(limits);
+  const followUps = renderFollowUps(report);
+  if (followUps) body.push(followUps);
   if (!body.length) body.push(element("p", "empty-answer", "This run did not return findings."));
 
   const built = renderMethod(payload, trace, validation);

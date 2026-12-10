@@ -29,6 +29,7 @@ METRIC_LABELS = {
     "capital_expenditure": "Cash capital expenditure",
     "revenue_growth": "Revenue growth",
     "operating_margin": "Operating margin",
+    "net_margin": "Net margin",
     "free_cash_flow": "Free cash flow",
 }
 
@@ -91,6 +92,13 @@ def derived_metrics(
             reported["revenue"],
             "percent",
             "operating income / revenue * 100",
+            lambda income, revenue: income / revenue * 100,
+        ),
+        "net_margin": _calculate(
+            reported["net_income"],
+            reported["revenue"],
+            "percent",
+            "net income / revenue * 100",
             lambda income, revenue: income / revenue * 100,
         ),
         "free_cash_flow": _calculate(

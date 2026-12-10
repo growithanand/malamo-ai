@@ -14,7 +14,7 @@ from concurrent.futures import ThreadPoolExecutor
 from concurrent.futures import TimeoutError as FutureTimeout
 from dataclasses import dataclass, field
 from datetime import date
-from decimal import Context, Decimal, localcontext
+from decimal import ROUND_HALF_EVEN, Context, Decimal, localcontext
 from typing import Annotated, Any, Literal, Protocol
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError
@@ -52,6 +52,7 @@ MetricName = Literal[
     "capital_expenditure",
     "free_cash_flow",
     "operating_margin",
+    "net_margin",
     "revenue_growth",
 ]
 REPORTED_METRICS = (
@@ -61,7 +62,9 @@ REPORTED_METRICS = (
     "operating_cash_flow",
     "capital_expenditure",
 )
-DERIVED_METRICS = ("free_cash_flow", "operating_margin", "revenue_growth")
+DERIVED_METRICS = ("free_cash_flow", "operating_margin", "net_margin", "revenue_growth")
+# Derived ratios: a level for one year, never summed into a USD change.
+RATIO_METRICS = {"operating_margin", "net_margin", "revenue_growth"}
 DEFAULT_METRICS = (*REPORTED_METRICS, "free_cash_flow")
 # Upper bounds used to check that a tool fits the remaining logical SEC read
 # budget before it starts. Each logical read is one document; LiveSecSource
@@ -413,7 +416,7 @@ def reusable(
     years = set(args.fiscal_years or [])
     committed = [evidence[i] for i in result.get("evidence_ids", []) if i in evidence]
     for metric in args.metrics or DEFAULT_METRICS:
-        if metric in {"operating_margin", "revenue_growth"}:
+        if metric in RATIO_METRICS:
             levels = [r for r in committed if r.metric == metric]
             if not levels or (
                 years
@@ -541,6 +544,8 @@ def _annual_financials(
         needed |= {"operating_cash_flow", "capital_expenditure"}
     if "operating_margin" in needed:
         needed |= {"operating_income", "revenue"}
+    if "net_margin" in needed:
+        needed |= {"net_income", "revenue"}
     if "revenue_growth" in needed:
         needed.add("revenue")
     for year in report.fiscal_years:
@@ -576,7 +581,7 @@ def _annual_financials(
     if len(years) >= 2 and years[-1].start and years[-2].end:
         earlier, later = years[-2], years[-1]
         for metric in wanted:
-            if metric in {"operating_margin", "revenue_growth"}:
+            if metric in RATIO_METRICS:
                 continue
             before = _year_record(records, metric, earlier.end)
             after = _year_record(records, metric, later.end)
@@ -600,6 +605,29 @@ def _annual_financials(
                 f"ending {earlier.end}",
                 inputs=[before.id, after.id],
             )
+            # The relative change, only from a positive base: a percentage of
+            # a loss or a zero is not meaningful.
+            base = Decimal(before.value)
+            if before.unit == "USD" and base > 0:
+                with localcontext(Context(prec=50, rounding=ROUND_HALF_EVEN)):
+                    percent = (delta / base * 100).quantize(Decimal("0.0001"))
+                percent_id = f"calc:pct_change:{metric}:{earlier.end}:{later.end}"
+                records[percent_id] = EvidenceRecord(
+                    id=percent_id,
+                    kind="calculation",
+                    action_id=action_id,
+                    issuer_cik=issuer.cik,
+                    period_start=earlier.end,
+                    period_end=later.end,
+                    fiscal_year=after.fiscal_year,
+                    metric=f"pct_change_in_{metric}",
+                    unit="percent",
+                    value=percent,
+                    formula=f"({metric} for year ending {later.end} - {metric} for "
+                    f"year ending {earlier.end}) / {metric} for year ending "
+                    f"{earlier.end} * 100",
+                    inputs=[before.id, after.id],
+                )
     if not records:
         status = "error" if report.status == "failed" else "empty"
     else:

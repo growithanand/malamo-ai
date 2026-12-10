@@ -121,6 +121,7 @@ _NAMED_COMPANY = (
 )
 _FORMULAS = {
     "operating_margin": "Operating income divided by revenue.",
+    "net_margin": "Net income divided by revenue.",
     "revenue_growth": "Change in revenue divided by the prior period's revenue.",
     "free_cash_flow": "Operating cash flow minus cash capital expenditure.",
 }

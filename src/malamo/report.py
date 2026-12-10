@@ -283,7 +283,20 @@ def _render_agent(report: Investigation) -> list[str]:
     agent = report.agent
     assert agent is not None
     evidence = {record.id: record for record in agent.evidence}
-    output = ["", "## Findings", ""]
+    output = []
+    if agent.summary:
+        output.extend(
+            [
+                "",
+                "## Summary",
+                "",
+                _markdown_text(agent.summary),
+                "",
+                "_Written by Gemini from the validated findings below; every figure "
+                "in it was checked against them._",
+            ]
+        )
+    output.extend(["", "## Findings", ""])
     if not agent.findings:
         output.append("- No supported findings.")
     for kind, title in _FINDING_TITLES.items():
@@ -323,6 +336,9 @@ def _render_agent(report: Investigation) -> list[str]:
     if agent.limitations:
         output.extend(["", "### Limitations", ""])
         output.extend(f"- {_markdown_text(item)}" for item in agent.limitations)
+    if agent.follow_up_questions:
+        output.extend(["", "### Suggested follow-up questions", ""])
+        output.extend(f"- {_markdown_text(q)}" for q in agent.follow_up_questions)
     usage = agent.usage
     stop = (agent.stop_reason or agent.phase).replace("_", " ")
     collection = (agent.collection_stop or "").replace("_", " ")
@@ -497,6 +513,8 @@ def render_investigation(report: Investigation) -> str:
                 if change.unit == "USD":
                     units = " million USD"
                     delta_text = f"{delta / 1_000_000:+,.2f} million USD"
+                    if change.percent_change is not None:
+                        delta_text += f", {change.percent_change:+,.2f}%"
                 else:
                     units = ""
                     delta_text = f"{delta:+,.2f} percentage points"

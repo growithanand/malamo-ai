@@ -668,6 +668,17 @@ ul, ol { margin: 0; }
 }
 .cite:hover, .cite[aria-expanded="true"] { background: var(--accent); color: var(--accent-ink); }
 .empty-answer { color: var(--ink-2); font-size: 15px; }
+.answer-summary {
+  max-width: 64ch;
+  font-family: var(--serif);
+  font-size: 21px;
+  line-height: 1.55;
+  letter-spacing: -.006em;
+  font-optical-sizing: auto;
+  text-wrap: pretty;
+}
+.answer-summary-note { margin: 10px 0 24px; color: var(--ink-3); font-size: 12.5px; }
+.answer-summary-note:last-child { margin-bottom: 0; }
 
 /* Key figures */
 .figures-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
@@ -686,6 +697,31 @@ ul, ol { margin: 0; }
 .figure-value-button { padding: 0; border: 0; background: none; font: inherit; text-decoration: underline dotted var(--ink-3); text-underline-offset: 4px; }
 .figure-value-button:hover { color: var(--accent-strong); text-decoration-color: currentColor; }
 .figures-caption { margin-top: 10px; color: var(--ink-3); font-size: 12px; }
+.figures-table .figure-na { color: var(--ink-3); font-weight: 400; }
+.figure-change-stacked { display: none; }
+
+/* Suggested follow-ups */
+.follow-up-list { display: grid; padding: 0; border-top: 1px solid var(--line); list-style: none; }
+.follow-up-list li { border-bottom: 1px solid var(--line); }
+.button.follow-up-question {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  padding: 12px 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: 17px;
+  font-weight: 400;
+  line-height: 1.45;
+  text-align: left;
+  white-space: normal;
+  box-shadow: none;
+}
+.button.follow-up-question:hover { background: none; color: var(--accent-strong); }
+.button.follow-up-question:focus-visible { outline-offset: 2px; }
 
 /* Limits */
 .limits { display: grid; gap: 8px; padding: 0; list-style: none; }
@@ -1201,7 +1237,11 @@ h4.md-heading { color: var(--ink-2); font-size: 14px; }
   .starter-list { grid-template-columns: minmax(0, 1fr); }
   .starter:nth-child(even) { padding-left: 2px; border-left: 0; }
   .prose, .finding-text { font-size: 17px; }
+  .answer-summary { font-size: 19px; }
   .figure-bar-cell, .bar-note { display: none; }
+  .figures-table .figure-percent { display: none; }
+  .figure-change-stacked { display: block; margin-top: 2px; font-size: 13px; }
+  .figures-table td { padding-left: 12px; }
   .comparison-grid, .change-grid { grid-template-columns: minmax(0, 1fr); }
   .run-details { grid-template-columns: minmax(0, 1fr); }
   .run-details dt { padding-bottom: 0; border-bottom: 0; }

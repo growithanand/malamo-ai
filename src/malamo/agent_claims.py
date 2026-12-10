@@ -92,13 +92,36 @@ class Claim:
         return (self.value > 0) - (self.value < 0)
 
 
+# Rates that are the percentage change of a reported metric: "revenue
+# growth of -20.2%" and "revenue fell 20.2%" state the same verified figure.
+RATE_OF = {"revenue_growth": "revenue"}
+_RATE_PATTERNS = {
+    metric: re.compile(PROSE_PATTERNS[metric], re.I)
+    for metric in RATE_OF
+    if metric in PROSE_PATTERNS
+}
+
+
+def _base_metric(metric: str) -> tuple[str, bool]:
+    """The reported metric a record measures, and whether it is a change."""
+    for prefix in ("change_in_", "pct_change_in_"):
+        if metric.startswith(prefix):
+            return metric.removeprefix(prefix), True
+    if metric in RATE_OF:
+        return RATE_OF[metric], True
+    return metric, False
+
+
 def claim_of(
     record: EvidenceRecord, evidence: dict[str, EvidenceRecord]
 ) -> Claim | None:
     if record.kind not in QUANTITATIVE or record.value is None or not record.metric:
         return None
-    change = record.metric.startswith("change_in_")
-    inputs = [evidence[i] for i in record.inputs if i in evidence]
+    metric, change = _base_metric(record.metric)
+    inputs = sorted(
+        (evidence[i] for i in record.inputs if i in evidence),
+        key=lambda r: r.period_end or date.min,
+    )
     if change and len(inputs) == 2:
         start = frozenset(record_labels(inputs[0], evidence))
         end = frozenset(record_labels(inputs[1], evidence))
@@ -107,13 +130,15 @@ def claim_of(
     return Claim(
         id=record.id,
         cik=record.issuer_cik,
-        metric=record.metric.removeprefix("change_in_"),
+        metric=metric,
         figure="change" if change else "level",
         unit=record.unit or "",
         value=Decimal(record.value),
         start=start,
         end=end,
-        period_start=record.period_start,
+        period_start=inputs[0].period_end
+        if change and len(inputs) == 2
+        else record.period_start,
         period_end=record.period_end,
     )
 
@@ -126,7 +151,8 @@ def _money(value: Decimal, unit: str) -> str:
     sign = "-" if value < 0 else ""
     size = abs(value)
     if unit == "percent":
-        return f"{value.normalize():f}%"
+        # Published at two decimals; the verified line keeps every digit.
+        return f"{value.quantize(Decimal('0.01')).normalize():f}%"
     if unit != "USD":
         return f"{sign}{_amount(size)} {unit}"
     if size >= 10**9:
@@ -154,6 +180,41 @@ def render(claim: Claim) -> str:
         f"{label} {verb}{by} from {_period(claim.start, claim.period_start)} "
         f"to {_period(claim.end, claim.period_end)}."
     )
+
+
+def render_all(claims: list[Claim]) -> str:
+    """Sentences for the cited claims; an amount and a percentage change of
+    the same metric and years read as one sentence."""
+    percents = {
+        (c.metric, c.start, c.end): c
+        for c in claims
+        if c.figure == "change" and c.unit == "percent"
+    }
+    used: set[str] = set()
+    sentences = []
+    for claim in claims:
+        if claim.id in used:
+            continue
+        key = (claim.metric, claim.start, claim.end)
+        percent = percents.get(key)
+        if (
+            claim.figure == "change"
+            and claim.unit == "USD"
+            and claim.sign
+            and percent is not None
+            and percent.sign == claim.sign
+            and percent.id not in used
+        ):
+            used |= {claim.id, percent.id}
+            text = render(claim)
+            by = f"by {_money(abs(claim.value), claim.unit)}"
+            sentences.append(
+                text.replace(by, f"{by} ({_money(abs(percent.value), 'percent')})", 1)
+            )
+            continue
+        used.add(claim.id)
+        sentences.append(render(claim))
+    return " ".join(dict.fromkeys(sentences))
 
 
 def verified_line(claim: Claim) -> str:
@@ -321,14 +382,63 @@ def bind_text(text: str, claims: list[Claim], passage_text: str) -> str | None:
     """
     passage_numbers = _numbers(passage_text) if passage_text else []
     carried: str | None = None
+    carried_figure: str | None = None
     for clause in _clauses(text):
-        mentions = prose_metrics(clause)
+        clause_figure: str | None = None
+        rate_spans = [
+            (match.start(), match.end())
+            for pattern in _RATE_PATTERNS.values()
+            for match in pattern.finditer(clause)
+        ]
+        mentions = [
+            (position, RATE_OF.get(metric, metric))
+            for position, metric in prose_metrics(clause)
+        ]
+        rate_positions = {start for start, _ in rate_spans}
         years = year_mentions(clause)
-        directions = _directions(clause)
+        directions = [
+            d
+            for d in _directions(clause)
+            if not any(start <= d[0] < end for start, end in rate_spans)
+        ]
         metric_here = mentions[0][1] if mentions else carried
         for number in _numbers(clause):
             metric = _nearest(number.position, mentions) or carried
             figure = _figure(clause, number, directions)
+            nearest_mention = _nearest(
+                number.position, [(position, position) for position, _ in mentions]
+            )
+            if number.percent and nearest_mention in rate_positions:
+                figure = "change"
+                near_direction = any(
+                    abs(d[0] - number.position) <= 60 for d in directions
+                )
+                if not number.sign and not near_direction:
+                    # "Growth was 20.2%" asserts an increase; "negative
+                    # growth" or "-20.2%" a decrease.
+                    negative = re.search(
+                        r"\bnegative\b",
+                        clause[max(0, number.position - 40) : number.position],
+                        re.I,
+                    )
+                    number = _Number(
+                        number.value,
+                        number.tolerance,
+                        number.percent,
+                        -1 if negative else 1,
+                        number.position,
+                    )
+            elif (
+                carried_figure == "change"
+                and not directions
+                and not _CHANGE_CUE.search(clause)
+                and not _LEVEL_LEAD.search(clause[: number.position])
+            ):
+                # "fell by $13.3 million, or 20.2%" or "operating income rose
+                # 17.4% and net income 15.5%": a clause without its own verb
+                # continues the previous change.
+                figure = "change"
+            clause_figure = figure
             year = _nearest(number.position, years)
             near = [d for d in directions if abs(d[0] - number.position) <= 60]
             direction = _nearest(number.position, [(d[0], d) for d in near])
@@ -366,8 +476,10 @@ def bind_text(text: str, claims: list[Claim], passage_text: str) -> str | None:
                 if check_sign:
                     if number.sign and claim.sign != number.sign:
                         return False
+                    # An explicit sign states the direction on its own.
                     if (
-                        claim.figure == "change"
+                        not number.sign
+                        and claim.figure == "change"
                         and direction is not None
                         and claim.sign
                         and claim.sign not in _allowed(direction[1], direction[2])
@@ -427,6 +539,7 @@ def bind_text(text: str, claims: list[Claim], passage_text: str) -> str | None:
                 )
                 return f"states the wrong direction for {_label(metric)}{detail}"
         carried = metric_here
+        carried_figure = clause_figure
     return None
 
 
@@ -508,6 +621,67 @@ def finding_issue(
     return bind_text(finding.text, claims, passage_text)
 
 
+def summary_issue(
+    text: str,
+    findings: list[Finding],
+    evidence: dict[str, EvidenceRecord],
+    scope: RunScope,
+    directory: list[DirectoryEntry] | None = None,
+) -> str | None:
+    """Check Gemini's direct answer against the accepted findings.
+
+    The summary may restate only what validated findings established: every
+    figure binds to a record an accepted finding cites, every year is one of
+    their periods, no other company is named and broad conclusions are
+    qualified.
+    """
+    cited = [evidence[i] for f in findings for i in f.evidence_ids if i in evidence]
+    if not cited:
+        return "has no validated finding to summarize"
+    if directory and other_issuers(text, directory, scope.issuer.cik, scope.aliases):
+        return "names a company other than the investigated issuer"
+    years: set[int] = set()
+    for record in cited:
+        years |= record_labels(record, evidence)
+        years |= {y for _, y in year_mentions(record.text or "")}
+    for finding in findings:
+        years |= {y for _, y in year_mentions(finding.quote or "")}
+    for _, year in year_mentions(text):
+        if year not in years:
+            return f"mentions {year}, a period absent from the validated findings"
+    if _BROAD.search(text) and not _QUALIFIED.search(text):
+        return "draws a broader financial conclusion than the cited figures support"
+    claims = [c for r in cited if (c := claim_of(r, evidence)) is not None]
+    passages = " ".join(
+        [f.quote or "" for f in findings]
+        + [r.text or "" for r in cited if r.kind == "filing_passage"]
+    )
+    return bind_text(text, claims, passages)
+
+
+def follow_ups(
+    questions: list[str],
+    scope: RunScope,
+    directory: list[DirectoryEntry] | None = None,
+) -> list[str]:
+    """Suggested next questions: plain questions about this issuer only,
+    without figures, which could be read as findings."""
+    kept: list[str] = []
+    for question in questions:
+        question = " ".join(question.split())
+        if not (12 <= len(question) <= 240) or not question.endswith("?"):
+            continue
+        if _numbers(question):
+            continue
+        if directory and other_issuers(
+            question, directory, scope.issuer.cik, scope.aliases
+        ):
+            continue
+        if question.casefold() not in {q.casefold() for q in kept}:
+            kept.append(question)
+    return kept[:3]
+
+
 def accept(finding: FindingDraft, evidence: dict[str, EvidenceRecord]) -> Finding:
     """The published finding. Quantitative text is rendered from records."""
     claims = [
@@ -518,7 +692,7 @@ def accept(finding: FindingDraft, evidence: dict[str, EvidenceRecord]) -> Findin
     data = finding.model_dump()
     if finding.kind in QUANTITATIVE and claims:
         data["stated"] = finding.text
-        data["text"] = " ".join(dict.fromkeys(render(c) for c in claims))
+        data["text"] = render_all(claims)
     published = Finding(**data)
     published.verified = [verified_line(c) for c in claims]
     return published
@@ -703,7 +877,9 @@ __all__ = [
     "claim_of",
     "coverage",
     "finding_issue",
+    "follow_ups",
     "render",
+    "summary_issue",
     "supports",
     "validate_final",
     "verified_line",

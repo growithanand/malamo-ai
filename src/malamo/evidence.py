@@ -1,9 +1,16 @@
 from datetime import date, datetime
-from decimal import Decimal
+from decimal import ROUND_HALF_EVEN, Context, Decimal, localcontext
 from pathlib import Path
 from typing import Annotated, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    computed_field,
+    model_validator,
+)
 
 Mode = Literal["offline", "live"]
 Unit = Literal["USD", "percent"]
@@ -212,6 +219,23 @@ class MetricChange(BaseModel):
     absolute_change: int | Decimal
     earlier_evidence_ids: list[str]
     later_evidence_ids: list[str]
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def percent_change(self) -> Decimal | None:
+        """The relative change of an amount, from a positive base only.
+
+        Ratios change in percentage points, and a percentage of a loss or
+        a zero is not meaningful, so those have none.
+        """
+        if self.unit != "USD":
+            return None
+        before = Decimal(self.earlier_value)
+        if before <= 0:
+            return None
+        with localcontext(Context(prec=50, rounding=ROUND_HALF_EVEN)):
+            change = (Decimal(self.later_value) - before) / before * 100
+            return change.quantize(Decimal("0.0001"))
 
 
 class MetricExplanation(BaseModel):
@@ -513,6 +537,11 @@ class AgentOutcome(BaseModel):
     unknowns: list[str] = Field(default_factory=list)
     limitations: list[str] = Field(default_factory=list)
     rejected_findings: list[str] = Field(default_factory=list)
+    # Gemini's direct answer, kept only when every figure and period in it
+    # binds to the evidence behind an accepted finding.
+    summary: str | None = None
+    # Questions the user might ask next; no figures.
+    follow_up_questions: list[str] = Field(default_factory=list)
     evidence: list[EvidenceRecord] = Field(default_factory=list)
     actions: list[AgentActionRecord] = Field(default_factory=list)
     usage: AgentUsage

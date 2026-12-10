@@ -43,6 +43,7 @@ METRIC_LABELS = {
     "capital_expenditure": "cash capital expenditure",
     "free_cash_flow": "free cash flow",
     "operating_margin": "operating margin",
+    "net_margin": "net margin",
     "revenue_growth": "revenue growth",
 }
 # The question recognizer reuses the legacy patterns and adds plain-language

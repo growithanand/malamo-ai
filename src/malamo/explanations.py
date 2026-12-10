@@ -13,6 +13,7 @@ METRIC_PATTERNS = {
     "capital_expenditure": r"\b(?:capex|capital expenditures?|capital spending)\b",
     "revenue_growth": r"\b(?:revenue|sales) growth\b",
     "operating_margin": r"\boperating margins?\b",
+    "net_margin": r"\b(?:net (?:profit )?margins?|profit margins?)\b",
     "free_cash_flow": r"\b(?:free cash flow|fcf)\b",
 }
 CAUSE_QUESTION = re.compile(

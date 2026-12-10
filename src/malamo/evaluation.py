@@ -37,6 +37,7 @@ type ReleaseCaseKind = Literal[
 DERIVED_INPUTS = {
     "free_cash_flow": ((0, "operating_cash_flow"), (0, "capital_expenditure")),
     "operating_margin": ((0, "operating_income"), (0, "revenue")),
+    "net_margin": ((0, "net_income"), (0, "revenue")),
     "revenue_growth": ((0, "revenue"), (-1, "revenue")),
 }
 

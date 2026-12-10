@@ -209,7 +209,9 @@ def test_2_wording_punctuation_and_cutoff_dates_resolve_the_same_scope(
                 "purpose": "Figures for the requested years.",
                 "metrics": ["net_income"],
             }
-        commits.extend(e["id"] for e in payload["evidence"] if "change" in e["id"])
+        commits.extend(
+            e["id"] for e in payload["evidence"] if e["id"].startswith("calc:change:")
+        )
         return abstain()
 
     report, _, _ = start(store, decide, question=question)

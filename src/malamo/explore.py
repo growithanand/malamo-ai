@@ -434,10 +434,11 @@ def explore(
                     InvestigationQuestion,
                     "Write one beginner-friendly question for this verified issuer's annual "
                     "SEC filings. Follow the user's research topic when given. Otherwise ask "
-                    "how revenue or operating cash flow changed over its two latest fiscal years. "
+                    "how its revenue, profitability and cash flow changed over its two latest "
+                    "fiscal years and what management said drove the changes. "
                     "Return only the question. Do not assert company facts, include figures, "
                     "change the issuer, or suggest stock prices or quarterly results.",
-                    prompt_version="explore-investigation-question-v1",
+                    prompt_version="explore-investigation-question-v2",
                 ).question.strip()
                 if not question or not _researchable(question):
                     raise ExploreFailure(
