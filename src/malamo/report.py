@@ -380,6 +380,17 @@ def render_investigation(report: Investigation) -> str:
         output.append(
             f"**Execution** {report.execution_status.replace('_', ' ').capitalize()}"
         )
+    if report.agent is not None:
+        if earlier := report.agent.earlier_research:
+            output.extend(["", f"**Follow-up to** {_markdown_text(earlier.question)}"])
+        if not report.agent.findings:
+            output.extend(
+                [
+                    "",
+                    "**No supported findings** The evidence gathered in this run "
+                    "does not support an answer to the question.",
+                ]
+            )
     if stop := report.interruption:
         retry = " Retry when Gemini is available." if stop.retryable else ""
         output.extend(

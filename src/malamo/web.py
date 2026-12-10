@@ -49,6 +49,7 @@ from malamo.assistant import (
 )
 from malamo.comparison import compare_filings
 from malamo.evidence import (
+    EarlierResearch,
     FilingAnswer,
     FilingComparison,
     FinancialReport,
@@ -115,6 +116,8 @@ class ResearchRequest(BaseModel):
     as_of: date | None = None
     use_gemini: Annotated[bool, Field(strict=True)] | None = None
     cik: Annotated[int, Field(strict=True, gt=0, le=9_999_999_999)] | None = None
+    # A follow-up carries the previous question and its findings as background.
+    follow_up: EarlierResearch | None = None
 
     @model_validator(mode="after")
     def check_workflow(self) -> Self:
@@ -128,6 +131,8 @@ class ResearchRequest(BaseModel):
             raise ValueError("Gemini requires a live investigation or filing question.")
         if self.workflow == "investigate" and self.use_gemini is False:
             raise ValueError("Investigations require Gemini.")
+        if self.follow_up is not None and self.workflow != "investigate":
+            raise ValueError("Follow-up context is only used by investigations.")
         return self
 
 
@@ -315,6 +320,7 @@ def _run_research(
                 run_id=run_id,
                 on_event=_AgentActivity(run_id, emit),
                 semantic=semantic_search(api_key, runs.path),
+                earlier=request.follow_up,
             )
         if request.workflow == "compare":
             return compare_filings(

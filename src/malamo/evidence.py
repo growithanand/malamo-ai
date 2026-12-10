@@ -3,7 +3,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Annotated, Literal, Self
 
-from pydantic import BaseModel, Field, StringConstraints, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 Mode = Literal["offline", "live"]
 Unit = Literal["USD", "percent"]
@@ -483,6 +483,22 @@ class AgentUsage(BaseModel):
     usage_unknown: bool = False
 
 
+class EarlierResearch(BaseModel):
+    """The previous question in a follow-up and its validated findings.
+
+    It is background for reading the new question, never evidence: every
+    finding in the follow-up must cite evidence gathered in its own run.
+    """
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    question: Annotated[str, Field(min_length=1, max_length=600)]
+    findings: Annotated[
+        list[Annotated[str, Field(min_length=1, max_length=800)]],
+        Field(max_length=12),
+    ] = Field(default_factory=list)
+
+
 class AgentOutcome(BaseModel):
     run_id: str
     workflow_version: str
@@ -501,6 +517,8 @@ class AgentOutcome(BaseModel):
     actions: list[AgentActionRecord] = Field(default_factory=list)
     usage: AgentUsage
     requested_years: list[int] = Field(default_factory=list)
+    # Set when the run answered a follow-up to an earlier question.
+    earlier_research: EarlierResearch | None = None
 
 
 Investigation.model_rebuild()

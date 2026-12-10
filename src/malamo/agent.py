@@ -60,6 +60,7 @@ from malamo.evidence import (
     AgentActionRecord,
     AgentOutcome,
     AgentUsage,
+    EarlierResearch,
     EvidenceRecord,
     FilingAnswer,
     FinancialReport,
@@ -80,7 +81,7 @@ from malamo.gemini import (
 from malamo.sec import TICKERS_URL, SecError, SecSource
 
 WORKFLOW_VERSION = "adaptive-research-v3"
-PROMPT_VERSION = "adaptive-next-action-v4"
+PROMPT_VERSION = "adaptive-next-action-v5"
 DEFAULT_RUN_STORE = Path("reports/runs.sqlite")
 
 _INSTRUCTIONS = (
@@ -117,6 +118,11 @@ _INSTRUCTIONS = (
     "within requested_fiscal_years for financial comparisons, and never name another "
     "company in a tool request. State each change with the direction and sign of the "
     "cited calculation. "
+    "earlier_research, when present, holds the user's previous question about this "
+    "company and its validated findings. Use it only to understand what the objective "
+    "refers to; it is not evidence. Judge the objective on its own merits, choose the "
+    "tools it needs regardless of how the earlier question was researched, and cite "
+    "evidence gathered in this run for every finding. "
     "When budget.finalize_only is true, only finish or abstain are allowed. "
     "purpose is a short user-visible reason for the action, with no private reasoning."
 )
@@ -358,6 +364,7 @@ def start_run(
     request: Callable[..., Any] | None = None,
     sleep: Callable[[float], None] = time.sleep,
     semantic: SemanticSearch | None = None,
+    earlier: EarlierResearch | None = None,
 ) -> Investigation:
     run_id = run_id or token_hex(32)
     owner = uuid4().hex
@@ -374,6 +381,7 @@ def start_run(
         "company_query": company,
         "cik": cik,
         "question": question,
+        "earlier_research": earlier.model_dump() if earlier else None,
         "as_of": as_of.isoformat(),
         "mode": mode,
         "fixture_dir": str(fixture_dir) if fixture_dir else None,
@@ -1348,6 +1356,8 @@ def build_context(
         "open_gaps": state["gaps"][-10:],
         "collection_stop": state["collection_stop"],
     }
+    if state.get("earlier_research"):
+        base["earlier_research"] = state["earlier_research"]
     order = list(evidence.values())
     for level in range(4):
         if level == 0:
@@ -1578,6 +1588,7 @@ def _build_report(
         requested_years=scope.fiscal_targets
         if scope
         else state.get("requested_years", []),
+        earlier_research=state.get("earlier_research"),
     )
     report.agent = agent
     has_evidence = bool(evidence)
