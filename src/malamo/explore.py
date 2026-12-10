@@ -190,9 +190,6 @@ def explore(
         ),
         "data_source": mode,
         "live_sec_available": live_sec,
-        "company_examples": [
-            {"ticker": item.ticker, "name": item.name} for item in examples
-        ],
         "saved_reports": [
             {"reference": ref, "kind": item["kind"], "company": item["company"]}
             for ref, item in saved.items()

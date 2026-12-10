@@ -9,6 +9,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from decimal import Decimal
+from difflib import SequenceMatcher
 from email.utils import parsedate_to_datetime
 from pathlib import Path
 from typing import Any, Protocol, Self
@@ -55,6 +56,10 @@ _US_JURISDICTION_NAMES = frozenset(
 
 class SecError(Exception):
     """An unavailable or unsuitable SEC source."""
+
+
+class SecUnavailable(SecError):
+    """SEC could not be reached or returned an error response."""
 
 
 @dataclass(frozen=True)
@@ -163,7 +168,7 @@ class LiveSecSource:
                         if isinstance(exc, httpx.TimeoutException)
                         else "failed"
                     )
-                    raise SecError(
+                    raise SecUnavailable(
                         f"Request {reason} after 3 attempts for {url}."
                     ) from exc
                 self._wait(0.5 * 2**attempt, url)
@@ -182,7 +187,7 @@ class LiveSecSource:
                 if (url == TICKERS_URL)
                 else ""
             )
-            raise SecError(
+            raise SecUnavailable(
                 f"SEC returned HTTP {response.status_code} for {url}.{suffix}"
             )
 
@@ -343,40 +348,79 @@ def find_company(document: Document, query: str) -> tuple[str, int]:
     return entry.ticker, entry.cik_str
 
 
-def search_company_index(document: Document, query: str) -> list[Issuer]:
-    """Return unique indexed issuers in SEC order, prioritizing exact search matches."""
+_DIRECTORY_CACHE: dict[str, list[tuple[Issuer, str]]] = {}
+
+
+def _directory(document: Document) -> list[tuple[Issuer, str]]:
+    """Valid issuers in SEC order with their normalized names, one per CIK."""
+    key = document.source.sha256
+    if key not in _DIRECTORY_CACHE:
+        rows, seen = [], set()
+        for entry in document.data.values():
+            try:
+                row = _TickerEntry.model_validate(entry)
+                title = entry["title"]
+                issuer = Issuer(ticker=row.ticker, cik=row.cik_str, name=title)
+            except (ValidationError, KeyError, TypeError):
+                continue
+            if issuer.cik not in seen:
+                seen.add(issuer.cik)
+                rows.append((issuer, _company_name(title)))
+        _DIRECTORY_CACHE.clear()
+        _DIRECTORY_CACHE[key] = rows
+    return _DIRECTORY_CACHE[key]
+
+
+def browse_issuers(document: Document, query: str) -> list[Issuer]:
+    """Every directory issuer matching ``query`` in ranked order, or the whole
+    directory in SEC order when the query is empty. Each CIK appears once, so
+    a page offset into the result never repeats a company."""
+    if not query.strip():
+        return [issuer for issuer, _ in _directory(document)]
+    return rank_issuers(document, query, limit=None)
+
+
+def rank_issuers(document: Document, query: str, limit: int | None = 8) -> list[Issuer]:
+    """Rank SEC directory issuers for an autocomplete query.
+
+    Exact tickers and names come first, then prefixes, then substrings, then
+    close spellings of the name. Ties keep the directory's order, which SEC
+    sorts roughly by company size.
+    """
     ticker_query = query.strip().upper().replace(".", "-")
     name_query = _company_name(query)
-    exact: list[Issuer] = []
-    matches: list[Issuer] = []
-    for entry in document.data.values():
-        if not isinstance(entry, dict):
+    if not ticker_query:
+        return []
+    words = len(name_query.split())
+    compact_query = name_query.replace(" ", "")
+    scored: list[tuple[float, int, Issuer]] = []
+    for position, (issuer, name) in enumerate(_directory(document)):
+        if issuer.ticker == ticker_query:
+            score = 100.0
+        elif name_query and name == name_query:
+            score = 95.0
+        elif issuer.ticker.startswith(ticker_query):
+            score = 80.0 - len(issuer.ticker)
+        elif name_query and name.startswith(name_query):
+            score = 70.0
+        elif name_query and f" {name_query}" in f" {name}":
+            score = 60.0
+        elif len(compact_query) >= 4 and compact_query in name.replace(" ", ""):
+            score = 55.0
+        elif len(name_query) >= 4:
+            head = " ".join(name.split()[:words])
+            matcher = SequenceMatcher(None, name_query, head)
+            if matcher.real_quick_ratio() < 0.8 or matcher.quick_ratio() < 0.8:
+                continue
+            ratio = matcher.ratio()
+            if ratio < 0.8:
+                continue
+            score = 40.0 * ratio
+        else:
             continue
-        ticker, title = entry.get("ticker"), entry.get("title")
-        if not isinstance(title, str) or not re.fullmatch(
-            r"[A-Z0-9][A-Z0-9.-]{0,19}", str(ticker)
-        ):
-            continue
-        name = _company_name(title) if query else ""
-        is_exact = bool(
-            query and (ticker == ticker_query or (name_query and name == name_query))
-        )
-        if query and not (
-            is_exact
-            or str(ticker).startswith(ticker_query)
-            or (name_query and name_query in name)
-        ):
-            continue
-        try:
-            row = _TickerEntry.model_validate(entry)
-            issuer = Issuer(ticker=row.ticker, cik=row.cik_str, name=title)
-        except ValidationError:
-            continue
-        (exact if is_exact else matches).append(issuer)
-    by_cik = {}
-    for issuer in [*exact, *matches]:
-        by_cik.setdefault(issuer.cik, issuer)
-    return list(by_cik.values())
+        scored.append((-score, position, issuer))
+    scored.sort(key=lambda item: item[:2])
+    return [issuer for _, _, issuer in scored[:limit]]
 
 
 class _RecentFilings(BaseModel):

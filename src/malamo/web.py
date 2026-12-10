@@ -32,6 +32,7 @@ from malamo.agent import resume_run, semantic_search, start_run
 from malamo.agent_export import export_run
 from malamo.agent_store import Event as RunEvent
 from malamo.agent_store import RunBusy, RunNotFound, RunStore, RunStoreError
+from malamo.agent_tools import resolve_scope
 from malamo.assistant import (
     DEFAULT_EXPLORE_MODEL,
     AssistantAnswer,
@@ -39,6 +40,7 @@ from malamo.assistant import (
     CompanyBrowse,
     CompanyContext,
     CompanyContextRef,
+    IneligibleIssuer,
     ReportContext,
     ReportContextRef,
     UnscopedContext,
@@ -75,10 +77,12 @@ from malamo.sec import (
     TICKERS_URL,
     FixtureSecSource,
     SecError,
+    SecUnavailable,
+    browse_issuers,
     find_company,
     open_source,
+    rank_issuers,
     read_submissions,
-    search_company_index,
     submissions_url,
 )
 from malamo.synthesis import add_gemini_synthesis
@@ -116,10 +120,8 @@ class ResearchRequest(BaseModel):
     def check_workflow(self) -> Self:
         if self.workflow != "research" and not self.question:
             raise ValueError("Enter a research question.")
-        if self.cik is not None and self.workflow != "ask":
-            raise ValueError(
-                "An explicit SEC issuer ID is available for filing questions."
-            )
+        if self.mode == "live" and self.cik is None:
+            raise ValueError("Select a company from the SEC directory.")
         if self.use_gemini and (
             self.mode != "live" or self.workflow not in {"ask", "investigate"}
         ):
@@ -146,6 +148,9 @@ def _gemini_configured() -> bool:
         and find_spec("google") is not None
         and find_spec("google.genai") is not None
     )
+
+
+BROWSE_PAGE = 8
 
 
 def _live_sec_configured() -> bool:
@@ -281,6 +286,10 @@ def _run_research(
         as_of = request.as_of or latest
         if as_of > latest:
             raise SecError(f"The filing cutoff must be on or before {latest}.")
+        if request.cik is not None:
+            # Confirm the selected issuer, its scope and an eligible 10-K
+            # before any workflow starts or Gemini is called.
+            resolve_scope(company, source, as_of, mode, cik=request.cik)
 
         if request.workflow == "investigate":
             run_id = token_hex(32)
@@ -302,13 +311,18 @@ def _run_research(
                 mode,
                 model=model,
                 api_key=api_key,
+                cik=request.cik,
                 run_id=run_id,
                 on_event=_AgentActivity(run_id, emit),
                 semantic=semantic_search(api_key, runs.path),
             )
         if request.workflow == "compare":
-            return compare_filings(company, question, source, as_of, mode)
+            return compare_filings(
+                company, question, source, as_of, mode, cik=request.cik
+            )
         if request.workflow == "research":
+            if request.cik is not None:
+                return research(company, source, as_of, mode, cik=request.cik)
             index = source.get(TICKERS_URL)
             try:
                 ticker, cik = find_company(index, company)
@@ -461,6 +475,27 @@ def create_app(
             )
             return source.get(TICKERS_URL), latest
 
+    eligibility_cache: dict[tuple[Mode, int, date, int], str | None] = {}
+
+    def research_eligibility(mode: Mode, issuer: Issuer, cutoff: date) -> str | None:
+        """None when MALAMO can research the issuer, otherwise the reason."""
+        key = (mode, issuer.cik, cutoff, int(monotonic() // 3600))
+        if key not in eligibility_cache:
+            try:
+                with open_source(mode, fixture_dir) as source:
+                    resolve_scope(issuer.ticker, source, cutoff, mode, cik=issuer.cik)
+                reason = None
+            except SecUnavailable as exc:
+                raise HTTPException(
+                    503, "SEC filings could not be loaded. Try again shortly."
+                ) from exc
+            except SecError as exc:
+                reason = str(exc)
+            if len(eligibility_cache) > 5000:
+                eligibility_cache.clear()
+            eligibility_cache[key] = reason
+        return eligibility_cache[key]
+
     def resolve_explore_company(query: str, mode: Mode, cutoff: date | None):
         if len(query) > 160:
             raise HTTPException(
@@ -526,6 +561,90 @@ def create_app(
                 "gemini_configured": _gemini_configured(),
                 "live_configured": _live_sec_configured(),
             }
+        )
+
+    def live_directory_mode(mode: str) -> Mode:
+        if mode not in {"live", "offline"}:
+            raise HTTPException(422, "Choose live or offline SEC data.")
+        if mode == "live" and not _live_sec_configured():
+            raise HTTPException(
+                503,
+                "Live SEC data is not configured. Set MALAMO_SEC_USER_AGENT.",
+            )
+        return mode  # type: ignore[return-value]
+
+    def issuer_search(request: Request) -> JSONResponse:
+        query = request.query_params.get("q", "").strip()
+        mode = live_directory_mode(request.query_params.get("mode", "live"))
+        if len(query) > 160:
+            raise HTTPException(
+                422, "Enter a company name or ticker up to 160 characters."
+            )
+        try:
+            index, _ = company_index(mode, int(monotonic() // 3600))
+            issuers = rank_issuers(index, query) if query else []
+        except SecError as exc:
+            raise HTTPException(
+                503, "The SEC company directory is unavailable. Try again shortly."
+            ) from exc
+        return JSONResponse(
+            {
+                "query": query,
+                "issuers": [issuer.model_dump(mode="json") for issuer in issuers],
+            },
+            headers={"Cache-Control": "private, max-age=300"},
+        )
+
+    def check_issuer(cik: int, ticker: str, mode: Mode, cutoff: date | None):
+        with open_source(mode, fixture_dir) as source:
+            latest = (
+                source.manifest.as_of
+                if isinstance(source, FixtureSecSource)
+                else date.today()
+            )
+            as_of = cutoff or latest
+            if as_of > latest:
+                raise HTTPException(
+                    422, f"The filing cutoff must be on or before {latest}."
+                )
+            try:
+                scope, _ = resolve_scope(ticker, source, as_of, mode, cik=cik)
+            except SecUnavailable as exc:
+                raise HTTPException(
+                    503, "SEC filings could not be loaded. Try again shortly."
+                ) from exc
+            except SecError as exc:
+                raise HTTPException(422, str(exc)) from exc
+        filing = max(scope.filings, key=lambda item: (item.filed_on, item.accession))
+        return {
+            "issuer": scope.issuer.model_dump(mode="json"),
+            "as_of": as_of.isoformat(),
+            "latest_filing": {
+                "form": filing.form,
+                "filed_on": filing.filed_on.isoformat(),
+                "period_end": filing.period_end.isoformat(),
+            },
+        }
+
+    async def issuer_detail(request: Request) -> JSONResponse:
+        params = request.query_params
+        mode = live_directory_mode(params.get("mode", "live"))
+        ticker = params.get("ticker", "").strip().upper()
+        try:
+            cik = int(request.path_params["cik"])
+            cutoff = (
+                date.fromisoformat(params["as_of"]) if params.get("as_of") else None
+            )
+        except ValueError as exc:
+            raise HTTPException(422, "Enter a valid SEC issuer and date.") from exc
+        if (
+            not re.fullmatch(r"[A-Z0-9][A-Z0-9.-]{0,19}", ticker)
+            or not 0 < cik < 10**10
+        ):
+            raise HTTPException(422, "Select a company from the SEC directory.")
+        return JSONResponse(
+            await run_in_threadpool(check_issuer, cik, ticker, mode, cutoff),
+            headers={"Cache-Control": "no-store"},
         )
 
     async def start_research(request: Request) -> StreamingResponse:
@@ -693,69 +812,72 @@ def create_app(
                 previous = CompanyBrowse(mode=mode, query=query)
             try:
                 index, latest = company_index(mode, int(monotonic() // 3600))
-                candidates = search_company_index(index, query)
-                companies = []
-                seen = set(previous.seen)
-                offset = previous.offset
-                cutoff = (
-                    getattr(scope, "as_of", latest)
-                    if getattr(scope, "mode", None) == mode
-                    else latest
-                )
-                # Bound SEC requests even when many index entries are outside research scope.
-                with open_source(mode, fixture_dir) as source:
-                    for candidate in candidates[offset : offset + 12]:
-                        offset += 1
-                        if candidate.cik in seen:
-                            continue
-                        submissions = source.get(submissions_url(candidate.cik))
-                        try:
-                            issuer, filings = read_submissions(
-                                submissions,
-                                candidate.ticker,
-                                candidate.cik,
-                                cutoff,
-                                source=source,
-                                sources=[],
-                            )
-                        except (SecError, ValidationError):
-                            continue
-                        if any(filing.form == "10-K" for filing in filings.values()):
-                            companies.append(issuer)
-                        if len(companies) == 6:
-                            break
+                matches = browse_issuers(index, query)
             except SecError as exc:
                 raise HTTPException(
-                    503, "Company browsing could not load SEC data. Try again."
+                    503, "The SEC company directory is unavailable. Try again shortly."
                 ) from exc
-            has_more = offset < len(candidates)
-            if companies:
+            cutoff = (
+                getattr(scope, "as_of", latest)
+                if getattr(scope, "mode", None) == mode
+                else latest
+            )
+            start = min(previous.offset, len(matches))
+            page = matches[start : start + BROWSE_PAGE]
+            companies, ineligible = [], []
+            # Directory entries are SEC registrants; research eligibility needs
+            # each issuer's submissions, so only the shown page is checked.
+            for issuer in page:
+                reason = research_eligibility(mode, issuer, cutoff)
+                if reason is None:
+                    companies.append(issuer)
+                else:
+                    ineligible.append(IneligibleIssuer(issuer=issuer, reason=reason))
+            end = start + len(page)
+            total = len(matches)
+            has_more = end < total
+            source = (
+                "the offline SEC snapshot"
+                if mode == "offline"
+                else "the SEC company directory"
+            )
+            if not page:
                 message = (
-                    f"SEC matches for “{query}”. Choose a company to explore its annual filings."
+                    f"No companies in {source} match “{query}”. Try another name "
+                    "or ticker."
+                    if query and not total
+                    else f"No more companies in {source} match “{query}”."
                     if query
-                    else "Choose a company to explore its annual filings."
+                    else f"There are no more companies in {source}."
                 )
-            elif has_more:
-                message = "This batch had no eligible companies. Continue browsing to check the next batch."
             else:
+                scope_text = f"match “{query}”" if query else "are listed"
                 message = (
-                    f"No further eligible companies match “{query}”. Try another name or ticker."
-                    if query
-                    else "You’ve reached the end of the available companies."
+                    f"Showing {start + 1}–{end} of {total:,} companies that "
+                    f"{scope_text} in {source}"
+                    + (" (ranked by match)." if query else " (SEC order).")
+                    + f" {len(companies)} of these can be researched in MALAMO."
                 )
+                if ineligible:
+                    message += (
+                        " The rest are SEC-registered but outside MALAMO's research "
+                        "scope."
+                    )
+                if not has_more:
+                    message += " That is every match." if query else ""
             return AssistantAnswer(
                 context=scope,
                 outcome="company_list",
                 message=message,
                 companies=companies,
+                ineligible_companies=ineligible,
+                company_total=total,
                 browse=CompanyBrowse(
                     mode=mode,
                     query=query,
-                    offset=offset,
-                    seen=([*previous.seen, *(issuer.cik for issuer in companies)])[
-                        -120:
-                    ],
-                    recent=[issuer.ticker for issuer in companies] or previous.recent,
+                    offset=end,
+                    recent=[issuer.ticker for issuer in companies][:6]
+                    or previous.recent,
                 ),
                 has_more_companies=has_more,
             )
@@ -932,6 +1054,8 @@ def create_app(
             Route("/api/config", config),
             Route("/api/usage", usage),
             Route("/api/assistant", assistant_turn, methods=["POST"]),
+            Route("/api/issuers", issuer_search),
+            Route("/api/issuers/{cik:int}", issuer_detail),
             Route("/api/research", start_research, methods=["POST"]),
             Route("/api/runs/{run_id}", run_trace),
             Route("/api/runs/{run_id}/resume", start_run_resume, methods=["POST"]),

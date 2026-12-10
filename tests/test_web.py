@@ -191,6 +191,10 @@ def test_explore_browses_new_issuers_and_prepares_research(
             if url == web.TICKERS_URL:
                 return replace(
                     original_index,
+                    # A different directory has a different content hash.
+                    source=original_index.source.model_copy(
+                        update={"sha256": "f" * 64}
+                    ),
                     data={str(i): entry for i, entry in enumerate(entries)},
                 )
             return next(
@@ -219,7 +223,7 @@ def test_explore_browses_new_issuers_and_prepares_research(
         turn = len(calls) - 1
         if turn == 4:
             assert needs_question
-            assert body["verified_company"] == last["companies"][0]
+            assert body["verified_company"] == shown[0]
             return gemini_reply(
                 model,
                 options,
@@ -228,9 +232,10 @@ def test_explore_browses_new_issuers_and_prepares_research(
         assert body["question"] == questions[turn]
         assert [item["question"] for item in body["recent_turns"]] == questions[:turn]
         if turn == 3:
-            assert body["company_browse"]["recent_tickers"] == [
-                company["ticker"] for company in last["companies"]
-            ]
+            assert (
+                body["company_browse"]["recent_tickers"]
+                == [company["ticker"] for company in shown][:6]
+            )
             return gemini_reply(
                 model,
                 options,
@@ -246,6 +251,7 @@ def test_explore_browses_new_issuers_and_prepares_research(
     history = []
     browse = None
     seen = set()
+    shown = []
     for question in questions[:3]:
         turn = client.post(
             "/api/assistant",
@@ -261,13 +267,17 @@ def test_explore_browses_new_issuers_and_prepares_research(
         assert last["outcome"] == "company_list"
         assert last["model_requests"] == 1
         batch = {company["cik"] for company in last["companies"]}
-        assert 1 <= len(batch) <= 6
+        assert len(batch) <= web.BROWSE_PAGE
         assert not batch & seen
         assert batch <= {entry["cik_str"] for entry in entries}
         seen |= batch
+        shown = last["companies"] or shown
         browse = last["browse"]
-        assert set(browse["seen"]) == seen
         history.append({"question": question, "answer": last["message"]})
+    # The 13 directory companies fill two pages; only then is the end reported.
+    assert seen == {entry["cik_str"] for entry in entries}
+    assert last["companies"] == [] and not last["has_more_companies"]
+    assert "no more companies" in last["message"]
     proposal = client.post(
         "/api/assistant",
         json={
@@ -276,7 +286,7 @@ def test_explore_browses_new_issuers_and_prepares_research(
             "browse": browse,
         },
     ).json()
-    assert proposal["proposal"]["issuer"] == last["companies"][0]
+    assert proposal["proposal"]["issuer"] == shown[0]
     assert proposal["proposal"]["mode"] == "live"
     assert proposal["model_requests"] == (2 if needs_question else 1)
     assert len(calls) == (5 if needs_question else 4)
@@ -900,6 +910,7 @@ def test_live_research_defaults_to_gemini_and_keeps_explicit_fallback(
     request = {
         "workflow": "ask",
         "company": "MSFT",
+        "cik": 789019,
         "question": "How does Microsoft make money?",
         "mode": "live",
     }

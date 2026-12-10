@@ -159,12 +159,14 @@ class CompanyBrowse(BaseModel):
     mode: Mode
     query: str = Field(default="", max_length=160)
     offset: int = Field(default=0, ge=0, le=50_000)
-    seen: list[Annotated[int, Field(gt=0, le=9_999_999_999)]] = Field(
-        default_factory=list, max_length=120
-    )
     recent: list[Annotated[str, Field(pattern=r"^[A-Z0-9][A-Z0-9.-]{0,19}$")]] = Field(
         default_factory=list, max_length=6
     )
+
+
+class IneligibleIssuer(BaseModel):
+    issuer: Issuer
+    reason: str
 
 
 class AssistantRequest(BaseModel):
@@ -257,6 +259,9 @@ class AssistantAnswer(BaseModel):
     failure_kind: Literal["provider", "verification"] | None = None
     general_explanation: str | None = None
     companies: list[Issuer] = Field(default_factory=list)
+    # SEC-registered companies on the same page that MALAMO cannot research.
+    ineligible_companies: list[IneligibleIssuer] = Field(default_factory=list)
+    company_total: int | None = None
     browse: CompanyBrowse | None = None
     has_more_companies: bool = False
     proposal: ResearchProposal | None = None

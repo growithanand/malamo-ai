@@ -369,6 +369,7 @@ def test_web_streams_committed_progress_and_resumes_after_restart(
     request = {
         "workflow": "investigate",
         "company": "MSFT",
+        "cik": 789019,
         "question": MSFT_QUESTION,
         "mode": "live",
     }

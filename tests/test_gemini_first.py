@@ -318,7 +318,8 @@ def test_cli_live_investigation_without_a_key_reports_the_interruption(
 def test_web_live_investigation_requires_gemini(client, monkeypatch):
     request = {
         "workflow": "investigate",
-        "company": "Apple",
+        "company": "AAPL",
+        "cik": 320193,
         "question": "What does Apple sell?",
         "mode": "live",
     }
