@@ -1,11 +1,11 @@
 const byId = (id) => document.getElementById(id);
 const ui = Object.fromEntries([
   "nav-assistant", "nav-research", "nav-library", "research-view", "library-view", "saved-list",
-  "assistant-view", "assistant-start", "assistant-context", "assistant-prompts", "assistant-messages",
-  "assistant-form", "assistant-question",
-  "assistant-submit", "assistant-status", "assistant-library", "assistant-example",
-  "assistant-companies", "assistant-company-form", "assistant-company",
-  "assistant-company-submit", "assistant-browse-companies",
+  "assistant-view", "assistant-prompts", "assistant-messages",
+  "assistant-form", "assistant-question", "assistant-submit", "assistant-status",
+  "assistant-company-form", "assistant-company", "assistant-company-submit", "assistant-browse-companies",
+  "sidebar-chats", "new-chat", "chat-list", "chat-history-toggle", "chat-title", "chat-context",
+  "chat-empty", "chat-starters", "chat-starter-list", "company-panel", "company-tool",
   "research-form", "workflow", "company", "question", "question-field", "source",
   "cutoff", "gemini", "gemini-field", "gemini-note", "run-button", "activity", "form-error",
   "result", "result-content", "config-note", "announcement", "composer-heading",
@@ -86,7 +86,6 @@ const examples = {
   },
 };
 const state = { config: null, busy: false, view: "research", run: null, current: null, timer: 0, followUp: null, exploreDraft: null, libraryLoad: 0, useGemini: true, sourceChanged: false };
-const assistant = { context: { kind: "unscoped" }, questions: [], history: [], topics: [], browse: null, performanceMeasure: null, busy: false };
 const compactNumber = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 2 });
 const dateLabel = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: "UTC" });
 
@@ -193,6 +192,10 @@ function switchView(view) {
   ui["research-view"].hidden = view !== "research";
   ui["library-view"].hidden = view !== "library";
   ui["view-label"].textContent = { assistant: "Explore", research: "Research", library: "Saved reports" }[view];
+  ui["sidebar-chats"].hidden = view !== "assistant";
+  document.querySelector(".sidebar-recent").dataset.view = view;
+  closeChatDrawer();
+  remember(VIEW_KEY, view === "library" ? "research" : view);
   if (view !== "library") state.libraryLoad++;
   markRecent();
   syncConnection();
@@ -225,66 +228,209 @@ function startNewResearch() {
   (issuerReady() ? ui.question : ui.company).focus();
 }
 
-function syncAssistant() {
-  const scoped = assistant.context.kind !== "unscoped";
-  ui["assistant-start"].hidden = scoped;
-  ui["assistant-context"].hidden = !scoped;
-  ui["assistant-prompts"].hidden = assistant.context.kind !== "report";
-  ui["assistant-submit"].disabled = assistant.busy;
-  ui["assistant-submit"].textContent = assistant.busy ? "Working…" : "Ask";
-  ui["assistant-company-submit"].disabled = assistant.busy;
-  ui["assistant-form"].setAttribute("aria-busy", String(assistant.busy));
-  for (const button of ui["assistant-view"].querySelectorAll("[data-assistant-action], [data-learn-prompt], [data-company-choice]")) {
-    button.disabled = assistant.busy;
+// Explore: saved conversations. The server keeps each chat's history,
+// context and usage; the browser only remembers which chat was open.
+const chat = { list: [], id: null, detail: null, pending: null, load: 0, performanceMeasure: null };
+const CHAT_KEY = "malamo-chat";
+const VIEW_KEY = "malamo-view";
+const chatStarters = [
+  ["Financial concepts", "Is profit the same as cash?"],
+  ["Reading statements", "How do the income statement, balance sheet and cash flow statement fit together?"],
+  ["Companies", "How does Costco make money, and who does it compete with?"],
+  ["Economy", "How do higher interest rates affect company valuations?"],
+];
+const relativeTime = new Intl.RelativeTimeFormat("en-US", { numeric: "auto" });
+const shortDate = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
+
+function remember(key, value) {
+  try {
+    if (value) localStorage.setItem(key, value);
+    else localStorage.removeItem(key);
+  } catch {
+    // Storage is optional; the server still holds every chat.
   }
-  syncConnection();
 }
 
-function setAssistantContext(context, payload = null) {
-  const previous = assistant.context;
-  const next = context.kind === "report" ? { kind: "report", report_id: context.report_id }
-    : context.kind === "company" ? { kind: "company", ticker: context.ticker, mode: context.mode, as_of: context.as_of }
-    : { kind: "unscoped" };
-  if (JSON.stringify(previous) !== JSON.stringify(next)) {
-    assistant.context = next;
-    assistant.questions = [];
-    assistant.history = [];
-    ui["assistant-status"].hidden = true;
+function recall(key) {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
   }
-  ui["assistant-context"].replaceChildren();
-  if (context.kind !== "unscoped") {
-    const company = context.issuer?.name || payload?.report.ticker || payload?.report.company_query || "Saved research";
-    const identity = element("div", "assistant-context-copy");
-    const mode = context.mode === "live" ? "Live SEC" : "Offline snapshot";
-    identity.append(
-      element("h2", "section-title", company),
-      element("p", "result-meta", `${mode} · Filings through ${dateText(context.as_of)}`),
-    );
-    if (context.question) identity.append(element("p", "question-summary", context.question));
-    const actions = element("div", "assistant-actions");
-    if (payload) {
-      actions.append(
-        action("Open report", () => {
-          switchView("research");
-          renderResult(payload, { saved: true, focus: true });
-        }, "button-secondary button-compact"),
-      );
+}
+
+// Model text is rendered as plain DOM nodes from a small Markdown subset:
+// headings, lists, tables, quotes, bold, italic and code. No HTML is parsed.
+function inlineMarkdown(node, text) {
+  const pattern = /(\*\*[^*\n]+\*\*|`[^`\n]+`|(?<![\w*])\*[^*\n]+\*(?![\w*])|(?<![\w_])_[^_\n]+_(?![\w_]))/g;
+  let last = 0;
+  for (const match of text.matchAll(pattern)) {
+    if (match.index > last) node.append(text.slice(last, match.index));
+    const token = match[0];
+    if (token.startsWith("**")) node.append(element("strong", "", token.slice(2, -2)));
+    else if (token.startsWith("`")) node.append(element("code", "", token.slice(1, -1)));
+    else node.append(element("em", "", token.slice(1, -1)));
+    last = match.index + token.length;
+  }
+  if (last < text.length) node.append(text.slice(last));
+  return node;
+}
+
+function tableCells(line) {
+  return line.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((cell) => cell.trim());
+}
+
+function renderMarkdown(text) {
+  const root = element("div", "md");
+  const lines = text.replace(/\r\n?/g, "\n").split("\n");
+  let paragraph = [];
+  let list = null;
+  const flush = () => {
+    if (paragraph.length) root.append(inlineMarkdown(element("p"), paragraph.join(" ")));
+    paragraph = [];
+  };
+  for (let index = 0; index < lines.length; index++) {
+    const line = lines[index];
+    const trimmed = line.trim();
+    const heading = trimmed.match(/^(#{1,4})\s+(.+)$/);
+    const bullet = trimmed.match(/^[-*•]\s+(.+)$/);
+    const numbered = trimmed.match(/^(\d{1,3})[.)]\s+(.+)$/);
+    const separator = lines[index + 1]?.trim() ?? "";
+    if (!trimmed) {
+      flush();
+      list = null;
+    } else if (heading) {
+      flush();
+      list = null;
+      root.append(inlineMarkdown(element(heading[1].length <= 2 ? "h3" : "h4", "md-heading"), heading[2].replace(/[#\s]+$/, "")));
+    } else if (trimmed.startsWith("|") && /^\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?$/.test(separator)) {
+      flush();
+      list = null;
+      const wrap = element("div", "md-table");
+      const table = element("table");
+      const head = element("tr");
+      for (const cell of tableCells(line)) head.append(inlineMarkdown(element("th"), cell));
+      table.append(element("thead"), element("tbody"));
+      table.tHead.append(head);
+      index += 1;
+      while (lines[index + 1]?.trim().startsWith("|")) {
+        index += 1;
+        const row = element("tr");
+        for (const cell of tableCells(lines[index])) row.append(inlineMarkdown(element("td"), cell));
+        table.tBodies[0].append(row);
+      }
+      wrap.append(table);
+      root.append(wrap);
+    } else if (bullet || numbered) {
+      flush();
+      const tag = bullet ? "ul" : "ol";
+      if (!list || list.tagName.toLowerCase() !== tag) {
+        list = element(tag);
+        if (numbered && numbered[1] !== "1") list.start = Number(numbered[1]);
+        root.append(list);
+      }
+      list.append(inlineMarkdown(element("li"), bullet ? bullet[1] : numbered[2]));
+    } else if (trimmed.startsWith(">")) {
+      flush();
+      list = null;
+      root.append(inlineMarkdown(element("blockquote"), trimmed.replace(/^>\s?/, "")));
+    } else if (list && /^\s{2,}\S/.test(line)) {
+      list.lastElementChild.append(" ", ...inlineMarkdown(element("span"), trimmed).childNodes);
+    } else {
+      list = null;
+      paragraph.push(trimmed);
     }
-    actions.append(action("Clear context", () => openAssistant(), "button-quiet button-compact"));
-    ui["assistant-context"].append(identity, actions);
   }
-  syncAssistant();
+  flush();
+  return root;
 }
 
-function openAssistant(payload = null, navigate = true) {
-  const context = payload?.report_id
-    ? { ...payload.report, kind: "report", report_id: payload.report_id }
-    : { kind: "unscoped" };
-  setAssistantContext(context, payload);
-  if (navigate) {
-    switchView("assistant");
-    ui["assistant-question"].focus();
+function chatState() {
+  return chat.detail?.state ?? { context: { kind: "unscoped" }, context_label: null };
+}
+
+function syncChatControls() {
+  const busy = Boolean(chat.pending);
+  ui["assistant-submit"].disabled = busy;
+  ui["assistant-company-submit"].disabled = busy;
+  ui["assistant-form"].setAttribute("aria-busy", String(busy));
+  for (const button of ui["assistant-view"].querySelectorAll("[data-assistant-action], [data-chat-action]")) {
+    button.disabled = busy;
   }
+}
+
+function syncChatHeader() {
+  const detail = chat.detail;
+  ui["chat-title"].textContent = detail?.conversation.title ?? "New chat";
+  const { context, context_label: label } = chatState();
+  const focus = ui["chat-context"];
+  focus.replaceChildren();
+  focus.hidden = context.kind === "unscoped";
+  if (context.kind === "company") {
+    focus.append(element("span", "context-chip", label || context.ticker));
+    focus.append(element("span", "context-note", `Filings through ${dateText(context.as_of)}`));
+  } else if (context.kind === "report") {
+    focus.append(element("span", "context-chip context-chip-report", `Saved report · ${label || "SEC research"}`));
+    focus.append(action("Open report", async (event) => {
+      const button = event.currentTarget;
+      button.disabled = true;
+      try {
+        await openReport(context.report_id);
+      } finally {
+        button.disabled = false;
+      }
+    }, "text-button"));
+  }
+  ui["assistant-prompts"].hidden = context.kind !== "report";
+}
+
+function setChatEmpty() {
+  const empty = !ui["assistant-messages"].childElementCount;
+  ui["assistant-view"].dataset.empty = String(empty);
+  ui["chat-empty"].hidden = !empty;
+  ui["chat-starters"].hidden = !empty;
+}
+
+function renderChat() {
+  ui["assistant-messages"].replaceChildren();
+  for (const message of chat.detail?.messages ?? []) ui["assistant-messages"].append(renderChatMessage(message));
+  if (chat.pending && chat.pending.id === chat.id) {
+    ui["assistant-messages"].append(chat.pending.user, chat.pending.node);
+  }
+  syncChatHeader();
+  setChatEmpty();
+  syncChatControls();
+  renderChatList();
+}
+
+function userLabel(text, intent) {
+  if (intent === "company") return `Tell me about ${text}`;
+  if (intent === "company_search") return `Find “${text}”`;
+  return text;
+}
+
+function renderUserMessage(text, intent) {
+  const item = element("article", "turn turn-user");
+  item.append(element("h3", "visually-hidden", "You"), element("p", "", userLabel(text, intent)));
+  return item;
+}
+
+function renderChatMessage(message) {
+  if (message.role === "user") return renderUserMessage(message.text, message.action);
+  return renderAssistantAnswer(message.answer);
+}
+
+function replyShell() {
+  const item = element("article", "turn turn-reply");
+  const mark = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  mark.setAttribute("class", "reply-mark");
+  mark.setAttribute("aria-hidden", "true");
+  const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+  use.setAttribute("href", "#malamo-mark");
+  mark.append(use);
+  const body = element("div", "reply-body");
+  item.append(mark, element("h3", "visually-hidden", "MALAMO"), body);
+  return [item, body];
 }
 
 function renderAssistantEvidence(item, quote = item.text) {
@@ -295,54 +441,48 @@ function renderAssistantEvidence(item, quote = item.text) {
   return card;
 }
 
+function provenance(label, note, sec = false) {
+  const line = element("p", "provenance");
+  line.append(element("span", `provenance-tag ${sec ? "provenance-sec" : ""}`.trim(), label), " ", note);
+  return line;
+}
+
 function renderAssistantAnswer(answer) {
-  const item = element("article", "assistant-turn assistant-reply");
-  item.append(element("h3", "assistant-speaker", "MALAMO"));
+  const [item, body] = replyShell();
   const { context } = answer;
-  if (context.issuer) {
-    item.append(element("p", "result-meta", `${context.issuer.ticker} · Filings through ${dateText(context.as_of)}`));
-  }
   if (answer.response_mode === "error") {
-    item.append(element("p", "assistant-notice", answer.failure_kind === "provider" ? "Gemini service error" : "Answer verification failed"));
+    item.classList.add("turn-error");
+    body.append(element("p", "reply-error-title", answer.failure_kind === "provider" ? "Gemini couldn’t answer this time" : "The answer didn’t pass MALAMO’s checks"));
   }
-  if (answer.message) item.append(element("p", "", answer.message));
+  if (answer.message) body.append(element("p", "reply-message", answer.message));
   if (answer.general_explanation) {
-    const section = element("div", "assistant-knowledge");
-    section.append(element("p", "knowledge-tag", "General knowledge"));
-    for (const paragraph of answer.general_explanation.split(/\n{2,}/)) {
-      if (paragraph.trim()) section.append(element("p", "", paragraph.trim()));
-    }
-    section.append(element("p", "knowledge-note", "From Gemini’s general knowledge, not checked against SEC filings. Details may be out of date."));
-    item.append(section);
+    body.append(renderMarkdown(answer.general_explanation));
+    body.append(provenance("General knowledge", "Not checked against SEC filings; details may be out of date."));
   }
   const evidence = new Map(answer.evidence.map((entry) => [entry.id, entry]));
   const cited = new Set();
   const secBacked = answer.claims.some((claim) => ["filing", "figure"].includes(evidence.get(claim.evidence_id)?.kind));
   if (answer.claims.length) {
-    item.append(element("p", "knowledge-tag knowledge-tag-sec", secBacked ? "From SEC filings" : "From MALAMO’s learning notes"));
-  }
-  for (const claim of answer.claims) {
-    const source = evidence.get(claim.evidence_id);
-    if (!source) continue;
-    cited.add(source.id);
-    item.append(
-      element("p", "assistant-claim", claim.text),
-      renderAssistantEvidence(source, claim.quote === claim.text ? "" : claim.quote),
-    );
+    const claims = element("div", "reply-claims");
+    claims.append(provenance(secBacked ? "From SEC filings" : "From MALAMO’s learning notes", secBacked ? "Quoted from the attached report’s evidence." : "Quoted from a reviewed learning note.", true));
+    for (const claim of answer.claims) {
+      const source = evidence.get(claim.evidence_id);
+      if (!source) continue;
+      cited.add(source.id);
+      claims.append(element("p", "assistant-claim", claim.text), renderAssistantEvidence(source, claim.quote === claim.text ? "" : claim.quote));
+    }
+    body.append(claims);
   }
   for (const source of evidence.values()) {
     if (cited.has(source.id)) continue;
     const detail = renderAssistantEvidence(source);
     if (source.kind === "figure") detail.open = true;
-    item.append(detail);
+    body.append(detail);
   }
   if (answer.hypothetical_example) {
     const example = element("div", "assistant-hypothetical");
-    example.append(
-      element("h4", "", "Hypothetical example"),
-      element("p", "", answer.hypothetical_example),
-    );
-    item.append(example);
+    example.append(element("h4", "", "Hypothetical example"), element("p", "", answer.hypothetical_example));
+    body.append(example);
   }
   if (answer.companies.length) {
     const mode = answer.browse?.mode;
@@ -351,15 +491,15 @@ function renderAssistantAnswer(answer) {
       const row = element("li", "company-result");
       const name = element("span", "company-result-name", company.name);
       name.append(" ", element("span", "issuer-ticker", company.ticker));
-      const explore = action("Explore", () => void askAssistant(company.ticker, "company", mode), "button-quiet button-compact");
+      const explore = action("Ask about it", () => void sendChatMessage(company.ticker, "company", { lookup_mode: mode }), "button-quiet button-compact");
       const investigate = action("Investigate", () => {
         prepareExploreResearch(company, "", mode || "live", "", "investigate");
       }, "button-secondary button-compact");
-      explore.dataset.companyChoice = investigate.dataset.companyChoice = company.ticker;
+      explore.dataset.chatAction = "company";
       row.append(name, explore, investigate);
       list.append(row);
     }
-    item.append(element("h4", "assistant-speaker", "Eligible for research"), list);
+    body.append(element("h4", "reply-subhead", "Eligible for research"), list);
   }
   if (answer.ineligible_companies?.length) {
     const details = element("details", "company-ineligible");
@@ -373,31 +513,33 @@ function renderAssistantAnswer(answer) {
       list.append(row);
     }
     details.append(list);
-    item.append(details);
+    body.append(details);
   }
   if (answer.has_more_companies) {
-    item.append(action("Show more companies", () => {
-      void askAssistant("Show more companies", "company_more", answer.browse.mode);
-    }, "button-secondary button-compact"));
+    const more = action("Show more companies", () => {
+      void sendChatMessage("Show more companies", "company_more", { lookup_mode: answer.browse.mode });
+    }, "button-secondary button-compact");
+    more.dataset.chatAction = "more";
+    body.append(more);
   }
   if (answer.outcome === "company_discovery") {
-    const list = element("div", "assistant-actions assistant-claim");
+    const list = element("div", "assistant-actions");
     for (const [label, measure] of [["Check sales growth", "sales_growth"], ["Check profit growth", "profit_growth"], ["Find a company", null]]) {
-      list.append(action(label, () => {
-        assistant.performanceMeasure = measure;
-        ui["assistant-companies"].open = true;
-        ui["assistant-company"].focus();
-      }, "button-secondary button-compact"));
+      const button = action(label, () => {
+        chat.performanceMeasure = measure;
+        toggleCompanyPanel(true);
+      }, "button-secondary button-compact");
+      button.dataset.chatAction = "discover";
+      list.append(button);
     }
-    item.append(list);
+    body.append(list);
   }
   if (answer.suggested_report_id) {
-    item.append(action("Discuss saved report", async () => {
+    body.append(action("Discuss saved report", async () => {
       try {
         openAssistant(await fetchJSON(`/api/reports/${encodeURIComponent(answer.suggested_report_id)}`));
       } catch (error) {
-        ui["assistant-status"].textContent = failure(error);
-        ui["assistant-status"].hidden = false;
+        showChatStatus(failure(error));
       }
     }, "button-secondary button-compact"));
   }
@@ -406,81 +548,405 @@ function renderAssistantAnswer(answer) {
       issuer: context.issuer, question: answer.research_question,
       mode: context.mode, as_of: context.as_of, optional: true,
     };
-    const suggestion = element("div", `assistant-suggestion ${proposal.optional ? "" : "assistant-handoff"}`.trim());
+    const suggestion = element("aside", `research-card ${proposal.optional ? "" : "research-card-handoff"}`.trim());
     const name = displayName(proposal.issuer.name);
     suggestion.append(
-      element("p", "knowledge-tag knowledge-tag-sec", proposal.optional ? "Optional: verify with SEC-based research" : "SEC-based research"),
-      element("p", "suggestion-question", proposal.question || `Annual financial figures for ${name}`),
-      element("p", "result-meta", `${name} (${proposal.issuer.ticker}) · Filings through ${dateText(proposal.as_of)}`),
+      element("p", "research-card-label", proposal.optional ? "Optional: verify with SEC-based research" : "Ready for SEC-based research"),
+      element("p", "research-card-question", proposal.question || `Annual financial figures for ${name}`),
+      element("p", "research-card-meta", `${name} (${proposal.issuer.ticker}) · Filings through ${dateText(proposal.as_of)}`),
       // Explore hands off only to the adaptive investigation; the user confirms in Research.
       action("Review in Research", () => {
         prepareExploreResearch(proposal.issuer, proposal.question, proposal.mode, proposal.as_of, "investigate");
       }, proposal.optional ? "button-secondary button-compact" : "button-primary button-compact"),
     );
-    item.append(suggestion);
+    body.append(suggestion);
   }
   return item;
 }
 
-async function askAssistant(question, intent = "question", lookupMode = undefined, browse = assistant.browse) {
+function pendingReply() {
+  const [item, body] = replyShell();
+  item.classList.add("turn-pending");
+  body.append(element("p", "reply-working", "Thinking"));
+  item.setAttribute("aria-busy", "true");
+  return item;
+}
+
+function showChatStatus(message = "") {
+  ui["assistant-status"].textContent = message;
+  ui["assistant-status"].hidden = !message;
+}
+
+function scrollToLatest(node) {
+  if (state.view === "assistant") node.scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
+
+function retryButton(text, intent, extra) {
+  const retry = action("Try again", () => {
+    retry.closest(".turn")?.previousElementSibling?.remove();
+    retry.closest(".turn")?.remove();
+    setChatEmpty();
+    void sendChatMessage(text, intent, extra);
+  }, "button-secondary button-compact");
+  retry.dataset.chatAction = "retry";
+  return retry;
+}
+
+async function ensureChat() {
+  if (chat.id) return chat.id;
+  const detail = await fetchJSON("/api/conversations", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: "{}",
+  });
+  chat.id = detail.conversation.id;
+  chat.detail = detail;
+  remember(CHAT_KEY, chat.id);
+  chat.list = [detail.conversation, ...chat.list.filter((entry) => entry.id !== chat.id)];
+  return chat.id;
+}
+
+async function sendChatMessage(question, intent = "question", extra = {}) {
   const text = question.trim();
-  if (!text || assistant.busy) return;
-  const context = assistant.context;
-  const prior = assistant.questions.slice(-3);
-  const message = element("article", "assistant-turn assistant-user");
-  message.append(element("h3", "assistant-speaker", "You"), element("p", "", intent === "company" ? `Explore ${text}` : text));
-  ui["assistant-messages"].append(message);
-  if (intent === "question") ui["assistant-question"].value = "";
-  ui["assistant-status"].hidden = true;
-  assistant.busy = true;
-  syncAssistant();
+  if (!text || chat.pending) return;
+  showChatStatus();
+  toggleCompanyPanel(false);
+  const user = renderUserMessage(text, intent);
+  const node = pendingReply();
+  chat.pending = { id: chat.id, user, node };
+  ui["assistant-messages"].append(user, node);
+  if (intent === "question") {
+    ui["assistant-question"].value = "";
+    resizeComposer();
+  }
+  setChatEmpty();
+  syncChatControls();
+  scrollToLatest(node);
+  announce("Working on an answer.");
+  let id = null;
   try {
-    const answer = await fetchJSON("/api/assistant", {
+    id = await ensureChat();
+    chat.pending.id = id;
+    const body = { question: text, action: intent, ...extra };
+    if (intent === "company_search" && chat.performanceMeasure) body.performance_measure = chat.performanceMeasure;
+    const result = await fetchJSON(`/api/conversations/${id}/messages`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        context, question: text, action: intent, prior_questions: prior, prior_topics: assistant.topics,
-        history: assistant.history, browse, performance_measure: assistant.performanceMeasure,
-        lookup_mode: lookupMode,
-      }),
+      body: JSON.stringify(body),
     });
-    if (assistant.context !== context) return;
-    if (answer.response_mode === "error") {
-      const reply = renderAssistantAnswer(answer);
-      ui["assistant-messages"].append(reply);
-      if (intent === "question" && !ui["assistant-question"].value) ui["assistant-question"].value = text;
-      if (state.view === "assistant") reply.scrollIntoView({ block: "nearest" });
+    if (result.stored) {
+      chat.performanceMeasure = result.state.performance_measure ?? null;
+      if (chat.id === id) {
+        chat.detail = { ...chat.detail, conversation: result.conversation, state: result.state, messages: [...(chat.detail?.messages ?? []), ...result.messages] };
+      }
+      chat.list = [result.conversation, ...chat.list.filter((entry) => entry.id !== id)];
+      chat.pending = null;
+      if (chat.id === id) {
+        const reply = renderAssistantAnswer(result.messages[1].answer);
+        node.replaceWith(reply);
+        syncChatHeader();
+        scrollToLatest(reply);
+      }
+      announce("Answer ready.");
+    } else {
+      chat.pending = null;
+      if (chat.id === id) {
+        const reply = renderAssistantAnswer(result.reply);
+        reply.querySelector(".reply-body").append(retryButton(text, intent, extra));
+        node.replaceWith(reply);
+        syncChatHeader();
+        scrollToLatest(reply);
+      }
+      announce("The answer could not be completed.");
+    }
+  } catch (error) {
+    chat.pending = null;
+    user.remove();
+    node.remove();
+    if (chat.id === id || id === null) showChatStatus(failure(error));
+    if (intent === "question" && !ui["assistant-question"].value) ui["assistant-question"].value = text;
+    announce(failure(error));
+  } finally {
+    if (chat.pending?.node === node) chat.pending = null;
+    setChatEmpty();
+    syncChatControls();
+    syncChatHeader();
+    renderChatList();
+    if (state.view === "assistant" && intent === "question") ui["assistant-question"].focus();
+  }
+}
+
+async function openChat(id, { focus = true } = {}) {
+  const load = ++chat.load;
+  showChatStatus();
+  closeChatDrawer();
+  try {
+    const detail = await fetchJSON(`/api/conversations/${encodeURIComponent(id)}`);
+    if (load !== chat.load) return;
+    chat.id = id;
+    chat.detail = detail;
+    chat.performanceMeasure = detail.state.performance_measure ?? null;
+    remember(CHAT_KEY, id);
+    renderChat();
+    const last = ui["assistant-messages"].lastElementChild;
+    if (last && state.view === "assistant") last.scrollIntoView({ block: "end" });
+    if (focus && state.view === "assistant") ui["assistant-question"].focus();
+  } catch (error) {
+    if (load !== chat.load) return;
+    if (error.status === 404) {
+      remember(CHAT_KEY, null);
+      chat.list = chat.list.filter((entry) => entry.id !== id);
+      newChat({ focus });
       return;
     }
-    if (answer.browse) assistant.browse = answer.browse;
-    if (answer.context.kind === "company") setAssistantContext(answer.context);
-    if ((intent === "question" || answer.browse) && assistant.context === context) {
-      assistant.questions = [...prior, text].slice(-3);
-      const summary = answer.general_explanation || answer.message || (answer.claims[0]?.text ?? "");
-      const displayed = answer.companies.map(({ name, ticker }) => `${name} (${ticker})`).join(", ");
-      assistant.history = [...assistant.history, { question: text, answer: [summary, displayed].filter(Boolean).join(" ").slice(0, 600) }].slice(-3);
-    }
-    if (answer.outcome === "company_discovery") assistant.performanceMeasure = answer.performance_measure;
-    if (answer.topic_ids?.length) assistant.topics = answer.topic_ids;
-    if (answer.outcome === "company_selected") {
-      assistant.performanceMeasure = null;
-      ui["assistant-companies"].open = false;
-      ui["assistant-company"].value = "";
-      if (state.view === "assistant") ui["assistant-question"].focus();
-    }
-    const reply = renderAssistantAnswer(answer);
-    ui["assistant-messages"].append(reply);
-    if (state.view === "assistant") reply.scrollIntoView({ block: "nearest" });
+    showChatStatus(failure(error));
+  }
+}
+
+function newChat({ focus = true } = {}) {
+  chat.load++;
+  chat.id = null;
+  chat.detail = null;
+  chat.performanceMeasure = null;
+  remember(CHAT_KEY, null);
+  showChatStatus();
+  closeChatDrawer();
+  renderChat();
+  window.scrollTo({ top: 0 });
+  if (focus && state.view === "assistant") ui["assistant-question"].focus();
+}
+
+async function loadChats() {
+  try {
+    chat.list = await fetchJSON("/api/conversations");
+    renderChatList();
   } catch (error) {
-    if (assistant.context === context) {
-      ui["assistant-status"].textContent = failure(error);
-      ui["assistant-status"].hidden = false;
-      if (intent === "company") ui["assistant-company"].focus();
-      if (intent === "question" && !ui["assistant-question"].value) ui["assistant-question"].value = text;
+    ui["chat-list"].replaceChildren(element("p", "chat-list-note", failure(error)));
+  }
+}
+
+function chatGroup(updated) {
+  const day = 86_400_000;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  if (updated >= today) return "Today";
+  if (updated >= today - day) return "Yesterday";
+  if (updated >= today - 6 * day) return "Previous 7 days";
+  return "Earlier";
+}
+
+function chatTime(updated) {
+  const minutes = Math.round((Date.now() - updated) / 60_000);
+  if (minutes < 1) return "Just now";
+  if (minutes < 60) return relativeTime.format(-minutes, "minute");
+  if (minutes < 24 * 60) return relativeTime.format(-Math.round(minutes / 60), "hour");
+  return shortDate.format(updated);
+}
+
+function renderChatList() {
+  const root = ui["chat-list"];
+  const editing = root.querySelector(".chat-rename");
+  if (editing) return;
+  root.replaceChildren();
+  if (!chat.list.length) {
+    root.append(element("p", "chat-list-note", "Your chats will appear here."));
+    return;
+  }
+  let group = null;
+  let list = null;
+  for (const entry of chat.list) {
+    const updated = new Date(entry.updated_at);
+    const name = chatGroup(updated);
+    if (name !== group) {
+      group = name;
+      root.append(element("h3", "chat-group", name));
+      list = element("ul", "chat-items");
+      root.append(list);
     }
-  } finally {
-    assistant.busy = false;
-    syncAssistant();
+    list.append(renderChatItem(entry, updated));
+  }
+}
+
+function renderChatItem(entry, updated) {
+  const row = element("li", "chat-item");
+  const open = element("button", "chat-link");
+  open.type = "button";
+  open.append(element("span", "chat-link-title", entry.title), element("span", "chat-link-time", chatTime(updated)));
+  open.title = entry.title;
+  if (entry.id === chat.id) open.setAttribute("aria-current", "true");
+  open.addEventListener("click", () => {
+    if (entry.id === chat.id && state.view === "assistant") return closeChatDrawer();
+    switchView("assistant");
+    void openChat(entry.id);
+  });
+  const menu = element("details", "menu chat-menu");
+  const summary = element("summary", "chat-menu-button");
+  summary.setAttribute("aria-label", `Options for ${entry.title}`);
+  summary.append(svgIcon("icon-more"));
+  const items = element("div", "menu-items");
+  const rename = action("Rename", () => {
+    menu.open = false;
+    startRename(row, entry);
+  }, "button-quiet button-compact");
+  const remove = action("Delete", () => confirmDelete(items, entry), "button-quiet button-compact chat-delete");
+  items.append(rename, remove);
+  menu.append(summary, items);
+  // The list scrolls, so the open menu is placed against the viewport.
+  menu.addEventListener("toggle", () => {
+    if (!menu.open) return;
+    const box = summary.getBoundingClientRect();
+    const below = box.bottom + 160 < window.innerHeight;
+    items.style.left = `${Math.max(8, box.right - 196)}px`;
+    items.style.top = below ? `${box.bottom + 4}px` : "";
+    items.style.bottom = below ? "" : `${window.innerHeight - box.top + 4}px`;
+  });
+  row.append(open, menu);
+  return row;
+}
+
+function svgIcon(id) {
+  const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  icon.setAttribute("aria-hidden", "true");
+  const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+  use.setAttribute("href", `#${id}`);
+  icon.append(use);
+  return icon;
+}
+
+function startRename(row, entry) {
+  const input = element("input", "chat-rename");
+  input.value = entry.title;
+  input.maxLength = 120;
+  input.setAttribute("aria-label", "Chat title");
+  row.replaceChildren(input);
+  input.focus();
+  input.select();
+  let done = false;
+  const finish = async (save) => {
+    if (done) return;
+    done = true;
+    const title = input.value.trim();
+    input.remove();
+    if (save && title && title !== entry.title) {
+      try {
+        const detail = await fetchJSON(`/api/conversations/${entry.id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ title }),
+        });
+        chat.list = chat.list.map((item) => (item.id === entry.id ? detail.conversation : item));
+        if (chat.id === entry.id) {
+          chat.detail = { ...chat.detail, conversation: detail.conversation };
+          syncChatHeader();
+        }
+        announce("Chat renamed.");
+      } catch (error) {
+        showChatStatus(failure(error));
+      }
+    }
+    renderChatList();
+    ui["chat-list"].querySelector(`[aria-current="true"]`)?.focus();
+  };
+  input.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      void finish(true);
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      void finish(false);
+    }
+  });
+  input.addEventListener("blur", () => void finish(true));
+}
+
+function confirmDelete(items, entry) {
+  const prompt = element("p", "chat-confirm", "Delete this chat and its history?");
+  const yes = action("Delete", async () => {
+    yes.disabled = true;
+    try {
+      await checkResponse(await fetch(`/api/conversations/${entry.id}`, { method: "DELETE" }));
+      chat.list = chat.list.filter((item) => item.id !== entry.id);
+      if (chat.id === entry.id) newChat({ focus: false });
+      else renderChatList();
+      announce("Chat deleted.");
+    } catch (error) {
+      showChatStatus(failure(error));
+      renderChatList();
+    }
+  }, "button-primary button-compact chat-delete-confirm");
+  const no = action("Cancel", () => {
+    items.closest("details").open = false;
+    renderChatList();
+  }, "button-quiet button-compact");
+  items.replaceChildren(prompt, yes, no);
+  no.focus();
+}
+
+function toggleCompanyPanel(open = ui["company-panel"].hidden) {
+  ui["company-panel"].hidden = !open;
+  ui["company-tool"].setAttribute("aria-expanded", String(open));
+  if (open) ui["assistant-company"].focus();
+}
+
+function resizeComposer() {
+  const box = ui["assistant-question"];
+  box.style.height = "auto";
+  box.style.height = `${Math.min(box.scrollHeight, 220)}px`;
+}
+
+function closeChatDrawer() {
+  ui["sidebar-chats"].dataset.open = "false";
+  ui["chat-history-toggle"].setAttribute("aria-expanded", "false");
+}
+
+function renderChatStarters() {
+  ui["chat-starter-list"].replaceChildren(...chatStarters.map(([title, question]) => {
+    const button = element("button", "starter");
+    button.type = "button";
+    button.dataset.chatAction = "starter";
+    button.append(element("span", "starter-title", title), element("span", "starter-text", question));
+    button.addEventListener("click", () => void sendChatMessage(question));
+    return button;
+  }));
+}
+
+// Discuss a saved report: a new chat with the report attached.
+async function openAssistant(payload = null, navigate = true) {
+  if (navigate) switchView("assistant");
+  if (!payload?.report_id) {
+    newChat({ focus: navigate });
+    return;
+  }
+  try {
+    const detail = await fetchJSON("/api/conversations", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ context: { kind: "report", report_id: payload.report_id } }),
+    });
+    chat.list = [detail.conversation, ...chat.list.filter((entry) => entry.id !== detail.conversation.id)];
+    await openChat(detail.conversation.id, { focus: navigate });
+  } catch (error) {
+    showChatStatus(failure(error));
+  }
+}
+
+// A report from research started in a chat is attached to that chat.
+async function attachReport(conversationId, reportId) {
+  try {
+    const detail = await fetchJSON(`/api/conversations/${conversationId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ context: { kind: "report", report_id: reportId } }),
+    });
+    chat.list = [detail.conversation, ...chat.list.filter((entry) => entry.id !== conversationId)];
+    if (chat.id === conversationId) {
+      chat.detail = detail;
+      syncChatHeader();
+    }
+    renderChatList();
+  } catch {
+    // The report is saved either way; attaching it to the chat is optional.
   }
 }
 
@@ -989,11 +1455,11 @@ ui.cutoff.addEventListener("change", () => { if (issuerPicker.selected) void che
 
 function prepareExploreResearch(issuer, question, mode, cutoff, workflow = "investigate") {
   if (state.busy) {
-    ui["assistant-status"].textContent = "Wait for the current investigation to finish.";
-    ui["assistant-status"].hidden = false;
+    showChatStatus("Wait for the current investigation to finish.");
     return;
   }
-  state.exploreDraft = assistant.context;
+  // The chat that proposed this research gets its report attached.
+  state.exploreDraft = chat.id;
   state.followUp = null;
   state.sourceChanged = true;
   ui.workflow.value = workflow;
@@ -1071,19 +1537,7 @@ async function runResearch() {
     if (result.report_id) void loadRecent();
     if (exploreDraft && state.exploreDraft === exploreDraft) {
       state.exploreDraft = null;
-      if (result.report_id && result.report.issuer && assistant.context === exploreDraft) {
-        openAssistant(result, state.view === "research");
-        const reply = element("article", "assistant-turn assistant-reply");
-        reply.append(
-          element("h3", "assistant-speaker", `${result.report.issuer.ticker} · ${workflows[result.kind]} · ${statuses[result.report.status]}`),
-          element("p", "", result.report.question || "Annual financial figures"),
-          element("p", "result-meta", `Report attached · Filings through ${dateText(result.report.as_of)}`),
-        );
-        if (result.research_fallback) {
-          reply.append(element("p", "assistant-notice", `Research fallback · ${result.research_fallback}`));
-        }
-        ui["assistant-messages"].append(reply);
-      }
+      if (result.report_id && result.report.issuer) void attachReport(exploreDraft, result.report_id);
     }
     announce(`Research ${statuses[result.report.status]?.toLowerCase() || "finished"}.`);
   } catch (error) {
@@ -1154,7 +1608,6 @@ function showSnapshotExamples(tickers) {
     }
   });
   const [first] = choices;
-  ui["assistant-example"].hidden = !first;
   ui["examples-line"].hidden = !first;
 }
 
@@ -2447,8 +2900,13 @@ ui["theme-toggle"].addEventListener("click", () => {
 });
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", syncThemeToggle);
 document.addEventListener("click", (event) => {
+  // The path still holds elements a click handler has just replaced.
+  const path = event.composedPath();
   for (const open of document.querySelectorAll("details.menu[open], details.research-options[open]")) {
-    if (!open.contains(event.target)) open.open = false;
+    if (!path.includes(open)) open.open = false;
+  }
+  if (ui["sidebar-chats"].dataset.open === "true" && !path.includes(ui["sidebar-chats"]) && !path.includes(ui["chat-history-toggle"])) {
+    closeChatDrawer();
   }
 });
 document.addEventListener("keydown", (event) => {
@@ -2459,32 +2917,56 @@ document.addEventListener("keydown", (event) => {
   }
 });
 ui.question.addEventListener("input", () => { if (state.starter && ui.question.value !== state.starter.question) state.starter = null; });
-ui["nav-assistant"].addEventListener("click", () => switchView("assistant"));
-ui["nav-library"].addEventListener("click", () => { void showLibrary(); });
-ui["assistant-library"].addEventListener("click", () => { void showLibrary(); });
-ui["assistant-example"].addEventListener("click", () => {
-  const button = document.querySelector("[data-example]:not([hidden])");
-  const example = examples[button?.dataset.example];
-  if (example) {
-    prepareExploreResearch(example.company, example.question, "live", "");
-  }
+ui["nav-assistant"].addEventListener("click", () => {
+  switchView("assistant");
+  ui["assistant-question"].focus();
 });
+ui["nav-library"].addEventListener("click", () => { void showLibrary(); });
+ui["new-chat"].addEventListener("click", () => {
+  switchView("assistant");
+  newChat();
+});
+ui["chat-history-toggle"].addEventListener("click", () => {
+  const open = ui["sidebar-chats"].dataset.open !== "true";
+  ui["sidebar-chats"].dataset.open = String(open);
+  ui["chat-history-toggle"].setAttribute("aria-expanded", String(open));
+  if (open) (ui["chat-list"].querySelector("[aria-current=\"true\"]") || ui["new-chat"]).focus();
+});
+ui["company-tool"].addEventListener("click", () => toggleCompanyPanel());
 ui["assistant-company-form"].addEventListener("submit", (event) => {
   event.preventDefault();
-  void askAssistant(ui["assistant-company"].value, "company_search", undefined, null);
+  const query = ui["assistant-company"].value;
+  ui["assistant-company"].value = "";
+  void sendChatMessage(query, "company_search");
 });
 ui["assistant-browse-companies"].addEventListener("click", () => {
-  void askAssistant("Browse companies", "company_more", undefined, null);
+  void sendChatMessage("Browse companies", "company_more", { restart_browse: true });
 });
-for (const button of ui["assistant-start"].querySelectorAll("[data-learn-prompt]")) {
-  button.addEventListener("click", () => void askAssistant(button.textContent));
-}
 ui["assistant-form"].addEventListener("submit", (event) => {
   event.preventDefault();
-  void askAssistant(ui["assistant-question"].value);
+  void sendChatMessage(ui["assistant-question"].value);
+});
+ui["assistant-question"].addEventListener("input", resizeComposer);
+ui["assistant-question"].addEventListener("keydown", (event) => {
+  if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+    event.preventDefault();
+    void sendChatMessage(ui["assistant-question"].value);
+  }
+});
+ui["assistant-view"].addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !ui["company-panel"].hidden) {
+    toggleCompanyPanel(false);
+    ui["company-tool"].focus();
+  }
+});
+ui["sidebar-chats"].addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && ui["sidebar-chats"].dataset.open === "true") {
+    closeChatDrawer();
+    ui["chat-history-toggle"].focus();
+  }
 });
 for (const button of ui["assistant-prompts"].querySelectorAll("[data-assistant-action]")) {
-  button.addEventListener("click", () => void askAssistant(button.textContent, button.dataset.assistantAction));
+  button.addEventListener("click", () => void sendChatMessage(button.textContent, button.dataset.assistantAction));
 }
 ui["research-form"].addEventListener("submit", (event) => {
   event.preventDefault();
@@ -2505,11 +2987,17 @@ document.querySelectorAll("[data-example]").forEach((button) => {
 });
 
 renderStarters();
+renderChatStarters();
 syncThemeToggle();
-switchView("research");
+switchView(recall(VIEW_KEY) === "assistant" ? "assistant" : "research");
 setStage("compose");
 syncForm();
+renderChat();
 void loadRecent();
+void loadChats().then(() => {
+  const saved = recall(CHAT_KEY);
+  if (saved && chat.list.some((entry) => entry.id === saved)) void openChat(saved, { focus: false });
+});
 void fetchJSON("/api/config").then((config) => {
   state.config = config;
   showSnapshotExamples(config.snapshot_tickers ?? []);
@@ -2519,10 +3007,8 @@ void fetchJSON("/api/config").then((config) => {
   } else {
     syncForm();
   }
-  syncAssistant();
   if (!liveReady()) showError(`Live research is not configured. ${syncConnection()}`);
 }).catch((error) => {
   showError(failure(error));
-  ui["assistant-status"].textContent = failure(error);
-  ui["assistant-status"].hidden = false;
+  showChatStatus(failure(error));
 });

@@ -30,7 +30,7 @@ type Scope = UnscopedContext | CompanyContext | ReportContext
 type ResolveIssuer = Callable[[str, date | None, bool], CompanyContext]
 type BrowseIssuers = Callable[[str | None], AssistantAnswer]
 
-PROMPT_VERSION = "explore-ai-v3"
+PROMPT_VERSION = "explore-ai-v4"
 DEFAULT_MAX_OUTPUT_TOKENS = 1600
 # One consistent reply for requests outside Explore's domain or attempts to
 # misuse it. Nothing Gemini wrote is shown alongside it.
@@ -53,7 +53,9 @@ _INSTRUCTIONS = (
     "and markets, economics, corporate strategy, and how to interpret company "
     "performance. Choose exactly one action per turn. "
     "answer: reply directly in general_explanation from your general knowledge, in clear "
-    "plain language, usually under 200 words. Company, competitor and industry questions "
+    "plain language, usually under 250 words. Use light Markdown where it helps: short "
+    "### headings, bullet or numbered lists, **bold** for key terms, and a small pipe "
+    "table for side-by-side comparisons. Company, competitor and industry questions "
     "are welcome, including companies MALAMO cannot research. Understand misspellings, "
     "conversational references and follow-ups using recent_turns. Be accurate and say "
     "when you are unsure. Facts that change over time, such as market share, rankings, "
@@ -132,7 +134,7 @@ class ExploreDecision(BaseModel):
         "suggest_saved_report",
     ]
     message: str = Field(default="", max_length=700)
-    general_explanation: str | None = Field(default=None, max_length=2400)
+    general_explanation: str | None = Field(default=None, max_length=4000)
     company: str | None = Field(default=None, max_length=160)
     question: str = Field(default="", max_length=600)
     as_of: date | None = None

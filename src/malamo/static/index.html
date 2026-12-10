@@ -11,8 +11,8 @@
   <link rel="icon" href="/assets/favicon.png" type="image/png" sizes="64x64">
   <link rel="preload" href="/assets/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
   <script src="/theme.js?v=1"></script>
-  <link rel="stylesheet" href="/styles.css?v=21">
-  <script src="/app.js?v=18" defer></script>
+  <link rel="stylesheet" href="/styles.css?v=28">
+  <script src="/app.js?v=23" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -25,6 +25,11 @@
     <symbol id="icon-explore" viewBox="0 0 20 20"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h9A1.5 1.5 0 0 1 16 5.5v6a1.5 1.5 0 0 1-1.5 1.5H9l-3.5 3v-3h0A1.5 1.5 0 0 1 4 11.5Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
     <symbol id="icon-library" viewBox="0 0 20 20"><path d="M6 3.5h8a1 1 0 0 1 1 1v12l-5-3.2L5 16.5v-12a1 1 0 0 1 1-1Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
     <symbol id="icon-theme" viewBox="0 0 20 20"><circle cx="10" cy="10" r="6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 4a6 6 0 0 1 0 12Z" fill="currentColor"/></symbol>
+    <symbol id="icon-plus" viewBox="0 0 20 20"><path d="M10 4.5v11M4.5 10h11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="icon-more" viewBox="0 0 20 20"><circle cx="5" cy="10" r="1.4" fill="currentColor"/><circle cx="10" cy="10" r="1.4" fill="currentColor"/><circle cx="15" cy="10" r="1.4" fill="currentColor"/></symbol>
+    <symbol id="icon-send" viewBox="0 0 20 20"><path d="M10 15.5v-11M5.5 9 10 4.5 14.5 9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="icon-building" viewBox="0 0 20 20"><path d="M4.5 16.5v-11l6-2v13m0-8h5v8M3 16.5h14M7 8h1.5M7 11h1.5M7 14h1.5M13 12h1M13 14.5h1" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="icon-history" viewBox="0 0 20 20"><path d="M4 5.5h12M4 10h12M4 14.5h8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
     <symbol id="icon-close" viewBox="0 0 20 20"><path d="m5.5 5.5 9 9m0-9-9 9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
   </svg>
   <div class="app-shell">
@@ -44,6 +49,13 @@
           <svg class="nav-icon" aria-hidden="true"><use href="#icon-library"/></svg>Saved reports
         </button>
       </nav>
+      <section class="sidebar-chats" id="sidebar-chats" aria-labelledby="chats-heading" hidden>
+        <button class="new-chat" id="new-chat" type="button">
+          <svg class="nav-icon" aria-hidden="true"><use href="#icon-plus"/></svg>New chat
+        </button>
+        <h2 id="chats-heading" class="visually-hidden">Chats</h2>
+        <div id="chat-list" class="chat-list"></div>
+      </section>
       <section class="sidebar-recent" aria-labelledby="recent-heading" hidden>
         <h2 id="recent-heading" class="sidebar-heading">Recent reports</h2>
         <ul id="recent-reports" class="recent-list"></ul>
@@ -57,51 +69,62 @@
     </aside>
     <main id="main-content" class="workspace" tabindex="-1">
       <span class="visually-hidden" id="view-label">Research</span>
-      <section id="assistant-view" class="assistant-view" aria-labelledby="assistant-heading" hidden>
-        <header class="page-heading">
-          <h1 id="assistant-heading">Explore</h1>
-          <p>Talk through finance, businesses, industries and the economy. Answers come from general knowledge; Research verifies a U.S. public company against its SEC filings.</p>
+      <section id="assistant-view" class="explore-view" data-empty="true" aria-labelledby="chat-title" hidden>
+        <header class="chat-header">
+          <button type="button" class="icon-button chat-history-toggle" id="chat-history-toggle" aria-controls="sidebar-chats" aria-expanded="false" aria-label="Show chats">
+            <svg aria-hidden="true"><use href="#icon-history"/></svg>
+          </button>
+          <div class="chat-heading">
+            <h1 id="chat-title" class="chat-title">New chat</h1>
+            <div id="chat-context" class="chat-context" hidden></div>
+          </div>
         </header>
-        <section id="assistant-start" class="card assistant-start" aria-labelledby="assistant-start-heading">
-          <h2 id="assistant-start-heading">Start with a question</h2>
-          <p>Ask about a financial concept, a company and its competitors, an industry, or how to read company performance.</p>
-          <div class="assistant-actions">
-            <button type="button" class="button button-secondary button-compact" data-learn-prompt>Is profit the same as cash?</button>
-            <button type="button" class="button button-secondary button-compact" data-learn-prompt>What is an annual report?</button>
-          </div>
-          <div class="assistant-actions">
-            <button type="button" id="assistant-example" class="button button-quiet button-compact">Try a research example</button>
-            <button type="button" id="assistant-library" class="button button-quiet button-compact">Browse saved reports</button>
-          </div>
+
+        <section id="chat-empty" class="chat-empty" aria-labelledby="chat-empty-title">
+          <h2 id="chat-empty-title">What would you like to understand?</h2>
+          <p>Ask about financial concepts, companies and their competitors, industries or the economy. Answers come from general knowledge. When you need verified figures, Research checks a U.S. public company against its SEC filings.</p>
         </section>
-        <section id="assistant-context" class="card assistant-context" aria-label="Research context" hidden></section>
-        <details id="assistant-companies" class="card assistant-companies">
-          <summary>Browse or find a company</summary>
-          <form id="assistant-company-form" class="assistant-company-form">
-            <label class="field" for="assistant-company">Company name or ticker
-              <input id="assistant-company" maxlength="160" placeholder="e.g. Microsoft" required>
-            </label>
-            <button id="assistant-company-submit" type="submit" class="button button-secondary">Search</button>
+
+        <section id="assistant-messages" class="thread" aria-label="Conversation" role="log" aria-live="polite"></section>
+
+        <div class="chat-dock" id="chat-dock">
+          <div id="assistant-prompts" class="chat-prompts" aria-label="Questions about the attached report" hidden>
+            <button type="button" class="chip" data-assistant-action="overview">Summarize the findings</button>
+            <button type="button" class="chip" data-assistant-action="figures">Show the figures</button>
+            <button type="button" class="chip" data-assistant-action="filings">Show the filing evidence</button>
+          </div>
+          <div id="company-panel" class="company-panel" role="group" aria-labelledby="company-panel-title" hidden>
+            <h2 id="company-panel-title" class="company-panel-title">Find a company</h2>
+            <form id="assistant-company-form" class="company-search">
+              <label class="visually-hidden" for="assistant-company">Company name or ticker</label>
+              <input id="assistant-company" maxlength="160" placeholder="Name or ticker, e.g. Costco" autocomplete="off" spellcheck="false" required>
+              <button id="assistant-company-submit" type="submit" class="button button-secondary button-compact">Search</button>
+            </form>
+            <p class="company-panel-note">Searches the SEC company directory and marks which companies Research can investigate.
+              <button id="assistant-browse-companies" type="button" class="text-button">Browse the directory</button>
+            </p>
+          </div>
+          <form id="assistant-form" class="chat-composer">
+            <label for="assistant-question" class="visually-hidden">Message</label>
+            <textarea id="assistant-question" rows="1" maxlength="600" required placeholder="Ask about a concept, a company or the economy"></textarea>
+            <div class="chat-composer-bar">
+              <button type="button" id="company-tool" class="chip chip-tool" aria-expanded="false" aria-controls="company-panel">
+                <svg aria-hidden="true"><use href="#icon-building"/></svg>Find a company
+              </button>
+              <span class="composer-hint" aria-hidden="true">Enter to send, Shift+Enter for a new line</span>
+              <button id="assistant-submit" type="submit" class="send-button" aria-label="Send message">
+                <svg aria-hidden="true"><use href="#icon-send"/></svg>
+              </button>
+            </div>
           </form>
-          <div class="assistant-actions">
-            <button id="assistant-browse-companies" type="button" class="button button-secondary button-compact">Browse companies</button>
-          </div>
-        </details>
-        <div id="assistant-prompts" class="assistant-actions" aria-label="Suggested questions" hidden>
-          <button type="button" class="button button-secondary button-compact" data-assistant-action="overview">Summarize the findings</button>
-          <button type="button" class="button button-secondary button-compact" data-assistant-action="figures">Show the figures</button>
-          <button type="button" class="button button-secondary button-compact" data-assistant-action="filings">Show the filing evidence</button>
+          <p id="assistant-status" class="chat-status" role="alert" hidden></p>
+          <p class="chat-footnote">Explore can be wrong or out of date. Research verifies a company’s figures in its SEC filings.</p>
         </div>
-        <section id="assistant-messages" class="assistant-messages" aria-label="Conversation" role="log" aria-live="polite"></section>
-        <form id="assistant-form" class="card assistant-form">
-          <label for="assistant-question" class="field">Your question
-            <textarea id="assistant-question" rows="2" maxlength="600" required placeholder="Why can a profitable company run short of cash?"></textarea>
-          </label>
-          <div class="assistant-actions assistant-form-actions">
-            <button id="assistant-submit" type="submit" class="button button-primary">Ask</button>
-          </div>
-          <p id="assistant-status" class="result-meta" role="status" hidden></p>
-        </form>
+
+        <section id="chat-starters" class="chat-starters" aria-labelledby="chat-starters-heading">
+          <h2 id="chat-starters-heading" class="starters-heading">Start with a question</h2>
+          <div class="starter-list" id="chat-starter-list"></div>
+        </section>
       </section>
 
       <section id="research-view" class="research-view" data-stage="compose" aria-label="Research">
