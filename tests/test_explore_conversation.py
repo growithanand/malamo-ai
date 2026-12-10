@@ -16,6 +16,7 @@ from malamo.evidence import ModelUsage
 from malamo.gemini import GeminiReply
 
 TestClient = pytest.importorskip("starlette.testclient").TestClient
+VisitorClient = pytest.importorskip("visitor").VisitorClient
 web = pytest.importorskip("malamo.web")
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "sec"
 LATEST = "2025-11-01"  # The offline snapshot's cutoff, standing in for today.
@@ -27,7 +28,7 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setenv("GEMINI_API_KEY", API_KEY)
     monkeypatch.delenv("MALAMO_SEC_USER_AGENT", raising=False)
     monkeypatch.setattr(web, "_gemini_configured", lambda: True)
-    with TestClient(
+    with VisitorClient(
         web.create_app(FIXTURES, tmp_path / "history.sqlite"),
         base_url="http://127.0.0.1",
     ) as client:

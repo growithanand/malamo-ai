@@ -9,6 +9,7 @@ import pytest
 from malamo.sec import TICKERS_URL, FixtureSecSource, SecUnavailable, rank_issuers
 
 TestClient = pytest.importorskip("starlette.testclient").TestClient
+VisitorClient = pytest.importorskip("visitor").VisitorClient
 web = pytest.importorskip("malamo.web")
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "tests" / "fixtures" / "sec"
@@ -49,7 +50,7 @@ def client(tmp_path, monkeypatch):
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     monkeypatch.delenv("MALAMO_SEC_USER_AGENT", raising=False)
     app = web.create_app(FIXTURES, tmp_path / "history.sqlite")
-    with TestClient(app, base_url="http://127.0.0.1") as session:
+    with VisitorClient(app, base_url="http://127.0.0.1") as session:
         yield session
 
 

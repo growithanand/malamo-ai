@@ -18,6 +18,7 @@ from malamo.gemini import GeminiReply
 from malamo.sec import Document, SecError, browse_issuers, find_company
 
 TestClient = pytest.importorskip("starlette.testclient").TestClient
+VisitorClient = pytest.importorskip("visitor").VisitorClient
 web = pytest.importorskip("malamo.web")
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "sec"
 # Companies in the offline SEC snapshot whose names start with "C".
@@ -82,7 +83,7 @@ def client(tmp_path, monkeypatch):
         pytest.fail("Choosing a company must not start paid research.")
 
     monkeypatch.setattr(web, "_run_research", unexpected)
-    with TestClient(
+    with VisitorClient(
         web.create_app(FIXTURES, tmp_path / "history.sqlite"),
         base_url="http://127.0.0.1",
     ) as client:

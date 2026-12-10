@@ -11,8 +11,8 @@
   <link rel="icon" href="/assets/favicon.png?v=2" type="image/png" sizes="64x64">
   <link rel="preload" href="/assets/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
   <script src="/theme.js?v=2"></script>
-  <link rel="stylesheet" href="/styles.css?v=31">
-  <script src="/app.js?v=24" defer></script>
+  <link rel="stylesheet" href="/styles.css?v=32">
+  <script src="/app.js?v=25" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -60,6 +60,14 @@
         <ul id="recent-reports" class="recent-list"></ul>
       </section>
       <div class="sidebar-footer">
+        <section class="guest-note" id="guest-note" aria-labelledby="guest-title">
+          <h2 class="guest-title" id="guest-title">Guest workspace</h2>
+          <p class="guest-text" id="guest-text">Your chats and reports are temporary. They're deleted when you close this tab or stay inactive for 30 minutes. Download reports you want to keep.</p>
+          <p class="guest-alert" id="guest-alert" role="status" hidden></p>
+          <div class="guest-actions" id="guest-actions">
+            <button type="button" class="guest-end" id="end-session">End session</button>
+          </div>
+        </section>
         <p class="connection" id="config-note" role="status">Connecting</p>
         <div class="theme-switch" id="theme-switch" role="radiogroup" aria-label="Appearance">
           <button type="button" role="radio" aria-checked="true" data-theme-choice="system" aria-label="System appearance" title="System appearance"><svg aria-hidden="true"><use href="#icon-system"/></svg></button>
@@ -221,7 +229,10 @@
       <section id="library-view" class="library-view" aria-labelledby="library-heading" hidden>
         <header class="page-heading">
           <h1 id="library-heading">Saved reports</h1>
-          <p>Reopen your research and the SEC evidence behind it.</p>
+          <p>Reopen this session's research and the SEC evidence behind it. Reports are deleted when the guest session ends, so download any you want to keep.</p>
+          <div class="guest-actions library-guest" id="library-guest-actions">
+            <button type="button" class="guest-end" id="library-end-session">End guest session</button>
+          </div>
         </header>
         <div id="saved-list" class="saved-list" aria-live="polite"></div>
       </section>

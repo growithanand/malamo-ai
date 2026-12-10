@@ -14,6 +14,7 @@ from agent_mocks import (
     Policy,
     msft_policy,
 )
+from visitor import VisitorClient
 
 from malamo import cli, web
 from malamo.agent import open_run, resume_run, start_run
@@ -351,7 +352,6 @@ def test_cli_plan_orchestration_stays_available(tmp_path, monkeypatch, capsys):
 def test_web_streams_committed_progress_and_resumes_after_restart(
     tmp_path, monkeypatch
 ):
-    from starlette.testclient import TestClient
 
     monkeypatch.setenv("GEMINI_API_KEY", "test-key")
     monkeypatch.setattr(web, "_gemini_configured", lambda: True)
@@ -373,13 +373,14 @@ def test_web_streams_committed_progress_and_resumes_after_restart(
         "question": MSFT_QUESTION,
         "mode": "live",
     }
-    with TestClient(
+    with VisitorClient(
         web.create_app(SEC_FIXTURES, database), base_url="http://127.0.0.1"
     ) as app:
         events = [
             json.loads(line)
             for line in app.post("/api/research", json=request).iter_lines()
         ]
+        token = app.headers["x-malamo-session"]
     activity = [e for e in events if e["type"] == "activity" and "run_id" in e]
     run_id = activity[0]["run_id"]
     assert all(e.get("planner") == "agent" for e in activity)
@@ -397,9 +398,11 @@ def test_web_streams_committed_progress_and_resumes_after_restart(
     policy = Policy(msft_policy)
     mock_gemini(monkeypatch, policy)
     route = f"/api/runs/{run_id}/resume"
-    with TestClient(
+    with VisitorClient(
         web.create_app(SEC_FIXTURES, database), base_url="http://127.0.0.1"
     ) as app:
+        # The same browser tab, after the server restarted.
+        app.headers["x-malamo-session"] = token
         output = app.post(route, json={})
         assert output.status_code == 200
         finished = output.json()

@@ -267,6 +267,17 @@ class RunStore:
                 ),
             )
 
+    def delete(self, run_id: str) -> None:
+        """Remove a run and everything recorded for it.
+
+        A run still executing loses its row, so its next write fails and it
+        stops without recreating anything.
+        """
+        with self._transaction() as tx:
+            for table in ("events", "evidence", "actions", "attempts", "dispatches"):
+                tx.execute(f"DELETE FROM {table} WHERE run_id = ?", (run_id,))
+            tx.execute("DELETE FROM runs WHERE run_id = ?", (run_id,))
+
     def exists(self, run_id: str) -> bool:
         with self._connect() as connection:
             return bool(

@@ -127,6 +127,20 @@ def list_reports(path: Path) -> list[SavedReport]:
         ) from exc
 
 
+def delete_report(path: Path, report_id: str) -> None:
+    """Remove a saved report; missing reports are ignored."""
+    try:
+        path.stat()
+    except FileNotFoundError:
+        return
+    except OSError as exc:
+        raise ReportHistoryError("Cannot access the local report history.") from exc
+    with _open_history(path, writable=True) as connection:
+        connection.execute(
+            "DELETE FROM saved_reports WHERE report_id = ?", (report_id,)
+        )
+
+
 def load_report(path: Path, report_id: str) -> Report:
     with _open_history(path) as connection:
         row = connection.execute(

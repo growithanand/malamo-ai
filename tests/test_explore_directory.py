@@ -11,6 +11,7 @@ from malamo.evidence import SourceRecord
 from malamo.sec import Document, SecError, SecUnavailable
 
 TestClient = pytest.importorskip("starlette.testclient").TestClient
+VisitorClient = pytest.importorskip("visitor").VisitorClient
 web = pytest.importorskip("malamo.web")
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "sec"
 
@@ -51,7 +52,7 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setattr(web, "resolve_scope", resolve_scope)
     monkeypatch.setattr(explore, "request_json", no_gemini)
     app = web.create_app(FIXTURES, tmp_path / "history.sqlite")
-    with TestClient(app, base_url="http://127.0.0.1") as client:
+    with VisitorClient(app, base_url="http://127.0.0.1") as client:
         yield client
 
 
@@ -129,7 +130,7 @@ def test_sec_outage_during_eligibility_is_reported(client, monkeypatch):
 def test_offline_workspace_says_it_is_browsing_the_snapshot(tmp_path, monkeypatch):
     monkeypatch.delenv("MALAMO_SEC_USER_AGENT", raising=False)
     app = web.create_app(FIXTURES, tmp_path / "history.sqlite")
-    with TestClient(app, base_url="http://127.0.0.1") as client:
+    with VisitorClient(app, base_url="http://127.0.0.1") as client:
         page = turn(client, "Browse companies", "company_more")
     assert page["browse"]["mode"] == "offline"
     assert page["company_total"] == 4

@@ -13,6 +13,11 @@ primary_region = "iad"
   # Requests reach the app only through Fly's proxy, which sets X-Forwarded-Proto.
   FORWARDED_ALLOW_IPS = "*"
   # Set MALAMO_ALLOWED_HOSTS to the app's hostname, e.g. "malamo.fly.dev".
+  # Rate limits use the visitor address Fly's proxy sets; X-Forwarded-For is spoofable.
+  MALAMO_CLIENT_IP_HEADER = "fly-client-ip"
+  # Public demo with anonymous guest sessions. Remove it and set the
+  # MALAMO_ACCESS_PASSWORD secret instead to keep the workspace private.
+  # MALAMO_PUBLIC_ACCESS = "1"
 
 # SQLite run store, saved reports, checkpoints and the embedding cache.
 [mounts]

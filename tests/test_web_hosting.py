@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 
 TestClient = pytest.importorskip("starlette.testclient").TestClient
+VisitorClient = pytest.importorskip("visitor").VisitorClient
 web = pytest.importorskip("malamo.web")
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "sec"
 
@@ -17,7 +18,7 @@ def hosted(tmp_path, **kw):
         access_password="s3cret",
         **kw,
     )
-    return TestClient(app, base_url="https://malamo.example")
+    return VisitorClient(app, base_url="https://malamo.example")
 
 
 def test_hosted_workspace_requires_the_shared_password(tmp_path):
@@ -34,6 +35,7 @@ def test_hosted_workspace_requires_the_shared_password(tmp_path):
 
 def test_hosted_workspace_accepts_same_origin_writes_over_https(tmp_path):
     with hosted(tmp_path) as client:
+        client.auth = ("anyone", "s3cret")
         response = client.post(
             "/api/reports",
             json={"kind": "research", "report": {}},
@@ -46,7 +48,7 @@ def test_hosted_workspace_accepts_same_origin_writes_over_https(tmp_path):
 
 def test_unlisted_hosts_are_rejected_before_the_password(tmp_path):
     app = web.create_app(FIXTURES, tmp_path / "history.sqlite", access_password="p")
-    with TestClient(app, base_url="https://other.example") as client:
+    with VisitorClient(app, base_url="https://other.example") as client:
         assert client.get("/healthz").text == "ok"
         assert client.get("/api/config", auth=("x", "p")).status_code == 400
 

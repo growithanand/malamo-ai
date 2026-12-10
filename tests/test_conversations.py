@@ -18,6 +18,7 @@ from malamo.conversations import derive_title, recent_context
 from malamo.usage import Limits, UsageError, UsageLedger
 
 TestClient = pytest.importorskip("starlette.testclient").TestClient
+VisitorClient = pytest.importorskip("visitor").VisitorClient
 web = pytest.importorskip("malamo.web")
 pytest.importorskip("google.genai")
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "sec"
@@ -85,7 +86,7 @@ def gemini(monkeypatch):
 
 def workspace(path: Path, **limits) -> TestClient:
     app = web.create_app(FIXTURES, path, limits=Limits(**limits))
-    return TestClient(app, base_url="http://127.0.0.1")
+    return VisitorClient(app, base_url="http://127.0.0.1")
 
 
 def new_chat(client, **body):
@@ -118,9 +119,11 @@ def test_conversations_persist_and_are_managed_across_restarts(tmp_path, gemini)
         assert listed[1]["title"] == "What is free cash flow"
         say(client, first, "Give me an example")
         assert client.get("/api/conversations").json()[0]["id"] == first
+        token = client.headers["x-malamo-session"]
 
-    # A new process reads the same conversations, messages and state.
+    # A new process reads the same session's conversations, messages and state.
     with workspace(database) as client:
+        client.headers["x-malamo-session"] = token
         detail = client.get(f"/api/conversations/{first}").json()
         assert [m["role"] for m in detail["messages"]] == ["user", "assistant"] * 2
         assert detail["messages"][2]["text"] == "Give me an example"

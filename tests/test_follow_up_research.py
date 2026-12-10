@@ -11,7 +11,7 @@ from contextlib import nullcontext
 
 import pytest
 from agent_mocks import SEC_FIXTURES, CountingSource, Policy, evidence
-from starlette.testclient import TestClient
+from visitor import VisitorClient
 
 from malamo import web
 from malamo.evidence import Investigation
@@ -180,7 +180,7 @@ def app(tmp_path, monkeypatch):
         "malamo.agent.request_json",
         lambda *a, **k: request_json(*a, **{**k, "transport": transport}),
     )
-    with TestClient(
+    with VisitorClient(
         web.create_app(SEC_FIXTURES, tmp_path / "history.sqlite"),
         base_url="http://127.0.0.1",
     ) as client:

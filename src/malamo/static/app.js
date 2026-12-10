@@ -12,7 +12,8 @@ const ui = Object.fromEntries([
   "composer", "research-heading", "view-label", "research-view",
   "company-options", "company-status", "run-hint", "research-progress", "starters",
   "starter-list", "examples-line", "new-research", "recent-reports", "theme-switch", "follow-up-context", "follow-up-question", "follow-up-clear",
-  "research-options",
+  "research-options", "guest-text", "guest-alert", "guest-actions", "end-session",
+  "library-guest-actions", "library-end-session",
 ].map((id) => [id, byId(id)]));
 
 const workflows = {
@@ -160,6 +161,64 @@ function failure(error) {
   return error instanceof Error ? error.message : "MALAMO could not complete the request.";
 }
 
+// Guest session: each tab holds its own token, so a new tab starts an empty
+// workspace while a refresh keeps the current one. The server checks the
+// token on every request and scopes every chat, report and run to it.
+const SESSION_HEADER = "X-MALAMO-Session";
+const SESSION_TOKEN_KEY = "malamo-session";
+const SESSION_NOTICE_KEY = "malamo-session-notice";
+
+function tabStorage(key, value) {
+  try {
+    if (value === undefined) return sessionStorage.getItem(key);
+    if (value === null) sessionStorage.removeItem(key);
+    else sessionStorage.setItem(key, value);
+  } catch {
+    // Without tab storage the session lasts until the page reloads.
+  }
+  return null;
+}
+
+let sessionToken = tabStorage(SESSION_TOKEN_KEY);
+let sessionOpening = null;
+
+function openSession() {
+  if (sessionToken) return Promise.resolve(sessionToken);
+  sessionOpening ??= (async () => {
+    const response = await checkResponse(await fetch("/api/session", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "{}",
+    }));
+    const { token } = await response.json();
+    sessionToken = token;
+    tabStorage(SESSION_TOKEN_KEY, token);
+    return token;
+  })().finally(() => { sessionOpening = null; });
+  return sessionOpening;
+}
+
+// Start over with a new, empty workspace; the reason is shown after reload.
+function restartSession(reason) {
+  sessionToken = null;
+  tabStorage(SESSION_TOKEN_KEY, null);
+  tabStorage(CHAT_KEY, null);
+  tabStorage(SESSION_NOTICE_KEY, reason);
+  location.reload();
+}
+
+async function apiFetch(url, options = {}) {
+  const open = url === "/api/config";
+  const headers = new Headers(options.headers || {});
+  if (!open) headers.set(SESSION_HEADER, await openSession());
+  const response = await fetch(url, { ...options, headers });
+  if (response.status === 401 && !open) {
+    const payload = await response.clone().json().catch(() => null);
+    if (payload?.code === "session_ended") restartSession("expired");
+  }
+  return response;
+}
+
 async function checkResponse(response) {
   if (response.ok) return response;
   const payload = await response.json().catch(() => null);
@@ -169,7 +228,7 @@ async function checkResponse(response) {
 }
 
 async function fetchJSON(url, options) {
-  const response = await checkResponse(await fetch(url, options));
+  const response = await checkResponse(await apiFetch(url, options));
   return response.json();
 }
 
@@ -244,6 +303,10 @@ const relativeTime = new Intl.RelativeTimeFormat("en-US", { numeric: "auto" });
 const shortDate = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
 
 function remember(key, value) {
+  if (key === CHAT_KEY) {
+    tabStorage(key, value || null);
+    return;
+  }
   try {
     if (value) localStorage.setItem(key, value);
     else localStorage.removeItem(key);
@@ -253,6 +316,7 @@ function remember(key, value) {
 }
 
 function recall(key) {
+  if (key === CHAT_KEY) return tabStorage(key);
   try {
     return localStorage.getItem(key);
   } catch {
@@ -866,7 +930,7 @@ function confirmDelete(items, entry) {
   const yes = action("Delete", async () => {
     yes.disabled = true;
     try {
-      await checkResponse(await fetch(`/api/conversations/${entry.id}`, { method: "DELETE" }));
+      await checkResponse(await apiFetch(`/api/conversations/${entry.id}`, { method: "DELETE" }));
       chat.list = chat.list.filter((item) => item.id !== entry.id);
       if (chat.id === entry.id) newChat({ focus: false });
       else renderChatList();
@@ -1240,7 +1304,7 @@ function renderProgressFailure(message, runId) {
 }
 
 async function readResearch(payload, onEvent) {
-  const response = await checkResponse(await fetch("/api/research", {
+  const response = await checkResponse(await apiFetch("/api/research", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
@@ -1713,7 +1777,7 @@ function resultActions(payload, saved) {
       save.textContent = "Saved";
       discuss.textContent = "Discuss with Explore";
       save.classList.replace("button-secondary", "button-quiet");
-      feedback.textContent = "Added to saved reports.";
+      feedback.textContent = "Added to this session's saved reports. Download it to keep a copy.";
       void loadRecent();
       return reportId;
     } catch (error) {
@@ -3137,8 +3201,48 @@ void loadChats().then(() => {
   const saved = recall(CHAT_KEY);
   if (saved && chat.list.some((entry) => entry.id === saved)) void openChat(saved, { focus: false });
 });
+function renderGuestNote() {
+  const minutes = state.config?.session?.idle_minutes;
+  if (minutes) {
+    ui["guest-text"].textContent = `Your chats and reports are temporary. They're deleted when you close this tab or stay inactive for ${minutes} minutes. Download reports you want to keep.`;
+  }
+  const notice = tabStorage(SESSION_NOTICE_KEY);
+  if (notice) {
+    tabStorage(SESSION_NOTICE_KEY, null);
+    ui["guest-alert"].textContent = notice === "ended"
+      ? "Session ended. This is a new, empty workspace."
+      : "Your previous guest session expired. This is a new, empty workspace.";
+    ui["guest-alert"].hidden = false;
+  }
+}
+
+function confirmEndSession(actions, trigger) {
+  const prompt = element("p", "guest-confirm", "Delete this session's chats and reports?");
+  const end = action("End session", async () => {
+    end.disabled = true;
+    try {
+      await checkResponse(await apiFetch("/api/session", { method: "DELETE" }));
+      restartSession("ended");
+    } catch (error) {
+      prompt.textContent = failure(error);
+      end.disabled = false;
+    }
+  }, "guest-end guest-end-confirm");
+  const cancel = action("Cancel", () => {
+    actions.replaceChildren(trigger);
+    trigger.focus();
+  }, "guest-end");
+  actions.replaceChildren(prompt, end, cancel);
+  cancel.focus();
+}
+
+ui["end-session"].addEventListener("click", () => confirmEndSession(ui["guest-actions"], ui["end-session"]));
+ui["library-end-session"].addEventListener("click", () => confirmEndSession(ui["library-guest-actions"], ui["library-end-session"]));
+renderGuestNote();
+
 void fetchJSON("/api/config").then((config) => {
   state.config = config;
+  renderGuestNote();
   showSnapshotExamples(config.snapshot_tickers ?? []);
   if (!state.busy && !state.sourceChanged) {
     ui.source.value = "live";

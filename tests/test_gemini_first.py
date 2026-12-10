@@ -9,6 +9,7 @@ from pathlib import Path
 
 import httpx
 import pytest
+from visitor import VisitorClient
 
 from malamo import cli, web
 from malamo.checkpoint import Checkpoint
@@ -335,8 +336,7 @@ def test_web_live_investigation_requires_gemini(client, monkeypatch):
 @pytest.fixture
 def client(tmp_path, monkeypatch):
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
-    from starlette.testclient import TestClient
 
     app = web.create_app(ROOT / "tests/fixtures/sec", tmp_path / "history.sqlite")
-    with TestClient(app, base_url="http://127.0.0.1") as test_client:
+    with VisitorClient(app, base_url="http://127.0.0.1") as test_client:
         yield test_client

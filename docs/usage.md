@@ -18,11 +18,15 @@ Gemini can ask a clarifying question, offer an optional investigation, or prepar
 
 You can also ask in the chat. Explore tells apart asking to see companies ("list companies starting with F"), naming one ("let's look at Ford") and leaving the choice to MALAMO ("pick any company that starts with F"). When you leave the choice to MALAMO, Gemini only interprets the request. MALAMO picks a company from the SEC directory itself, at random or as the closest match to a name, checks that Research can investigate it, and says how it was chosen. Asking it to also investigate the pick prepares a Research proposal; nothing runs until you confirm it.
 
-The Research Workspace also provides financial briefs, filing questions, and comparisons between two annual filings of the same issuer. Select a figure in a financial brief to see its calculation and filing evidence. Reports save in the local, Git-ignored `reports/history.sqlite` database and can be reopened or exported.
+The Research Workspace also provides financial briefs, filing questions, and comparisons between two annual filings of the same issuer. Select a figure in a financial brief to see its calculation and filing evidence. Reports save in the local, Git-ignored `reports/history.sqlite` database and can be reopened or exported within the guest session that saved them.
+
+### Guest workspace
+
+Each browser tab gets an anonymous, temporary workspace, locally as well as when hosted. Chats, saved reports and investigation runs belong to it and are deleted after 30 minutes without activity, after 8 hours, or when you select **End session**. A refresh keeps the workspace; a new tab starts an empty one. Download reports you want to keep. Reports and chats saved before guest sessions existed are not shown. [Guest sessions](deployment.md#guest-sessions)
 
 ### Explore conversations
 
-Chats are saved on the server in the same SQLite database as reports, so they survive browser refreshes and restarts. The sidebar lists them by recent activity. Use **New chat** to start fresh, and a chat's menu to rename or delete it. A chat is titled from its first question until you rename it. Each chat keeps its own history, attached company or report, and company list. Nothing is shared between chats.
+Chats are saved on the server in the same SQLite database as reports, so they survive browser refreshes and server restarts within a guest session. The sidebar lists them by recent activity. Use **New chat** to start fresh, and a chat's menu to rename or delete it. A chat is titled from its first question until you rename it. Each chat keeps its own history, attached company or report, and company list. Nothing is shared between chats.
 
 You can always read a chat's full history. Gemini receives only a bounded slice of it: the most recent whole turns that fit `MALAMO_EXPLORE_CONTEXT_TOKENS` (estimated at three characters per token), and at most `MALAMO_EXPLORE_CONTEXT_TURNS` turns. Each earlier answer is summarised to its text, about 1,500 characters at most. The system instructions and the latest question are always sent. MALAMO makes no extra model calls to summarise older turns; they simply fall out of the window.
 

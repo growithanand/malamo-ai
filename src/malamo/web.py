@@ -10,7 +10,8 @@ import re
 from base64 import b64decode
 from collections.abc import AsyncIterator, Callable, Iterator, Sequence
 from contextlib import contextmanager
-from datetime import date
+from dataclasses import dataclass
+from datetime import UTC, date, datetime
 from functools import lru_cache
 from importlib.util import find_spec
 from pathlib import Path
@@ -29,6 +30,7 @@ from pydantic import (
 )
 from starlette.applications import Starlette
 from starlette.concurrency import run_in_threadpool
+from starlette.datastructures import MutableHeaders
 from starlette.exceptions import HTTPException
 from starlette.middleware import Middleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
@@ -94,6 +96,7 @@ from malamo.report import (
 )
 from malamo.report_history import (
     ReportHistoryError,
+    delete_report,
     list_reports,
     load_report,
     save_report,
@@ -110,6 +113,13 @@ from malamo.sec import (
     rank_issuers,
     read_submissions,
     submissions_url,
+)
+from malamo.sessions import (
+    SESSION_HEADER,
+    RateLimiter,
+    SessionPolicy,
+    SessionStore,
+    SessionStoreError,
 )
 from malamo.synthesis import add_gemini_synthesis
 from malamo.usage import Limits, UsageError, UsageLedger, UsageMeter
@@ -390,6 +400,7 @@ def _run_research(
     fixture_dir: Path,
     report_database: Path,
     emit: Callable[[Event], None],
+    run_id: str | None = None,
 ) -> Report:
     model, api_key = None, ""
     if request.use_gemini:
@@ -425,7 +436,7 @@ def _run_research(
             resolve_scope(company, source, as_of, mode, cik=request.cik)
 
         if request.workflow == "investigate":
-            run_id = token_hex(32)
+            run_id = run_id or token_hex(32)
             emit(
                 {
                     "type": "activity",
@@ -483,12 +494,20 @@ def _metered(meter: UsageMeter | None) -> Iterator[None]:
         yield
 
 
+class SessionEnded(Exception):
+    """The visitor's session ended while its request was still running."""
+
+
 async def _research_events(
     request: ResearchRequest,
     fixture_dir: Path,
     report_database: Path,
     budget: GeminiBudget,
     meter: UsageMeter | None = None,
+    *,
+    run_id: str | None = None,
+    keep: Callable[[Report], dict[str, object]] | None = None,
+    finished: Callable[[], None] | None = None,
 ) -> AsyncIterator[str]:
     queue: asyncio.Queue[Event] = asyncio.Queue()
     loop = asyncio.get_running_loop()
@@ -499,15 +518,22 @@ async def _research_events(
     def run() -> None:
         try:
             with gemini_budget(budget), _metered(meter):
-                report = _run_research(request, fixture_dir, report_database, emit)
+                report = _run_research(
+                    request, fixture_dir, report_database, emit, run_id
+                )
             event: Event = {"type": "result", **_report_data(report)}
             if isinstance(report, Investigation):
-                try:
-                    event["report_id"] = save_report(report_database, report)
-                    event["saved"] = True
-                except ReportHistoryError as exc:
-                    event["save_error"] = str(exc)
+                if keep is not None:
+                    event.update(keep(report))
+                else:
+                    try:
+                        event["report_id"] = save_report(report_database, report)
+                        event["saved"] = True
+                    except ReportHistoryError as exc:
+                        event["save_error"] = str(exc)
             emit(event)
+        except SessionEnded as exc:
+            emit({"type": "error", "message": str(exc)})
         except SecError as exc:
             emit({"type": "error", "message": str(exc)})
         except RunStoreError as exc:
@@ -520,6 +546,9 @@ async def _research_events(
                     "message": "Could not complete this research request.",
                 }
             )
+        finally:
+            if finished is not None:
+                finished()
 
     task = asyncio.create_task(asyncio.to_thread(run))
     while (event := await queue.get())["type"] == "activity":
@@ -555,6 +584,93 @@ async def _read_body[Model: BaseModel](request: Request, model: type[Model]) -> 
         raise HTTPException(
             422, f"{location}: {message}" if location else message
         ) from exc
+
+
+@dataclass(frozen=True)
+class AbuseLimits:
+    """Request limits for a public workspace, per client address and overall.
+
+    The overall limits hold however many sessions or addresses a visitor
+    uses; the per-address limits keep one visitor from using them all.
+    """
+
+    sessions_per_hour: int = 20
+    sessions_per_hour_total: int = 400
+    research_per_hour: int = 12
+    research_per_hour_total: int = 120
+    research_at_once: int = 3
+    explore_per_hour: int = 60
+    explore_per_hour_total: int = 1200
+    lookups_per_hour: int = 600
+
+
+class ActiveResearch:
+    """Research requests in progress: a few overall, one per session.
+
+    Entries expire on their own after a run's longest possible time, so a
+    request that never reports back cannot hold a slot.
+    """
+
+    def __init__(self, at_once: int, *, stale_seconds: float = 300.0):
+        self.at_once = at_once
+        self.stale = stale_seconds
+        self._started: dict[str, float] = {}
+        self._lock = Lock()
+
+    def start(self, session: str) -> str | None:
+        """None when the request may run, otherwise why not."""
+        now = monotonic()
+        with self._lock:
+            self._started = {
+                key: at for key, at in self._started.items() if now - at < self.stale
+            }
+            if session in self._started:
+                return "Your previous research request is still running."
+            if len(self._started) >= self.at_once:
+                return (
+                    "MALAMO is busy with other research right now. Try again in a "
+                    "minute."
+                )
+            self._started[session] = now
+            return None
+
+    def finish(self, session: str) -> None:
+        with self._lock:
+            self._started.pop(session, None)
+
+
+_CONTENT_SECURITY_POLICY = (
+    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+    "img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; "
+    "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+)
+
+
+class SecurityHeaders:
+    """Browser protections for every response.
+
+    The session token lives in the tab's storage, so scripts are limited to
+    MALAMO's own files and the page cannot be framed by another site.
+    """
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        async def with_headers(message) -> None:
+            if message["type"] == "http.response.start":
+                headers = MutableHeaders(scope=message)
+                headers.setdefault("Content-Security-Policy", _CONTENT_SECURITY_POLICY)
+                headers.setdefault("X-Content-Type-Options", "nosniff")
+                headers.setdefault("Referrer-Policy", "no-referrer")
+                headers.setdefault("X-Frame-Options", "DENY")
+            await send(message)
+
+        await self.app(scope, receive, with_headers)
 
 
 class HealthCheck:
@@ -612,14 +728,116 @@ def create_app(
     allowed_hosts: Sequence[str] = (),
     access_password: str = "",
     limits: Limits = Limits(),
+    session_policy: SessionPolicy = SessionPolicy(),
+    abuse: AbuseLimits = AbuseLimits(),
+    client_ip_header: str = "",
 ) -> Starlette:
     budget = GeminiBudget(max_gemini_requests)
     # Token usage persists in the workspace database, so limits survive
     # restarts and apply across every conversation and research run.
     ledger = UsageLedger(report_database)
     conversations = ConversationStore(report_database)
+    sessions = SessionStore(report_database, session_policy)
     answering: set[str] = set()
     answering_lock = Lock()
+    active_research = ActiveResearch(abuse.research_at_once)
+    hour = 3600.0
+    limiters = {
+        "session": RateLimiter(abuse.sessions_per_hour, hour),
+        "session-all": RateLimiter(abuse.sessions_per_hour_total, hour),
+        "research": RateLimiter(abuse.research_per_hour, hour),
+        "research-all": RateLimiter(abuse.research_per_hour_total, hour),
+        "explore": RateLimiter(abuse.explore_per_hour, hour),
+        "explore-all": RateLimiter(abuse.explore_per_hour_total, hour),
+        "lookup": RateLimiter(abuse.lookups_per_hour, hour),
+    }
+    header_name = client_ip_header.strip().lower()
+
+    def client_address(request: Request) -> str:
+        # Behind a proxy, only a header the proxy itself sets can be trusted.
+        if header_name and (value := request.headers.get(header_name, "").strip()):
+            return value[:64]
+        return request.client.host if request.client else "unknown"
+
+    def throttle(request: Request, kind: str) -> None:
+        """Refuse a request over its per-address or overall hourly limit."""
+        overall = limiters.get(f"{kind}-all")
+        if not limiters[kind].allow(client_address(request)) or (
+            overall is not None and not overall.allow("*")
+        ):
+            raise HTTPException(
+                429, "Too many requests from this workspace. Try again later."
+            )
+
+    def purge(key: str) -> None:
+        """Delete every record a session created."""
+        for conversation_id in sessions.items(key, "conversation"):
+            try:
+                conversations.delete(conversation_id)
+            except ConversationNotFound:
+                pass
+        if run_ids := sessions.items(key, "run"):
+            store = _run_store(report_database)
+            for run_id in run_ids:
+                store.delete(run_id)
+        for report_id in sessions.items(key, "report"):
+            # Identical reports share an ID; another session may still hold it.
+            if not sessions.shared(key, "report", report_id):
+                delete_report(report_database, report_id)
+        sessions.release(key)
+
+    def sweep() -> None:
+        with sessions.sweeping() as due:
+            if not due:
+                return
+            for key in sessions.expired():
+                try:
+                    purge(key)
+                except (
+                    ConversationError,
+                    ReportHistoryError,
+                    RunStoreError,
+                    SessionStoreError,
+                ):
+                    LOGGER.warning("Could not delete an expired session's records.")
+
+    def visitor(request: Request) -> str:
+        """The caller's live session key; every user record is scoped to it."""
+        try:
+            if sessions.due_for_sweep():
+                sweep()
+            key = sessions.resolve(request.headers.get(SESSION_HEADER))
+        except SessionStoreError as exc:
+            raise HTTPException(503, str(exc)) from exc
+        if key is None:
+            raise HTTPException(
+                401,
+                "This guest session has ended. Its chats and reports are no longer "
+                "available.",
+            )
+        return key
+
+    def require_owner(key: str, kind, item: str, missing: str) -> None:
+        if not sessions.owns(key, kind, item):
+            # The same answer as a missing record: an ID alone reveals nothing.
+            raise HTTPException(404, missing)
+
+    def discard(key: str, report_id: str) -> None:
+        """Remove a report saved just as its session ended, unless still held."""
+        try:
+            if not sessions.shared(key, "report", report_id):
+                delete_report(report_database, report_id)
+        except (ReportHistoryError, SessionStoreError):
+            LOGGER.warning("Could not discard a report from an ended session.")
+
+    def adopt(key: str, kind, item: str) -> None:
+        """Record a new item for a session that is still live."""
+        if not sessions.alive(key):
+            raise SessionEnded(
+                "This guest session ended before the request finished, so its "
+                "result was discarded."
+            )
+        sessions.own(key, kind, item)
 
     @lru_cache(maxsize=3)
     def company_index(mode: Mode, cache_hour: int):
@@ -704,6 +922,10 @@ def create_app(
                 "snapshot_tickers": tickers,
                 "gemini_configured": _gemini_configured(),
                 "live_configured": _live_sec_configured(),
+                "session": {
+                    "idle_minutes": round(session_policy.idle_seconds / 60),
+                    "max_hours": round(session_policy.max_seconds / 3600, 1),
+                },
             }
         )
 
@@ -718,6 +940,8 @@ def create_app(
         return mode  # type: ignore[return-value]
 
     def issuer_search(request: Request) -> JSONResponse:
+        visitor(request)
+        throttle(request, "lookup")
         query = request.query_params.get("q", "").strip()
         mode = live_directory_mode(request.query_params.get("mode", "live"))
         if len(query) > 160:
@@ -771,6 +995,8 @@ def create_app(
         }
 
     async def issuer_detail(request: Request) -> JSONResponse:
+        await run_in_threadpool(visitor, request)
+        throttle(request, "lookup")
         params = request.query_params
         mode = live_directory_mode(params.get("mode", "live"))
         ticker = params.get("ticker", "").strip().upper()
@@ -793,6 +1019,35 @@ def create_app(
 
     async def start_research(request: Request) -> StreamingResponse:
         payload = await _read_body(request, ResearchRequest)
+        key = await run_in_threadpool(visitor, request)
+        throttle(request, "research")
+        if reason := active_research.start(key):
+            raise HTTPException(429, reason)
+        run_id = None
+        try:
+            if payload.workflow == "investigate":
+                # Owned before it starts, so its progress and resume are scoped.
+                run_id = token_hex(32)
+                await run_in_threadpool(sessions.own, key, "run", run_id)
+        except SessionStoreError as exc:
+            active_research.finish(key)
+            raise HTTPException(503, str(exc)) from exc
+
+        def keep(report: Report) -> dict[str, object]:
+            report_id = None
+            try:
+                report_id = save_report(report_database, report)
+                adopt(key, "report", report_id)
+            except SessionEnded:
+                if report_id:
+                    discard(key, report_id)
+                if run_id:
+                    _run_store(report_database).delete(run_id)
+                raise
+            except (ReportHistoryError, SessionStoreError) as exc:
+                return {"save_error": str(exc)}
+            return {"report_id": report_id, "saved": True}
+
         if payload.use_gemini is None:
             # An investigation always requests Gemini; if it is not configured
             # the request stops with an explicit error.
@@ -813,38 +1068,55 @@ def create_app(
                 report_database,
                 budget,
                 UsageMeter(ledger, "research"),
+                run_id=run_id,
+                keep=keep,
+                finished=lambda: active_research.finish(key),
             ),
             media_type="application/x-ndjson",
             headers={"Cache-Control": "no-store"},
         )
 
-    def report_index(_request: Request) -> JSONResponse:
-        try:
-            entries = list_reports(report_database)
-        except ReportHistoryError as exc:
-            raise HTTPException(503, str(exc)) from exc
-        return JSONResponse([entry.model_dump(mode="json") for entry in entries])
+    def session_reports(key: str):
+        owned = sessions.items(key, "report")
+        return [
+            item for item in list_reports(report_database) if item.report_id in owned
+        ]
 
-    def saved_report(report_id: str) -> Report:
+    def report_index(request: Request) -> JSONResponse:
+        key = visitor(request)
+        try:
+            entries = session_reports(key)
+        except (ReportHistoryError, SessionStoreError) as exc:
+            raise HTTPException(503, str(exc)) from exc
+        return JSONResponse(
+            [entry.model_dump(mode="json") for entry in entries],
+            headers={"Cache-Control": "no-store"},
+        )
+
+    def saved_report(key: str, report_id: str) -> Report:
         if not re.fullmatch(r"[a-f0-9]{64}", report_id):
             raise HTTPException(404, "The selected report is unavailable.")
+        require_owner(key, "report", report_id, "The selected report is unavailable.")
         try:
             return load_report(report_database, report_id)
         except ReportHistoryError as exc:
             raise HTTPException(404, str(exc)) from exc
 
     def report_detail(request: Request) -> JSONResponse:
+        key = visitor(request)
         report_id = request.path_params["report_id"]
-        report = saved_report(report_id)
+        report = saved_report(key, report_id)
         data = {"report_id": report_id, **_report_data(report)}
         return JSONResponse(data, headers={"Cache-Control": "no-store"})
 
-    def explore_turn(payload: AssistantRequest, meter: UsageMeter | None = None):
+    def explore_turn(
+        payload: AssistantRequest, key: str, meter: UsageMeter | None = None
+    ):
         meter = meter or UsageMeter(
             ledger, "explore", request_limit=limits.request_tokens
         )
         if payload.action in {"company_search", "company_more"}:
-            answer = live_explore_turn(payload)
+            answer = live_explore_turn(payload, key)
             answer.response_mode = "local"
             return answer
         if payload.action == "question":
@@ -857,16 +1129,16 @@ def create_app(
                 raise HTTPException(422, "Explore questions require Gemini.")
             try:
                 with gemini_budget(budget), usage_meter(meter):
-                    return live_explore_turn(payload)
+                    return live_explore_turn(payload, key)
             except GeminiRequestTooLarge as exc:
                 raise HTTPException(413, str(exc)) from exc
-        answer = local_explore_turn(payload)
+        answer = local_explore_turn(payload, key)
         answer.response_mode = "local"
         return answer
 
-    def local_explore_turn(payload: AssistantRequest):
+    def local_explore_turn(payload: AssistantRequest, key: str):
         report = (
-            saved_report(payload.context.report_id)
+            saved_report(key, payload.context.report_id)
             if isinstance(payload.context, ReportContextRef)
             else None
         )
@@ -917,11 +1189,11 @@ def create_app(
         )
         return answer
 
-    def live_explore_turn(payload: AssistantRequest) -> AssistantAnswer:
+    def live_explore_turn(payload: AssistantRequest, key: str) -> AssistantAnswer:
         ref = payload.context
         report = None
         if isinstance(ref, ReportContextRef):
-            report = saved_report(ref.report_id)
+            report = saved_report(key, ref.report_id)
             scope = ReportContext(
                 report_id=ref.report_id,
                 issuer=report.issuer,
@@ -1102,10 +1374,10 @@ def create_app(
         try:
             entries = [
                 item
-                for item in list_reports(report_database)
+                for item in session_reports(key)
                 if scoped_issuer is None or item.company == scoped_issuer.ticker
             ][:6]
-        except ReportHistoryError:
+        except (ReportHistoryError, SessionStoreError):
             entries = []
         saved = {
             f"R{i}": {"id": item.report_id, "kind": item.kind, "company": item.company}
@@ -1175,7 +1447,9 @@ def create_app(
 
     async def assistant_turn(request: Request) -> JSONResponse:
         payload = await _read_body(request, AssistantRequest)
-        answer = await run_in_threadpool(explore_turn, payload)
+        key = await run_in_threadpool(visitor, request)
+        throttle(request, "explore" if payload.action == "question" else "lookup")
+        answer = await run_in_threadpool(explore_turn, payload, key)
         return JSONResponse(
             answer.model_dump(mode="json"), headers={"Cache-Control": "no-store"}
         )
@@ -1193,10 +1467,12 @@ def create_app(
             "answering": conversation_id in answering,
         }
 
-    def verified_context(context: object) -> tuple[dict, str | None, str | None]:
+    def verified_context(
+        key: str, context: object
+    ) -> tuple[dict, str | None, str | None]:
         """A checked context reference, its display label and a chat title."""
         if isinstance(context, ReportContextRef):
-            report = saved_report(context.report_id)
+            report = saved_report(key, context.report_id)
             if report.issuer is None:
                 return _context_ref(context), None, "About a saved report"
             issuer = report.issuer
@@ -1210,26 +1486,38 @@ def create_app(
             return _context_ref(verified), label, f"About {issuer.name}"
         return _context_ref(context), None, None
 
-    def create_conversation(body: ConversationCreate) -> dict[str, object]:
-        context, label, title = verified_context(body.context)
+    def owned_chat(key: str, conversation_id: str) -> str:
+        if not sessions.owns(key, "conversation", conversation_id):
+            raise ConversationNotFound("The selected chat is unavailable.")
+        return conversation_id
+
+    def create_conversation(key: str, body: ConversationCreate) -> dict[str, object]:
+        context, label, title = verified_context(key, body.context)
         state = ConversationState(context=context, context_label=label)
         summary = conversations.create(state, title)
+        try:
+            adopt(key, "conversation", summary.id)
+        except SessionEnded:
+            conversations.delete(summary.id)
+            raise ConversationNotFound("This guest session has ended.") from None
         return conversation_detail(summary.id)
 
     def update_conversation(
-        conversation_id: str, body: ConversationUpdate
+        key: str, conversation_id: str, body: ConversationUpdate
     ) -> dict[str, object]:
+        owned_chat(key, conversation_id)
         if body.title is not None:
             conversations.rename(conversation_id, body.title)
         if body.context is not None:
             state = conversations.state(conversation_id)
-            state.context, state.context_label, _ = verified_context(body.context)
+            state.context, state.context_label, _ = verified_context(key, body.context)
             conversations.update_state(conversation_id, state)
         return conversation_detail(conversation_id)
 
     def conversation_turn(
-        conversation_id: str, body: ConversationMessage
+        key: str, conversation_id: str, body: ConversationMessage
     ) -> dict[str, object]:
+        owned_chat(key, conversation_id)
         with answering_lock:
             if conversation_id in answering:
                 raise HTTPException(
@@ -1263,7 +1551,7 @@ def create_app(
                 conversation_id,
                 request_limit=limits.request_tokens,
             )
-            answer = explore_turn(payload, meter)
+            answer = explore_turn(payload, key, meter)
             if answer.response_mode == "error":
                 # Failed turns are not stored; the user can retry the question.
                 return {
@@ -1281,6 +1569,9 @@ def create_app(
                 state.performance_measure = None
             if answer.topic_ids:
                 state.topics = answer.topic_ids[-3:]
+            if not sessions.alive(key):
+                # The session ended while Gemini answered: store nothing.
+                raise ConversationNotFound("This guest session has ended.")
             messages = conversations.record_turn(
                 conversation_id,
                 question=body.question,
@@ -1305,13 +1596,18 @@ def create_app(
             return function(*args)
         except ConversationNotFound as exc:
             raise HTTPException(404, str(exc)) from exc
-        except ConversationError as exc:
+        except (ConversationError, SessionStoreError) as exc:
             raise HTTPException(503, str(exc)) from exc
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from exc
 
-    def conversation_index(_request: Request) -> JSONResponse:
-        entries = conversation_call(conversations.recent)
+    def session_chats(key: str):
+        owned = sessions.items(key, "conversation")
+        return [entry for entry in conversations.recent() if entry.id in owned]
+
+    def conversation_index(request: Request) -> JSONResponse:
+        key = visitor(request)
+        entries = conversation_call(session_chats, key)
         return JSONResponse(
             [entry.model_dump(mode="json") for entry in entries],
             headers={"Cache-Control": "no-store"},
@@ -1319,41 +1615,57 @@ def create_app(
 
     async def conversation_create(request: Request) -> JSONResponse:
         body = await _read_body(request, ConversationCreate)
-        data = await run_in_threadpool(conversation_call, create_conversation, body)
+        key = await run_in_threadpool(visitor, request)
+        data = await run_in_threadpool(
+            conversation_call, create_conversation, key, body
+        )
         return JSONResponse(data, status_code=201)
+
+    def read_chat(key: str, conversation_id: str) -> dict[str, object]:
+        return conversation_detail(owned_chat(key, conversation_id))
+
+    def delete_chat(key: str, conversation_id: str) -> None:
+        conversations.delete(owned_chat(key, conversation_id))
 
     async def conversation(request: Request) -> JSONResponse:
         conversation_id = request.path_params["conversation_id"]
         if request.method == "GET":
+            key = await run_in_threadpool(visitor, request)
             data = await run_in_threadpool(
-                conversation_call, conversation_detail, conversation_id
+                conversation_call, read_chat, key, conversation_id
             )
             return JSONResponse(data, headers={"Cache-Control": "no-store"})
         if request.method == "DELETE":
             _same_origin(request)
+            key = await run_in_threadpool(visitor, request)
             await run_in_threadpool(
-                conversation_call, conversations.delete, conversation_id
+                conversation_call, delete_chat, key, conversation_id
             )
             return JSONResponse({"status": "deleted"})
         body = await _read_body(request, ConversationUpdate)
+        key = await run_in_threadpool(visitor, request)
         data = await run_in_threadpool(
-            conversation_call, update_conversation, conversation_id, body
+            conversation_call, update_conversation, key, conversation_id, body
         )
         return JSONResponse(data, headers={"Cache-Control": "no-store"})
 
     async def conversation_message(request: Request) -> JSONResponse:
         body = await _read_body(request, ConversationMessage)
+        key = await run_in_threadpool(visitor, request)
+        throttle(request, "explore" if body.action == "question" else "lookup")
         data = await run_in_threadpool(
             conversation_call,
             conversation_turn,
+            key,
             request.path_params["conversation_id"],
             body,
         )
         return JSONResponse(data, headers={"Cache-Control": "no-store"})
 
-    def continue_run(run_id: str) -> dict[str, object]:
+    def continue_run(key: str, run_id: str) -> dict[str, object]:
         if not _RUN_ID.fullmatch(run_id):
             raise HTTPException(404, "The research run is unavailable.")
+        require_owner(key, "run", run_id, "The research run is unavailable.")
         try:
             store = _run_store(report_database)
             state = store.state(run_id)
@@ -1386,22 +1698,40 @@ def create_app(
                 "Its evidence is saved.",
             ) from exc
         try:
-            data.update(report_id=save_report(report_database, report), saved=True)
-        except ReportHistoryError as exc:
+            report_id = save_report(report_database, report)
+            adopt(key, "report", report_id)
+            data.update(report_id=report_id, saved=True)
+        except SessionEnded as exc:
+            discard(key, report_id)
+            _run_store(report_database).delete(run_id)
+            raise HTTPException(401, str(exc)) from exc
+        except (ReportHistoryError, SessionStoreError) as exc:
             data["save_error"] = str(exc)
         return data
 
     async def start_run_resume(request: Request) -> JSONResponse:
         await _read_body(request, EmptyRequest)
+        key = await run_in_threadpool(visitor, request)
+        throttle(request, "research")
+        if reason := active_research.start(key):
+            raise HTTPException(429, reason)
+        try:
+            data = await run_in_threadpool(
+                continue_run, key, request.path_params["run_id"]
+            )
+        finally:
+            active_research.finish(key)
         return JSONResponse(
-            await run_in_threadpool(continue_run, request.path_params["run_id"]),
+            data,
             headers={"Cache-Control": "no-store"},
         )
 
     def run_trace(request: Request) -> JSONResponse:
+        key = visitor(request)
         run_id = request.path_params["run_id"]
         if not _RUN_ID.fullmatch(run_id):
             raise HTTPException(404, "The research run is unavailable.")
+        require_owner(key, "run", run_id, "The research run is unavailable.")
         try:
             exported = export_run(_run_store(report_database), run_id)
         except RunNotFound as exc:
@@ -1412,7 +1742,8 @@ def create_app(
             exported.model_dump(mode="json"), headers={"Cache-Control": "no-store"}
         )
 
-    def usage(_request: Request) -> JSONResponse:
+    def usage(request: Request) -> JSONResponse:
+        visitor(request)
         try:
             tokens = ledger.summary()
         except UsageError as exc:
@@ -1422,7 +1753,7 @@ def create_app(
             headers={"Cache-Control": "no-store"},
         )
 
-    def persist_report(payload: SaveRequest) -> str:
+    def persist_report(key: str, payload: SaveRequest) -> str:
         report_type = REPORT_TYPES[payload.kind]
         try:
             if payload.report.keys() - report_type.model_fields.keys():
@@ -1434,21 +1765,86 @@ def create_app(
                 422, "Report data does not match the report type."
             ) from exc
         try:
-            return save_report(report_database, report)
-        except ReportHistoryError as exc:
+            report_id = save_report(report_database, report)
+            adopt(key, "report", report_id)
+        except SessionEnded as exc:
+            discard(key, report_id)
+            raise HTTPException(401, str(exc)) from exc
+        except (ReportHistoryError, SessionStoreError) as exc:
             raise HTTPException(503, str(exc)) from exc
+        return report_id
 
     async def save(request: Request) -> JSONResponse:
         payload = await _read_body(request, SaveRequest)
-        report_id = await asyncio.to_thread(persist_report, payload)
+        key = await run_in_threadpool(visitor, request)
+        report_id = await asyncio.to_thread(persist_report, key, payload)
         return JSONResponse({"status": "saved", "report_id": report_id})
 
+    def session_info(key: str) -> dict[str, object]:
+        expiry = sessions.expires_at(key)
+        idle, latest = expiry if expiry else (0.0, 0.0)
+        return {
+            "idle_minutes": round(session_policy.idle_seconds / 60),
+            "expires_at": datetime.fromtimestamp(min(idle, latest), UTC).isoformat(),
+            "ends_at": datetime.fromtimestamp(latest, UTC).isoformat(),
+        }
+
+    def new_session(request: Request) -> dict[str, object]:
+        throttle(request, "session")
+        try:
+            sweep()
+            if sessions.active_count() >= session_policy.max_active:
+                raise HTTPException(
+                    503, "MALAMO has too many visitors right now. Try again shortly."
+                )
+            token = sessions.create()
+            key = sessions.resolve(token)
+        except SessionStoreError as exc:
+            raise HTTPException(503, str(exc)) from exc
+        return {"token": token, **session_info(key or "")}
+
+    async def session(request: Request) -> JSONResponse:
+        if request.method == "POST":
+            await _read_body(request, EmptyRequest)
+            data = await run_in_threadpool(new_session, request)
+            return JSONResponse(
+                data, status_code=201, headers={"Cache-Control": "no-store"}
+            )
+        if request.method == "DELETE":
+            _same_origin(request)
+            key = await run_in_threadpool(visitor, request)
+
+            def end() -> None:
+                sessions.end(key)  # Access stops before the records go.
+                try:
+                    purge(key)
+                except (
+                    ConversationError,
+                    ReportHistoryError,
+                    RunStoreError,
+                    SessionStoreError,
+                ):
+                    # The sweep retries; the session is already unusable.
+                    LOGGER.warning("Could not delete an ended session's records.")
+
+            await run_in_threadpool(end)
+            return JSONResponse(
+                {"status": "ended"}, headers={"Cache-Control": "no-store"}
+            )
+        key = await run_in_threadpool(visitor, request)
+        data = await run_in_threadpool(session_info, key)
+        return JSONResponse(data, headers={"Cache-Control": "no-store"})
+
     async def error(_request: Request, exc: HTTPException) -> JSONResponse:
-        return JSONResponse({"message": exc.detail}, status_code=exc.status_code)
+        body: dict[str, object] = {"message": exc.detail}
+        if exc.status_code == 401:
+            body["code"] = "session_ended"
+        return JSONResponse(body, status_code=exc.status_code)
 
     return Starlette(
         routes=[
             Route("/api/config", config),
+            Route("/api/session", session, methods=["GET", "POST", "DELETE"]),
             Route("/api/usage", usage),
             Route("/api/assistant", assistant_turn, methods=["POST"]),
             Route("/api/conversations", conversation_index),
@@ -1474,6 +1870,7 @@ def create_app(
             Mount("/", StaticFiles(directory=STATIC_DIR, html=True, check_dir=False)),
         ],
         middleware=[
+            Middleware(SecurityHeaders),
             Middleware(HealthCheck),
             Middleware(
                 TrustedHostMiddleware,
@@ -1516,6 +1913,25 @@ def _env_limits() -> Limits:
     return Limits(**values)
 
 
+def _env_session_policy() -> SessionPolicy:
+    """Guest session lifetime from the environment; unset values keep defaults."""
+    values = {}
+    for field, name, unit in (
+        ("idle_seconds", "MALAMO_SESSION_IDLE_MINUTES", 60),
+        ("max_seconds", "MALAMO_SESSION_MAX_HOURS", 3600),
+    ):
+        raw = os.environ.get(name, "").strip()
+        if raw:
+            try:
+                amount = float(raw)
+            except ValueError as exc:
+                raise ValueError(f"{name} must be a number.") from exc
+            if amount <= 0:
+                raise ValueError(f"{name} must be greater than zero.")
+            values[field] = amount * unit
+    return SessionPolicy(**values)
+
+
 def main(argv: list[str] | None = None) -> None:
     import uvicorn
 
@@ -1524,7 +1940,10 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument(
         "--host",
         default=os.environ.get("MALAMO_HOST", "").strip() or "127.0.0.1",
-        help="Interface to bind. A non-loopback host requires MALAMO_ACCESS_PASSWORD.",
+        help=(
+            "Interface to bind. A non-loopback host requires MALAMO_ACCESS_PASSWORD "
+            "or MALAMO_PUBLIC_ACCESS=1."
+        ),
     )
     parser.add_argument(
         "--port", type=int, default=int(os.environ.get("PORT", "") or 8512)
@@ -1554,10 +1973,20 @@ def main(argv: list[str] | None = None) -> None:
     except ValueError as exc:
         parser.error(str(exc))
     password = os.environ.get("MALAMO_ACCESS_PASSWORD", "").strip()
-    if args.host not in LOOPBACK_HOSTS and not password:
+    public = os.environ.get("MALAMO_PUBLIC_ACCESS", "").strip().lower() in {
+        "1",
+        "true",
+        "yes",
+    }
+    if args.host not in LOOPBACK_HOSTS and not (password or public):
         parser.error(
-            "Set MALAMO_ACCESS_PASSWORD before binding to a non-loopback host."
+            "Set MALAMO_ACCESS_PASSWORD, or MALAMO_PUBLIC_ACCESS=1 for anonymous "
+            "guest sessions, before binding to a non-loopback host."
         )
+    try:
+        policy = _env_session_policy()
+    except ValueError as exc:
+        parser.error(str(exc))
     uvicorn.run(
         create_app(
             fixture_dir=args.fixture_dir,
@@ -1566,6 +1995,8 @@ def main(argv: list[str] | None = None) -> None:
             allowed_hosts=_env_list("MALAMO_ALLOWED_HOSTS"),
             access_password=password,
             limits=limits,
+            session_policy=policy,
+            client_ip_header=os.environ.get("MALAMO_CLIENT_IP_HEADER", ""),
         ),
         host=args.host,
         port=args.port,

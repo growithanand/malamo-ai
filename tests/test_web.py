@@ -11,6 +11,7 @@ from malamo.evidence import ModelUsage
 from malamo.gemini import GeminiReply, GeminiRequestError
 
 TestClient = pytest.importorskip("starlette.testclient").TestClient
+VisitorClient = pytest.importorskip("visitor").VisitorClient
 web = pytest.importorskip("malamo.web")
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "sec"
 UPS_REPORT = (
@@ -25,7 +26,7 @@ def make_client(tmp_path, monkeypatch):
 
     def create():
         app = web.create_app(FIXTURES, tmp_path / "history.sqlite")
-        return TestClient(app, base_url="http://127.0.0.1")
+        return VisitorClient(app, base_url="http://127.0.0.1")
 
     return create
 
@@ -42,6 +43,7 @@ def test_config_shows_the_local_snapshot(client):
         "snapshot_tickers": ["AAPL", "CAT", "COST", "MSFT"],
         "gemini_configured": False,
         "live_configured": False,
+        "session": {"idle_minutes": 30, "max_hours": 8.0},
     }
 
 
@@ -393,7 +395,7 @@ def test_workspace_budget_blocks_transport_after_the_configured_cap(
         ),
     )
     app = web.create_app(FIXTURES, tmp_path / "capped.sqlite", max_gemini_requests=1)
-    with TestClient(app, base_url="http://127.0.0.1") as session:
+    with VisitorClient(app, base_url="http://127.0.0.1") as session:
         rejected = session.post(
             "/api/assistant",
             json={"question": "What is profit?"},
