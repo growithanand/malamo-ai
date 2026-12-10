@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 352 96">
+  <title>MALAMO, public company research</title>
+  <g transform="translate(6 8) scale(1.25)"><clipPath id="c"><path d="M4 4 32 21 60 4V60L46 52 32 60 18 52 4 60Z"/></clipPath><path d="M4 4 32 21 60 4V60L46 52 32 60 18 52 4 60Z" fill="#2e3431"/><path d="M19.5 38 31 42v17l-11.5-6.5Z" fill="#6a716d" stroke="#121514" stroke-width="2" paint-order="stroke"/><path d="M33 41 44.5 33v19.5L33 59Z" fill="#9ea4a0" stroke="#121514" stroke-width="2" paint-order="stroke"/><g clip-path="url(#c)"><path d="M4 45 20.5 35 28 39 51.5 19.5" fill="none" stroke="#121514" stroke-width="7" stroke-linejoin="miter"/><path d="M56.5 15.3 54.2 22.7 48.8 16.3Z" fill="#121514" stroke="#121514" stroke-width="3.2" stroke-linejoin="miter"/><path d="M4 45 20.5 35 28 39 51.5 19.5" fill="none" stroke="#f7f6f1" stroke-width="3.6" stroke-linejoin="miter"/><path d="M56.5 15.3 54.2 22.7 48.8 16.3Z" fill="#f7f6f1"/></g></g>
+  <g font-family="Instrument Sans, Segoe UI, Helvetica, Arial, sans-serif">
+    <text x="104" y="53" fill="#1e2321" font-size="44" font-weight="600" textLength="240" lengthAdjust="spacing">MALAMO</text>
+    <text x="105" y="79" fill="#636a66" font-size="13" font-weight="500" textLength="238" lengthAdjust="spacing">PUBLIC COMPANY RESEARCH</text>
+  </g>
+</svg>

@@ -34,7 +34,12 @@
   --accent-strong: #3b5a4c;
   --accent-wash: #e2eae4;
   --accent-ink: #f7f8f4;
-  --mark-point: #5f8a74;
+  /* Logo: graphite tones on a near-black cut */
+  --logo-body: #2e3431;
+  --logo-bar-1: #6a716d;
+  --logo-bar-2: #9ea4a0;
+  --logo-line: #f7f6f1;
+  --logo-cut: #121514;
   /* Data and status */
   --gain: #2e7650;
   --gain-wash: #e1efe6;
@@ -78,7 +83,11 @@
     --accent-strong: #b2cdbd;
     --accent-wash: #233029;
     --accent-ink: #142019;
-    --mark-point: #93b4a1;
+    --logo-body: #474e4b;
+    --logo-bar-1: #7c837f;
+    --logo-bar-2: #b4b9b5;
+    --logo-line: #f4f3ee;
+    --logo-cut: #101312;
     --gain: #8fcaa6;
     --gain-wash: #1d2d24;
     --loss: #eba69c;
@@ -106,7 +115,11 @@
   --accent-strong: #b2cdbd;
   --accent-wash: #233029;
   --accent-ink: #142019;
-  --mark-point: #93b4a1;
+  --logo-body: #474e4b;
+  --logo-bar-1: #7c837f;
+  --logo-bar-2: #b4b9b5;
+  --logo-line: #f4f3ee;
+  --logo-cut: #101312;
   --gain: #8fcaa6;
   --gain-wash: #1d2d24;
   --loss: #eba69c;
@@ -178,9 +191,9 @@ ul, ol { margin: 0; }
   color: var(--ink);
   text-decoration: none;
 }
-.brand-mark { width: 30px; height: 30px; margin-left: -3px; flex-shrink: 0; }
-.wordmark { font-size: 19px; font-weight: 620; letter-spacing: -.02em; line-height: 1; padding-bottom: 2px; }
-.navigation { display: grid; gap: 2px; margin-top: 28px; }
+.brand-mark { width: 32px; height: 32px; margin-left: -2px; flex-shrink: 0; }
+.wordmark { font-size: 20px; font-weight: 640; letter-spacing: .07em; line-height: 1; }
+.navigation { display: grid; gap: 2px; margin-top: 26px; }
 .nav-button {
   display: flex;
   align-items: center;
@@ -919,7 +932,6 @@ ul, ol { margin: 0; }
    the interface around them stays quiet. Provenance labels are the one
    recurring signal: general knowledge, or quoted evidence. */
 .card { min-width: 0; padding: 16px 18px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); }
-@property --mark-point { syntax: "<color>"; inherits: true; initial-value: #5f8a74; }
 
 /* Sidebar chat history */
 .sidebar-chats { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; margin-top: 22px; }
@@ -1047,7 +1059,7 @@ ul, ol { margin: 0; }
 .turn-error .reply-body > .button { margin-top: 10px; }
 .reply-working { color: var(--ink-3); font-size: 14px; line-height: 30px; }
 .turn-pending .reply-mark { animation: mark-pulse 1.4s var(--ease) infinite; }
-@keyframes mark-pulse { 50% { --mark-point: color-mix(in srgb, var(--accent) 20%, transparent); } }
+@keyframes mark-pulse { 50% { opacity: .4; } }
 
 /* Markdown answers */
 .md { font-family: var(--serif); font-size: 17.5px; line-height: 1.62; letter-spacing: -.003em; font-optical-sizing: auto; }
@@ -1222,6 +1234,7 @@ h4.md-heading { color: var(--ink-2); font-size: 14px; }
   }
   .brand { padding: 4px; }
   .wordmark { display: none; }
+  .brand-mark { width: 30px; height: 30px; }
   .navigation { display: flex; gap: 2px; min-width: 0; margin: 0; overflow-x: auto; scrollbar-width: none; }
   .nav-button { width: auto; min-height: 34px; padding: 6px 10px; white-space: nowrap; }
   .sidebar-recent { display: none; }

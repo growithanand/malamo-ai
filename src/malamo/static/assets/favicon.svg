@@ -1,6 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <title>MALAMO</title>
-  <rect width="32" height="32" rx="7" fill="#1E2321"/>
-  <path d="M12 7H8v18h4M20 7h4v18h-4" fill="none" stroke="#ECEBE4" stroke-width="2.6" stroke-linecap="square"/>
-  <circle cx="16" cy="16" r="3.4" fill="#93B4A1"/>
+  <style>
+    svg { --body: #2e3431; --b1: #6a716d; --b2: #9ea4a0; --line: #f7f6f1; --cut: #121514; }
+    @media (prefers-color-scheme: dark) {
+      svg { --body: #474e4b; --b1: #7c837f; --b2: #b4b9b5; --line: #f4f3ee; --cut: #101312; }
+    }
+  </style>
+  <clipPath id="c"><path d="M4 4 32 21 60 4V60L46 52 32 60 18 52 4 60Z"/></clipPath><path d="M4 4 32 21 60 4V60L46 52 32 60 18 52 4 60Z" fill="var(--body)"/><path d="M19.5 38 31 42v17l-11.5-6.5Z" fill="var(--b1)" stroke="var(--cut)" stroke-width="2" paint-order="stroke"/><path d="M33 41 44.5 33v19.5L33 59Z" fill="var(--b2)" stroke="var(--cut)" stroke-width="2" paint-order="stroke"/><g clip-path="url(#c)"><path d="M4 45 20.5 35 28 39 51.5 19.5" fill="none" stroke="var(--cut)" stroke-width="7" stroke-linejoin="miter"/><path d="M56.5 15.3 54.2 22.7 48.8 16.3Z" fill="var(--cut)" stroke="var(--cut)" stroke-width="3.2" stroke-linejoin="miter"/><path d="M4 45 20.5 35 28 39 51.5 19.5" fill="none" stroke="var(--line)" stroke-width="3.6" stroke-linejoin="miter"/><path d="M56.5 15.3 54.2 22.7 48.8 16.3Z" fill="var(--line)"/></g>
 </svg>
