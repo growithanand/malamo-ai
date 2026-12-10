@@ -505,10 +505,11 @@ async def _research_events(
     budget: GeminiBudget,
     meter: UsageMeter | None = None,
     *,
+    keep: Callable[[Report], dict[str, object]],
     run_id: str | None = None,
-    keep: Callable[[Report], dict[str, object]] | None = None,
     finished: Callable[[], None] | None = None,
 ) -> AsyncIterator[str]:
+    """Stream a research run; ``keep`` saves an investigation for its session."""
     queue: asyncio.Queue[Event] = asyncio.Queue()
     loop = asyncio.get_running_loop()
 
@@ -523,14 +524,7 @@ async def _research_events(
                 )
             event: Event = {"type": "result", **_report_data(report)}
             if isinstance(report, Investigation):
-                if keep is not None:
-                    event.update(keep(report))
-                else:
-                    try:
-                        event["report_id"] = save_report(report_database, report)
-                        event["saved"] = True
-                    except ReportHistoryError as exc:
-                        event["save_error"] = str(exc)
+                event.update(keep(report))
             emit(event)
         except SessionEnded as exc:
             emit({"type": "error", "message": str(exc)})
@@ -566,6 +560,24 @@ def _same_origin(request: Request) -> None:
         raise HTTPException(403, "Use the same MALAMO workspace origin.")
 
 
+# The largest saved report is tens of kilobytes; anything far beyond that is
+# refused before it is held in memory or written to the database.
+MAX_BODY_BYTES = 1_000_000
+
+
+async def _bounded_body(request: Request) -> bytes:
+    too_large = HTTPException(413, "This request is too large.")
+    declared = request.headers.get("content-length", "")
+    if declared.isdigit() and int(declared) > MAX_BODY_BYTES:
+        raise too_large
+    body = bytearray()
+    async for chunk in request.stream():
+        body += chunk
+        if len(body) > MAX_BODY_BYTES:
+            raise too_large
+    return bytes(body)
+
+
 async def _read_body[Model: BaseModel](request: Request, model: type[Model]) -> Model:
     _same_origin(request)
     content_type = (
@@ -573,8 +585,9 @@ async def _read_body[Model: BaseModel](request: Request, model: type[Model]) -> 
     )
     if content_type != "application/json":
         raise HTTPException(415, "Send this request as JSON.")
+    body = await _bounded_body(request)
     try:
-        return model.model_validate_json(await request.body())
+        return model.model_validate_json(body)
     except ValidationError as exc:
         error = exc.errors(
             include_url=False, include_context=False, include_input=False

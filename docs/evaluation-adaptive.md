@@ -1,6 +1,6 @@
 # Adaptive investigation evaluation
 
-This page covers the offline comparison of the Milestone 1 adaptive workflow with the Milestone 0 fixed plan and the protocol for a later approved live comparison. [Design decision](decisions/0013-adaptive-research-agent.md)
+This page covers the offline comparison of the adaptive workflow with the fixed-plan workflow and the protocol for a later approved live comparison. [Design decision](decisions/0013-adaptive-research-agent.md)
 
 ## Offline paired smoke
 

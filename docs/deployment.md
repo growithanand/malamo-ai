@@ -1,12 +1,14 @@
 # Deploying MALAMO
 
-MALAMO runs as a single small container on [Fly.io](https://fly.io), with a persistent volume for its SQLite databases and embedding cache. It can run as a public demo with anonymous guest sessions, or behind a shared password. Either way every investigation spends on the owner's Gemini key, so the provider's spending limits are the main financial control.
+MALAMO runs as one container with a persistent volume for its SQLite databases and embedding cache, behind an HTTPS reverse proxy. The intended host is a single Google Compute Engine VM running Docker; that setup has not been deployed yet, so this guide covers what any such host needs.
+
+The workspace can be public, with anonymous guest sessions, or private behind a shared password. Either way every investigation spends on the owner's Gemini key, so the provider's spending limits are the main financial control.
 
 ## What runs
 
-- **Server.** `malamo-web` (Starlette and Uvicorn) serves the workspace and its API. The image installs the `gemini` and `web` extras.
+- **Server.** `malamo-web` (Starlette and Uvicorn) serves the workspace and its API. The image installs the `gemini` and `web` extras and listens on port 8080.
 - **Research.** Live investigations use the adaptive Gemini agent. Its filing searches use hybrid retrieval (H1), with a keyword fallback that is disclosed when it is used. [Hybrid filing search](usage.md#hybrid-filing-search)
-- **Storage.** All persistent data lives in `MALAMO_DATA_DIR` (`/data`, the Fly volume):
+- **Storage.** All persistent data lives in `MALAMO_DATA_DIR` (`/data` in the image):
 
   | Path | Contents |
   | --- | --- |
@@ -14,7 +16,7 @@ MALAMO runs as a single small container on [Fly.io](https://fly.io), with a pers
   | `history.sqlite.runs.sqlite` | Adaptive run store (resume, trace, export) |
   | `embedding-cache/` | Gemini passage vectors, reused across runs |
 
-SQLite on one volume means one machine. Do not scale past one instance.
+SQLite on one volume means one instance. Do not run more than one container against the same data.
 
 ## Guest sessions
 
@@ -26,13 +28,11 @@ Every visitor works in an anonymous, temporary workspace. There are no accounts.
 - **Cleanup.** Ending a session removes its access first, then deletes its chats, reports, runs and checkpoints. Expired sessions are swept the same way during ordinary requests, at most every five minutes; there is no background worker. An investigation or Explore answer that finishes after its session ended stores nothing. A report that two sessions produced identically (report IDs are content hashes) is kept until neither holds it.
 - **Shared and persistent.** The SEC company directory, filing and embedding caches, and aggregate token counts are shared and kept. The token ledger holds counts, not questions or answers. The theme choice stays in the browser's `localStorage`, independent of the session.
 
-Abuse limits are per client address and app-wide, and opening new sessions does not reset them: 20 new sessions an hour per address (400 overall), 12 research runs an hour per address (120 overall), one active research run per session and three at once overall, 60 Explore questions an hour per address (1,200 overall) and 600 company lookups an hour per address. The limits are in memory and reset when the process restarts.
+Abuse limits are per client address and app-wide, and opening new sessions does not reset them: 20 new sessions an hour per address (400 overall), 12 research runs an hour per address (120 overall), one active research run per session and three at once overall, 60 Explore questions an hour per address (1,200 overall) and 600 company lookups an hour per address. Request bodies over 1 MB are refused. The limits are in memory and reset when the process restarts.
 
 ### Public access and the shared password
 
-`MALAMO_ACCESS_PASSWORD` and public guest access are alternatives. With the password set, every visitor must know it, and guest sessions still separate their workspaces. For a public demo, leave the password unset and set `MALAMO_PUBLIC_ACCESS=1`; the server otherwise refuses to bind a public interface without a password.
-
-Behind Fly's proxy, set `MALAMO_CLIENT_IP_HEADER=fly-client-ip` so limits apply to the real visitor address. `X-Forwarded-For` can be set by the client and is not used for limits.
+`MALAMO_ACCESS_PASSWORD` and public guest access are alternatives. With the password set, every visitor must know it, and guest sessions still separate their workspaces. For a public workspace, leave the password unset and set `MALAMO_PUBLIC_ACCESS=1`; the server otherwise refuses to bind a public interface without a password.
 
 ## Configuration
 
@@ -41,43 +41,50 @@ Behind Fly's proxy, set `MALAMO_CLIENT_IP_HEADER=fly-client-ip` so limits apply 
 | `GEMINI_API_KEY` | Secret | Gemini planning, synthesis, Explore and embeddings |
 | `MALAMO_SEC_USER_AGENT` | Secret | Identifying name and contact for SEC requests, as SEC policy requires |
 | `MALAMO_ACCESS_PASSWORD` | Secret, optional | Shared password (HTTP Basic, any user name). A public interface needs this or `MALAMO_PUBLIC_ACCESS`. |
-| `MALAMO_PUBLIC_ACCESS` | Env, optional | `1` allows a public interface without a password, for anonymous guest sessions |
-| `MALAMO_SESSION_IDLE_MINUTES`, `MALAMO_SESSION_MAX_HOURS` | Env, optional | Guest session lifetime (defaults 30 and 8) |
-| `MALAMO_CLIENT_IP_HEADER` | Env, optional | Header the proxy sets with the visitor address, for rate limits (`fly-client-ip` on Fly) |
-| `MALAMO_ALLOWED_HOSTS` | Env | Public hostname(s), comma-separated, e.g. `malamo.fly.dev`. Other hosts get HTTP 400. |
-| `MALAMO_DATA_DIR` | Env | Persistent data directory (`/data`) |
-| `MALAMO_MAX_GEMINI_REQUESTS` | Env, optional | Opt-in Gemini request cap per process. Unset by default, so only the provider's spending limits apply. When set, it resets when the process restarts. |
-| `MALAMO_REQUEST_TOKEN_LIMIT` | Env, optional | Ceiling for one Explore request (default 24,000 estimated tokens). [Gemini usage](usage.md#gemini-usage) |
-| `MALAMO_HOST`, `PORT` | Env | Bind address and port (`0.0.0.0`, `8080` in the image) |
-| `FORWARDED_ALLOW_IPS` | Env | `*` on Fly, so the same-origin check sees `https` from the proxy |
-| `GEMINI_MODEL`, `GEMINI_EXPLORE_MODEL` | Env, optional | Model overrides |
-| `MALAMO_RETRIEVAL=keyword` | Env, optional | Turns hybrid retrieval off |
+| `MALAMO_PUBLIC_ACCESS` | Optional | `1` allows a public interface without a password, for anonymous guest sessions |
+| `MALAMO_ALLOWED_HOSTS` | Required when hosted | Public hostname(s), comma-separated. Other hosts get HTTP 400. |
+| `MALAMO_SESSION_IDLE_MINUTES`, `MALAMO_SESSION_MAX_HOURS` | Optional | Guest session lifetime (defaults 30 and 8) |
+| `MALAMO_CLIENT_IP_HEADER` | Optional | A header the proxy always sets to the visitor address, used for rate limits. See [Reverse proxy](#reverse-proxy). |
+| `FORWARDED_ALLOW_IPS` | Optional | Addresses Uvicorn trusts for `X-Forwarded-*` headers (default `127.0.0.1`). See [Reverse proxy](#reverse-proxy). |
+| `MALAMO_DATA_DIR` | Set in the image | Persistent data directory (`/data`) |
+| `MALAMO_HOST`, `PORT` | Set in the image | Bind address and port (`0.0.0.0`, `8080`) |
+| `MALAMO_MAX_GEMINI_REQUESTS` | Optional | Gemini request cap for the life of the process. Unset by default. On an always-on host it is reached once and stays reached until a restart, so leave it unset there and rely on provider spending limits. |
+| `MALAMO_REQUEST_TOKEN_LIMIT` | Optional | Ceiling for one Explore request (default 24,000 estimated tokens). [Gemini usage](usage.md#gemini-usage) |
+| `GEMINI_MODEL`, `GEMINI_EXPLORE_MODEL` | Optional | Model overrides |
+| `MALAMO_RETRIEVAL=keyword` | Optional | Turns hybrid retrieval off |
 
-Secrets go in `fly secrets set`, never in `fly.toml` or the image. `.dockerignore` keeps `.env`, `reports/` and local caches out of the build.
+Keep secrets in an environment file readable only by the deploying user, or in a secret manager; never in the image or the repository. `.dockerignore` keeps `.env`, `reports/` and local caches out of the build, so a new deployment starts with an empty data directory.
 
-## Deploy
+## Container
 
 ```sh
-fly launch --copy-config --no-deploy        # choose the app name and region; updates fly.toml
-fly volumes create malamo_data --size 1     # same region as the app
-fly secrets set GEMINI_API_KEY=... MALAMO_SEC_USER_AGENT="MALAMO you@example.com"
-# public demo: MALAMO_PUBLIC_ACCESS = "1" under [env]; private: fly secrets set MALAMO_ACCESS_PASSWORD=...
-# set MALAMO_ALLOWED_HOSTS = "<app>.fly.dev" under [env] in fly.toml
-fly deploy
+docker build -t malamo .
+docker volume create malamo-data
+docker run -d --name malamo --restart unless-stopped \
+  --env-file /path/to/malamo.env \
+  -v malamo-data:/data \
+  -p 127.0.0.1:8080:8080 \
+  malamo
 ```
 
-`/healthz` answers without a password or session for Fly's health check. Machines stop when idle and start on the next request. The first request after a stop takes a few seconds.
+Publishing the port on `127.0.0.1` keeps the container reachable only through the reverse proxy on the same host. `GET /healthz` returns `ok` without a password or session, for health checks. To update, build a new image and replace the container; the volume keeps the data. Tag images by commit so a previous one can be started again for a rollback.
+
+## Reverse proxy
+
+The proxy terminates HTTPS and forwards to `127.0.0.1:8080`. It must:
+
+- set `Host` to the public hostname listed in `MALAMO_ALLOWED_HOSTS`, and `X-Forwarded-Proto: https`, so the same-origin check compares `https` with `https`;
+- give the app the real visitor address in a way a visitor cannot forge. Either replace any incoming `X-Forwarded-For` with the client address and set `FORWARDED_ALLOW_IPS` to the address the proxy connects from, or set a header such as `X-Real-IP` to the client address and name it in `MALAMO_CLIENT_IP_HEADER`. Do not use `FORWARDED_ALLOW_IPS=*` with a proxy that passes `X-Forwarded-For` through: Uvicorn then takes the first, client-supplied entry, and per-address limits can be bypassed (the app-wide limits still apply);
+- send `Strict-Transport-Security`. The app sets its own Content Security Policy, `X-Frame-Options`, `X-Content-Type-Options` and `Referrer-Policy`.
 
 ## Cost
 
 | Item | Estimate |
 | --- | --- |
-| Machine (shared-cpu-1x, 512 MB), billed only while running | about $3.30 a month if always on; usually much less with auto-stop |
-| Volume, 1 GB | about $0.15 a month |
 | Gemini, per investigation | about $0.03 of model requests (9 live runs cost $0.255 on December 9, 2026), plus about $0.01–0.02 the first time a filing is embedded |
 | Gemini, per Explore turn | one or two requests, each within the per-request limit |
 
-Expected total for a portfolio app with light traffic: **about $1–5 a month for hosting** plus a few cents per investigation. Prices are approximate and change. Check Fly's and Google's pricing pages, and set a budget alert on the Gemini API project.
+Hosting cost depends on the VM and disk chosen. Prices change; set a budget alert and a spending cap on the Gemini API project before opening the workspace to the public.
 
 ## Smoke test after deploy
 
@@ -86,16 +93,16 @@ Use one paid investigation, about $0.05.
 1. **Hosted checks (free).** `/healthz` returns `ok`. `/api/config` shows `gemini_configured: true` and `live_configured: true` (with a password set, it first returns 401 without it). `/api/reports` without a session returns 401. Two browser windows show separate, empty workspaces.
 2. **One live investigation.** In Research, run Microsoft: *"What did Microsoft say drove cash from operations in fiscal 2025?"*. The activity shows **Gemini research agent**.
 3. **Hybrid retrieval actually ran.** In the report's run section, each filing-search step reads **· hybrid search**, not *keyword search only*. In the API, `GET /api/reports/<report_id>` shows `retrieval: "hybrid"` on each filing-search entry of `report.agent.actions`, and the report notes contain no keyword-fallback note. A fixed-plan run or a run without filing searches proves nothing here; the question above needs a management-discussion search.
-4. **Persistence.** `fly ssh console -C "ls /data /data/embedding-cache"` shows the databases and cache files. Run the same question again: the run is faster, and the cache does not grow.
-5. **Restart.** `fly machine restart`. In the same tab, the saved report and its trace reopen.
+4. **Persistence.** `docker exec malamo ls /data /data/embedding-cache` shows the databases and cache files. Run the same question again: the run is faster, and the cache does not grow.
+5. **Restart.** `docker restart malamo`. In the same tab, the saved report and its trace reopen.
 
 If step 3 shows the fallback, the report note gives the reason, for example a timeout on a cold filing. Rerun once: the background embedding should have warmed the cache.
 
 ## Known limits
 
 - Guest workspaces are temporary by design. Visitors must download reports they want to keep.
-- Rate limits are per process, in memory, and keyed by client address; addresses shared by many people share a limit, and a determined visitor with many addresses can exceed it. Set spending limits on the Gemini API project; MALAMO records token usage but does not enforce a spending budget. The optional request-count cap is per process and resets on restart.
+- Rate limits are per process, in memory, and keyed by client address; addresses shared by many people share a limit, and a determined visitor with many addresses can exceed it. MALAMO records token usage but does not enforce a spending budget.
 - The session token is readable by the page's own scripts. A strict Content Security Policy (scripts from the site only) limits that exposure. A duplicated tab copies `sessionStorage`, so it shares the original tab's session.
-- Records created before guest sessions stay in the database but are never served. Delete `history.sqlite` before a public deployment if they are not needed.
-- Single instance with SQLite. No backups beyond Fly's volume snapshots.
+- Records created before guest sessions stay in the database but are never served.
+- Single instance with SQLite. Disk snapshots also capture guest data up to eight hours old, so keep their retention short.
 - The documented retrieval limits still apply. H1 has not been compared with keyword ranking inside the agent, live or on held-out data. [ADR 0010](decisions/0010-rrf-hybrid-retrieval.md)

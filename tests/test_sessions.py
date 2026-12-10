@@ -341,3 +341,12 @@ def test_every_response_carries_browser_protections(app):
             assert "script-src 'self'" in response.headers["content-security-policy"]
             assert response.headers["x-frame-options"] == "DENY"
             assert response.headers["x-content-type-options"] == "nosniff"
+
+
+def test_oversized_request_bodies_are_refused(app):
+    with tab(app) as visitor:
+        padding = "x" * (web.MAX_BODY_BYTES + 1)
+        response = visitor.post(
+            "/api/reports", json={"kind": "investigate", "report": {"p": padding}}
+        )
+        assert response.status_code == 413

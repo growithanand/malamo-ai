@@ -18,7 +18,7 @@
 - Reported model tokens: 855.
 - research took 1.068 ms (complete).
 - ask took 1,433.054 ms (complete).
-- Summary request took 4,134.067 ms (written).
+- Summary took 4,134.067 ms (written).
 - Reported summary tokens: 1,456.
 - Estimated summary cost: USD 0.005706.
 
@@ -31,7 +31,7 @@
 
 - **Operating cash flow** 10,238.00 million USD for 2023-12-31 [10-K](<https://www.sec.gov/Archives/edgar/data/1090727/000109072725000019/ups-20241231.htm>)
   to 10,122.00 million USD for 2024-12-31 [10-K](<https://www.sec.gov/Archives/edgar/data/1090727/000109072725000019/ups-20241231.htm>)
-  (-116.00 million USD).
+  (-116.00 million USD, -1.13%).
 
 > Net cash from operating activities decreased $116 million in 2024, driven by the following: •The reduction in net income. •Increased 401(k) plan contributions.
 

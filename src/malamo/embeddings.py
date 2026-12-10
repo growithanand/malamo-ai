@@ -1,8 +1,10 @@
-"""Hosted text embeddings for the experimental dense retriever.
+"""Hosted text embeddings for dense and hybrid filing retrieval.
 
-Dense retrieval is evaluation-only. The application's production ranker stays
-the keyword ranker; nothing here runs unless an evaluation selects the "dense"
-retrieval method and supplies an embedder with ``use_embedder``.
+The adaptive research agent's filing searches use hybrid retrieval: keyword
+and dense rankings fused with reciprocal rank fusion (ADR 0010), with keyword
+ranking as a disclosed fallback. Evaluations can also select dense retrieval
+on its own. Nothing here runs unless a caller supplies an embedder with
+``use_embedder``.
 
 The provider calls the hosted Gemini embedding API through the google-genai
 SDK. Nothing depends on a local model, a GPU or a particular machine: the only

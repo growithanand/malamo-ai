@@ -50,7 +50,7 @@ For engineering analysis, every Gemini request from Explore or Research is recor
 
 An Explore turn uses one request to answer or select an action. It can use one more after reading a saved report, or to draft an investigation question. An investigation can use up to four Gemini generation attempts. The app binds to loopback by default, keeps credentials server-side, and rejects cross-origin writes.
 
-**Workspace boundary.** MALAMO is a single shared workspace. Everyone who can open it (on loopback, or with a hosted workspace's shared password) sees and can manage the same chats and reports. Chat IDs are random identifiers, not access credentials. There are no per-user accounts or per-user quotas. [Deployment](deployment.md)
+**Workspace boundary.** Each browser tab works in its own temporary guest session. The server checks the session on every request, so a chat, report or run ID from another session grants no access. There are no accounts; rate limits apply per client address and across the app. [Guest sessions](deployment.md#guest-sessions)
 
 ## Command line quick start
 

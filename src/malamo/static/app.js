@@ -9,10 +9,10 @@ const ui = Object.fromEntries([
   "research-form", "workflow", "company", "question", "question-field", "source",
   "cutoff", "gemini", "gemini-field", "gemini-note", "run-button", "activity", "form-error",
   "result", "result-content", "config-note", "announcement", "composer-heading",
-  "composer", "research-heading", "view-label", "research-view",
-  "company-options", "company-status", "run-hint", "research-progress", "starters",
+  "view-label", "research-view",
+  "company-options", "company-status", "run-hint", "research-progress",
   "starter-list", "examples-line", "new-research", "recent-reports", "theme-switch", "follow-up-context", "follow-up-question", "follow-up-clear",
-  "research-options", "guest-text", "guest-alert", "guest-actions", "end-session",
+  "guest-text", "guest-alert", "guest-actions", "end-session",
   "library-guest-actions", "library-end-session",
 ].map((id) => [id, byId(id)]));
 
@@ -33,7 +33,6 @@ const toolNames = {
   ask: "Find relevant filing excerpts",
   compare: "Compare annual filings",
 };
-const toolMarks = { research: "↗", ask: "≡", compare: "⇄" };
 const statuses = {
   planning: "Planning",
   summarizing: "Drafting summary",
@@ -2685,54 +2684,6 @@ function metricCard(label, value, context, { tone = "", fraction = null, trace =
   return card;
 }
 
-function changeSources(change, financial) {
-  const filings = new Map();
-  for (const id of [...change.earlier_evidence_ids, ...change.later_evidence_ids]) {
-    const fact = financial?.evidence?.[id];
-    if (!fact) continue;
-    const url = fact.statement_url || fact.filing.url;
-    if (!filings.has(url)) filings.set(url, new Set());
-    filings.get(url).add(dateText(fact.period_end));
-  }
-  return [...filings].map(([url, dates]) => [
-    url, `10-K ${dates.size === 1 ? "figure" : "figures"} for ${[...dates].join(" and ")}`,
-  ]);
-}
-
-function renderChanges(changes, financial, openTrace) {
-  const section = element("div", "result-card");
-  section.append(element("h3", "section-title", "Changes in financial figures"));
-  for (const change of changes) {
-    const name = metricNames[change.metric] || change.metric;
-    const periods = [
-      [change.earlier_end, change.earlier_value, change.earlier_evidence_ids],
-      [change.later_end, change.later_value, change.later_evidence_ids],
-    ];
-    const values = periods.map(([, value]) => Number(value));
-    const upper = Math.max(...values);
-    const fractions = upper > 0 && values.every((value) => value >= 0 && Number.isFinite(value))
-      ? values.map((value) => value / upper)
-      : [null, null];
-    const grid = element("div", "metric-grid change-grid");
-    for (const [index, [end, value, evidence]] of periods.entries()) {
-      grid.append(metricCard(name, amount(value, change.unit), `FY ended ${dateText(end)}`, {
-        fraction: fractions[index],
-        trace: openTrace && evidence.length ? () => openTrace(change.metric, end) : null,
-      }));
-    }
-    const delta = Number(change.absolute_change);
-    grid.append(metricCard(
-      "Year-over-year change",
-      amount(change.absolute_change, change.unit, { delta: true }),
-      `${change.earlier_end.slice(0, 4)} → ${change.later_end.slice(0, 4)}`,
-      { tone: delta > 0 ? "gain" : delta < 0 ? "loss" : "" },
-    ));
-    section.append(grid);
-    appendLinks(section, changeSources(change, financial));
-  }
-  return section;
-}
-
 function renderAnnualTrend(years) {
   const region = element("section", "annual-trend");
   const heading = element("div", "trend-heading");
@@ -2845,31 +2796,6 @@ function renderPassage(passage) {
   );
   appendLinks(quote, [[passage.url, "Read in SEC filing"]]);
   return quote;
-}
-
-function renderFilingAnswer(report) {
-  const section = element("div", "result-card");
-  if (report.claims?.length) {
-    section.append(element("h3", "section-title", "Gemini summary"));
-    const summary = element("ul", "report-content");
-    for (const claim of report.claims) {
-      const row = element("li", "", claim.text);
-      const source = report.passages.find((passage) => passage.id === claim.evidence_id);
-      if (source) appendLinks(row, [[source.url, "Read supporting passage"]]);
-      summary.append(row);
-    }
-    section.append(summary);
-  }
-  if (report.passages?.length) {
-    section.append(element("h3", "section-title", "SEC filing excerpts"));
-    for (const passage of report.passages) section.append(renderPassage(passage));
-  } else if (report.filing) {
-    section.append(element("h3", "section-title", "Selected filing"));
-  }
-  if (report.filing) {
-    appendLinks(section, [[report.filing.url, `${report.filing.form} filed ${dateText(report.filing.filed_on)}`]]);
-  }
-  return section;
 }
 
 function renderComparison(report) {

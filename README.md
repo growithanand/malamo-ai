@@ -2,6 +2,13 @@
 
 MALAMO answers research questions about U.S. public companies from their SEC filings. A Gemini research agent decides which evidence to gather and writes the answer. Python fixes the scope, retrieves the filings, computes every figure and checks every citation before a report is published.
 
+## Explore and Research
+
+- **Explore** is a conversation about finance, companies, industries and the economy. Answers come from Gemini's general knowledge and are labelled as such. Explore can find a company in the SEC directory, discuss a saved report, and prepare an investigation for you to review.
+- **Research** runs an investigation: a verified answer about one company, built from its SEC filings, with every figure traced to its source.
+
+The web workspace needs no account. Each browser tab gets a temporary guest workspace; its chats and reports are private to it and deleted after 30 minutes of inactivity, 8 hours, or when the visitor ends the session. [Guest sessions](docs/deployment.md#guest-sessions)
+
 ## An investigation
 
 > Why did Coca-Cola's operating cash flow fall in 2024?
@@ -21,6 +28,10 @@ In a live run on December 9, 2026, Gemini requested Coca-Cola's annual operating
 - **Retrieval.** On the development benchmark (51 queries over full 10-K filings), hybrid search reached recall@4 0.961 against 0.922 for keyword ranking, with recall@1 0.833 against 0.784. The independent holdout has not been used. [ADR 0010](docs/decisions/0010-rrf-hybrid-retrieval.md)
 - **Earlier workflows.** Benchmarks of the fixed-plan workflow, extraction fixes and the retrieval experiments are recorded in [docs/evaluation.md](docs/evaluation.md) and the [decision records](docs/decisions/).
 
+## Built with
+
+Python 3.13, Pydantic, Starlette and Uvicorn, SQLite, the Google Gen AI SDK (Gemini models and embeddings), SEC EDGAR APIs, and a dependency-free HTML, CSS and JavaScript front end. Tests use pytest; CI runs lint, the test suite and offline evaluation checks on Linux and Windows.
+
 ## Run it
 
 Set `GEMINI_API_KEY` and `MALAMO_SEC_USER_AGENT` (an identifying name and contact address for SEC requests) in `.env`, then start the workspace at <http://127.0.0.1:8512>.
@@ -35,4 +46,5 @@ The command line offers the same research workflows, an offline SEC snapshot for
 
 - Annual 10-K filings of domestic, exchange-listed issuers outside finance, insurance and real estate. No market data.
 - One company per investigation.
+- Guest workspaces are temporary; download reports to keep them.
 - Live answer quality has been measured on a small set of cases; the hybrid search has not been compared with keyword ranking inside the agent.
