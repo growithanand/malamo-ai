@@ -1316,7 +1316,15 @@ def create_app(
             raise HTTPException(409, str(exc)) from exc
         except (RunStoreError, SecError) as exc:
             raise HTTPException(503, str(exc)) from exc
-        data = _report_data(report)
+        try:
+            data = _report_data(report)
+        except Exception as exc:
+            LOGGER.exception("Could not present resumed run %s", run_id)
+            raise HTTPException(
+                500,
+                "The investigation finished, but its report could not be displayed. "
+                "Its evidence is saved.",
+            ) from exc
         try:
             data.update(report_id=save_report(report_database, report), saved=True)
         except ReportHistoryError as exc:

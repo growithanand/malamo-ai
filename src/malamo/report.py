@@ -261,10 +261,11 @@ def render_comparison(report: FilingComparison) -> str:
     return "\n".join(output).rstrip() + "\n"
 
 
-def _financial_links(report: FinancialReport, evidence_ids: list[str]) -> str:
+def _financial_links(evidence: dict, evidence_ids: list[str]) -> str:
     filings = dict.fromkeys(
         item.statement_url or item.filing.url
-        for item in (report.evidence[evidence_id] for evidence_id in evidence_ids)
+        for item in (evidence.get(evidence_id) for evidence_id in evidence_ids)
+        if item is not None
     )
     return " ".join(f"[10-K](<{url}>)" for url in filings)
 
@@ -470,9 +471,23 @@ def render_investigation(report: Investigation) -> str:
             )
             output.append(f"- {_markdown_text(claim.text)} [{label}](<{claim.url}>)")
     explanations = {item.metric: item for item in report.metric_explanations}
+    # An investigation can retrieve annual financials more than once (for
+    # different fiscal years). Its metric changes may cite records from any of
+    # those results, so they are rendered once, against all of them.
+    financial_evidence = {
+        evidence_id: record
+        for step in report.results
+        if isinstance(step.result, FinancialReport)
+        for evidence_id, record in step.result.evidence.items()
+    }
+    changes_rendered = False
     for step in report.results:
         result = step.result
         if isinstance(result, FinancialReport) and report.metric_changes:
+            if changes_rendered:
+                output.extend(f"- {_markdown_text(note)}" for note in result.notes)
+                continue
+            changes_rendered = True
             title = "Answer" if explanations else "Changes in financial figures"
             output.extend(["", f"## {title}", ""])
             for change in report.metric_changes:
@@ -488,9 +503,9 @@ def render_investigation(report: Investigation) -> str:
                 output.extend(
                     [
                         f"- **{METRIC_LABELS[change.metric]}** {before}{units} for {change.earlier_end} "
-                        f"{_financial_links(result, change.earlier_evidence_ids)}",
+                        f"{_financial_links(financial_evidence, change.earlier_evidence_ids)}",
                         f"  to {after}{units} for {change.later_end} "
-                        f"{_financial_links(result, change.later_evidence_ids)}",
+                        f"{_financial_links(financial_evidence, change.later_evidence_ids)}",
                         f"  ({delta_text}).",
                     ]
                 )
