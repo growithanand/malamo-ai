@@ -20,7 +20,7 @@ from malamo.assistant import (
     company_mention,
 )
 from malamo.education import find_lessons, lessons_for_topics, library
-from malamo.evidence import CitedClaim, Report
+from malamo.evidence import CitedClaim, Issuer, Report
 from malamo.filings import asks_for_market_quote
 from malamo.financials import METRIC_LABELS
 from malamo.gemini import GeminiRequestError, GeminiRequestTooLarge, request_json
@@ -28,9 +28,20 @@ from malamo.synthesis import citation_issue
 
 type Scope = UnscopedContext | CompanyContext | ReportContext
 type ResolveIssuer = Callable[[str, date | None, bool], CompanyContext]
-type BrowseIssuers = Callable[[str | None], AssistantAnswer]
+type BrowseIssuers = Callable[[str | None, bool | None], AssistantAnswer]
 
-PROMPT_VERSION = "explore-ai-v4"
+
+class ChosenIssuer(BaseModel):
+    """A company MALAMO picked from the SEC directory, and how many matched."""
+
+    issuer: Issuer
+    matches: int
+
+
+# (criterion, names start with it, pick at random) -> an eligible issuer or None.
+type ChooseIssuer = Callable[[str, bool, bool], ChosenIssuer | None]
+
+PROMPT_VERSION = "explore-ai-v5"
 DEFAULT_MAX_OUTPUT_TOKENS = 1600
 # One consistent reply for requests outside Explore's domain or attempts to
 # misuse it. Nothing Gemini wrote is shown alongside it.
@@ -77,16 +88,30 @@ _INSTRUCTIONS = (
     "cannot rank companies or verify stock prices, quarterly results or forecasts. "
     "Leave as_of unset unless the user asks for a historical filing cutoff: MALAMO uses "
     "today's date by default. You may add a short general_explanation to a proposal. "
-    "list_companies pages through the SEC company directory and marks which companies "
-    "MALAMO can research; it cannot filter by industry. Use it for browsing, more "
-    "companies, or a search by name or ticker. Set browse_query to the requested name or "
-    "ticker, or to an empty string to switch from a search to general browsing. Leave it "
-    "unset to continue the previous list. The recent tickers are in display order; for "
-    "references like the second company in the latest list, set recent_company_number to "
-    "the one-based position. "
-    "select_company: only when the user asks to select a company without starting "
-    "research. If they ask to select a company and prepare an investigation, choose "
-    "prepare_research and include the company or recent_company_number. "
+    "Company requests differ by who chooses the company. "
+    "list_companies: the user wants to see companies: browse, search by name or ticker, "
+    "or see more. It pages through the SEC company directory and marks which companies "
+    "MALAMO can research; it cannot filter by industry. Set browse_query to the "
+    "requested name, ticker or letters, or to an empty string to switch from a search "
+    "to general browsing. Leave it unset to continue the previous list. Set "
+    "browse_match to starts_with when the user wants names beginning with given "
+    "letters; otherwise search. The recent tickers are in display order; for references "
+    "like the second company in the latest list, set recent_company_number to the "
+    "one-based position. "
+    "choose_company: the user leaves the choice to MALAMO (pick, choose or suggest any "
+    "company, a random one, or one matching a name or starting letters). Never choose "
+    "the company yourself and never name one: MALAMO picks from the SEC directory and "
+    "checks that it can be researched. Set browse_query to the user's criterion, or an "
+    "empty string for any company, and browse_match as for list_companies. Set pick to "
+    "best_match only when the user wants the closest match to a name; otherwise random. "
+    "Set then_research when the user also asks to research or investigate the chosen "
+    "company, and give their question if they stated one; leave question empty when "
+    "they leave the question to MALAMO as well. "
+    "select_company: the user names a specific company to focus on without starting "
+    "research. Set company to its ticker or its name, never a combined label such as a "
+    "name with the ticker in brackets. If they name a company and ask to prepare an "
+    "investigation, choose prepare_research and include the company or "
+    "recent_company_number. "
     "read_report reads the selected report's SEC evidence; use it for questions about "
     "that report. suggest_saved_report only with a supplied reference. "
     "clarify: ask a short question in message when the request is ambiguous. "
@@ -128,6 +153,7 @@ class ExploreDecision(BaseModel):
         "clarify",
         "decline",
         "list_companies",
+        "choose_company",
         "select_company",
         "read_report",
         "prepare_research",
@@ -140,6 +166,9 @@ class ExploreDecision(BaseModel):
     as_of: date | None = None
     report_ref: str | None = Field(default=None, max_length=12)
     browse_query: str | None = Field(default=None, max_length=160)
+    browse_match: Literal["search", "starts_with"] = "search"
+    pick: Literal["random", "best_match"] = "random"
+    then_research: bool = False
     recent_company_number: int | None = Field(default=None, ge=1, le=6)
     claims: list[CitedClaim] = Field(default_factory=list, max_length=4)
     research_suggestion: ResearchSuggestion | None = None
@@ -202,6 +231,7 @@ def explore(
     saved: dict[str, dict[str, str]],
     resolve: ResolveIssuer,
     browse: BrowseIssuers,
+    choose: ChooseIssuer,
     max_output_tokens: int = DEFAULT_MAX_OUTPUT_TOKENS,
 ) -> AssistantAnswer:
     result = AssistantAnswer(
@@ -293,13 +323,62 @@ def explore(
     ranking = _asks_for_ranking(request.question)
     evidence = educational
     if decision.action == "list_companies" and not ranking:
-        page = browse(decision.browse_query)
+        page = browse(
+            decision.browse_query,
+            None
+            if decision.browse_query is None
+            else decision.browse_match == "starts_with",
+        )
         page.response_mode = "gemini"
         page.model_requests = result.model_requests
         page.usage = result.usage
         return page
     if decision.action == "list_companies":
         decision.action = "clarify"
+    picked = ""
+    if decision.action == "choose_company":
+        if ranking:
+            decision.action = "clarify"
+        else:
+            # Gemini states the criterion; the company comes from the directory.
+            criterion = (decision.browse_query or "").strip()
+            starts_with = decision.browse_match == "starts_with" and bool(criterion)
+            randomly = decision.pick == "random" or not criterion
+            chosen = choose(criterion, starts_with, randomly)
+            if chosen is None:
+                result.outcome = "clarification"
+                result.message = (
+                    "I couldn't find a company MALAMO can research "
+                    + (
+                        f"whose name starts with “{criterion}”"
+                        if starts_with
+                        else f"matching “{criterion}”"
+                        if criterion
+                        else "in the SEC directory"
+                    )
+                    + ". Try other letters or a name."
+                )
+                return result
+            scope_text = (
+                f"whose names start with “{criterion}”"
+                if starts_with
+                else f"matching “{criterion}”"
+                if criterion
+                else "listed"
+            )
+            picked = (
+                f"I picked {chosen.issuer.name} ({chosen.issuer.ticker}) at random "
+                f"from {chosen.matches:,} SEC directory companies {scope_text}, "
+                "checking that MALAMO can research it."
+                if randomly
+                else f"{chosen.issuer.name} ({chosen.issuer.ticker}) is the closest "
+                f"SEC directory match for “{criterion}” that MALAMO can research."
+            )
+            decision.company = chosen.issuer.ticker
+            decision.recent_company_number = None
+            decision.action = (
+                "prepare_research" if decision.then_research else "select_company"
+            )
     if decision.action in {"select_company", "prepare_research"}:
         if ranking:
             decision.action = "clarify"
@@ -384,6 +463,8 @@ def explore(
                 result.message = (
                     "Company selected. What would you like to know about it?"
                 )
+            if picked:
+                result.message = f"{picked} {result.message}"
             return result
     if decision.action == "suggest_saved_report":
         if entry := saved.get(decision.report_ref or ""):

@@ -158,6 +158,8 @@ class CompanyBrowse(BaseModel):
 
     mode: Mode
     query: str = Field(default="", max_length=160)
+    # Names beginning with the query, rather than a ranked name/ticker search.
+    starts_with: bool = False
     offset: int = Field(default=0, ge=0, le=50_000)
     recent: list[Annotated[str, Field(pattern=r"^[A-Z0-9][A-Z0-9.-]{0,19}$")]] = Field(
         default_factory=list, max_length=6

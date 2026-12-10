@@ -16,6 +16,8 @@ Gemini can ask a clarifying question, offer an optional investigation, or prepar
 
 **Find a company** in the composer searches the SEC company directory by name or ticker and marks which companies Research can investigate. **Browse the directory** pages through it from the start, and **Show more companies** continues the list.
 
+You can also ask in the chat. Explore tells apart asking to see companies ("list companies starting with F"), naming one ("let's look at Ford") and leaving the choice to MALAMO ("pick any company that starts with F"). When you leave the choice to MALAMO, Gemini only interprets the request. MALAMO picks a company from the SEC directory itself, at random or as the closest match to a name, checks that Research can investigate it, and says how it was chosen. Asking it to also investigate the pick prepares a Research proposal; nothing runs until you confirm it.
+
 The Research Workspace also provides financial briefs, filing questions, and comparisons between two annual filings of the same issuer. Select a figure in a financial brief to see its calculation and filing evidence. Reports save in the local, Git-ignored `reports/history.sqlite` database and can be reopened or exported.
 
 ### Explore conversations

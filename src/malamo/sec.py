@@ -320,11 +320,43 @@ def _company_name(value: str) -> str:
     return " ".join(words)
 
 
+# A display label such as "Ford Motor Co (F)": a name with its ticker.
+_LABELLED = re.compile(
+    r"^(?P<name>.*\S)\s*\((?P<ticker>[A-Za-z0-9][A-Za-z0-9.-]{0,19})\)$"
+)
+
+
+def _names_agree(given: str, title: str) -> bool:
+    """Whether a name and a directory title describe the same issuer."""
+    given, title = _company_name(given), _company_name(title)
+    return bool(given) and (
+        given == title or title.startswith(given + " ") or given.startswith(title + " ")
+    )
+
+
 def find_company(document: Document, query: str) -> tuple[str, int]:
     entries = [entry for entry in document.data.values() if isinstance(entry, dict)]
-    ticker = query.upper().replace(".", "-")
+    ticker = query.strip().upper().replace(".", "-")
     if any(entry.get("ticker") == ticker for entry in entries):
         return ticker, find_cik(document, ticker)
+    if labelled := _LABELLED.match(query.strip()):
+        # Accept the label only when its name agrees with the directory's
+        # entry for its ticker; never trust either half on its own.
+        name = labelled["name"]
+        ticker = labelled["ticker"].upper().replace(".", "-")
+        titles = [
+            entry["title"]
+            for entry in entries
+            if entry.get("ticker") == ticker and isinstance(entry.get("title"), str)
+        ]
+        if titles:
+            if any(_names_agree(name, title) for title in titles):
+                return ticker, find_cik(document, ticker)
+            raise SecError(
+                f"{query!r} names a different company than ticker {ticker} in the "
+                "SEC ticker index. Use the ticker or the company name."
+            )
+        query = name
 
     name = _company_name(query)
     titles = [
@@ -371,12 +403,22 @@ def _directory(document: Document) -> list[tuple[Issuer, str]]:
     return _DIRECTORY_CACHE[key]
 
 
-def browse_issuers(document: Document, query: str) -> list[Issuer]:
+def browse_issuers(
+    document: Document, query: str, *, starts_with: bool = False
+) -> list[Issuer]:
     """Every directory issuer matching ``query`` in ranked order, or the whole
-    directory in SEC order when the query is empty. Each CIK appears once, so
-    a page offset into the result never repeats a company."""
+    directory in SEC order when the query is empty. With ``starts_with``, only
+    issuers whose names begin with ``query``, in SEC order. Each CIK appears
+    once, so a page offset into the result never repeats a company."""
     if not query.strip():
         return [issuer for issuer, _ in _directory(document)]
+    if starts_with:
+        prefix = _company_name(query)
+        return [
+            issuer
+            for issuer, name in _directory(document)
+            if prefix and name.startswith(prefix)
+        ]
     return rank_issuers(document, query, limit=None)
 
 

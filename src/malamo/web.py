@@ -5,6 +5,7 @@ import hmac
 import json
 import logging
 import os
+import random
 import re
 from base64 import b64decode
 from collections.abc import AsyncIterator, Callable, Iterator, Sequence
@@ -76,7 +77,7 @@ from malamo.evidence import (
     Mode,
     Report,
 )
-from malamo.explore import ExploreFailure, explore
+from malamo.explore import ChosenIssuer, ExploreFailure, explore
 from malamo.gemini import (
     DEFAULT_MODEL,
     GeminiBudget,
@@ -250,6 +251,9 @@ def _gemini_configured() -> bool:
 
 
 BROWSE_PAGE = 8
+# Directory companies checked for research eligibility when MALAMO picks one.
+CHOOSE_CANDIDATES = 12
+_choice = random.SystemRandom()
 
 
 def _live_sec_configured() -> bool:
@@ -939,7 +943,9 @@ def create_app(
             else "offline"
         )
 
-        def browse(query: str | None) -> AssistantAnswer:
+        def browse(
+            query: str | None, starts_with: bool | None = None
+        ) -> AssistantAnswer:
             if mode == "live" and not live_sec:
                 raise HTTPException(
                     422, "Live SEC data is unavailable in this workspace."
@@ -960,11 +966,20 @@ def create_app(
                 raise HTTPException(
                     422, "Enter a company name or ticker up to 160 characters."
                 )
-            if previous is None or query.casefold() != previous.query.casefold():
-                previous = CompanyBrowse(mode=mode, query=query)
+            if starts_with is None:
+                starts_with = previous.starts_with if previous else False
+            starts_with = starts_with and bool(query)
+            if (
+                previous is None
+                or query.casefold() != previous.query.casefold()
+                or starts_with != previous.starts_with
+            ):
+                previous = CompanyBrowse(
+                    mode=mode, query=query, starts_with=starts_with
+                )
             try:
                 index, latest = company_index(mode, int(monotonic() // 3600))
-                matches = browse_issuers(index, query)
+                matches = browse_issuers(index, query, starts_with=starts_with)
             except SecError as exc:
                 raise HTTPException(
                     503, "The SEC company directory is unavailable. Try again shortly."
@@ -1003,11 +1018,21 @@ def create_app(
                     else f"There are no more companies in {source}."
                 )
             else:
-                scope_text = f"match “{query}”" if query else "are listed"
+                scope_text = (
+                    f"start with “{query}”"
+                    if starts_with
+                    else f"match “{query}”"
+                    if query
+                    else "are listed"
+                )
                 message = (
                     f"Showing {start + 1}–{end} of {total:,} companies that "
                     f"{scope_text} in {source}"
-                    + (" (ranked by match)." if query else " (SEC order).")
+                    + (
+                        " (ranked by match)."
+                        if query and not starts_with
+                        else " (SEC order)."
+                    )
                     + f" {len(companies)} of these can be researched in MALAMO."
                 )
                 if ineligible:
@@ -1027,6 +1052,7 @@ def create_app(
                 browse=CompanyBrowse(
                     mode=mode,
                     query=query,
+                    starts_with=starts_with,
                     offset=end,
                     recent=[issuer.ticker for issuer in companies][:6]
                     or previous.recent,
@@ -1034,10 +1060,43 @@ def create_app(
                 has_more_companies=has_more,
             )
 
-        if payload.action in {"company_search", "company_more"}:
-            return browse(
-                payload.question if payload.action == "company_search" else None
+        def choose(
+            query: str, starts_with: bool, randomly: bool
+        ) -> ChosenIssuer | None:
+            """Pick a researchable company from the SEC directory."""
+            if mode == "live" and not live_sec:
+                raise HTTPException(
+                    422, "Live SEC data is unavailable in this workspace."
+                )
+            try:
+                index, latest = company_index(mode, int(monotonic() // 3600))
+                matches = browse_issuers(index, query, starts_with=starts_with)
+            except SecError as exc:
+                raise HTTPException(
+                    503, "The SEC company directory is unavailable. Try again shortly."
+                ) from exc
+            cutoff = (
+                getattr(scope, "as_of", latest)
+                if getattr(scope, "mode", None) == mode
+                else latest
             )
+            candidates = (
+                _choice.sample(matches, min(len(matches), CHOOSE_CANDIDATES))
+                if randomly
+                else matches[:CHOOSE_CANDIDATES]
+            )
+            # Eligibility needs each issuer's submissions, so only a bounded
+            # number of candidates are checked.
+            for issuer in candidates:
+                if research_eligibility(mode, issuer, cutoff) is None:
+                    return ChosenIssuer(issuer=issuer, matches=len(matches))
+            return None
+
+        if payload.action in {"company_search", "company_more"}:
+            if payload.action == "company_search":
+                # A typed search is a ranked name or ticker search.
+                return browse(payload.question, False)
+            return browse(None)
 
         scoped_issuer = getattr(scope, "issuer", None)
         try:
@@ -1101,6 +1160,7 @@ def create_app(
                 saved=saved,
                 resolve=resolve,
                 browse=browse,
+                choose=choose,
                 max_output_tokens=limits.explore_output_tokens,
             )
         except ExploreFailure as exc:
