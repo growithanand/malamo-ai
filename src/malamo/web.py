@@ -532,18 +532,6 @@ def create_app(
             ticker=ticker, mode=mode, as_of=cutoff or latest
         ), Issuer(ticker=ticker, cik=cik, name=name)
 
-    def example_companies() -> list[Issuer]:
-        try:
-            index, _ = company_index("offline", int(monotonic() // 3600))
-            return [
-                Issuer(
-                    ticker=entry["ticker"], cik=entry["cik_str"], name=entry["title"]
-                )
-                for entry in list(index.data.values())[:6]
-            ]
-        except (SecError, ValidationError, KeyError, TypeError):
-            return []
-
     def config(_request: Request) -> JSONResponse:
         try:
             snapshot = FixtureSecSource(fixture_dir)
@@ -894,7 +882,6 @@ def create_app(
             )
 
         scoped_issuer = getattr(scope, "issuer", None)
-        examples = example_companies()
         try:
             entries = [
                 item
@@ -953,7 +940,6 @@ def create_app(
                 or DEFAULT_EXPLORE_MODEL,
                 mode=mode,
                 live_sec=live_sec,
-                examples=examples,
                 saved=saved,
                 resolve=resolve,
                 browse=browse,

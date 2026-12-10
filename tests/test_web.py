@@ -81,7 +81,9 @@ def test_explore_default_answers_beyond_the_learning_library(client, monkeypatch
 
     def explain(_key, model, **options):
         assert options["payload"]["evidence"] == []
-        assert "eligible" in options["payload"]["workspace"]["scope"].lower()
+        assert (
+            "eligible" in options["payload"]["workspace"]["research"]["scope"].lower()
+        )
         return gemini_reply(
             model,
             options,
@@ -311,10 +313,7 @@ def test_explicit_company_search_works_without_gemini(client, query, ticker):
     assert answer["has_more_companies"] is False
 
 
-@pytest.mark.parametrize("workflow", ["investigate", "ask", "compare", "research"])
-def test_ai_handoff_validates_proposal_without_running_research(
-    client, monkeypatch, workflow
-):
+def test_ai_handoff_validates_proposal_without_running_research(client, monkeypatch):
     monkeypatch.setenv("GEMINI_API_KEY", "test-key")
     monkeypatch.setenv("MALAMO_SEC_USER_AGENT", "Test contact")
     monkeypatch.setattr(web, "_gemini_configured", lambda: True)
@@ -334,7 +333,6 @@ def test_ai_handoff_validates_proposal_without_running_research(
             options,
             action="prepare_research",
             company="Microsoft",
-            workflow=workflow,
             question="How did operating cash flow change across the last two fiscal years?",
         ),
     )
@@ -344,7 +342,9 @@ def test_ai_handoff_validates_proposal_without_running_research(
     ).json()
     assert proposed["response_mode"] == "gemini"
     assert proposed["model_requests"] == 1
-    assert proposed["proposal"]["workflow"] == workflow
+    # Explore hands off only to the adaptive investigation.
+    assert proposed["proposal"]["workflow"] == "investigate"
+    assert proposed["proposal"]["optional"] is False
     assert proposed["proposal"]["issuer"]["ticker"] == "MSFT"
     assert proposed["proposal"]["mode"] == "live"
     assert proposed["proposal"]["as_of"] == "2025-11-01"
@@ -589,17 +589,14 @@ def test_explore_models_mixed_questions_with_separate_evidence_kinds(
         },
     ).json()
     assert answer["model_requests"] == len(calls) == 2
-    if names_company:
-        assert answer["outcome"] == answer["response_mode"] == "error"
-        assert answer["failure_kind"] == "verification"
-        assert answer["claims"] == answer["evidence"] == []
-    else:
-        assert answer["outcome"] == "explained"
-        assert {item["kind"] for item in answer["evidence"]} == {"education", "figure"}
-        assert {claim["evidence_id"].split(":")[0] for claim in answer["claims"]} == {
-            "education",
-            "figure",
-        }
+    # General knowledge may name the company; it is kept apart from cited claims.
+    assert answer["outcome"] == "explained"
+    assert (answer["general_explanation"] is not None) == names_company
+    assert {item["kind"] for item in answer["evidence"]} == {"education", "figure"}
+    assert {claim["evidence_id"].split(":")[0] for claim in answer["claims"]} == {
+        "education",
+        "figure",
+    }
 
 
 @pytest.mark.parametrize(

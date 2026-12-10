@@ -227,6 +227,8 @@ class ResearchProposal(BaseModel):
     question: str
     mode: Mode
     as_of: date
+    # True when Explore offers research as a next step the user did not ask for.
+    optional: bool = False
 
 
 class AssistantAnswer(BaseModel):
@@ -243,6 +245,7 @@ class AssistantAnswer(BaseModel):
         "workspace_help",
         "clarification",
         "company_list",
+        "out_of_scope",
         "error",
     ]
     message: str
