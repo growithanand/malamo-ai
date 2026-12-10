@@ -23,14 +23,15 @@ from malamo.education import find_lessons, lessons_for_topics, library
 from malamo.evidence import CitedClaim, Report
 from malamo.filings import asks_for_market_quote
 from malamo.financials import METRIC_LABELS
-from malamo.gemini import GeminiRequestError, request_json
+from malamo.gemini import GeminiRequestError, GeminiRequestTooLarge, request_json
 from malamo.synthesis import citation_issue
 
 type Scope = UnscopedContext | CompanyContext | ReportContext
 type ResolveIssuer = Callable[[str, date | None, bool], CompanyContext]
 type BrowseIssuers = Callable[[str | None], AssistantAnswer]
 
-PROMPT_VERSION = "explore-ai-v2"
+PROMPT_VERSION = "explore-ai-v3"
+DEFAULT_MAX_OUTPUT_TOKENS = 1600
 # One consistent reply for requests outside Explore's domain or attempts to
 # misuse it. Nothing Gemini wrote is shown alongside it.
 OUT_OF_SCOPE = (
@@ -199,6 +200,7 @@ def explore(
     saved: dict[str, dict[str, str]],
     resolve: ResolveIssuer,
     browse: BrowseIssuers,
+    max_output_tokens: int = DEFAULT_MAX_OUTPUT_TOKENS,
 ) -> AssistantAnswer:
     result = AssistantAnswer(
         context=context, outcome="explained", message="", response_mode="gemini"
@@ -247,12 +249,17 @@ def explore(
                 payload=data,
                 schema=schema,
                 prompt_version=prompt_version,
-                max_output_tokens=1400,
+                max_output_tokens=max_output_tokens,
                 timeout_seconds=18,
             )
+        except GeminiRequestTooLarge:
+            # Refused before sending: the caller explains the request limit.
+            raise
         except GeminiRequestError as exc:
             raise ExploreFailure(
-                str(exc), result.model_requests + exc.attempts, provider_error=True
+                exc.user_message,
+                result.model_requests + exc.attempts,
+                provider_error=True,
             ) from exc
         result.model_requests += response.attempts
         result.usage = response.usage

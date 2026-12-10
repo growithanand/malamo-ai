@@ -7,16 +7,25 @@ import logging
 import os
 import re
 from base64 import b64decode
-from collections.abc import AsyncIterator, Callable, Sequence
+from collections.abc import AsyncIterator, Callable, Iterator, Sequence
+from contextlib import contextmanager
 from datetime import date
 from functools import lru_cache
 from importlib.util import find_spec
 from pathlib import Path
 from secrets import token_hex
+from threading import Lock
 from time import monotonic
 from typing import Annotated, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    ValidationError,
+    model_validator,
+)
 from starlette.applications import Starlette
 from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException
@@ -41,6 +50,8 @@ from malamo.assistant import (
     CompanyContext,
     CompanyContextRef,
     IneligibleIssuer,
+    PerformanceMeasure,
+    Question,
     ReportContext,
     ReportContextRef,
     UnscopedContext,
@@ -48,6 +59,13 @@ from malamo.assistant import (
     company_mention,
 )
 from malamo.comparison import compare_filings
+from malamo.conversations import (
+    ConversationError,
+    ConversationNotFound,
+    ConversationState,
+    ConversationStore,
+    recent_context,
+)
 from malamo.evidence import (
     EarlierResearch,
     FilingAnswer,
@@ -59,7 +77,13 @@ from malamo.evidence import (
     Report,
 )
 from malamo.explore import ExploreFailure, explore
-from malamo.gemini import DEFAULT_MODEL, GeminiBudget, gemini_budget
+from malamo.gemini import (
+    DEFAULT_MODEL,
+    GeminiBudget,
+    GeminiRequestTooLarge,
+    gemini_budget,
+    usage_meter,
+)
 from malamo.questions import answer_question
 from malamo.report import (
     render_comparison,
@@ -87,6 +111,7 @@ from malamo.sec import (
     submissions_url,
 )
 from malamo.synthesis import add_gemini_synthesis
+from malamo.usage import Limits, UsageError, UsageLedger, UsageMeter
 
 type Workflow = Literal["research", "ask", "compare", "investigate"]
 type Event = dict[str, object]
@@ -95,7 +120,6 @@ STATIC_DIR = Path(__file__).with_name("static")
 FIXTURE_DIR = Path("tests/fixtures/sec")
 REPORT_DATABASE = Path("reports/history.sqlite")
 LOOPBACK_HOSTS = ("127.0.0.1", "localhost")
-DEFAULT_WEB_GEMINI_BUDGET = 60
 REPORT_TYPES = {
     "research": FinancialReport,
     "ask": FilingAnswer,
@@ -145,6 +169,76 @@ class SaveRequest(BaseModel):
 
 class EmptyRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
+
+
+type ContextRef = Annotated[
+    UnscopedContext | ReportContextRef | CompanyContextRef,
+    Field(discriminator="kind"),
+]
+
+
+class ConversationCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    context: ContextRef = Field(default_factory=UnscopedContext)
+
+
+class ConversationUpdate(BaseModel):
+    """Rename a conversation, or attach a company or saved report to it."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    title: (
+        Annotated[
+            str,
+            StringConstraints(strip_whitespace=True, min_length=1, max_length=120),
+        ]
+        | None
+    ) = None
+    context: ContextRef | None = None
+
+    @model_validator(mode="after")
+    def check_change(self) -> Self:
+        if self.title is None and self.context is None:
+            raise ValueError("Send a title or a context.")
+        return self
+
+
+class ConversationMessage(BaseModel):
+    """One turn in a saved conversation; the server supplies its history."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    question: Question
+    action: Literal[
+        "question",
+        "overview",
+        "figures",
+        "filings",
+        "company",
+        "company_search",
+        "company_more",
+    ] = "question"
+    lookup_mode: Mode | None = None
+    performance_measure: PerformanceMeasure | None = None
+    # Browse the directory from its start instead of continuing the last list.
+    restart_browse: bool = False
+
+
+def _context_ref(context: object) -> dict[str, object]:
+    """The stored reference for a reply's context, without display details."""
+    if isinstance(context, CompanyContextRef):
+        return CompanyContextRef(
+            ticker=context.ticker, mode=context.mode, as_of=context.as_of
+        ).model_dump(mode="json")
+    if isinstance(context, ReportContextRef):
+        return {"kind": "report", "report_id": context.report_id}
+    return {"kind": "unscoped"}
+
+
+def _context_label(context: object) -> str | None:
+    issuer = getattr(context, "issuer", None)
+    return f"{issuer.name} ({issuer.ticker})" if issuer else None
 
 
 def _gemini_configured() -> bool:
@@ -376,11 +470,21 @@ def _run_research(
         return answer
 
 
+@contextmanager
+def _metered(meter: UsageMeter | None) -> Iterator[None]:
+    if meter is None:
+        yield
+        return
+    with usage_meter(meter):
+        yield
+
+
 async def _research_events(
     request: ResearchRequest,
     fixture_dir: Path,
     report_database: Path,
     budget: GeminiBudget,
+    meter: UsageMeter | None = None,
 ) -> AsyncIterator[str]:
     queue: asyncio.Queue[Event] = asyncio.Queue()
     loop = asyncio.get_running_loop()
@@ -390,7 +494,7 @@ async def _research_events(
 
     def run() -> None:
         try:
-            with gemini_budget(budget):
+            with gemini_budget(budget), _metered(meter):
                 report = _run_research(request, fixture_dir, report_database, emit)
             event: Event = {"type": "result", **_report_data(report)}
             if isinstance(report, Investigation):
@@ -420,12 +524,17 @@ async def _research_events(
     await task
 
 
-async def _read_body[Model: BaseModel](request: Request, model: type[Model]) -> Model:
+def _same_origin(request: Request) -> None:
+    """Refuse writes from other sites; browsers send these headers."""
     origin = request.headers.get("origin")
     if request.headers.get("sec-fetch-site") == "cross-site" or (
         origin and origin != f"{request.url.scheme}://{request.headers.get('host')}"
     ):
         raise HTTPException(403, "Use the same MALAMO workspace origin.")
+
+
+async def _read_body[Model: BaseModel](request: Request, model: type[Model]) -> Model:
+    _same_origin(request)
     content_type = (
         request.headers.get("content-type", "").split(";", 1)[0].strip().lower()
     )
@@ -495,11 +604,18 @@ def create_app(
     fixture_dir: Path = FIXTURE_DIR,
     report_database: Path = REPORT_DATABASE,
     *,
-    max_gemini_requests: int = DEFAULT_WEB_GEMINI_BUDGET,
+    max_gemini_requests: int | None = None,
     allowed_hosts: Sequence[str] = (),
     access_password: str = "",
+    limits: Limits = Limits(),
 ) -> Starlette:
     budget = GeminiBudget(max_gemini_requests)
+    # Token usage persists in the workspace database, so limits survive
+    # restarts and apply across every conversation and research run.
+    ledger = UsageLedger(report_database)
+    conversations = ConversationStore(report_database)
+    answering: set[str] = set()
+    answering_lock = Lock()
 
     @lru_cache(maxsize=3)
     def company_index(mode: Mode, cache_hour: int):
@@ -687,7 +803,13 @@ def create_app(
                 }
             )
         return StreamingResponse(
-            _research_events(payload, fixture_dir, report_database, budget),
+            _research_events(
+                payload,
+                fixture_dir,
+                report_database,
+                budget,
+                UsageMeter(ledger, "research"),
+            ),
             media_type="application/x-ndjson",
             headers={"Cache-Control": "no-store"},
         )
@@ -713,7 +835,10 @@ def create_app(
         data = {"report_id": report_id, **_report_data(report)}
         return JSONResponse(data, headers={"Cache-Control": "no-store"})
 
-    def explore_turn(payload: AssistantRequest):
+    def explore_turn(payload: AssistantRequest, meter: UsageMeter | None = None):
+        meter = meter or UsageMeter(
+            ledger, "explore", request_limit=limits.request_tokens
+        )
         if payload.action in {"company_search", "company_more"}:
             answer = live_explore_turn(payload)
             answer.response_mode = "local"
@@ -726,8 +851,11 @@ def create_app(
                 )
             if payload.use_gemini is False:
                 raise HTTPException(422, "Explore questions require Gemini.")
-            with gemini_budget(budget):
-                return live_explore_turn(payload)
+            try:
+                with gemini_budget(budget), usage_meter(meter):
+                    return live_explore_turn(payload)
+            except GeminiRequestTooLarge as exc:
+                raise HTTPException(413, str(exc)) from exc
         answer = local_explore_turn(payload)
         answer.response_mode = "local"
         return answer
@@ -973,6 +1101,7 @@ def create_app(
                 saved=saved,
                 resolve=resolve,
                 browse=browse,
+                max_output_tokens=limits.explore_output_tokens,
             )
         except ExploreFailure as exc:
             return AssistantAnswer(
@@ -991,6 +1120,177 @@ def create_app(
             answer.model_dump(mode="json"), headers={"Cache-Control": "no-store"}
         )
 
+    def conversation_detail(conversation_id: str) -> dict[str, object]:
+        summary = conversations.get(conversation_id)
+        state = conversations.state(conversation_id)
+        return {
+            "conversation": summary.model_dump(mode="json"),
+            "state": state.model_dump(mode="json"),
+            "messages": [
+                message.model_dump(mode="json")
+                for message in conversations.messages(conversation_id)
+            ],
+            "answering": conversation_id in answering,
+        }
+
+    def verified_context(context: object) -> tuple[dict, str | None, str | None]:
+        """A checked context reference, its display label and a chat title."""
+        if isinstance(context, ReportContextRef):
+            report = saved_report(context.report_id)
+            if report.issuer is None:
+                return _context_ref(context), None, "About a saved report"
+            issuer = report.issuer
+            label = f"{issuer.name} ({issuer.ticker})"
+            return _context_ref(context), label, f"About {issuer.name}"
+        if isinstance(context, CompanyContextRef):
+            verified, issuer = resolve_explore_company(
+                context.ticker, context.mode, context.as_of
+            )
+            label = f"{issuer.name} ({issuer.ticker})"
+            return _context_ref(verified), label, f"About {issuer.name}"
+        return _context_ref(context), None, None
+
+    def create_conversation(body: ConversationCreate) -> dict[str, object]:
+        context, label, title = verified_context(body.context)
+        state = ConversationState(context=context, context_label=label)
+        summary = conversations.create(state, title)
+        return conversation_detail(summary.id)
+
+    def update_conversation(
+        conversation_id: str, body: ConversationUpdate
+    ) -> dict[str, object]:
+        if body.title is not None:
+            conversations.rename(conversation_id, body.title)
+        if body.context is not None:
+            state = conversations.state(conversation_id)
+            state.context, state.context_label, _ = verified_context(body.context)
+            conversations.update_state(conversation_id, state)
+        return conversation_detail(conversation_id)
+
+    def conversation_turn(
+        conversation_id: str, body: ConversationMessage
+    ) -> dict[str, object]:
+        with answering_lock:
+            if conversation_id in answering:
+                raise HTTPException(
+                    409, "This chat is still answering. Wait for the reply."
+                )
+            answering.add(conversation_id)
+        try:
+            state = conversations.state(conversation_id)
+            turns = conversations.turns(conversation_id)
+            # Only this conversation's own turns, newest first within budget.
+            history = recent_context(
+                turns,
+                token_budget=limits.context_tokens,
+                max_turns=min(limits.context_turns, 24),
+            )
+            payload = AssistantRequest(
+                context=state.context,
+                question=body.question,
+                action=body.action,
+                prior_questions=[turn.question for turn in turns[-3:]],
+                history=history,
+                prior_topics=state.topics[-3:],
+                browse=None if body.restart_browse else state.browse,
+                performance_measure=body.performance_measure
+                or state.performance_measure,
+                lookup_mode=body.lookup_mode,
+            )
+            meter = UsageMeter(
+                ledger,
+                "explore",
+                conversation_id,
+                request_limit=limits.request_tokens,
+            )
+            answer = explore_turn(payload, meter)
+            if answer.response_mode == "error":
+                # Failed turns are not stored; the user can retry the question.
+                return {
+                    "stored": False,
+                    "reply": answer.model_dump(mode="json"),
+                }
+            if answer.browse:
+                state.browse = answer.browse.model_dump(mode="json")
+            if isinstance(answer.context, CompanyContextRef):
+                state.context = _context_ref(answer.context)
+                state.context_label = _context_label(answer.context)
+            if answer.outcome == "company_discovery":
+                state.performance_measure = answer.performance_measure
+            if answer.outcome == "company_selected":
+                state.performance_measure = None
+            if answer.topic_ids:
+                state.topics = answer.topic_ids[-3:]
+            messages = conversations.record_turn(
+                conversation_id,
+                question=body.question,
+                action=body.action,
+                answer=answer,
+                state=state,
+            )
+            return {
+                "stored": True,
+                "messages": [message.model_dump(mode="json") for message in messages],
+                "conversation": conversations.get(conversation_id).model_dump(
+                    mode="json"
+                ),
+                "state": state.model_dump(mode="json"),
+            }
+        finally:
+            with answering_lock:
+                answering.discard(conversation_id)
+
+    def conversation_call(function, *args):
+        try:
+            return function(*args)
+        except ConversationNotFound as exc:
+            raise HTTPException(404, str(exc)) from exc
+        except ConversationError as exc:
+            raise HTTPException(503, str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
+    def conversation_index(_request: Request) -> JSONResponse:
+        entries = conversation_call(conversations.recent)
+        return JSONResponse(
+            [entry.model_dump(mode="json") for entry in entries],
+            headers={"Cache-Control": "no-store"},
+        )
+
+    async def conversation_create(request: Request) -> JSONResponse:
+        body = await _read_body(request, ConversationCreate)
+        data = await run_in_threadpool(conversation_call, create_conversation, body)
+        return JSONResponse(data, status_code=201)
+
+    async def conversation(request: Request) -> JSONResponse:
+        conversation_id = request.path_params["conversation_id"]
+        if request.method == "GET":
+            data = await run_in_threadpool(
+                conversation_call, conversation_detail, conversation_id
+            )
+            return JSONResponse(data, headers={"Cache-Control": "no-store"})
+        if request.method == "DELETE":
+            _same_origin(request)
+            await run_in_threadpool(
+                conversation_call, conversations.delete, conversation_id
+            )
+            return JSONResponse({"status": "deleted"})
+        body = await _read_body(request, ConversationUpdate)
+        data = await run_in_threadpool(
+            conversation_call, update_conversation, conversation_id, body
+        )
+        return JSONResponse(data, headers={"Cache-Control": "no-store"})
+
+    async def conversation_message(request: Request) -> JSONResponse:
+        body = await _read_body(request, ConversationMessage)
+        data = await run_in_threadpool(
+            conversation_call,
+            conversation_turn,
+            request.path_params["conversation_id"],
+            body,
+        )
+        return JSONResponse(data, headers={"Cache-Control": "no-store"})
+
     def continue_run(run_id: str) -> dict[str, object]:
         if not _RUN_ID.fullmatch(run_id):
             raise HTTPException(404, "The research run is unavailable.")
@@ -1002,7 +1302,7 @@ def create_app(
                 return open_source(state["mode"], fixture_dir)
 
             api_key = os.environ.get("GEMINI_API_KEY", "").strip()
-            with gemini_budget(budget):
+            with gemini_budget(budget), usage_meter(UsageMeter(ledger, "research")):
                 report = resume_run(
                     store,
                     run_id,
@@ -1045,7 +1345,14 @@ def create_app(
         )
 
     def usage(_request: Request) -> JSONResponse:
-        return JSONResponse(budget.snapshot(), headers={"Cache-Control": "no-store"})
+        try:
+            tokens = ledger.summary()
+        except UsageError as exc:
+            raise HTTPException(503, str(exc)) from exc
+        return JSONResponse(
+            {**budget.snapshot(), "tokens": tokens},
+            headers={"Cache-Control": "no-store"},
+        )
 
     def persist_report(payload: SaveRequest) -> str:
         report_type = REPORT_TYPES[payload.kind]
@@ -1076,6 +1383,18 @@ def create_app(
             Route("/api/config", config),
             Route("/api/usage", usage),
             Route("/api/assistant", assistant_turn, methods=["POST"]),
+            Route("/api/conversations", conversation_index),
+            Route("/api/conversations", conversation_create, methods=["POST"]),
+            Route(
+                "/api/conversations/{conversation_id}",
+                conversation,
+                methods=["GET", "PATCH", "DELETE"],
+            ),
+            Route(
+                "/api/conversations/{conversation_id}/messages",
+                conversation_message,
+                methods=["POST"],
+            ),
             Route("/api/issuers", issuer_search),
             Route("/api/issuers/{cik:int}", issuer_detail),
             Route("/api/research", start_research, methods=["POST"]),
@@ -1108,6 +1427,27 @@ def _env_list(name: str) -> list[str]:
     ]
 
 
+_LIMIT_SETTINGS = {
+    "request_tokens": "MALAMO_REQUEST_TOKEN_LIMIT",
+    "explore_output_tokens": "MALAMO_EXPLORE_MAX_OUTPUT_TOKENS",
+    "context_tokens": "MALAMO_EXPLORE_CONTEXT_TOKENS",
+    "context_turns": "MALAMO_EXPLORE_CONTEXT_TURNS",
+}
+
+
+def _env_limits() -> Limits:
+    """Per-request limits from the environment; unset values keep defaults."""
+    values = {}
+    for field, name in _LIMIT_SETTINGS.items():
+        raw = os.environ.get(name, "").strip()
+        if raw:
+            try:
+                values[field] = int(raw.replace("_", ""))
+            except ValueError as exc:
+                raise ValueError(f"{name} must be a whole number.") from exc
+    return Limits(**values)
+
+
 def main(argv: list[str] | None = None) -> None:
     import uvicorn
 
@@ -1130,15 +1470,21 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument(
         "--max-gemini-requests",
         type=int,
-        default=int(
-            os.environ.get("MALAMO_MAX_GEMINI_REQUESTS", "")
-            or DEFAULT_WEB_GEMINI_BUDGET
+        default=int(os.environ["MALAMO_MAX_GEMINI_REQUESTS"])
+        if os.environ.get("MALAMO_MAX_GEMINI_REQUESTS", "").strip()
+        else None,
+        help=(
+            "Optionally cap Gemini requests for this workspace process. "
+            "Unset by default: spending limits belong to the provider account."
         ),
-        help="Cap paid Gemini requests for this workspace process.",
     )
     args = parser.parse_args(argv)
-    if args.max_gemini_requests < 0:
+    if args.max_gemini_requests is not None and args.max_gemini_requests < 0:
         parser.error("--max-gemini-requests must be zero or greater")
+    try:
+        limits = _env_limits()
+    except ValueError as exc:
+        parser.error(str(exc))
     password = os.environ.get("MALAMO_ACCESS_PASSWORD", "").strip()
     if args.host not in LOOPBACK_HOSTS and not password:
         parser.error(
@@ -1151,6 +1497,7 @@ def main(argv: list[str] | None = None) -> None:
             max_gemini_requests=args.max_gemini_requests,
             allowed_hosts=_env_list("MALAMO_ALLOWED_HOSTS"),
             access_password=password,
+            limits=limits,
         ),
         host=args.host,
         port=args.port,

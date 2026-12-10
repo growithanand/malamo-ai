@@ -150,7 +150,7 @@ class CompanyContextRef(BaseModel):
 
 class ConversationTurn(BaseModel):
     question: Question
-    answer: Annotated[str, Field(max_length=600)]
+    answer: Annotated[str, Field(max_length=1500)]
 
 
 class CompanyBrowse(BaseModel):
@@ -178,7 +178,9 @@ class AssistantRequest(BaseModel):
     ] = Field(default_factory=UnscopedContext)
     question: Question
     prior_questions: list[Question] = Field(default_factory=list, max_length=3)
-    history: list[ConversationTurn] = Field(default_factory=list, max_length=3)
+    # Recent turns, oldest first. Saved conversations fill this on the server
+    # from their own history, within the configured context budget.
+    history: list[ConversationTurn] = Field(default_factory=list, max_length=24)
     prior_topics: list[Annotated[str, Field(pattern=r"^[a-z-]{1,48}$")]] = Field(
         default_factory=list, max_length=3
     )

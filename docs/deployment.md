@@ -25,7 +25,8 @@ SQLite on one volume means one machine. Do not scale past one instance.
 | `MALAMO_ACCESS_PASSWORD` | Secret | Shared password (HTTP Basic, any user name). The server refuses to bind a public interface without it. |
 | `MALAMO_ALLOWED_HOSTS` | Env | Public hostname(s), comma-separated, e.g. `malamo.fly.dev`. Other hosts get HTTP 400. |
 | `MALAMO_DATA_DIR` | Env | Persistent data directory (`/data`) |
-| `MALAMO_MAX_GEMINI_REQUESTS` | Env | Gemini request cap per process (default 60). It resets when the machine restarts. |
+| `MALAMO_MAX_GEMINI_REQUESTS` | Env, optional | Opt-in Gemini request cap per process. Unset by default, so only the provider's spending limits apply. When set, it resets when the process restarts. |
+| `MALAMO_REQUEST_TOKEN_LIMIT` | Env, optional | Ceiling for one Explore request (default 24,000 estimated tokens). [Gemini usage](usage.md#gemini-usage) |
 | `MALAMO_HOST`, `PORT` | Env | Bind address and port (`0.0.0.0`, `8080` in the image) |
 | `FORWARDED_ALLOW_IPS` | Env | `*` on Fly, so the same-origin check sees `https` from the proxy |
 | `GEMINI_MODEL`, `GEMINI_EXPLORE_MODEL` | Env, optional | Model overrides |
@@ -52,7 +53,7 @@ fly deploy
 | Machine (shared-cpu-1x, 512 MB), billed only while running | about $3.30 a month if always on; usually much less with auto-stop |
 | Volume, 1 GB | about $0.15 a month |
 | Gemini, per investigation | about $0.03 of model requests (9 live runs cost $0.255 on December 9, 2026), plus about $0.01–0.02 the first time a filing is embedded |
-| Gemini, per Explore turn | one or two requests |
+| Gemini, per Explore turn | one or two requests, each within the per-request limit |
 
 Expected total for a portfolio app with light traffic: **about $1–5 a month for hosting** plus a few cents per investigation. Prices are approximate and change. Check Fly's and Google's pricing pages, and set a budget alert on the Gemini API project.
 
@@ -70,6 +71,6 @@ If step 3 shows the fallback, the report note gives the reason, for example a ti
 
 ## Known limits
 
-- One shared password, no per-user accounts or quotas. The Gemini cap is per process and resets on restart.
+- One shared password and one shared workspace: everyone with the password sees the same chats and reports. There are no per-user accounts or quotas. Set spending limits on the Gemini API project; MALAMO records token usage but does not enforce a spending budget. The optional request-count cap is per process and resets on restart.
 - Single instance with SQLite. No backups beyond Fly's volume snapshots.
 - The documented retrieval limits still apply. H1 has not been compared with keyword ranking inside the agent, live or on held-out data. [ADR 0010](decisions/0010-rrf-hybrid-retrieval.md)

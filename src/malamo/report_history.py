@@ -106,6 +106,12 @@ def list_reports(path: Path) -> list[SavedReport]:
         raise ReportHistoryError("Cannot access the local report history.") from exc
 
     with _open_history(path) as connection:
+        # The database also holds conversations, so it can exist before any
+        # report is saved.
+        if not connection.execute(
+            "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'saved_reports'"
+        ).fetchone():
+            return []
         rows = connection.execute(
             """
             SELECT report_id, kind, company, question, saved_at

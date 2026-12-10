@@ -468,7 +468,7 @@ def test_explore_uses_configured_flash_and_reports_provider_or_verification_erro
     assert len(calls) == 1
     model, options = calls[0]
     assert model == "test-flash"
-    assert options["max_output_tokens"] == 1400
+    assert options["max_output_tokens"] == 1600
     assert not options.get("retry_on_503")
     assert len(options["payload"]["evidence"]) <= 3
     assert "$100" not in json.dumps(options["payload"]["evidence"])

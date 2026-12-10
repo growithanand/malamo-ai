@@ -8,15 +8,43 @@ Set `GEMINI_API_KEY` and `MALAMO_SEC_USER_AGENT` in your local `.env`, then run 
 uv run --locked --env-file .env --extra web --extra gemini malamo-web
 ```
 
-The browser opens in **Explore** with **Gemini active** when the key is configured. If Gemini or the SEC user agent is missing, the workspace says which setting is needed instead of running research. Ask a general question, browse example companies, or choose **Find a company** to search the SEC index by name or ticker. Explore uses Gemini 3.8 Flash by default. Override it with `GEMINI_EXPLORE_MODEL`. Explore can answer a general question from model knowledge, use a reviewed learning note, or retrieve evidence from a selected saved report. The interface labels general knowledge and hypothetical examples. Company claims require a valid quote or figure from the saved evidence. Explore reports provider and verification failures directly.
+The workspace opens in **Research**, or in **Explore** if that is where you left it. If Gemini or the SEC user agent is missing, the workspace says which setting is needed instead of running research.
 
-Gemini can ask a clarifying question, select a company, or propose an existing Research workflow. **Prepare investigation** opens the research form for confirmation. Verify the company, question and cutoff, then select **Run investigation**. The saved result returns to the conversation. Use **Open report** to see its complete research trace. From a saved report, **Discuss with Assistant** attaches it to Explore.
+**Explore** is a conversation about finance, business, companies, industries and the economy. Answers come from Gemini's general knowledge and are labelled as such. Claims quoted from a reviewed learning note or a saved report's SEC evidence are labelled separately and must match their source. Explore uses Gemini 3.8 Flash by default. Override it with `GEMINI_EXPLORE_MODEL`. Requests outside that domain, or attempts to extract credentials or instructions, get one standard reply.
 
-The Research Workspace also provides financial briefs, filing questions, and comparisons between two annual filings of the same issuer. Select a figure in a financial brief to see its calculation and filing evidence. Reports save in the local, Git-ignored `reports/history.sqlite` database and can be reopened or exported. Explore's recent conversation stays in the browser page. Switching a company or report resets the evidence scope. Reloading clears the conversation.
+Gemini can ask a clarifying question, offer an optional investigation, or prepare one when you ask for filing-backed analysis. **Review in Research** opens the research form with the verified company, question and filing cutoff. Nothing runs until you select **Run investigation**. When the investigation finishes, its report is attached to the chat that proposed it. **Discuss with Explore** on a saved report starts a new chat about that report.
 
-An Explore turn uses one request to answer or select an action and can use one more after reading a saved report. An investigation can use up to four Gemini generation attempts. The local process caps requests at 60 by default. Set `--max-gemini-requests` to change the cap and inspect `/api/usage` to see actual attempts by stage. The app binds to loopback by default, keeps credentials server-side, and rejects cross-origin writes. A hosted workspace requires a shared password and caps Gemini requests per process; it has no per-user accounts or quotas. [Deployment](deployment.md)
+**Find a company** in the composer searches the SEC company directory by name or ticker and marks which companies Research can investigate. **Browse the directory** pages through it from the start, and **Show more companies** continues the list.
 
-**Browse or find a company** searches the SEC issuer index by name or ticker and shows up to six eligible companies at a time. Ask for more or use **Show more companies** to continue. The four snapshot companies are also available as starter examples. Explore can use a second Gemini request to draft an investigation question after verifying the selected issuer. The proposal still requires confirmation in Research.
+The Research Workspace also provides financial briefs, filing questions, and comparisons between two annual filings of the same issuer. Select a figure in a financial brief to see its calculation and filing evidence. Reports save in the local, Git-ignored `reports/history.sqlite` database and can be reopened or exported.
+
+### Explore conversations
+
+Chats are saved on the server in the same SQLite database as reports, so they survive browser refreshes and restarts. The sidebar lists them by recent activity. Use **New chat** to start fresh, and a chat's menu to rename or delete it. A chat is titled from its first question until you rename it. Each chat keeps its own history, attached company or report, and company list. Nothing is shared between chats.
+
+You can always read a chat's full history. Gemini receives only a bounded slice of it: the most recent whole turns that fit `MALAMO_EXPLORE_CONTEXT_TOKENS` (estimated at three characters per token), and at most `MALAMO_EXPLORE_CONTEXT_TURNS` turns. Each earlier answer is summarised to its text, about 1,500 characters at most. The system instructions and the latest question are always sent. MALAMO makes no extra model calls to summarise older turns; they simply fall out of the window.
+
+A failed turn is not saved: the question returns to the composer, and **Try again** sends it again.
+
+### Gemini usage
+
+Chats have no token budget: you can keep a conversation going as long as Gemini is available. Spending is controlled at the provider, through the Gemini API project's own spending limits. If Gemini reports a quota or spending limit (HTTP 429) or is unavailable, Explore says so and keeps the question in the composer. Your chats and reports are not affected. An interrupted investigation keeps its collected evidence and can be resumed.
+
+Explore keeps per-request bounds only:
+
+| Bound | Default | Setting |
+| --- | --- | --- |
+| One request (estimated input plus output cap) | 24,000 tokens | `MALAMO_REQUEST_TOKEN_LIMIT` |
+| Explore output cap per request | 1,600 tokens | `MALAMO_EXPLORE_MAX_OUTPUT_TOKENS` |
+| Explore context window | 4,000 tokens, 12 turns | `MALAMO_EXPLORE_CONTEXT_TOKENS`, `MALAMO_EXPLORE_CONTEXT_TURNS` |
+
+Research keeps its own execution limits (generation attempts, tool calls, SEC reads and deadline), and an optional process-wide request cap (`MALAMO_MAX_GEMINI_REQUESTS`) can be set; it is off by default.
+
+For engineering analysis, every Gemini request from Explore or Research is recorded in the `gemini_requests` table of the workspace database. Each row holds the provider-reported tokens (thinking included) and an estimated cost where the model's rates are known. A timeout or missing usage metadata is recorded at the worst-case estimate with status `unknown`, never as zero. A provider rejection with an HTTP status is recorded as `rejected` with zero tokens. Recording never blocks a request, and a ledger write failure is logged without failing it. `GET /api/usage` returns the request counter and today's totals by surface and status. Embedding requests for hybrid retrieval have their own per-investigation caps and are not in this table.
+
+An Explore turn uses one request to answer or select an action. It can use one more after reading a saved report, or to draft an investigation question. An investigation can use up to four Gemini generation attempts. The app binds to loopback by default, keeps credentials server-side, and rejects cross-origin writes.
+
+**Workspace boundary.** MALAMO is a single shared workspace. Everyone who can open it (on loopback, or with a hosted workspace's shared password) sees and can manage the same chats and reports. Chat IDs are random identifiers, not access credentials. There are no per-user accounts or per-user quotas. [Deployment](deployment.md)
 
 ## Command line quick start
 
