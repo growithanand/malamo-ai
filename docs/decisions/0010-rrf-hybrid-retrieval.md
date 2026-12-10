@@ -6,7 +6,7 @@ On the development benchmark, dense retrieval answered three questions that neit
 
 ## Decision
 
-Add two evaluation-only hybrids, selected with `use_retrieval_method()`. The keyword ranker stays the production default.
+Add two evaluation-only hybrids, selected with `use_retrieval_method()`. The keyword ranker stays the production default. (H1 was later adopted for the adaptive investigation; see the update below.)
 
 | | Components |
 | --- | --- |
@@ -60,3 +60,12 @@ The ranking gains and the negative-case behaviour are separate findings. Fusion 
 - **H1 is the preferred experimental candidate.** On development data it matches H2's recall@4 (0.961) with earlier ranking (recall@1 0.833, MRR@4 0.892), retrieves every dense-only and lexical-only success, and builds on the production keyword ranker rather than a second lexical configuration. This is a development result: it has not been shown to be better on held-out data, and it is not production-ready.
 - The keyword ranker stays in production. Fusion is the strongest configuration on development recall, but it cannot reach users without a separately evaluated abstention mechanism, which this experiment deliberately excluded.
 - The next steps to evaluate are an abstention or evidence-sufficiency gate and, separately, the single approved run on the frozen holdout.
+
+## Update: H1 in the adaptive investigation (December 9, 2026)
+
+H1 now ranks passages for the adaptive investigation's `filing_search`, the live application path. [ADR 0013](0013-adaptive-research-agent.md)
+
+- **Why the earlier blocker is addressed here.** In this path, retrieval no longer decides whether an answer is complete. Gemini judges whether the passages it reads answer the question. A disclosure or explanation counts as answered only when Gemini links a grounded finding to it, and Gemini says what the passages do not cover. Fixed-plan investigations and filing questions still treat any selected passage as complete, so they keep the keyword ranker.
+- **Unchanged components.** H1 reuses the keyword ranker, `GeminiEmbedder`, `EmbeddingCache` and `rank_passages_hybrid` as evaluated: equal weights, k = 60, depth 20. No parameters were tuned.
+- **Operations.** Vectors are cached by provider, model, dimensions, format and text (`MALAMO_EMBEDDING_CACHE_DIR` in the cloud). Batches go out with four workers. A search waits a bounded time for a cold filing, and an embedding failure or timeout falls back to keyword ranking. Gemini, the report notes and the trace all disclose the fallback.
+- **Still unmeasured.** No live or held-out evaluation has compared H1 with keyword ranking inside the agent. The frozen holdout has not been used.

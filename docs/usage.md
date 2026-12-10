@@ -95,6 +95,17 @@ uv run --locked --env-file .env --extra gemini malamo investigate MSFT "Did earn
 
 The command prints a run ID to standard error. Runs are saved in `reports/runs.sqlite`; choose another file with `--run-store`. The Milestone 0 workflow stays available with `--orchestration plan` (add `--gemini` to summarize and `--checkpoint` to save it).
 
+## Hybrid filing search
+
+With `GEMINI_API_KEY` set, the adaptive investigation's filing searches use hybrid retrieval (H1). Keyword ranking and Gemini embeddings (`gemini-embedding-2`, 768 dimensions) are fused with Reciprocal Rank Fusion. [ADR 0010](decisions/0010-rrf-hybrid-retrieval.md)
+
+- **Cache.** Passage vectors are cached on disk, so each filing passage is embedded once. A warm search sends only its query. Set `MALAMO_EMBEDDING_CACHE_DIR` to a persistent volume in the cloud. Otherwise the cache sits in `embedding-cache/` beside the run store.
+- **Cost.** Embedding a filing for the first time costs about $0.01–0.02 at the published price. Each investigation is capped at 40 embedding requests and 600,000 estimated tokens.
+- **Fallback.** A search waits up to 15 seconds for a filing it has not embedded yet (less if the run's time is short). If embedding fails or takes too long, the search uses keyword ranking. Gemini, the report notes and the trace all record this, and interrupted embedding work keeps filling the cache in the background.
+- **Turning it off.** Set `MALAMO_RETRIEVAL=keyword` to use keyword ranking only.
+
+Fixed-plan investigations and filing questions keep keyword ranking. Their completeness check relies on its overlap cutoff. [ADR 0011](decisions/0011-evidence-sufficiency.md)
+
 ## Resume, export and compare adaptive runs
 
 `resume --run` continues an interrupted run from its saved state. Committed tool results are reused, and the original deadline, spent attempts and SEC reads carry over. The deadline is never extended, so a run resumed after 60 seconds returns its saved evidence without new calls. An attempt or SEC read whose outcome was never recorded still counts. A finished run reopens without any Gemini or SEC call.

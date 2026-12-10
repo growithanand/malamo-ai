@@ -11,7 +11,7 @@ from secrets import token_hex
 
 from pydantic import ValidationError
 
-from malamo.agent import DEFAULT_RUN_STORE, resume_run, start_run
+from malamo.agent import DEFAULT_RUN_STORE, resume_run, semantic_search, start_run
 from malamo.agent_export import export_run
 from malamo.agent_store import RunStore, RunStoreError
 from malamo.checkpoint import Checkpoint, CheckpointError
@@ -140,11 +140,13 @@ def _resume_run(run_id: str, store_path: Path) -> Investigation:
     if not store.exists(run_id):
         raise RunStoreError("No research run with that ID is in the run store.")
     state = store.state(run_id)
+    api_key = os.environ.get("GEMINI_API_KEY", "").strip()
     return resume_run(
         store,
         run_id,
         _run_source(state),
-        api_key=os.environ.get("GEMINI_API_KEY", "").strip(),
+        api_key=api_key,
+        semantic=semantic_search(api_key, store_path),
     )
 
 
@@ -192,6 +194,7 @@ def _run(
             f"malamo resume --run {run_id}.",
             file=sys.stderr,
         )
+        api_key = os.environ.get("GEMINI_API_KEY", "").strip()
         return start_run(
             RunStore(args.run_store),
             args.company,
@@ -200,10 +203,11 @@ def _run(
             as_of,
             args.mode,
             model=os.environ.get("GEMINI_MODEL", "").strip() or DEFAULT_MODEL,
-            api_key=os.environ.get("GEMINI_API_KEY", "").strip(),
+            api_key=api_key,
             cik=args.cik,
             fixture_dir=args.fixture_dir.resolve() if args.mode == "offline" else None,
             run_id=run_id,
+            semantic=semantic_search(api_key, args.run_store),
         )
     if args.command == "investigate":
         # Live investigations always use Gemini; without it they stop explicitly.

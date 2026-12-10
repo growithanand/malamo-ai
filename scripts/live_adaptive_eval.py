@@ -23,9 +23,16 @@ from datetime import UTC, date, datetime
 from decimal import Decimal
 from pathlib import Path
 
-from malamo.agent import start_run
+from malamo.agent import EMBEDDING_REQUEST_LIMIT, start_run
 from malamo.agent_export import export_run
 from malamo.agent_store import RunStore
+from malamo.agent_tools import SemanticSearch
+from malamo.embeddings import (
+    DEFAULT_PRICE_PER_MILLION_TOKENS,
+    EmbeddingBudget,
+    EmbeddingCache,
+    GeminiEmbedder,
+)
 from malamo.gemini import GeminiBudget, gemini_budget
 from malamo.report import render_investigation
 from malamo.sec import FixtureSecSource
@@ -52,6 +59,18 @@ def main() -> int:
         default=Decimal("2.00"),
         help="estimated USD ceiling",
     )
+    parser.add_argument(
+        "--retrieval",
+        choices=["hybrid", "keyword"],
+        default="hybrid",
+        help="filing search ranking: hybrid (H1, as in the application) or keyword",
+    )
+    parser.add_argument(
+        "--max-embedding-cost",
+        type=Decimal,
+        default=Decimal("0.10"),
+        help="estimated embedding spend cap in USD, checked before each request",
+    )
     parser.add_argument("--output", type=Path, default=None)
     args = parser.parse_args()
 
@@ -71,6 +90,19 @@ def main() -> int:
     as_of = date.fromisoformat(suite["as_of"])
 
     budget = GeminiBudget(args.max_attempts, args.max_cost)
+    semantic = None
+    if args.retrieval == "hybrid":
+        tokens = int(args.max_embedding_cost / DEFAULT_PRICE_PER_MILLION_TOKENS * 10**6)
+        semantic = SemanticSearch(
+            GeminiEmbedder(
+                key,
+                cache=EmbeddingCache(ROOT / "reports" / "embedding-cache"),
+                budget=EmbeddingBudget(EMBEDDING_REQUEST_LIMIT, tokens),
+                workers=4,
+                timeout_seconds=20,
+                max_attempts=2,
+            )
+        )
     rows = []
     with gemini_budget(budget):
         for repeat in range(1, args.repeats + 1):
@@ -92,6 +124,7 @@ def main() -> int:
                     "live",
                     api_key=key,
                     case_id=name,
+                    semantic=semantic,
                 )
                 trace = export_run(store, report.agent.run_id, case_id=name)
                 (out / f"{name}.json").write_text(
@@ -109,14 +142,40 @@ def main() -> int:
                     f"requests, ${budget.spent:.4f}"
                 )
     attempts, cost = budget.snapshot()["attempted"], budget.spent
+    embedding = semantic.embedder.usage if semantic else None
+    embedding_cost = (
+        embedding.estimated_tokens * DEFAULT_PRICE_PER_MILLION_TOKENS / 10**6
+        if embedding
+        else Decimal(0)
+    )
     (out / "budget.json").write_text(
-        json.dumps(budget.snapshot(), indent=2), encoding="utf-8"
+        json.dumps(
+            {
+                **budget.snapshot(),
+                "retrieval": args.retrieval,
+                "embedding_requests": embedding.requests if embedding else 0,
+                "embedding_cache_hits": embedding.cache_hits if embedding else 0,
+                "embedding_estimated_tokens": embedding.estimated_tokens
+                if embedding
+                else 0,
+                "embedding_estimated_cost_usd": str(round(embedding_cost, 4)),
+            },
+            indent=2,
+        ),
+        encoding="utf-8",
     )
 
+    retrieval = f"Retrieval: {args.retrieval}."
+    if embedding:
+        retrieval = (
+            f"Retrieval: hybrid; {embedding.requests} embedding requests, "
+            f"{embedding.cache_hits} cache hits, estimated ${embedding_cost:.4f}."
+        )
     lines = [
         f"# Live adaptive evaluation {stamp}",
         "",
-        f"Total: {len(rows)} runs, {attempts} Gemini attempts, estimated ${cost:.4f}.",
+        f"Total: {len(rows)} runs, {attempts} Gemini attempts, estimated ${cost:.4f}. "
+        + retrieval,
         "",
         "| Run | Category | Status | Stop | Tools | Attempts | Cost (USD) | Seconds |",
         "| --- | --- | --- | --- | --- | --- | --- | --- |",
@@ -140,6 +199,7 @@ def main() -> int:
         ]
         lines += [
             f"- Action {a.action_id}: {a.tool} {json.dumps(a.arguments)} -> {a.outcome}"
+            + (f" ({a.retrieval})" if a.retrieval else "")
             for a in agent.actions
         ]
         lines += [f"- Finding ({f.kind}): {f.text}" for f in agent.findings]

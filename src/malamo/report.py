@@ -353,9 +353,16 @@ def _render_agent(report: Investigation) -> list[str]:
         new = len(action.new_evidence_ids)
         output.append(
             f"- {action.action_id} **{action.tool}** ({action.outcome}, {new} new "
-            f"evidence) | {_markdown_text(action.purpose)}"
+            f"evidence{_RETRIEVAL_LABELS.get(action.retrieval or '', '')}) | "
+            f"{_markdown_text(action.purpose)}"
         )
     return output
+
+
+_RETRIEVAL_LABELS = {
+    "hybrid": ", hybrid search",
+    "keyword_fallback": ", keyword search only (semantic search unavailable)",
+}
 
 
 def render_investigation(report: Investigation) -> str:

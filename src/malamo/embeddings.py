@@ -16,7 +16,9 @@ import json
 import math
 import os
 import struct
+import threading
 from collections.abc import Iterator, Sequence
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field
@@ -245,7 +247,7 @@ class EmbeddingCache:
                 struct.pack(f"<{len(vector)}d", *vector)
             ).decode(),
         }
-        temporary = path.with_suffix(f".{os.getpid()}.tmp")
+        temporary = path.with_suffix(f".{os.getpid()}.{threading.get_ident()}.tmp")
         temporary.write_text(json.dumps(record), encoding="utf-8")
         os.replace(temporary, path)
 
@@ -279,6 +281,7 @@ class GeminiEmbedder:
         sleep_seconds=sleep,
         min_interval_seconds: float = 0.0,
         clock=monotonic,
+        workers: int = 1,
     ):
         if not api_key:
             raise EmbeddingError("Set GEMINI_API_KEY to use Gemini embeddings.")
@@ -305,6 +308,10 @@ class GeminiEmbedder:
         self.min_interval_seconds = min_interval_seconds
         self._clock = clock
         self._last_attempt: float | None = None
+        # Batches sent concurrently; pacing assumes one worker.
+        if workers < 1 or (workers > 1 and min_interval_seconds > 0):
+            raise ValueError("Concurrent batches need workers >= 1 and no pacing.")
+        self.workers = workers
 
     def __repr__(self) -> str:
         # Never include the key.
@@ -345,11 +352,16 @@ class GeminiEmbedder:
             else:
                 missing[key] = (item, text)
         pending = list(missing.items())
-        for start in range(0, len(pending), self.batch_size):
-            batch = pending[start : start + self.batch_size]
-            for (key, (item, text)), vector in zip(
-                batch, self._request([(i.kind, t) for _, (i, t) in batch]), strict=True
-            ):
+        batches = [
+            pending[start : start + self.batch_size]
+            for start in range(0, len(pending), self.batch_size)
+        ]
+
+        def request(batch) -> None:
+            # Each batch is cached as soon as it arrives, so a later failure
+            # keeps the vectors already paid for.
+            replies = self._request([(i.kind, t) for _, (i, t) in batch])
+            for (key, (item, text)), vector in zip(batch, replies, strict=True):
                 vectors[key] = vector
                 if self.cache:
                     self.cache.put(
@@ -364,6 +376,13 @@ class GeminiEmbedder:
                             "text_sha256": hashlib.sha256(text.encode()).hexdigest(),
                         },
                     )
+
+        if self.workers > 1 and len(batches) > 1:
+            with ThreadPoolExecutor(min(self.workers, len(batches))) as pool:
+                list(pool.map(request, batches))
+        else:
+            for batch in batches:
+                request(batch)
         return [vectors[key] for key in keys]
 
     def _request(self, batch: list[tuple[EmbeddingKind, str]]) -> list[Vector]:

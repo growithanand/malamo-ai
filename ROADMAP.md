@@ -1,6 +1,6 @@
 # MALAMO roadmap
 
-Milestone 1 is complete: the adaptive Gemini investigation runs live with verified figures, cited management explanations and honest partial answers. A live second search that recovers missing evidence has not yet been demonstrated. Next: hybrid retrieval (H1) in the live application. [ADR 0013](docs/decisions/0013-adaptive-research-agent.md) · [Live results](docs/evaluation-adaptive.md#results-december-9-2026)
+Milestone 1 is complete: the adaptive Gemini investigation runs live with verified figures, cited management explanations and honest partial answers. A live second search that recovers missing evidence has not yet been demonstrated. Hybrid retrieval (H1) now ranks the adaptive investigation's filing searches, with a persistent embedding cache and a disclosed keyword fallback. [Hybrid filing search](docs/usage.md#hybrid-filing-search). Next: a simple cloud deployment. [ADR 0013](docs/decisions/0013-adaptive-research-agent.md) · [Live results](docs/evaluation-adaptive.md#results-december-9-2026)
 
 | Milestone | Research experience | Acceptance |
 | --- | --- | --- |

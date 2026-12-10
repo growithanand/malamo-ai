@@ -13,11 +13,12 @@ finished run reopens without any tool or model call.
 """
 
 import json
+import os
 import re
 import time
 from collections.abc import Callable, Iterator
 from contextlib import AbstractContextManager, ExitStack, contextmanager
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
@@ -45,6 +46,7 @@ from malamo.agent_tools import (
     MetricName,
     RunScope,
     SearchArgs,
+    SemanticSearch,
     ToolRejected,
     _fiscal_labels,
     action_key,
@@ -53,6 +55,7 @@ from malamo.agent_tools import (
     run_tool,
     validate_arguments,
 )
+from malamo.embeddings import EmbeddingBudget, EmbeddingCache, GeminiEmbedder
 from malamo.evidence import (
     AgentActionRecord,
     AgentOutcome,
@@ -217,6 +220,7 @@ class _Session:
     deadline: float = float("inf")
     stack: ExitStack = field(default_factory=ExitStack)
     source: BoundedSource | None = None
+    semantic: SemanticSearch | None = None
 
     def elapsed_ms(self) -> float:
         """Active execution time, reported as latency."""
@@ -301,6 +305,33 @@ def _config(state: dict[str, Any]) -> AgentConfig:
 
 # Public entry points
 
+RETRIEVAL_ENV = "MALAMO_RETRIEVAL"
+# One investigation embeds at most a few 10-K filings; this bounds the cost of
+# a cold run (about $0.12 at the published price) and of a runaway one.
+EMBEDDING_REQUEST_LIMIT = 40
+EMBEDDING_TOKEN_LIMIT = 600_000
+
+
+def semantic_search(api_key: str, store_path: Path) -> SemanticSearch | None:
+    """Hybrid retrieval for live filing searches, or None for keyword only.
+
+    Vectors are cached on disk under MALAMO_EMBEDDING_CACHE_DIR (a mounted
+    volume in the cloud) or next to the run store, so each filing passage is
+    embedded once. Set MALAMO_RETRIEVAL=keyword to turn hybrid retrieval off.
+    """
+    if not api_key or os.environ.get(RETRIEVAL_ENV, "").strip().lower() == "keyword":
+        return None
+    cache = EmbeddingCache.from_environment(store_path.parent / "embedding-cache")
+    embedder = GeminiEmbedder(
+        api_key,
+        cache=cache,
+        budget=EmbeddingBudget(EMBEDDING_REQUEST_LIMIT, EMBEDDING_TOKEN_LIMIT),
+        workers=4,
+        timeout_seconds=20,
+        max_attempts=2,
+    )
+    return SemanticSearch(embedder)
+
 
 def start_run(
     store: RunStore,
@@ -323,6 +354,7 @@ def start_run(
     clock: Callable[[], float] = time.time,
     request: Callable[..., Any] | None = None,
     sleep: Callable[[float], None] = time.sleep,
+    semantic: SemanticSearch | None = None,
 ) -> Investigation:
     run_id = run_id or token_hex(32)
     owner = uuid4().hex
@@ -381,6 +413,7 @@ def start_run(
         request or _default_request,
         sleep,
         deadline=state["deadline_at"],
+        semantic=semantic,
     )
     session.source = session.bounded(source, state, config)
     with session.edit() as tx:
@@ -414,6 +447,7 @@ def resume_run(
     clock: Callable[[], float] = time.time,
     request: Callable[..., Any] | None = None,
     sleep: Callable[[float], None] = time.sleep,
+    semantic: SemanticSearch | None = None,
 ) -> Investigation:
     """Continue from the saved state, or return a finished run unchanged.
 
@@ -450,6 +484,7 @@ def resume_run(
             open_source,
             request or _default_request,
             sleep,
+            semantic=semantic,
         )
         with store.edit(run_id, owner) as tx:
             # Charge the time reserved for a call or tool that was in flight.
@@ -1141,7 +1176,15 @@ def _tool(
             supporting_period=supporting,
         )
     started = session.clock()
-    outcome = run_tool(action.action, args, scope, source, action_id)
+    semantic = session.semantic
+    if semantic is not None:
+        # Wait for a cold filing's embeddings only while time remains for the
+        # rest of the run; afterwards the search falls back to keywords.
+        room = session.remaining(config) - config.finalize_reserve_seconds - 2
+        semantic = replace(
+            semantic, wait_seconds=max(0.0, min(semantic.wait_seconds, room))
+        )
+    outcome = run_tool(action.action, args, scope, source, action_id, semantic)
     elapsed = round((session.clock() - started) * 1000, 3)
     if session.remaining(config) <= 0:
         with session.edit() as tx:
@@ -1170,6 +1213,7 @@ def _tool(
             if outcome.result is not None
             else None,
             "sources": [s.model_dump(mode="json") for s in outcome.sources],
+            "retrieval": outcome.retrieval,
         }
         tx.finish_action(action_id, "committed", result)
         tx.state["time_pending_ms"] = 0.0
@@ -1188,6 +1232,7 @@ def _tool(
             elapsed_ms=elapsed,
             sec_reads=tx.state["sec_reads"],
             sec_requests=tx.count_dispatches("sec_request"),
+            retrieval=outcome.retrieval,
         )
     session.hit("tool_committed")
     return None
@@ -1439,6 +1484,7 @@ def _action_records(actions: list[StoredAction]) -> list[AgentActionRecord]:
                 new_evidence_ids=result.get("new_evidence_ids", []),
                 gaps=result.get("gaps", []),
                 elapsed_ms=result.get("elapsed_ms"),
+                retrieval=(result.get("retrieval") or {}).get("method"),
             )
         )
     return records
@@ -1537,6 +1583,12 @@ def _build_report(
             report.notes.append(
                 f"Supporting search {stored.action_id} read {stored.record['supporting_period']}, "
                 f"outside the requested fiscal years, to {stored.record['purpose'].rstrip('.').lower()}."
+            )
+        retrieval = (stored.result or {}).get("retrieval") or {}
+        if retrieval.get("method") == "keyword_fallback":
+            report.notes.append(
+                f"Search {stored.action_id} used keyword ranking only: semantic "
+                f"search was unavailable ({retrieval.get('reason') or 'unknown'})."
             )
     requirements = [
         Requirement.model_validate(r) for r in state.get("requirements", [])

@@ -452,6 +452,8 @@ class AgentActionRecord(BaseModel):
     duplicate_of: str | None = None
     gaps: list[str] = Field(default_factory=list)
     elapsed_ms: float | None = None
+    # Filing searches: "hybrid", "keyword" or "keyword_fallback".
+    retrieval: str | None = None
 
 
 class AgentUsage(BaseModel):

@@ -26,7 +26,7 @@ from starlette.responses import JSONResponse, StreamingResponse
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
-from malamo.agent import resume_run, start_run
+from malamo.agent import resume_run, semantic_search, start_run
 from malamo.agent_export import export_run
 from malamo.agent_store import Event as RunEvent
 from malamo.agent_store import RunBusy, RunNotFound, RunStore, RunStoreError
@@ -345,8 +345,9 @@ def _run_research(
                     "run_id": run_id,
                 }
             )
+            runs = _run_store(report_database)
             return start_run(
-                _run_store(report_database),
+                runs,
                 company,
                 question,
                 source,
@@ -356,6 +357,7 @@ def _run_research(
                 api_key=api_key,
                 run_id=run_id,
                 on_event=_AgentActivity(run_id, emit),
+                semantic=semantic_search(api_key, runs.path),
             )
         if request.workflow == "investigate":
             recovery_id = token_hex(32) if mode == "live" else None
@@ -1072,12 +1074,14 @@ def create_app(
             def source():
                 return open_source(state["mode"], fixture_dir)
 
+            api_key = os.environ.get("GEMINI_API_KEY", "").strip()
             with gemini_budget(budget):
                 report = resume_run(
                     store,
                     run_id,
                     source,
-                    api_key=os.environ.get("GEMINI_API_KEY", "").strip(),
+                    api_key=api_key,
+                    semantic=semantic_search(api_key, store.path),
                 )
         except RunNotFound as exc:
             raise HTTPException(404, str(exc)) from exc

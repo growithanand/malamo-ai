@@ -7,8 +7,11 @@ evidence with stable IDs and provenance. Tool arguments never name an issuer
 or a cutoff, so a model reply cannot widen the scope.
 """
 
+import contextvars
 import re
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import TimeoutError as FutureTimeout
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Context, Decimal, localcontext
@@ -16,6 +19,7 @@ from typing import Annotated, Any, Literal, Protocol
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError
 
+from malamo.embeddings import Embedder, EmbeddingError, EmbeddingInput, use_embedder
 from malamo.evidence import (
     AgentTool,
     EvidenceRecord,
@@ -28,7 +32,14 @@ from malamo.evidence import (
     Mode,
     SourceRecord,
 )
-from malamo.filings import extract_passages, filing_fiscal_year, rank_passages
+from malamo.filings import (
+    SECTION_LABELS,
+    FilingPassage,
+    extract_passages,
+    filing_fiscal_year,
+    rank_passages,
+    use_retrieval_method,
+)
 from malamo.questions import locate_annual_filings, review_filing
 from malamo.research import research
 from malamo.sec import Document, RawDocument, SecError, SecSource
@@ -434,6 +445,20 @@ class ToolOutcome:
     error_category: ErrorCategory | None = None
     result: FinancialReport | FilingAnswer | None = None
     sources: list[SourceRecord] = field(default_factory=list)
+    # How a filing search ranked passages: "hybrid" (keyword + Gemini
+    # embeddings, fused), "keyword", or "keyword_fallback" with the reason.
+    retrieval: dict[str, Any] | None = None
+
+
+@dataclass(frozen=True)
+class SemanticSearch:
+    """Hybrid retrieval (H1) for filing searches: keyword and Gemini embeddings
+    fused with Reciprocal Rank Fusion. The embedder caches vectors on disk, so
+    a filing is embedded once; wait_seconds bounds how long a search waits for
+    a cold filing before falling back to keyword ranking (disclosed)."""
+
+    embedder: Embedder
+    wait_seconds: float = 15.0
 
 
 def run_tool(
@@ -442,11 +467,12 @@ def run_tool(
     scope: RunScope,
     source: BoundedSource,
     action_id: str,
+    semantic: SemanticSearch | None = None,
 ) -> ToolOutcome:
     try:
         if isinstance(args, FinancialArgs):
             return _annual_financials(args, scope, source, action_id)
-        return _filing_search(args, scope, source, action_id)
+        return _filing_search(args, scope, source, action_id, semantic)
     except SecError as exc:
         message = str(exc)
         category: ErrorCategory = (
@@ -660,8 +686,68 @@ def _filing_for_year(
     return None, None
 
 
+def _embed_passages(semantic: SemanticSearch, passages: list[FilingPassage]) -> str:
+    """Make sure the filing's passage vectors are cached; return a fallback reason.
+
+    Embedding runs on a worker thread so the wait is bounded. A search that
+    gives up keeps the worker running: it finishes warming the cache, within
+    the embedder's own request budget, for the next search of this filing.
+    """
+    inputs = [
+        EmbeddingInput("document", passage.text, SECTION_LABELS[passage.section])
+        for passage in passages
+    ]
+    pool = ThreadPoolExecutor(1)
+    future = pool.submit(
+        contextvars.copy_context().run, semantic.embedder.embed, inputs
+    )
+    pool.shutdown(wait=False)
+    try:
+        future.result(timeout=max(semantic.wait_seconds, 0))
+    except FutureTimeout:
+        return f"embedding the filing took longer than {semantic.wait_seconds:g} s"
+    except EmbeddingError as exc:
+        return str(exc)
+    except Exception as exc:  # noqa: BLE001 - any failure falls back, disclosed
+        return f"embedding failed ({type(exc).__name__})"
+    return ""
+
+
+def _ranked(
+    search: Callable[[], Any],
+    semantic: SemanticSearch | None,
+    passages: list[FilingPassage],
+) -> tuple[Any, dict[str, Any]]:
+    """Run a search with hybrid retrieval, or with keyword ranking as fallback."""
+    if semantic is None:
+        return search(), {"method": "keyword"}
+    usage = semantic.embedder.usage if hasattr(semantic.embedder, "usage") else None
+    before = (usage.requests, usage.cache_hits) if usage else (0, 0)
+    reason = _embed_passages(semantic, passages)
+    if not reason:
+        try:
+            with (
+                use_retrieval_method("hybrid_keyword_dense"),
+                use_embedder(semantic.embedder),
+            ):
+                result = search()
+        except EmbeddingError as exc:
+            reason = str(exc)
+        else:
+            info: dict[str, Any] = {"method": "hybrid"}
+            if usage:
+                info["embedding_requests"] = usage.requests - before[0]
+                info["embedding_cache_hits"] = usage.cache_hits - before[1]
+            return result, info
+    return search(), {"method": "keyword_fallback", "reason": reason}
+
+
 def _filing_search(
-    args: SearchArgs, scope: RunScope, source: BoundedSource, action_id: str
+    args: SearchArgs,
+    scope: RunScope,
+    source: BoundedSource,
+    action_id: str,
+    semantic: SemanticSearch | None = None,
 ) -> ToolOutcome:
     issuer = scope.issuer
     filing: ScopedFiling | None
@@ -680,20 +766,21 @@ def _filing_search(
         document = source.get_raw(filing.url)
     sources: list[SourceRecord] = []
     record = Filing(**filing.model_dump())
+    extracted = extract_passages(document)
     if args.sections:
         if document.source not in sources:
             sources.append(document.source)
-        candidates = [
-            passage
-            for passage in extract_passages(document)
-            if passage.section in args.sections
-        ]
-        passages = rank_passages(
+        candidates = [p for p in extracted if p.section in args.sections]
+        passages, retrieval = _ranked(
+            lambda: rank_passages(
+                candidates,
+                args.query,
+                issuer,
+                sections=set(args.sections),
+                original_question=args.query,
+            ),
+            semantic,
             candidates,
-            args.query,
-            issuer,
-            sections=set(args.sections),
-            original_question=args.query,
         )
         note = (
             None
@@ -701,9 +788,16 @@ def _filing_search(
             else ("The requested filing sections did not provide a close match.")
         )
     else:
-        review = review_filing(
-            record, args.query, issuer, source, sources, document=document
-        )
+
+        def review_once():
+            # A fresh source list per attempt, so a fallback does not double it.
+            attempt_sources: list[SourceRecord] = []
+            review = review_filing(
+                record, args.query, issuer, source, attempt_sources, document=document
+            )
+            return review, attempt_sources
+
+        (review, sources), retrieval = _ranked(review_once, semantic, extracted)
         passages, note = review.passages, review.note
     answer = FilingAnswer(
         company_query=issuer.ticker,
@@ -737,13 +831,19 @@ def _filing_search(
     gaps = (
         [f"{note} (query: {args.query!r}, filing {filing.accession})"] if note else []
     )
+    summary = (
+        f"{len(evidence)} passage(s) from the 10-K for the year ending "
+        f"{filing.period_end} ({filing.accession})."
+    )
+    if retrieval["method"] == "keyword_fallback":
+        summary += " Semantic search was unavailable; keyword ranking only."
     return ToolOutcome(
         "ok" if evidence and not gaps else ("partial" if evidence else "empty"),
         evidence,
         gaps,
-        f"{len(evidence)} passage(s) from the 10-K for the year ending "
-        f"{filing.period_end} ({filing.accession}).",
+        summary,
         None if evidence else "no_match",
         answer,
         sources,
+        retrieval,
     )

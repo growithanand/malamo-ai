@@ -1415,7 +1415,8 @@ function renderAgentTrace(agent) {
     row.append(
       element("strong", "", step.tool === "annual_financials" ? toolNames.research : toolNames.ask),
       element("p", "", step.purpose),
-      element("p", "result-meta", `${step.outcome} · ${step.new_evidence_ids.length} new evidence`),
+      element("p", "result-meta", `${step.outcome} · ${step.new_evidence_ids.length} new evidence`
+        + ({ hybrid: " · hybrid search", keyword_fallback: " · keyword search only (semantic search unavailable)" }[step.retrieval] || "")),
     );
     steps.append(row);
   }
