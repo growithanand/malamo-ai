@@ -1,6 +1,12 @@
 # MALAMO web workspace: adaptive Gemini investigations over live SEC filings.
 FROM python:3.13-slim
 
+# The base image can lag behind Debian's security fixes, so apply pending ones.
+# Build releases with --pull --no-cache, or this layer is reused as it was.
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/*
+
 COPY --from=ghcr.io/astral-sh/uv:0.13.10 /uv /bin/uv
 
 WORKDIR /app

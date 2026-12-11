@@ -93,10 +93,14 @@ echo "MALAMO_DOMAIN=malamo.example.com" | sudo tee deploy/.env
 
 ```sh
 cd /opt/malamo/deploy
-sudo MALAMO_IMAGE_TAG=$(sudo git rev-parse --short HEAD) docker compose up -d --build
+TAG=$(sudo git rev-parse --short HEAD)
+sudo docker build --pull --no-cache -t malamo:$TAG ..
+sudo MALAMO_IMAGE_TAG=$TAG docker compose up -d --no-build
 sudo docker compose ps                  # app should be "healthy"
 sudo docker compose logs -f caddy       # watch the certificate being issued
 ```
+
+Build every production release with `--pull --no-cache`. It fetches the current base image and applies Debian's pending security updates again; a cached build would reuse the earlier ones.
 
 Then open `https://malamo.example.com` and run the [smoke test](deployment.md#smoke-test-after-deploy). Docker restarts both containers after a crash or a VM reboot.
 
@@ -111,7 +115,9 @@ Then open `https://malamo.example.com` and run the [smoke test](deployment.md#sm
 
 ```sh
 cd /opt/malamo/deploy && sudo git pull
-sudo MALAMO_IMAGE_TAG=$(sudo git rev-parse --short HEAD) docker compose up -d --build
+TAG=$(sudo git rev-parse --short HEAD)
+sudo docker build --pull --no-cache -t malamo:$TAG ..
+sudo MALAMO_IMAGE_TAG=$TAG docker compose up -d --no-build
 ```
 
 Each build is tagged with its commit, so earlier images stay on the VM. To roll back, start a previous tag without rebuilding:
