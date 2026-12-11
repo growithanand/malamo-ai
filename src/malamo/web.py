@@ -494,6 +494,10 @@ def _metered(meter: UsageMeter | None) -> Iterator[None]:
         yield
 
 
+class SessionFull(Exception):
+    """A guest session already holds as many records of a kind as it may."""
+
+
 class SessionEnded(Exception):
     """The visitor's session ended while its request was still running."""
 
@@ -615,6 +619,9 @@ class AbuseLimits:
     explore_per_hour: int = 60
     explore_per_hour_total: int = 1200
     lookups_per_hour: int = 600
+    # Stored records one guest session may hold at once.
+    reports_per_session: int = 50
+    chats_per_session: int = 100
 
 
 class ActiveResearch:
@@ -744,11 +751,22 @@ def create_app(
     session_policy: SessionPolicy = SessionPolicy(),
     abuse: AbuseLimits = AbuseLimits(),
     client_ip_header: str = "",
+    daily_gemini_requests: int | None = None,
+    operator_token: str = "",
 ) -> Starlette:
-    budget = GeminiBudget(max_gemini_requests)
     # Token usage persists in the workspace database, so limits survive
     # restarts and apply across every conversation and research run.
     ledger = UsageLedger(report_database)
+
+    def day_exhausted() -> bool:
+        if daily_gemini_requests is None:
+            return False
+        try:
+            return ledger.requests_today() >= daily_gemini_requests
+        except UsageError:
+            return True  # Without the ledger, spending cannot be bounded.
+
+    budget = GeminiBudget(max_gemini_requests, day_exhausted=day_exhausted)
     conversations = ConversationStore(report_database)
     sessions = SessionStore(report_database, session_policy)
     answering: set[str] = set()
@@ -842,6 +860,14 @@ def create_app(
                 delete_report(report_database, report_id)
         except (ReportHistoryError, SessionStoreError):
             LOGGER.warning("Could not discard a report from an ended session.")
+
+    def room_for(key: str, kind, limit: int, noun: str) -> None:
+        """Refuse a new record once a session holds as many as it may."""
+        if len(sessions.items(key, kind)) >= limit:
+            raise SessionFull(
+                f"This guest session already holds {limit} {noun}. Delete some or "
+                "end the session to start again."
+            )
 
     def adopt(key: str, kind, item: str) -> None:
         """Record a new item for a session that is still live."""
@@ -1049,6 +1075,7 @@ def create_app(
         def keep(report: Report) -> dict[str, object]:
             report_id = None
             try:
+                room_for(key, "report", abuse.reports_per_session, "saved reports")
                 report_id = save_report(report_database, report)
                 adopt(key, "report", report_id)
             except SessionEnded:
@@ -1057,7 +1084,7 @@ def create_app(
                 if run_id:
                     _run_store(report_database).delete(run_id)
                 raise
-            except (ReportHistoryError, SessionStoreError) as exc:
+            except (ReportHistoryError, SessionStoreError, SessionFull) as exc:
                 return {"save_error": str(exc)}
             return {"report_id": report_id, "saved": True}
 
@@ -1506,6 +1533,10 @@ def create_app(
 
     def create_conversation(key: str, body: ConversationCreate) -> dict[str, object]:
         context, label, title = verified_context(key, body.context)
+        try:
+            room_for(key, "conversation", abuse.chats_per_session, "chats")
+        except SessionFull as exc:
+            raise HTTPException(429, str(exc)) from exc
         state = ConversationState(context=context, context_label=label)
         summary = conversations.create(state, title)
         try:
@@ -1639,6 +1670,7 @@ def create_app(
 
     def delete_chat(key: str, conversation_id: str) -> None:
         conversations.delete(owned_chat(key, conversation_id))
+        sessions.disown(key, "conversation", conversation_id)
 
     async def conversation(request: Request) -> JSONResponse:
         conversation_id = request.path_params["conversation_id"]
@@ -1710,15 +1742,18 @@ def create_app(
                 "The investigation finished, but its report could not be displayed. "
                 "Its evidence is saved.",
             ) from exc
+        report_id = None
         try:
+            room_for(key, "report", abuse.reports_per_session, "saved reports")
             report_id = save_report(report_database, report)
             adopt(key, "report", report_id)
             data.update(report_id=report_id, saved=True)
         except SessionEnded as exc:
-            discard(key, report_id)
+            if report_id:
+                discard(key, report_id)
             _run_store(report_database).delete(run_id)
             raise HTTPException(401, str(exc)) from exc
-        except (ReportHistoryError, SessionStoreError) as exc:
+        except (ReportHistoryError, SessionStoreError, SessionFull) as exc:
             data["save_error"] = str(exc)
         return data
 
@@ -1756,7 +1791,12 @@ def create_app(
         )
 
     def usage(request: Request) -> JSONResponse:
-        visitor(request)
+        # App-wide statistics are for the operator, not for guest visitors.
+        supplied = request.headers.get("authorization", "").removeprefix("Bearer ")
+        if not operator_token or not hmac.compare_digest(
+            supplied.encode(), operator_token.encode()
+        ):
+            raise HTTPException(404, "Not found.")
         try:
             tokens = ledger.summary()
         except UsageError as exc:
@@ -1777,6 +1817,10 @@ def create_app(
             raise HTTPException(
                 422, "Report data does not match the report type."
             ) from exc
+        try:
+            room_for(key, "report", abuse.reports_per_session, "saved reports")
+        except SessionFull as exc:
+            raise HTTPException(429, str(exc)) from exc
         try:
             report_id = save_report(report_database, report)
             adopt(key, "report", report_id)
@@ -1978,9 +2022,20 @@ def main(argv: list[str] | None = None) -> None:
             "Unset by default: spending limits belong to the provider account."
         ),
     )
+    parser.add_argument(
+        "--daily-gemini-requests",
+        type=int,
+        default=int(os.environ.get("MALAMO_DAILY_GEMINI_REQUESTS", "").strip() or 500),
+        help=(
+            "Gemini requests allowed per UTC day across restarts (default 500). "
+            "Counted from the persistent usage ledger."
+        ),
+    )
     args = parser.parse_args(argv)
     if args.max_gemini_requests is not None and args.max_gemini_requests < 0:
         parser.error("--max-gemini-requests must be zero or greater")
+    if args.daily_gemini_requests < 1:
+        parser.error("--daily-gemini-requests must be at least 1")
     try:
         limits = _env_limits()
     except ValueError as exc:
@@ -2010,6 +2065,8 @@ def main(argv: list[str] | None = None) -> None:
             limits=limits,
             session_policy=policy,
             client_ip_header=os.environ.get("MALAMO_CLIENT_IP_HEADER", ""),
+            daily_gemini_requests=args.daily_gemini_requests,
+            operator_token=os.environ.get("MALAMO_OPERATOR_TOKEN", "").strip(),
         ),
         host=args.host,
         port=args.port,

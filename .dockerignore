@@ -21,3 +21,4 @@ tests/*
 !tests/fixtures
 tests/fixtures/*
 !tests/fixtures/sec
+deploy

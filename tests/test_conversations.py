@@ -84,8 +84,14 @@ def gemini(monkeypatch):
     return Gemini(monkeypatch)
 
 
+OPERATOR = "operator-test-token"
+AS_OPERATOR = {"Authorization": f"Bearer {OPERATOR}"}
+
+
 def workspace(path: Path, **limits) -> TestClient:
-    app = web.create_app(FIXTURES, path, limits=Limits(**limits))
+    app = web.create_app(
+        FIXTURES, path, limits=Limits(**limits), operator_token=OPERATOR
+    )
     return VisitorClient(app, base_url="http://127.0.0.1")
 
 
@@ -201,7 +207,9 @@ def test_titles_are_short_and_readable():
 def usage_rows(client):
     return {
         row["status"]: row
-        for row in client.get("/api/usage").json()["tokens"]["breakdown"]
+        for row in client.get("/api/usage", headers=AS_OPERATOR).json()["tokens"][
+            "breakdown"
+        ]
     }
 
 
@@ -212,7 +220,7 @@ def test_provider_reported_tokens_are_recorded_including_thinking(tmp_path, gemi
         gemini.usage = None  # The provider omits usage metadata.
         say(client, chat, "And negative working capital?")
         rows = usage_rows(client)
-        tokens = client.get("/api/usage").json()["tokens"]
+        tokens = client.get("/api/usage", headers=AS_OPERATOR).json()["tokens"]
 
     assert rows["settled"]["tokens"] == 1300
     assert rows["settled"]["thinking"] == 250
@@ -400,5 +408,5 @@ def test_the_workspace_has_no_request_cap_unless_configured(tmp_path, gemini):
         chat = new_chat(client)
         for number in range(1, 4):
             assert say(client, chat, f"Question {number}?")["stored"] is True
-        counter = client.get("/api/usage").json()
+        counter = client.get("/api/usage", headers=AS_OPERATOR).json()
     assert counter["limit"] is None and counter["attempted"] == 3

@@ -17,10 +17,17 @@ COPY src ./src
 COPY tests/fixtures/sec ./tests/fixtures/sec
 RUN uv sync --locked --no-dev --extra gemini --extra web
 
+# The app runs unprivileged and can write only to its data directory.
+RUN useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin malamo \
+    && mkdir /data && chown malamo:malamo /data
+USER malamo
+
 ENV PATH=/app/.venv/bin:$PATH \
     MALAMO_HOST=0.0.0.0 \
     PORT=8080 \
     MALAMO_DATA_DIR=/data
 
 EXPOSE 8080
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+    CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/healthz', timeout=4)"]
 CMD ["malamo-web"]

@@ -394,7 +394,9 @@ def test_workspace_budget_blocks_transport_after_the_configured_cap(
             transport=httpx.MockTransport(response),
         ),
     )
-    app = web.create_app(FIXTURES, tmp_path / "capped.sqlite", max_gemini_requests=1)
+    app = web.create_app(
+        FIXTURES, tmp_path / "capped.sqlite", max_gemini_requests=1, operator_token="op"
+    )
     with VisitorClient(app, base_url="http://127.0.0.1") as session:
         rejected = session.post(
             "/api/assistant",
@@ -408,7 +410,7 @@ def test_workspace_budget_blocks_transport_after_the_configured_cap(
         second = session.post(
             "/api/assistant", json={"question": "What is revenue?"}
         ).json()
-        usage = session.get("/api/usage").json()
+        usage = session.get("/api/usage", headers={"Authorization": "Bearer op"}).json()
     assert first["response_mode"] == "gemini"
     assert second["response_mode"] == "error"
     assert second["failure_kind"] == "provider"
@@ -416,6 +418,53 @@ def test_workspace_budget_blocks_transport_after_the_configured_cap(
     assert "budget is exhausted" in second["message"]
     assert second["claims"] == second["evidence"] == []
     assert usage["attempted"] == usage["limit"] == len(wire_calls) == 1
+
+
+def test_the_daily_gemini_cap_holds_across_restarts(tmp_path, monkeypatch):
+    pytest.importorskip("google.genai")
+    from malamo.gemini import request_json
+
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    wire_calls = []
+
+    def response(request):
+        wire_calls.append(request.url.path)
+        reply = '{"action":"answer","general_explanation":"An explanation."}'
+        return httpx.Response(
+            200,
+            json={
+                "id": "daily",
+                "object": "interaction",
+                "status": "completed",
+                "model": "gemini-3.8-flash",
+                "steps": [
+                    {
+                        "type": "model_output",
+                        "content": [{"type": "text", "text": reply}],
+                    }
+                ],
+            },
+        )
+
+    monkeypatch.setattr(
+        explore,
+        "request_json",
+        lambda *args, **kwargs: request_json(
+            *args, **kwargs, transport=httpx.MockTransport(response)
+        ),
+    )
+    database = tmp_path / "history.sqlite"
+    answers = []
+    for _ in range(2):  # a restart does not reset the day's count
+        app = web.create_app(FIXTURES, database, daily_gemini_requests=2)
+        with VisitorClient(app, base_url="http://127.0.0.1") as session:
+            for question in ("What is profit?", "What is revenue?"):
+                answers.append(
+                    session.post("/api/assistant", json={"question": question}).json()
+                )
+    assert [a["response_mode"] for a in answers] == ["gemini"] * 2 + ["error"] * 2
+    assert "today's Gemini request limit" in answers[-1]["message"]
+    assert len(wire_calls) == 2
 
 
 @pytest.mark.parametrize(

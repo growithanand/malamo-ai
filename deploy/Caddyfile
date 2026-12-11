@@ -1,0 +1,14 @@
+# HTTPS for MALAMO. Caddy obtains and renews the certificate for the domain.
+# Access logging stays off: request headers carry guest session tokens.
+{$MALAMO_DOMAIN} {
+	reverse_proxy app:8080 {
+		# The visitor address, set by Caddy; any value the client sent is replaced.
+		header_up X-Real-IP {remote_host}
+		# Research progress streams as it happens.
+		flush_interval -1
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+}

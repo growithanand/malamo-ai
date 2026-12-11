@@ -1,6 +1,6 @@
 # Deploying MALAMO
 
-MALAMO runs as one container with a persistent volume for its SQLite databases and embedding cache, behind an HTTPS reverse proxy. The intended host is a single Google Compute Engine VM running Docker; that setup has not been deployed yet, so this guide covers what any such host needs.
+MALAMO runs as one container with a persistent volume for its SQLite databases and embedding cache, behind an HTTPS reverse proxy. `deploy/` holds a Docker Compose stack that runs it behind [Caddy](https://caddyserver.com) on a single VM. The intended host is Google Compute Engine; [Deploying on Compute Engine](deploy-gce.md) walks through it. That deployment has not been carried out yet. This page describes what any host needs.
 
 The workspace can be public, with anonymous guest sessions, or private behind a shared password. Either way every investigation spends on the owner's Gemini key, so the provider's spending limits are the main financial control.
 
@@ -28,7 +28,7 @@ Every visitor works in an anonymous, temporary workspace. There are no accounts.
 - **Cleanup.** Ending a session removes its access first, then deletes its chats, reports, runs and checkpoints. Expired sessions are swept the same way during ordinary requests, at most every five minutes; there is no background worker. An investigation or Explore answer that finishes after its session ended stores nothing. A report that two sessions produced identically (report IDs are content hashes) is kept until neither holds it.
 - **Shared and persistent.** The SEC company directory, filing and embedding caches, and aggregate token counts are shared and kept. The token ledger holds counts, not questions or answers. The theme choice stays in the browser's `localStorage`, independent of the session.
 
-Abuse limits are per client address and app-wide, and opening new sessions does not reset them: 20 new sessions an hour per address (400 overall), 12 research runs an hour per address (120 overall), one active research run per session and three at once overall, 60 Explore questions an hour per address (1,200 overall) and 600 company lookups an hour per address. Request bodies over 1 MB are refused. The limits are in memory and reset when the process restarts.
+Abuse limits are per client address and app-wide, and opening new sessions does not reset them: 20 new sessions an hour per address (400 overall), 12 research runs an hour per address (120 overall), one active research run per session and three at once overall, 60 Explore questions an hour per address (1,200 overall) and 600 company lookups an hour per address. A session holds at most 50 saved reports and 100 chats; deleting a chat frees its place. Request bodies over 1 MB are refused. The rate limits are in memory and reset when the process restarts.
 
 ### Public access and the shared password
 
@@ -48,34 +48,30 @@ Abuse limits are per client address and app-wide, and opening new sessions does 
 | `FORWARDED_ALLOW_IPS` | Optional | Addresses Uvicorn trusts for `X-Forwarded-*` headers (default `127.0.0.1`). See [Reverse proxy](#reverse-proxy). |
 | `MALAMO_DATA_DIR` | Set in the image | Persistent data directory (`/data`) |
 | `MALAMO_HOST`, `PORT` | Set in the image | Bind address and port (`0.0.0.0`, `8080`) |
-| `MALAMO_MAX_GEMINI_REQUESTS` | Optional | Gemini request cap for the life of the process. Unset by default. On an always-on host it is reached once and stays reached until a restart, so leave it unset there and rely on provider spending limits. |
+| `MALAMO_DAILY_GEMINI_REQUESTS` | Optional | Gemini requests allowed per UTC day, counted from the persistent usage ledger, so restarts do not reset it (default 500; 80 recommended for production). Requests past it are refused with a clear message. Embedding requests are not counted; each investigation caps its own. |
+| `MALAMO_OPERATOR_TOKEN` | Secret, optional | Enables `GET /api/usage` (app-wide token and cost totals) for requests with `Authorization: Bearer <token>`. Without it the endpoint answers 404. |
+| `MALAMO_MAX_GEMINI_REQUESTS` | Optional | Gemini request cap for the life of the process. Unset by default; use the daily limit on an always-on host. |
 | `MALAMO_REQUEST_TOKEN_LIMIT` | Optional | Ceiling for one Explore request (default 24,000 estimated tokens). [Gemini usage](usage.md#gemini-usage) |
 | `GEMINI_MODEL`, `GEMINI_EXPLORE_MODEL` | Optional | Model overrides |
 | `MALAMO_RETRIEVAL=keyword` | Optional | Turns hybrid retrieval off |
 
-Keep secrets in an environment file readable only by the deploying user, or in a secret manager; never in the image or the repository. `.dockerignore` keeps `.env`, `reports/` and local caches out of the build, so a new deployment starts with an empty data directory.
-
 ## Container
 
-```sh
-docker build -t malamo .
-docker volume create malamo-data
-docker run -d --name malamo --restart unless-stopped \
-  --env-file /path/to/malamo.env \
-  -v malamo-data:/data \
-  -p 127.0.0.1:8080:8080 \
-  malamo
-```
+The image runs as an unprivileged user (UID 10001) that can write only to `/data`, and has a Docker health check on `GET /healthz`, which answers without a password or session. In `deploy/compose.yaml` the app container also has a read-only root filesystem, no Linux capabilities, a 1 GB memory limit and rotated logs, and it is not published on any host port: only Caddy can reach it.
 
-Publishing the port on `127.0.0.1` keeps the container reachable only through the reverse proxy on the same host. `GET /healthz` returns `ok` without a password or session, for health checks. To update, build a new image and replace the container; the volume keeps the data. Tag images by commit so a previous one can be started again for a rollback.
+Settings come from `/etc/malamo/malamo.env` on the host (template: `deploy/malamo.env.example`), so secrets never enter the image or the repository. `.dockerignore` also keeps `.env`, `reports/` and local caches out of the build, so a new deployment starts with an empty data directory.
 
 ## Reverse proxy
 
-The proxy terminates HTTPS and forwards to `127.0.0.1:8080`. It must:
+`deploy/Caddyfile` meets these requirements; another proxy must too. The proxy terminates HTTPS and forwards to the app. It must:
 
 - set `Host` to the public hostname listed in `MALAMO_ALLOWED_HOSTS`, and `X-Forwarded-Proto: https`, so the same-origin check compares `https` with `https`;
 - give the app the real visitor address in a way a visitor cannot forge. Either replace any incoming `X-Forwarded-For` with the client address and set `FORWARDED_ALLOW_IPS` to the address the proxy connects from, or set a header such as `X-Real-IP` to the client address and name it in `MALAMO_CLIENT_IP_HEADER`. Do not use `FORWARDED_ALLOW_IPS=*` with a proxy that passes `X-Forwarded-For` through: Uvicorn then takes the first, client-supplied entry, and per-address limits can be bypassed (the app-wide limits still apply);
-- send `Strict-Transport-Security`. The app sets its own Content Security Policy, `X-Frame-Options`, `X-Content-Type-Options` and `Referrer-Policy`.
+- send `Strict-Transport-Security`. The app sets its own Content Security Policy, `X-Frame-Options`, `X-Content-Type-Options` and `Referrer-Policy`;
+- stream responses without buffering, so research progress appears as it happens;
+- leave access logging off, or exclude request headers from it: they carry guest session tokens.
+
+In the Compose stack, Caddy sets `X-Real-IP` to the connecting address (`MALAMO_CLIENT_IP_HEADER=x-real-ip`), and Uvicorn trusts forwarded headers only from the stack's private network.
 
 ## Cost
 
@@ -84,7 +80,7 @@ The proxy terminates HTTPS and forwards to `127.0.0.1:8080`. It must:
 | Gemini, per investigation | about $0.03 of model requests (9 live runs cost $0.255 on December 9, 2026), plus about $0.01–0.02 the first time a filing is embedded |
 | Gemini, per Explore turn | one or two requests, each within the per-request limit |
 
-Hosting cost depends on the VM and disk chosen. Prices change; set a budget alert and a spending cap on the Gemini API project before opening the workspace to the public.
+At the recommended production limit of 80 requests a day, Gemini spending is bounded at roughly $1 a day at the December 2026 average of about $0.011 a request, plus embeddings. Hosting cost depends on the VM and disk chosen. Prices change; set a budget alert on the billing account and keep the daily limit as the hard stop.
 
 ## Smoke test after deploy
 
@@ -93,15 +89,15 @@ Use one paid investigation, about $0.05.
 1. **Hosted checks (free).** `/healthz` returns `ok`. `/api/config` shows `gemini_configured: true` and `live_configured: true` (with a password set, it first returns 401 without it). `/api/reports` without a session returns 401. Two browser windows show separate, empty workspaces.
 2. **One live investigation.** In Research, run Microsoft: *"What did Microsoft say drove cash from operations in fiscal 2025?"*. The activity shows **Gemini research agent**.
 3. **Hybrid retrieval actually ran.** In the report's run section, each filing-search step reads **· hybrid search**, not *keyword search only*. In the API, `GET /api/reports/<report_id>` shows `retrieval: "hybrid"` on each filing-search entry of `report.agent.actions`, and the report notes contain no keyword-fallback note. A fixed-plan run or a run without filing searches proves nothing here; the question above needs a management-discussion search.
-4. **Persistence.** `docker exec malamo ls /data /data/embedding-cache` shows the databases and cache files. Run the same question again: the run is faster, and the cache does not grow.
-5. **Restart.** `docker restart malamo`. In the same tab, the saved report and its trace reopen.
+4. **Persistence.** `docker compose exec app ls /data /data/embedding-cache` shows the databases and cache files. Run the same question again: the run is faster, and the cache does not grow.
+5. **Restart.** `docker compose restart app`. In the same tab, the saved report and its trace reopen.
 
 If step 3 shows the fallback, the report note gives the reason, for example a timeout on a cold filing. Rerun once: the background embedding should have warmed the cache.
 
 ## Known limits
 
 - Guest workspaces are temporary by design. Visitors must download reports they want to keep.
-- Rate limits are per process, in memory, and keyed by client address; addresses shared by many people share a limit, and a determined visitor with many addresses can exceed it. MALAMO records token usage but does not enforce a spending budget.
+- Rate limits are per process, in memory, and keyed by client address; addresses shared by many people share a limit, and a determined visitor with many addresses can exceed it. The daily Gemini limit counts requests, not dollars, and is checked before each send, so concurrent requests can pass it by a few.
 - The session token is readable by the page's own scripts. A strict Content Security Policy (scripts from the site only) limits that exposure. A duplicated tab copies `sessionStorage`, so it shares the original tab's session.
 - Records created before guest sessions stay in the database but are never served.
 - Single instance with SQLite. Disk snapshots also capture guest data up to eight hours old, so keep their retention short.

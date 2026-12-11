@@ -1,5 +1,5 @@
 import json
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
@@ -82,12 +82,20 @@ class GeminiBudget:
     unknown (a failure) keeps its worst-case charge.
     """
 
-    def __init__(self, limit: int | None, max_cost: Decimal | None = None):
+    def __init__(
+        self,
+        limit: int | None,
+        max_cost: Decimal | None = None,
+        *,
+        day_exhausted: Callable[[], bool] | None = None,
+    ):
         # ``None`` counts requests without capping them.
         if limit is not None and limit < 0:
             raise ValueError("The Gemini request budget cannot be negative.")
         self.limit = limit
         self.max_cost = max_cost
+        # Reports whether today's persistent request allowance is used up.
+        self.day_exhausted = day_exhausted
         self.spent = Decimal(0)
         self._lock = Lock()
         self._requests: list[dict[str, str]] = []
@@ -95,6 +103,12 @@ class GeminiBudget:
     def take(
         self, model: str, stage: str, attempts: int, worst: Decimal = Decimal(0)
     ) -> None:
+        if self.day_exhausted is not None and self.day_exhausted():
+            raise GeminiRequestError(
+                "MALAMO has reached today's Gemini request limit. "
+                "Try again after midnight UTC.",
+                attempts=attempts,
+            )
         with self._lock:
             if self.limit is not None and len(self._requests) >= self.limit:
                 raise GeminiRequestError(

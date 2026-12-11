@@ -175,6 +175,13 @@ class SessionStore:
                 (key, kind, item),
             )
 
+    def disown(self, key: str, kind: ItemKind, item: str) -> None:
+        with self._open() as connection:
+            connection.execute(
+                "DELETE FROM session_items WHERE session = ? AND kind = ? AND item = ?",
+                (key, kind, item),
+            )
+
     def owns(self, key: str, kind: ItemKind, item: str) -> bool:
         with self._open() as connection:
             return bool(

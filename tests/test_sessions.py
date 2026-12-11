@@ -118,7 +118,6 @@ def test_requests_without_a_live_session_are_refused(app):
             ("GET", "/api/reports"),
             ("GET", f"/api/reports/{'a' * 64}"),
             ("GET", f"/api/runs/{'a' * 64}"),
-            ("GET", "/api/usage"),
             ("GET", "/api/issuers?q=apple&mode=offline"),
         ]:
             response = anonymous.request(method, url)
@@ -350,3 +349,38 @@ def test_oversized_request_bodies_are_refused(app):
             "/api/reports", json={"kind": "investigate", "report": {"p": padding}}
         )
         assert response.status_code == 413
+
+
+def test_usage_statistics_are_for_the_operator_only(tmp_path):
+    database = tmp_path / "history.sqlite"
+    with tab(web.create_app(SEC_FIXTURES, database)) as visitor:
+        assert visitor.get("/api/usage").status_code == 404  # no token configured
+    app = web.create_app(SEC_FIXTURES, database, operator_token="secret-token")
+    with tab(app) as visitor:
+        assert visitor.get("/api/usage").status_code == 404
+        wrong = {"Authorization": "Bearer wrong"}
+        assert visitor.get("/api/usage", headers=wrong).status_code == 404
+        right = {"Authorization": "Bearer secret-token"}
+        assert visitor.get("/api/usage", headers=right).json()["tokens"]["tokens"] == 0
+
+
+def test_a_session_can_hold_only_so_many_reports_and_chats(tmp_path):
+    limits = web.AbuseLimits(reports_per_session=1, chats_per_session=2)
+    app = web.create_app(SEC_FIXTURES, tmp_path / "history.sqlite", abuse=limits)
+    with tab(app) as visitor:
+        save_ups(visitor)
+        again = visitor.post(
+            "/api/reports",
+            json={
+                "kind": "investigate",
+                "report": json.loads(UPS_REPORT.read_text(encoding="utf-8")),
+            },
+        )
+        assert again.status_code == 429
+        assert new_chat(visitor).status_code == 201
+        assert new_chat(visitor).status_code == 201
+        assert new_chat(visitor).status_code == 429
+        # Deleting a chat makes room again.
+        first = visitor.get("/api/conversations").json()[0]["id"]
+        assert visitor.delete(f"/api/conversations/{first}").status_code == 200
+        assert new_chat(visitor).status_code == 201

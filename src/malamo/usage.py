@@ -148,6 +148,15 @@ class UsageLedger:
                 ),
             )
 
+    def requests_today(self) -> int:
+        """Gemini requests recorded since midnight UTC, by every process."""
+        with self._open() as connection:
+            (count,) = connection.execute(
+                "SELECT COUNT(*) FROM gemini_requests WHERE created_at >= ?",
+                (day_start().isoformat(),),
+            ).fetchone()
+        return count
+
     def summary(self) -> dict[str, object]:
         """Today's usage by surface and outcome, for engineering analysis."""
         start = day_start()

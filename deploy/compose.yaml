@@ -1,0 +1,59 @@
+# MALAMO on one VM: the app behind Caddy, which serves HTTPS and renews its
+# certificate. Run from this directory; see docs/deploy-gce.md.
+name: malamo
+
+services:
+  app:
+    build: ..
+    image: malamo:${MALAMO_IMAGE_TAG:-latest}
+    restart: unless-stopped
+    # Secrets live on the VM, outside the repository and the image.
+    env_file: /etc/malamo/malamo.env
+    environment:
+      # Caddy replaces this header with the address it received the request
+      # from, and the app is reachable only through Caddy, so rate limits see
+      # the real visitor. Only Caddy's network may set X-Forwarded-Proto.
+      MALAMO_CLIENT_IP_HEADER: x-real-ip
+      FORWARDED_ALLOW_IPS: 172.30.0.0/24
+    volumes:
+      - malamo-data:/data
+    networks: [internal]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 1g
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      app: { condition: service_healthy }
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      MALAMO_DOMAIN: ${MALAMO_DOMAIN:?Set MALAMO_DOMAIN in deploy/.env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks: [internal]
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+networks:
+  internal:
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+
+volumes:
+  malamo-data:
+  caddy-data:
+  caddy-config:
