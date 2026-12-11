@@ -7,8 +7,8 @@ through the API itself, with direct requests for another visitor's IDs.
 import hashlib
 import json
 import sqlite3
-import time
 from contextlib import nullcontext
+from functools import partial
 from pathlib import Path
 
 import httpx
@@ -161,14 +161,19 @@ def test_refreshing_keeps_the_session_and_reset_deletes_everything(app, tmp_path
         assert fresh.get("/api/conversations").json() == []
 
 
-def test_expired_sessions_lose_access_and_are_swept(tmp_path):
+def test_expired_sessions_lose_access_and_are_swept(tmp_path, monkeypatch):
     database = tmp_path / "history.sqlite"
-    policy = SessionPolicy(idle_seconds=0.4, max_seconds=60, sweep_seconds=0)
+    # The test moves this clock, so a slow machine cannot expire the session early.
+    clock = {"now": 1000.0}
+    monkeypatch.setattr(
+        web, "SessionStore", partial(SessionStore, clock=lambda: clock["now"])
+    )
+    policy = SessionPolicy(idle_seconds=60, max_seconds=600, sweep_seconds=0)
     app = web.create_app(SEC_FIXTURES, database, session_policy=policy)
     with tab(app) as visitor:
         chat = new_chat(visitor).json()["conversation"]["id"]
         save_ups(visitor)
-        time.sleep(0.6)
+        clock["now"] += 61  # idle past the limit, well within the maximum age
         assert visitor.get(f"/api/conversations/{chat}").status_code == 401
     # The next visitor's request runs the sweep.
     with tab(app) as other:
