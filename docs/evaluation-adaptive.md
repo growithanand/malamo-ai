@@ -73,7 +73,7 @@ Since workflow `adaptive-research-v3`, a reported fact or calculation is publish
 
 Each case lists required findings, acceptable evidence or alternatives, expected values and justified-abstention criteria. Every expected figure was computed with MALAMO's deterministic financial code from the listed fixture, and `tests/test_agent_eval.py` recomputes them. Filing-passage requirements marked in `reviewer_notes` still need a reviewer to confirm the passage before the suite is frozen. The suite does not use the frozen independent retrieval holdout. Injected infrastructure faults are labeled separately and never count toward answer quality.
 
-## First live run (needs approval)
+## First live run
 
 `scripts/live_adaptive_eval.py` runs the adaptive investigation with live Gemini on the five cases in `evals/proposed/adaptive/live-cases.json`:
 

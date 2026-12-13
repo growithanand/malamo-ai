@@ -5,12 +5,13 @@
 - Live investigations run as an adaptive Gemini agent with verified figures, cited management explanations and explicit partial answers. [ADR 0013](docs/decisions/0013-adaptive-research-agent.md) · [Live results](docs/evaluation-adaptive.md#results-december-9-2026)
 - Filing searches use hybrid retrieval (H1) with a persistent embedding cache and a disclosed keyword fallback. [Hybrid filing search](docs/usage.md#hybrid-filing-search)
 - The web workspace serves anonymous visitors in temporary, isolated guest sessions with app-wide rate limits, and can still run behind a shared password. [Guest sessions](docs/deployment.md#guest-sessions)
+- MALAMO is deployed at <https://malamo.duckdns.org> on a single Compute Engine VM: Docker Compose and Caddy behind HTTPS, commit-tagged images in a private Artifact Registry, and a daily Gemini request limit. [Deployment](docs/deployment.md)
 
 ## Next
 
 | Work | Done when |
 | --- | --- |
-| Deploy | MALAMO runs on a single Google Compute Engine VM with Docker behind an HTTPS reverse proxy, and passes the post-deploy smoke test, including a filing search that runs hybrid retrieval without fallback. |
+| Production hybrid-retrieval check (not yet verified) | The [smoke test](docs/deployment.md#smoke-test-after-deploy) is run on the live site, and a filing search in a live investigation reads hybrid search, with no keyword fallback. |
 | Workspace polish | Manual testing of the main flows is complete and the interface reflects the live-only product. |
 | Evidence recovery | A live run shows a second search recovering evidence the first one missed. |
 | Measure H1 in the agent | Hybrid and keyword ranking are compared inside the agent on the same reviewed questions, under a frozen protocol and an approved budget. |

@@ -1,6 +1,6 @@
 # Deploying MALAMO
 
-MALAMO runs as one container with a persistent volume for its SQLite databases and embedding cache, behind an HTTPS reverse proxy. `deploy/` holds a Docker Compose stack that runs it behind [Caddy](https://caddyserver.com) on a single VM. The intended host is Google Compute Engine; [Deploying on Compute Engine](deploy-gce.md) walks through it. That deployment has not been carried out yet. This page describes what any host needs.
+MALAMO runs as one container with a persistent volume for its SQLite databases and embedding cache, behind an HTTPS reverse proxy. `deploy/` holds a Docker Compose stack that runs it behind [Caddy](https://caddyserver.com) on a single VM. The live deployment, <https://malamo.duckdns.org>, runs on Google Compute Engine; [Deploying on Compute Engine](deploy-gce.md) walks through a setup. This page describes what any host needs.
 
 The workspace can be public, with anonymous guest sessions, or private behind a shared password. Either way every investigation spends on the owner's Gemini key, so the provider's spending limits are the main financial control.
 
