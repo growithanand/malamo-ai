@@ -165,6 +165,20 @@ uv --directory /absolute/path/to/malamo run --locked --extra mcp malamo-mcp
 
 For live filings, add `--live` after `malamo-mcp` and configure `MALAMO_SEC_USER_AGENT` in the client’s environment.
 
+## A2A server
+
+`malamo-a2a` lets another agent request an investigation over A2A 1.0. Choose a token, start the server, then ask a question with the example client from a second terminal that has the same token set.
+
+```powershell
+$env:MALAMO_A2A_TOKEN = "choose-a-long-random-value"
+uv run --locked --extra a2a malamo-a2a
+uv run --locked --extra a2a python scripts/a2a_client.py "What does Apple sell?"
+```
+
+This uses the bundled SEC snapshot and the local rules plan, with no Gemini calls. For the Gemini agent and live filings, add `--extra gemini` and `--live`, and set `GEMINI_API_KEY` and `MALAMO_SEC_USER_AGENT`. `--max-gemini-requests` caps requests until the server restarts (default 40).
+
+The Agent Card is at <http://127.0.0.1:8513/.well-known/agent-card.json>. Send the question as text, or send a data part with `question`, `company` and `as_of`. If the company is missing or unclear, the task enters `INPUT_REQUIRED` and your next message on the same task answers it. Check `status` in the artifact's metadata: a completed task can hold a partial answer. [A2A design](decisions/0014-a2a-server.md)
+
 ## Save and resume a fixed-plan investigation
 
 With the fixed plan, pass `--checkpoint` with a new file path to save the research plan, each tool result, and finalization state. The checkpoint retains the issuer, filing cutoff, source provenance, and data mode. Use `resume` with the same path to continue. Once tool collection finishes, resume can retry synthesis from the saved evidence without contacting the SEC. When Gemini is unavailable, the checkpoint can return a partial report with an explicit synthesis interruption. A finalized checkpoint reopens its saved report.
@@ -192,7 +206,7 @@ Coverage is limited to domestic exchange-listed issuers outside SEC SIC codes 60
 
 ```sh
 uv run --locked --offline pytest
-uv run --locked --offline --extra gemini --extra web --extra mcp pytest
+uv run --locked --offline --extra gemini --extra web --extra mcp --extra a2a pytest
 uv run --locked --offline ruff check .
 uv run --locked --offline ruff format --check .
 uv run --locked --offline malamo evaluate
@@ -205,4 +219,4 @@ Use the expanded benchmark to compare local planning with a fixed workflow on th
 uv run --locked --offline malamo evaluate --cases evals/cases/research-benchmark.json --fixed-baseline
 ```
 
-The tests use frozen SEC data and mocked HTTP responses. The second test command covers the web API, the Gemini SDK with a mocked transport, and an MCP client connected to the server over standard input and output. [Roadmap](../ROADMAP.md)
+The tests use frozen SEC data and mocked HTTP responses. The second test command covers the web API, the Gemini SDK with a mocked transport, an MCP client connected to the server over standard input and output, and an A2A client connected to the A2A server. [Roadmap](../ROADMAP.md)

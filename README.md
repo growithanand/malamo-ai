@@ -95,7 +95,7 @@ How far to trust this:
 
 | What | How | Result |
 | --- | --- | --- |
-| Code | 581 pytest tests, lint and format checks, and offline CLI runs, on Linux and Windows | [CI workflow](.github/workflows/ci.yml) |
+| Code | 599 pytest tests, lint and format checks, and offline CLI runs, on Linux and Windows | [CI workflow](.github/workflows/ci.yml) |
 | Retrieval regression | The keyword baseline is recomputed on every CI run and compared with the stored record | [baseline](evals/results/retrieval-baseline.json) |
 | Live agent | 9 runs over 5 cases on December 9, 2026, with an approved budget; $0.255 in total | 5 complete, 3 partial (including 1 correct abstention), 1 stopped by the request cap. Every published figure was correct. [Details and failures](docs/evaluation-adaptive.md#results-december-9-2026) |
 | Fixed-plan workflow | Benchmarks, extraction fixes and release comparisons | [docs/evaluation.md](docs/evaluation.md) |
@@ -149,6 +149,12 @@ uv run --locked --env-file .env --extra web --extra gemini malamo-web
 
 The dense and hybrid retrieval comparisons need Gemini embeddings. The embedding cache is not versioned, so those results cannot be rerun without an API key. [Usage](docs/usage.md)
 
+## Calling MALAMO from another agent
+
+`malamo-a2a` serves the research agent over the [Agent2Agent protocol](https://a2a-protocol.org). A calling agent finds the skill in the Agent Card, sends a question, follows the progress messages and receives a report with its citations. If the company is unclear, the task pauses and asks. A partial answer is labelled partial and lists the unanswered parts.
+
+The server runs on the local machine only, requires a token, and is not part of the public deployment. It has been tested with recorded SEC data and scripted Gemini replies, not yet with live Gemini. [Setup](docs/usage.md#a2a-server) · [Design](docs/decisions/0014-a2a-server.md)
+
 ## Limitations
 
 - **Scope.** Annual 10-K filings of domestic, exchange-listed issuers outside finance, insurance and real estate. No market data. One company per investigation.
@@ -160,4 +166,4 @@ The dense and hybrid retrieval comparisons need Gemini embeddings. The embedding
 
 ## Technology
 
-Python 3.13, Pydantic, Starlette and Uvicorn, SQLite, the Google Gen AI SDK (Gemini models and embeddings), SEC EDGAR APIs, and a front end in plain HTML, CSS and JavaScript. An MCP server exposes filing search to MCP clients. Design decisions, evaluation protocols and results are recorded in the [decision records](docs/decisions/) and [evaluation notes](docs/evaluation.md).
+Python 3.13, Pydantic, Starlette and Uvicorn, SQLite, the Google Gen AI SDK (Gemini models and embeddings), SEC EDGAR APIs, and a front end in plain HTML, CSS and JavaScript. An MCP server exposes filing search to MCP clients, and an A2A server lets other agents request a full investigation. Design decisions, evaluation protocols and results are recorded in the [decision records](docs/decisions/) and [evaluation notes](docs/evaluation.md).
