@@ -193,7 +193,7 @@ For a written answer, start the server with `--live` and let Gemini split the qu
 uv run --locked --env-file .env --extra compare --extra gemini malamo-compare-companies "Did Microsoft or Apple turn more of its net income into cash in 2025?"
 ```
 
-Progress goes to standard error and the report to standard output; `--format json` prints the full record. The exit codes match the CLI: `0` complete, `3` partial, `1` failed. [Comparison design](decisions/0015-company-comparison-agent.md)
+The token is sent only to the address in `--url`, which must use https unless it is this machine. Progress goes to standard error and the report to standard output; `--format json` prints the full record. The exit codes match the CLI: `0` complete, `3` partial, `1` failed. [Comparison design](decisions/0015-company-comparison-agent.md)
 
 ## Save and resume a fixed-plan investigation
 
