@@ -7,7 +7,7 @@
 - The web workspace serves anonymous visitors in temporary, isolated guest sessions with app-wide rate limits, and can still run behind a shared password. [Guest sessions](docs/deployment.md#guest-sessions)
 - MALAMO is deployed at <https://malamo.duckdns.org> on a single Compute Engine VM: Docker Compose and Caddy behind HTTPS, commit-tagged images in a private Artifact Registry, and a daily Gemini request limit. [Deployment](docs/deployment.md)
 - Other agents can request an investigation over A2A from a local, token-protected server. It has been run live once and is not deployed. [ADR 0014](docs/decisions/0014-a2a-server.md)
-- A separate agent compares two companies by sending MALAMO one A2A task per company. It is tested offline. [ADR 0015](docs/decisions/0015-company-comparison-agent.md)
+- A separate agent compares two companies by sending MALAMO one A2A task per company. Its first live run was partial, and the fixes are tested offline only. [ADR 0015](docs/decisions/0015-company-comparison-agent.md)
 
 ## Next
 

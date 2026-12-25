@@ -95,7 +95,7 @@ How far to trust this:
 
 | What | How | Result |
 | --- | --- | --- |
-| Code | 617 pytest tests, lint and format checks, and offline CLI runs, on Linux and Windows | [CI workflow](.github/workflows/ci.yml) |
+| Code | 625 pytest tests, lint and format checks, and offline CLI runs, on Linux and Windows | [CI workflow](.github/workflows/ci.yml) |
 | Retrieval regression | The keyword baseline is recomputed on every CI run and compared with the stored record | [baseline](evals/results/retrieval-baseline.json) |
 | Live agent | 9 runs over 5 cases on December 9, 2026, with an approved budget; $0.255 in total | 5 complete, 3 partial (including 1 correct abstention), 1 stopped by the request cap. Every published figure was correct. [Details and failures](docs/evaluation-adaptive.md#results-december-9-2026) |
 | Fixed-plan workflow | Benchmarks, extraction fixes and release comparisons | [docs/evaluation.md](docs/evaluation.md) |
@@ -155,7 +155,7 @@ The dense and hybrid retrieval comparisons need Gemini embeddings. The embedding
 
 The server runs on the local machine only, requires a token, and is not part of the public deployment. One live run on December 25, 2026 returned a complete answer in 21 seconds at an estimated cost of $0.05. The automated tests use recorded SEC data and scripted Gemini replies. [Setup](docs/usage.md#a2a-server) · [Design](docs/decisions/0014-a2a-server.md)
 
-`malamo-compare-companies` is one such caller. For a question such as "Did Microsoft or Apple turn more of its net income into cash in 2025?", it sends MALAMO one task per company, runs them in parallel, and aligns the figures in Python. Gemini then writes a short answer that may cite rows but not write figures, and unsupported statements are removed. If one company fails, the result is partial and says why. The comparison has been tested with scripted Gemini replies, not yet live. [Usage](docs/usage.md#compare-two-companies) · [Design](docs/decisions/0015-company-comparison-agent.md)
+`malamo-compare-companies` is one such caller. For a question such as "Did Microsoft or Apple turn more of its net income into cash in 2025?", it sends MALAMO one task per company, runs them in parallel, and aligns the figures in Python. Gemini then writes a short answer that may cite rows but not write figures, and unsupported statements are removed. If one company fails, the result is partial and says why. In its one live run, on December 25, 2026, it answered the figures correctly but not the question about management's explanations; the checks that caused this have since been corrected and tested offline. [Usage](docs/usage.md#compare-two-companies) · [Design](docs/decisions/0015-company-comparison-agent.md)
 
 ## Limitations
 
