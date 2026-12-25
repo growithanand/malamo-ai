@@ -25,7 +25,7 @@ When the run starts, `src/malamo/agent_requirements.py` splits the question into
 
 - **Requirement types:**
   - a metric over the fiscal targets (legacy metric patterns plus terms such as "cash generation" and "capex");
-  - management's explanation or commentary, with the metrics it concerns and whether a cause was asked for;
+  - management's explanation or commentary, with the metrics its own sub-question names, or all of them if it names none, and whether a cause was asked for;
   - a definition;
   - any **other sub-question** ("who are its largest customers?", "what is its stock price?"), kept verbatim. Python does not try to understand it: Gemini decides which finding answers it by linking the finding to the requirement ID, and Python checks that the linked finding is grounded;
   - **another issuer** named in the question (added when the scope is resolved; see below);
@@ -69,7 +69,7 @@ A finding is removed if:
 - it cites an unknown ID or evidence outside the issuer or cutoff;
 - its text names another company from the SEC directory as the subject ("Apple's net income…" on Microsoft evidence);
 - it cites the wrong kind of evidence for its type, or a management explanation's quote is not in a cited passage;
-- its text names a fiscal year absent from the cited evidence, or it uses figures outside the fiscal targets;
+- its text names a fiscal year absent from the cited evidence, or it uses figures outside the fiscal targets (when one year is requested, the year before it may be cited alongside it);
 - **a figure in its prose does not bind to one directly cited claim** with all of the following:
   - the metric named nearest the figure (or carried from the previous clause);
   - the fiscal year written nearest it (for a level) or its comparison endpoints (for a change);
@@ -85,7 +85,7 @@ A finding is removed if:
 
 **Coverage is derived only from accepted findings and explicit gaps.** A valid citation proves provenance; answering a requirement also needs the right kind of claim, scope and evidence:
 
-- **Metric requirement:** a fact or calculation whose claims have that metric and exactly the fiscal targets.
+- **Metric requirement:** a fact or calculation whose claims have that metric and exactly cover the fiscal targets. Prior-year context does not count.
 - **Explanation or definition:** a management explanation from a target-year filing whose quote or passage mentions the metric. With no metric, Gemini must link it. If a cause was asked for, the quote must state one.
 - **Other sub-question:** a finding Gemini links to it, which must be grounded: a verified quote from a target-year filing, or a validated fact or calculation. An unlinked part stays unknown.
 - **Other issuers:** never answered in a single-issuer run.

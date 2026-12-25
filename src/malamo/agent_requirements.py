@@ -202,7 +202,14 @@ def question_requirements(question: str) -> list[Requirement]:
         )
     causal = bool(CAUSE_QUESTION.search(question))
     if causal or _COMMENTARY.search(question):
-        subjects = [m for m in metrics if m not in defined]
+        asked = [
+            metric
+            for clause in sub_questions(question)
+            if CAUSE_QUESTION.search(clause) or _COMMENTARY.search(clause)
+            for _, metric in prose_metrics(clause)
+        ]
+        # "..., and why?" names no metric, so it covers every metric asked about.
+        subjects = [m for m in metrics if m in (asked or metrics) and m not in defined]
         about = " and ".join(METRIC_LABELS[m] for m in subjects) or "the question"
         add(
             kind="explanation",

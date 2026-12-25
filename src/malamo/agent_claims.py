@@ -596,10 +596,15 @@ def finding_issue(
             return f"mentions {year}, a period absent from the cited evidence"
     targets = scope.fiscal_targets
     if targets:
-        for record in cited:
-            if record.kind == "filing_passage":
-                continue
-            outside = sorted(record_labels(record, evidence) - set(targets))
+        allowed = set(targets)
+        figures = [r for r in cited if r.kind != "filing_passage"]
+        if len(targets) == 1 and any(
+            targets[0] in record_labels(r, evidence) for r in figures
+        ):
+            # The change into the requested year is context for its figure.
+            allowed.add(targets[0] - 1)
+        for record in figures:
+            outside = sorted(record_labels(record, evidence) - allowed)
             if outside:
                 return (
                     f"uses fiscal {', '.join(map(str, outside))} data outside the "
@@ -739,8 +744,10 @@ def supports(
         years = targets or requirement.fiscal_years
         if not years:
             return True
-        labels = set().union(*(c.labels for c in claims))
-        return set(years) <= labels <= set(years)
+        # A finding may also cite the prior year as context; only claims within
+        # the requested years count towards the requirement.
+        within = [c.labels for c in claims if c.labels <= set(years)]
+        return set().union(*within) == set(years)
     if requirement.kind in {"explanation", "definition"}:
         allowed = (
             QUOTED if requirement.kind == "definition" else {"management_explanation"}

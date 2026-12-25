@@ -33,6 +33,7 @@ from test_agent_regressions import (
 from malamo.agent import AgentConfig, NextAction, validate_final
 from malamo.agent_claims import claim_of, render
 from malamo.agent_export import export_run
+from malamo.agent_requirements import question_requirements
 from malamo.agent_store import RunBusy, RunStore
 from malamo.agent_tools import RunScope
 from malamo.sec import FixtureSecSource, LiveSecSource
@@ -253,6 +254,56 @@ def test_2_the_scope_survives_resume(tmp_path):
     assert "out_of_scope" in policy.turns[1]["recent_outcomes"][-1]["detail"]
     scope = RunScope.model_validate(store.state(run_id)["scope"])
     assert scope.fiscal_targets == [2024, 2025]
+
+
+ONE_YEAR = (
+    "How much of its net income did Microsoft turn into operating cash in fiscal "
+    "2025, and what did Microsoft's management say drove its operating cash flow?"
+)
+
+
+def one_year_findings(payload, years):
+    ids = {
+        2024: "fact:0000950170-25-100235:net_income:2024-06-30",
+        2025: "fact:0000950170-25-100235:net_income:2025-06-30",
+    }
+    cited = [ids[y] for y in years if y in ids]
+    if "change" in years:
+        cited.append(change_id("net_income"))
+    return {
+        "kind": "reported_fact",
+        "part": "net income",
+        "text": "Net income is reported in the filing.",
+        "evidence_ids": cited,
+        "requirement_ids": ["R1"],
+    }
+
+
+@pytest.mark.parametrize(
+    ("years", "accepted"),
+    [([2025], True), ([2025, "change"], True), ([2024, 2025], True), ([2024], False)],
+)
+def test_2_the_prior_year_may_support_but_not_replace_the_requested_year(
+    tmp_path, years, accepted
+):
+    store = RunStore(tmp_path / "runs.sqlite")
+
+    def decide(payload, turn):
+        if not payload["evidence"]:
+            return financials(metrics=["net_income"])
+        return finish([one_year_findings(payload, years)], [])
+
+    report, _, _ = start(store, decide, question=ONE_YEAR)
+    part = next(p for p in report.agent.parts if p.requirement_id == "R1")
+    assert bool(report.agent.findings) == accepted
+    assert (part.status == "answered") == accepted
+
+
+def test_2_an_explanation_covers_only_the_metrics_of_its_own_clause():
+    explanation = question_requirements(ONE_YEAR)[-1]
+    assert explanation.metrics == ["operating_cash_flow"]
+    together = question_requirements("How did revenue and net income change, and why?")
+    assert together[-1].metrics == ["revenue", "net_income"]
 
 
 # 3. Issuer scope covers the question and the published claims.
