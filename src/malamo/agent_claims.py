@@ -38,6 +38,7 @@ from malamo.agent_requirements import (
 from malamo.agent_tools import RunScope, record_labels
 from malamo.evidence import EvidenceRecord, Finding, FindingKind, PartCoverage
 from malamo.explanations import _ATTRIBUTION
+from malamo.published_text import text_issue
 
 # Generous local limits: Gemini sees no length limits in its schema (they make
 # the schema too complex to serve), so these only stop runaway output.
@@ -634,6 +635,56 @@ def bind_text(text: str, claims: list[Claim], passage_text: str) -> str | None:
     return None
 
 
+# Reported once for the whole company, unlike revenue or operating income,
+# which filings also report by segment.
+_COMPANY_WIDE = {"net_income", "operating_cash_flow", "free_cash_flow"}
+_STATES_LEVEL = re.compile(
+    r"[^$\d]*(?:(?:fiscal|FY|year)\s?)*(?:20\d{2}\s+)?"
+    r"(?:was|were|is|totall?ed|reached)\s*(?:a record\s*)?",
+    re.I,
+)
+
+
+def _reported_conflict(text: str, known: list[Claim]) -> str | None:
+    """A company-wide amount that contradicts the figure in the SEC data.
+
+    Text from a filing passage can support a figure, so without this check a
+    passage could replace a reported amount with another one.
+    """
+    for clause in _clauses(text):
+        years = year_mentions(clause)
+        for number in _numbers(clause):
+            before = [
+                (position, metric)
+                for position, metric in prose_metrics(clause)
+                if position < number.position
+            ]
+            if number.percent or not before or before[-1][1] not in _COMPANY_WIDE:
+                continue
+            position, metric = before[-1]
+            if (
+                not _STATES_LEVEL.fullmatch(clause, position, number.position)
+                or _figure(clause, number, _directions(clause)) != "level"
+            ):
+                continue
+            year, _ = _level_year(clause, number, years)
+            reported = [
+                c
+                for c in known
+                if c.figure == "level"
+                and c.metric == metric
+                and (year is None or year in c.end)
+            ]
+            if reported and not any(
+                abs(abs(c.value) - number.value) <= number.tolerance for c in reported
+            ):
+                return (
+                    f"states {_money(number.value, 'USD')} for {_label(metric)}, which "
+                    "contradicts the reported figure"
+                )
+    return None
+
+
 def _normalize(text: str) -> str:
     text = text.replace("’", "'").replace("‘", "'").replace("“", '"').replace("”", '"')
     return re.sub(r"\s+", " ", text).strip().casefold()
@@ -677,6 +728,15 @@ def finding_issue(
         quote = _normalize(finding.quote)
         if not any(quote in _normalize(r.text or "") for r in passages):
             return "the quote does not appear in the cited passage"
+    if issue := text_issue(finding.text):
+        return issue
+    if issue := text_issue(finding.quote or ""):
+        return f"quotes a passage that {issue}"
+    known = _claims(list(evidence.values()), evidence)
+    if issue := _reported_conflict(finding.text, known) or _reported_conflict(
+        finding.quote or "", known
+    ):
+        return issue
     known_years: set[int] = set()
     for record in cited:
         known_years |= record_labels(record, evidence)
@@ -736,6 +796,9 @@ def summary_issue(
         return "has no validated finding to summarize"
     if directory and other_issuers(text, directory, scope.issuer.cik, scope.aliases):
         return "names a company other than the investigated issuer"
+    known = _claims(list(evidence.values()), evidence)
+    if issue := text_issue(text) or _reported_conflict(text, known):
+        return issue
     years: set[int] = set()
     for record in cited:
         years |= record_labels(record, evidence)
@@ -755,6 +818,21 @@ def summary_issue(
     return bind_text(text, claims, passages)
 
 
+def gap_issue(text: str, evidence: dict[str, EvidenceRecord]) -> str | None:
+    """Check an unknown or limitation, which states what is missing.
+
+    It may repeat a figure only if the run's evidence supports it.
+    """
+    if issue := text_issue(text, may_decline=True):
+        return issue
+    if not _numbers(text):
+        return None
+    records = list(evidence.values())
+    known = _claims(records, evidence)
+    passages = " ".join(r.text or "" for r in records if r.kind == "filing_passage")
+    return _reported_conflict(text, known) or bind_text(text, known, passages)
+
+
 def follow_ups(
     questions: list[str],
     scope: RunScope,
@@ -767,7 +845,7 @@ def follow_ups(
         question = " ".join(question.split())
         if not (12 <= len(question) <= 240) or not question.endswith("?"):
             continue
-        if _numbers(question):
+        if _numbers(question) or text_issue(question):
             continue
         if directory and other_issuers(
             question, directory, scope.issuer.cik, scope.aliases
@@ -949,6 +1027,9 @@ def validate_final(
         ]
     )
     for draft in drafts:
+        if issue := text_issue(draft.part, may_decline=True):
+            rejected.append(f"A part of the answer was removed: it {issue}.")
+            continue
         key = draft.part.casefold()
         support = [f for f in valid if f.part.casefold() == key]
         status = draft.status
@@ -976,6 +1057,7 @@ __all__ = [
     "coverage",
     "finding_issue",
     "follow_ups",
+    "gap_issue",
     "render",
     "summary_issue",
     "supports",

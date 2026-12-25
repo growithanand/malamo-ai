@@ -117,7 +117,7 @@ def compare(research, gemini=None, question=QUESTION, companies=None, **options)
     async def run():
         transport = httpx.ASGITransport(create_app(research, TOKEN, 8513))
         async with httpx.AsyncClient(transport=transport, base_url=URL) as http:
-            client, context = await connect(http, URL, TOKEN)
+            client, _, context = await connect(http, URL, TOKEN)
             if gemini:
                 options.update(api_key="scripted", transport=gemini.transport())
             agent = ComparisonAgent(client, context, **options)
@@ -314,7 +314,7 @@ def test_a_slow_task_times_out_as_a_gap_and_is_cancelled(tmp_path):
         while not running.started:
             await asyncio.sleep(0.05)
         async with httpx.AsyncClient() as http:
-            client, context = await connect(http, f"http://127.0.0.1:{port}", TOKEN)
+            client, _, context = await connect(http, f"http://127.0.0.1:{port}", TOKEN)
             agent = ComparisonAgent(
                 client,
                 context,

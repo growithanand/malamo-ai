@@ -7,28 +7,16 @@ import sys
 from uuid import uuid4
 
 import httpx
-from a2a.client import (
-    A2ACardResolver,
-    AuthInterceptor,
-    ClientConfig,
-    ClientFactory,
-    InMemoryContextCredentialStore,
-)
-from a2a.client.client import ClientCallContext
 from a2a.helpers import get_message_text, new_text_part
 from a2a.types.a2a_pb2 import Message, Role, SendMessageRequest, TaskState
 
+from malamo.a2a_client import UntrustedServer, connect
+
 
 async def ask(url: str, question: str, token: str) -> int:
-    credentials = InMemoryContextCredentialStore()
-    await credentials.set_credentials("cli", "bearer", token)
-    session = ClientCallContext(state={"sessionId": "cli"})
     async with httpx.AsyncClient(timeout=120) as http:
-        card = await A2ACardResolver(http, url).get_agent_card()
+        client, card, session = await connect(http, url, token)
         print(f"{card.name} {card.version}: {card.skills[0].name}")
-        client = ClientFactory(ClientConfig(httpx_client=http)).create(
-            card, [AuthInterceptor(credentials)]
-        )
         text, task_id = question, ""
         while True:
             state = TaskState.TASK_STATE_UNSPECIFIED
@@ -65,7 +53,10 @@ def main() -> int:
         parser.error("Set MALAMO_A2A_TOKEN to the server's token.")
     # Filing text can hold characters a Windows console encoding lacks.
     sys.stdout.reconfigure(encoding="utf-8")
-    return asyncio.run(ask(args.url, args.question, token))
+    try:
+        return asyncio.run(ask(args.url, args.question, token))
+    except UntrustedServer as exc:
+        parser.exit(1, f"{exc}\n")
 
 
 if __name__ == "__main__":

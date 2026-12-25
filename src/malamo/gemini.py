@@ -348,7 +348,7 @@ def request_json(
         raise GeminiRequestError(
             f"Gemini request failed{detail}.",
             attempts=attempts,
-            detail=" ".join(str(exc).split())[:500],
+            detail=" ".join(str(exc).replace(api_key, "[key]").split())[:500],
             status=status if isinstance(status, int) else None,
         ) from exc
 

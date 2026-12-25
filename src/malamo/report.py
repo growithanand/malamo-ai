@@ -16,7 +16,7 @@ from malamo.filings import SECTION_LABELS
 from malamo.financials import METRIC_LABELS
 
 
-def _markdown_text(value: str) -> str:
+def markdown_text(value: str) -> str:
     return re.sub(
         r"([\\\x60*_\[\]{}|])", r"\\\1", escape(" ".join(value.split()), quote=False)
     )
@@ -32,7 +32,7 @@ def _display_value(value: int | Decimal, unit: Unit) -> str:
 def render_markdown(report: FinancialReport) -> str:
     title = report.ticker
     if report.issuer:
-        title = f"{_markdown_text(report.issuer.name)} ({report.ticker})"
+        title = f"{markdown_text(report.issuer.name)} ({report.ticker})"
     output = [
         f"# {title} financial brief",
         "",
@@ -145,7 +145,7 @@ def _passage_lines(passages: list[FilingPassage]) -> list[str]:
             [
                 f"**[{passage.id}] {SECTION_LABELS[passage.section]}**",
                 "",
-                f"> {_markdown_text(passage.text)}",
+                f"> {markdown_text(passage.text)}",
                 "",
             ]
         )
@@ -155,9 +155,9 @@ def _passage_lines(passages: list[FilingPassage]) -> list[str]:
 def render_filing_answer(answer: FilingAnswer) -> str:
     title = answer.issuer.name if answer.issuer else answer.company_query
     output = [
-        f"# {_markdown_text(title)} filing research",
+        f"# {markdown_text(title)} filing research",
         "",
-        f"**Question** {_markdown_text(answer.question)}",
+        f"**Question** {markdown_text(answer.question)}",
         "",
         f"**Status** {answer.status.capitalize()} | **Filing cutoff** {answer.as_of}"
         f" | **Run mode** {answer.mode}",
@@ -168,7 +168,7 @@ def render_filing_answer(answer: FilingAnswer) -> str:
     if answer.claims:
         output.extend(["", "## Gemini summary", ""])
         for claim in answer.claims:
-            output.append(f"- {_markdown_text(claim.text)} [{claim.evidence_id}]")
+            output.append(f"- {markdown_text(claim.text)} [{claim.evidence_id}]")
     if answer.passages:
         output.extend(
             ["", "## SEC filing excerpts", "", *_passage_lines(answer.passages)]
@@ -179,7 +179,7 @@ def render_filing_answer(answer: FilingAnswer) -> str:
                 "",
                 "## Coverage and data notes",
                 "",
-                *(f"- {_markdown_text(note)}" for note in answer.notes),
+                *(f"- {markdown_text(note)}" for note in answer.notes),
             ]
         )
     if answer.passages:
@@ -191,9 +191,9 @@ def render_filing_answer(answer: FilingAnswer) -> str:
 def render_comparison(report: FilingComparison) -> str:
     title = report.issuer.name if report.issuer else report.company_query
     output = [
-        f"# {_markdown_text(title)} filing comparison",
+        f"# {markdown_text(title)} filing comparison",
         "",
-        f"**Question** {_markdown_text(report.question)}",
+        f"**Question** {markdown_text(report.question)}",
         "",
         f"**Status** {report.status.capitalize()} | **Filing cutoff** {report.as_of}"
         f" | **Run mode** {report.mode}",
@@ -203,7 +203,7 @@ def render_comparison(report: FilingComparison) -> str:
     if repeated:
         output.extend(["", "## Wording found in both filings", ""])
         output.extend(
-            f"- {_markdown_text(match.earlier_text)} [{match.earlier_id}] [{match.later_id}]"
+            f"- {markdown_text(match.earlier_text)} [{match.earlier_id}] [{match.later_id}]"
             for match in repeated
         )
 
@@ -214,8 +214,8 @@ def render_comparison(report: FilingComparison) -> str:
         for match in similar:
             output.extend(
                 [
-                    f"- **{earlier.filing.period_end}** {_markdown_text(match.earlier_text)} [{match.earlier_id}]",
-                    f"  - **{later.filing.period_end}** {_markdown_text(match.later_text)} [{match.later_id}]",
+                    f"- **{earlier.filing.period_end}** {markdown_text(match.earlier_text)} [{match.earlier_id}]",
+                    f"  - **{later.filing.period_end}** {markdown_text(match.later_text)} [{match.later_id}]",
                 ]
             )
 
@@ -232,7 +232,7 @@ def render_comparison(report: FilingComparison) -> str:
             ]
         )
         if review.note:
-            output.append(_markdown_text(review.note))
+            output.append(markdown_text(review.note))
         output.extend(
             _passage_lines(
                 [
@@ -249,7 +249,7 @@ def render_comparison(report: FilingComparison) -> str:
                 "",
                 "## Coverage notes",
                 "",
-                *(f"- {_markdown_text(note)}" for note in report.notes),
+                *(f"- {markdown_text(note)}" for note in report.notes),
             ]
         )
     output.append("")
@@ -290,7 +290,7 @@ def _render_agent(report: Investigation) -> list[str]:
                 "",
                 "## Summary",
                 "",
-                _markdown_text(agent.summary),
+                markdown_text(agent.summary),
                 "",
                 "_Written by Gemini from the validated findings below; every figure "
                 "in it was checked against them._",
@@ -314,31 +314,31 @@ def _render_agent(report: Investigation) -> list[str]:
                     refs.append(f"[`{evidence_id}`](<{record.source_url}>)")
                 else:
                     refs.append(f"`{evidence_id}`")
-            output.append(f"- {_markdown_text(finding.text)} ({'; '.join(refs)})")
+            output.append(f"- {markdown_text(finding.text)} ({'; '.join(refs)})")
             if finding.quote:
-                output.append(f"  > {_markdown_text(finding.quote)}")
+                output.append(f"  > {markdown_text(finding.quote)}")
             if finding.kind not in {"reported_fact", "calculation"}:
                 # Facts and calculations are already rendered from the records.
                 output.extend(
-                    f"  - Verified: {_markdown_text(line)}" for line in finding.verified
+                    f"  - Verified: {markdown_text(line)}" for line in finding.verified
                 )
     if agent.parts:
         output.extend(["", "### Question coverage", ""])
         output.extend(
-            f"- {_markdown_text(part.part)}: {part.status}"
+            f"- {markdown_text(part.part)}: {part.status}"
             + (" (from the question)" if part.origin == "question" else "")
-            + (f". {_markdown_text(part.detail)}" if part.detail else "")
+            + (f". {markdown_text(part.detail)}" if part.detail else "")
             for part in agent.parts
         )
     if agent.unknowns:
         output.extend(["", "### Unknowns", ""])
-        output.extend(f"- {_markdown_text(item)}" for item in agent.unknowns)
+        output.extend(f"- {markdown_text(item)}" for item in agent.unknowns)
     if agent.limitations:
         output.extend(["", "### Limitations", ""])
-        output.extend(f"- {_markdown_text(item)}" for item in agent.limitations)
+        output.extend(f"- {markdown_text(item)}" for item in agent.limitations)
     if agent.follow_up_questions:
         output.extend(["", "### Suggested follow-up questions", ""])
-        output.extend(f"- {_markdown_text(q)}" for q in agent.follow_up_questions)
+        output.extend(f"- {markdown_text(q)}" for q in agent.follow_up_questions)
     usage = agent.usage
     stop = (agent.stop_reason or agent.phase).replace("_", " ")
     collection = (agent.collection_stop or "").replace("_", " ")
@@ -372,7 +372,7 @@ def _render_agent(report: Investigation) -> list[str]:
         output.append(
             f"- {action.action_id} **{action.tool}** ({action.outcome}, {new} new "
             f"evidence{_RETRIEVAL_LABELS.get(action.retrieval or '', '')}) | "
-            f"{_markdown_text(action.purpose)}"
+            f"{markdown_text(action.purpose)}"
         )
     return output
 
@@ -386,9 +386,9 @@ _RETRIEVAL_LABELS = {
 def render_investigation(report: Investigation) -> str:
     title = report.issuer.name if report.issuer else report.company_query
     output = [
-        f"# {_markdown_text(title)} investigation",
+        f"# {markdown_text(title)} investigation",
         "",
-        f"**Question** {_markdown_text(report.question)}",
+        f"**Question** {markdown_text(report.question)}",
         "",
         f"**Status** {report.status.capitalize()} | **Filing cutoff** {report.as_of}"
         f" | **Run mode** {report.mode}",
@@ -399,7 +399,7 @@ def render_investigation(report: Investigation) -> str:
         )
     if report.agent is not None:
         if earlier := report.agent.earlier_research:
-            output.extend(["", f"**Follow-up to** {_markdown_text(earlier.question)}"])
+            output.extend(["", f"**Follow-up to** {markdown_text(earlier.question)}"])
         if not report.agent.findings:
             output.extend(
                 [
@@ -413,7 +413,7 @@ def render_investigation(report: Investigation) -> str:
         output.extend(
             [
                 "",
-                f"**Interrupted at {stop.stage}** {_markdown_text(stop.reason)}{retry}",
+                f"**Interrupted at {stop.stage}** {markdown_text(stop.reason)}{retry}",
             ]
         )
     if report.agent is not None:
@@ -426,7 +426,7 @@ def render_investigation(report: Investigation) -> str:
         output.extend(["", f"## Research tools chosen by {planner}", ""])
         for index, step in enumerate(report.results, start=1):
             output.append(
-                f"{index}. **{step.tool}** ({step.result.status}) | {_markdown_text(step.focus)}"
+                f"{index}. **{step.tool}** ({step.result.status}) | {markdown_text(step.focus)}"
             )
     if trace := report.planning_trace:
         output.extend(
@@ -439,9 +439,7 @@ def render_investigation(report: Investigation) -> str:
             ]
         )
         if trace.requested_model:
-            output.append(
-                f"- Model requested: {_markdown_text(trace.requested_model)}."
-            )
+            output.append(f"- Model requested: {markdown_text(trace.requested_model)}.")
         if trace.estimated_cost_usd is not None:
             output.append(
                 f"- Estimated planning cost: USD {trace.estimated_cost_usd:f}."
@@ -453,7 +451,7 @@ def render_investigation(report: Investigation) -> str:
                 f"- Reported model tokens: {report.planning_usage.total_tokens:,}."
             )
         if trace.fallback_reason:
-            output.append(f"- Fallback: {_markdown_text(trace.fallback_reason)}")
+            output.append(f"- Fallback: {markdown_text(trace.fallback_reason)}")
         for step in report.results:
             if step.elapsed_ms is not None:
                 output.append(
@@ -485,7 +483,7 @@ def render_investigation(report: Investigation) -> str:
                 if claim.period_end
                 else "SEC filing"
             )
-            output.append(f"- {_markdown_text(claim.text)} [{label}](<{claim.url}>)")
+            output.append(f"- {markdown_text(claim.text)} [{label}](<{claim.url}>)")
     explanations = {item.metric: item for item in report.metric_explanations}
     # An investigation can retrieve annual financials more than once (for
     # different fiscal years). Its metric changes may cite records from any of
@@ -501,7 +499,7 @@ def render_investigation(report: Investigation) -> str:
         result = step.result
         if isinstance(result, FinancialReport) and report.metric_changes:
             if changes_rendered:
-                output.extend(f"- {_markdown_text(note)}" for note in result.notes)
+                output.extend(f"- {markdown_text(note)}" for note in result.notes)
                 continue
             changes_rendered = True
             title = "Answer" if explanations else "Changes in financial figures"
@@ -531,13 +529,13 @@ def render_investigation(report: Investigation) -> str:
                     output.extend(
                         [
                             "",
-                            f"> {_markdown_text(explanation.quote)}",
+                            f"> {markdown_text(explanation.quote)}",
                             "",
                             f"Management’s explanation. [10-K](<{explanation.url}>)",
                             "",
                         ]
                     )
-            output.extend(f"- {_markdown_text(note)}" for note in result.notes)
+            output.extend(f"- {markdown_text(note)}" for note in result.notes)
             continue
         if isinstance(result, FinancialReport):
             detail = render_markdown(result)
@@ -555,7 +553,7 @@ def render_investigation(report: Investigation) -> str:
                 "",
                 "## Coverage notes",
                 "",
-                *(f"- {_markdown_text(note)}" for note in report.notes),
+                *(f"- {markdown_text(note)}" for note in report.notes),
             ]
         )
     return "\n".join(output).rstrip() + "\n"

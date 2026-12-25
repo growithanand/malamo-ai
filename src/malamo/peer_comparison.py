@@ -4,11 +4,14 @@ import re
 from datetime import date
 from decimal import ROUND_HALF_EVEN, Context, Decimal, localcontext
 from typing import Literal
+from urllib.parse import urlsplit
 
 from pydantic import BaseModel, Field
 
 from malamo.agent_requirements import METRIC_LABELS
 from malamo.evidence import FinancialReport, FiscalYear, Investigation, Status
+from malamo.published_text import text_issue
+from malamo.report import markdown_text
 
 # Fiscal years compare when they end within half a year of each other.
 MAX_PERIOD_GAP_DAYS = 183
@@ -196,7 +199,7 @@ def collect_quotes(results: list[CompanyResult]) -> list[Quote]:
         urls = {r.id: r.source_url for r in result.report.agent.evidence}
         for finding in result.report.agent.findings:
             url = next((urls[i] for i in finding.evidence_ids if urls.get(i)), None)
-            if finding.quote and url:
+            if finding.quote and url and not text_issue(finding.quote):
                 quotes.append(
                     Quote(
                         id=f"Q{len(quotes) + 1}",
@@ -208,6 +211,27 @@ def collect_quotes(results: list[CompanyResult]) -> list[Quote]:
     return quotes
 
 
+def report_issue(report: Investigation, question: str) -> str | None:
+    """Why a returned report cannot be used, or None.
+
+    This finds a report for another question and sources outside the SEC. It
+    cannot find a figure that the server itself changed.
+    """
+    if report.question != question:
+        return "answers a different question"
+    urls = [r.source_url for r in report.agent.evidence] if report.agent else []
+    for step in report.results:
+        if isinstance(step.result, FinancialReport):
+            for record in step.result.evidence.values():
+                urls += [record.statement_url, record.source.url]
+    for url in filter(None, urls):
+        parts = urlsplit(url)
+        if parts.scheme != "https" or parts.hostname not in _SEC_HOSTS:
+            return "cites a source outside the SEC"
+    return None
+
+
+_SEC_HOSTS = {"www.sec.gov", "data.sec.gov"}
 _FORM = re.compile(r"\b10-K\b")
 _HIGHER = re.compile(r"\b(?:more|higher|greater|larger)\b", re.I)
 _LOWER = re.compile(r"\b(?:less|lower|smaller)\b", re.I)
@@ -236,6 +260,8 @@ def statement_issue(
     the cited rows, so the statement itself may not contain any.
     """
     known = {row.id: row for row in rows}
+    if issue := text_issue(statement.text):
+        return issue
     if not statement.rows and not statement.quote_ids:
         return "cites no figure or quote"
     unknown = {claim.row_id for claim in statement.rows} - known.keys()
@@ -282,7 +308,7 @@ def render_peer_comparison(comparison: PeerComparison) -> str:
     output = [
         f"# {names} comparison",
         "",
-        f"**Question** {comparison.question}",
+        f"**Question** {markdown_text(comparison.question)}",
         "",
         f"**Status** {comparison.status.capitalize()}",
     ]
@@ -292,9 +318,12 @@ def render_peer_comparison(comparison: PeerComparison) -> str:
         output.extend(["", "## Answer", ""])
     for statement in comparison.statements:
         references = "".join(f" [{claim.row_id}]" for claim in statement.rows)
-        output.append(f"- {statement.text}{references}")
+        output.append(f"- {markdown_text(statement.text)}{references}")
         for quote in (quotes[i] for i in statement.quote_ids):
-            output.append(f'  - {quote.ticker}: "{quote.text}" [10-K](<{quote.url}>)')
+            output.append(
+                f'  - {quote.ticker}: "{markdown_text(quote.text)}" '
+                f"[10-K](<{quote.url}>)"
+            )
     if cited:
         shown = [row for row in comparison.rows if row.id in cited]
     else:
@@ -333,12 +362,12 @@ def render_peer_comparison(comparison: PeerComparison) -> str:
         output.extend(f"- {ticker}: <{url}>" for ticker, url in urls)
     if comparison.unanswered:
         output.extend(["", "## Not answered", ""])
-        output.extend(f"- {item}" for item in comparison.unanswered)
+        output.extend(f"- {markdown_text(item)}" for item in comparison.unanswered)
     if comparison.estimated_cost_usd:
         output.extend(
             ["", f"Estimated Gemini cost: ${comparison.estimated_cost_usd:.3f}"]
         )
     if comparison.notes:
         output.extend(["", "## Notes", ""])
-        output.extend(f"- {note}" for note in comparison.notes)
+        output.extend(f"- {markdown_text(note)}" for note in comparison.notes)
     return "\n".join(output) + "\n"

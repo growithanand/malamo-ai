@@ -50,6 +50,7 @@ from starlette.middleware import Middleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
+from starlette.types import Message as ASGIMessage
 
 from malamo.agent import DEFAULT_RUN_STORE, semantic_search, start_run
 from malamo.agent_requirements import issuers_named, read_directory
@@ -73,6 +74,8 @@ from malamo.sec import (
 HOST = "127.0.0.1"
 RPC_PATH = "/a2a"
 TOKEN_SETTING = "MALAMO_A2A_TOKEN"
+# A question has at most 600 characters; the rest leaves room for the envelope.
+MAX_BODY_BYTES = 64 * 1024
 
 
 class FilingRequest(BaseModel):
@@ -364,7 +367,42 @@ class BearerToken:
                 )
                 await response(scope, receive, send)
                 return
+            # The A2A SDK logs request headers at debug level.
+            headers = [h for h in scope["headers"] if h[0] != b"authorization"]
+            scope = scope | {"headers": headers}
         await self.app(scope, receive, send)
+
+
+class BodyLimit:
+    """Refuse a request body far larger than any question."""
+
+    def __init__(self, app: ASGIApp, max_bytes: int = MAX_BODY_BYTES) -> None:
+        self.app = app
+        self.max_bytes = max_bytes
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        body, more = b"", True
+        while more:
+            message = await receive()
+            if message["type"] == "http.disconnect":
+                return
+            body += message.get("body", b"")
+            more = message.get("more_body", False)
+            if len(body) > self.max_bytes:
+                response = JSONResponse(
+                    {"error": f"Send at most {self.max_bytes} bytes."}, status_code=413
+                )
+                await response(scope, receive, send)
+                return
+        unread = [{"type": "http.request", "body": body, "more_body": False}]
+
+        async def replay() -> ASGIMessage:
+            return unread.pop() if unread else await receive()
+
+        await self.app(scope, replay, send)
 
 
 def create_app(research: FilingResearch, token: str, port: int) -> Starlette:
@@ -384,6 +422,7 @@ def create_app(research: FilingResearch, token: str, port: int) -> Starlette:
         middleware=[
             Middleware(TrustedHostMiddleware, allowed_hosts=[HOST, "localhost"]),
             Middleware(BearerToken, token=token),
+            Middleware(BodyLimit),
         ],
     )
 

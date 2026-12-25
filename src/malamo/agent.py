@@ -33,6 +33,7 @@ from malamo.agent_claims import (
     FindingDraft,
     PartDraft,
     follow_ups,
+    gap_issue,
     summary_issue,
     validate_final,
 )
@@ -84,6 +85,7 @@ from malamo.gemini import (
     estimate_gemini_cost,
     request_json,
 )
+from malamo.published_text import text_issue
 from malamo.sec import TICKERS_URL, SecError, SecSource
 
 WORKFLOW_VERSION = "adaptive-research-v3"
@@ -1060,6 +1062,9 @@ def _check_action(
         return "A final answer must include findings, or abstain instead."
     if action.action not in {"annual_financials", "filing_search"}:
         return None
+    if issue := text_issue(action.purpose, may_decline=True):
+        # The purpose is shown while the run works and in its trace.
+        return f"The purpose {issue}."
     gaps = {gap["id"] for gap in state["gaps"]}
     if action.action in used and action.gap_id not in gaps:
         # Seen live: Gemini chose a useful narrower follow-up but named no gap.
@@ -1668,7 +1673,15 @@ def _build_report(
             for part in parts
             if part.origin == "question" and part.status != "answered"
         )
-        agent.unknowns, agent.limitations = final.unknowns, final.limitations
+        for gaps, published in (
+            (final.unknowns, agent.unknowns),
+            (final.limitations, agent.limitations),
+        ):
+            for gap in gaps:
+                if issue := gap_issue(gap, evidence):
+                    rejected.append(f"A stated gap was removed: it {issue}.")
+                else:
+                    published.append(gap)
         if findings and final.summary:
             issue = summary_issue(final.summary, findings, evidence, scope, directory)
             if issue:
@@ -1708,8 +1721,8 @@ def _build_report(
         )
         report.status = status
         report.notes.extend(rejected)
-        report.notes.extend(f"Unknown: {item}" for item in final.unknowns)
-        report.notes.extend(final.limitations)
+        report.notes.extend(f"Unknown: {item}" for item in agent.unknowns)
+        report.notes.extend(agent.limitations)
     elif state["phase"] == "interrupted":
         agent.stop_reason = state["stop_reason"]
         agent.stop_detail = state["stop_detail"]

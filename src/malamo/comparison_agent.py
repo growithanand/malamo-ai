@@ -12,14 +12,7 @@ from typing import Annotated, TypedDict
 from uuid import uuid4
 
 import httpx
-from a2a.client import (
-    A2ACardResolver,
-    AuthInterceptor,
-    Client,
-    ClientConfig,
-    ClientFactory,
-    InMemoryContextCredentialStore,
-)
+from a2a.client import Client
 from a2a.client.client import ClientCallContext
 from a2a.helpers import get_data_parts, get_message_text, new_data_part
 from a2a.types.a2a_pb2 import (
@@ -34,6 +27,7 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.types import Send
 from pydantic import BaseModel, Field, ValidationError
 
+from malamo.a2a_client import UntrustedServer, connect
 from malamo.evidence import Investigation
 from malamo.gemini import (
     DEFAULT_MODEL,
@@ -52,8 +46,10 @@ from malamo.peer_comparison import (
     compare_figures,
     display,
     render_peer_comparison,
+    report_issue,
     statement_issue,
 )
+from malamo.published_text import text_issue
 
 PROMPT_VERSION = "company-comparison-v1"
 TOKEN_SETTING = "MALAMO_A2A_TOKEN"
@@ -148,17 +144,22 @@ async def research_company(
                 elif event.HasField("artifact_update"):
                     artifact = event.artifact_update.artifact
                     [data] = get_data_parts(artifact.parts)
-                    result.report = Investigation.model_validate(data)
-                    result.unanswered = list(artifact.metadata["unanswered"])
+                    report = Investigation.model_validate(data)
+                    if issue := report_issue(report, task.question):
+                        raise ValueError(issue)
+                    result.unanswered = [
+                        str(part) for part in artifact.metadata["unanswered"]
+                    ]
+                    result.report = report
     except TimeoutError:
         result.message = f"MALAMO did not finish within {timeout:.0f} seconds."
         state = TaskState.TASK_STATE_UNSPECIFIED
     except (A2AError, httpx.HTTPError) as exc:
         result.message = f"The connection to MALAMO failed: {exc}"
         return result
-    except ValidationError:
-        result.message = "MALAMO returned a report this agent cannot read."
-        result.report = None
+    except (KeyError, TypeError, ValueError):
+        # A reply from another program can have any shape.
+        result.message = "MALAMO returned a report this agent cannot use."
         return result
     if state == TaskState.TASK_STATE_COMPLETED and result.report:
         result.status = result.report.status
@@ -287,7 +288,12 @@ class ComparisonAgent:
                 notes.append(f"A statement was removed because it {issue}.")
             else:
                 statements.append(statement)
-        unanswered = list(draft.unanswered)
+        unanswered = []
+        for gap in draft.unanswered:
+            if issue := text_issue(gap, may_decline=True):
+                notes.append(f"An open point was removed because it {issue}.")
+            else:
+                unanswered.append(gap)
         for result in results:
             if result.report is None:
                 unanswered.append(f"{result.company}: {result.message}")
@@ -296,7 +302,7 @@ class ComparisonAgent:
                 unanswered.append(f"{result.company} (partial research): {gaps}")
         if not any(result.report for result in results):
             status = "failed"
-        elif statements and not unanswered:
+        elif statements and not (unanswered or draft.unanswered):
             status = "complete"
         else:
             status = "partial"
@@ -359,25 +365,9 @@ class ComparisonAgent:
         return (await self.graph().ainvoke(state))["comparison"]
 
 
-async def connect(
-    http: httpx.AsyncClient, url: str, token: str
-) -> tuple[Client, ClientCallContext]:
-    """Find MALAMO through its Agent Card and sign requests with the token."""
-    credentials = InMemoryContextCredentialStore()
-    await credentials.set_credentials("comparison", "bearer", token)
-    try:
-        card = await A2ACardResolver(http, url).get_agent_card()
-    except A2AError as exc:
-        raise ComparisonError(f"No A2A server answered at {url}.") from exc
-    client = ClientFactory(ClientConfig(httpx_client=http)).create(
-        card, [AuthInterceptor(credentials)]
-    )
-    return client, ClientCallContext(state={"sessionId": "comparison"})
-
-
 async def _compare(args: argparse.Namespace, token: str, api_key: str):
     async with httpx.AsyncClient(timeout=args.timeout) as http:
-        client, context = await connect(http, args.url, token)
+        client, _, context = await connect(http, args.url, token)
         agent = ComparisonAgent(
             client,
             context,
@@ -422,7 +412,7 @@ def main(argv: list[str] | None = None) -> int:
     sys.stdout.reconfigure(encoding="utf-8")
     try:
         comparison = asyncio.run(_compare(args, token, api_key))
-    except ComparisonError as exc:
+    except (ComparisonError, UntrustedServer) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
     print(
