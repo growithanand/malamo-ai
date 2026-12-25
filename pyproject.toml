@@ -11,6 +11,7 @@ dependencies = [
 
 [project.optional-dependencies]
 a2a = ["a2a-sdk[http-server]>=1.4,<2", "uvicorn>=0.55,<1"]
+compare = ["a2a-sdk>=1.4,<2", "langgraph>=1,<2"]
 gemini = ["google-genai[httpx]>=3,<4"]
 mcp = ["mcp>=2,<3"]
 web = ["starlette>=1.10,<2", "uvicorn>=0.55,<1"]
@@ -18,6 +19,7 @@ web = ["starlette>=1.10,<2", "uvicorn>=0.55,<1"]
 [project.scripts]
 malamo = "malamo.cli:main"
 malamo-a2a = "malamo.a2a_server:main"
+malamo-compare-companies = "malamo.comparison_agent:main"
 malamo-mcp = "malamo.mcp_server:main"
 malamo-web = "malamo.web:main"
 
