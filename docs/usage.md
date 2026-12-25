@@ -179,6 +179,22 @@ This uses the bundled SEC snapshot and the local rules plan, with no Gemini call
 
 The Agent Card is at <http://127.0.0.1:8513/.well-known/agent-card.json>. Send the question as text, or send a data part with `question`, `company` and `as_of`. If the company is missing or unclear, the task enters `INPUT_REQUIRED` and your next message on the same task answers it. Check `status` in the artifact's metadata: a completed task can hold a partial answer. [A2A design](decisions/0014-a2a-server.md)
 
+## Compare two companies
+
+Start the A2A server as above, then run this from a second terminal with the same `MALAMO_A2A_TOKEN`. Without Gemini, name both companies to get their aligned figures from the bundled snapshot.
+
+```powershell
+uv run --locked --extra compare malamo-compare-companies "How did operating cash flow and net income change?" --company MSFT --company AAPL --no-gemini
+```
+
+For a written answer, start the server with `--live` and let Gemini split the question. The comparison agent makes at most two Gemini requests of its own, in addition to the two investigations.
+
+```powershell
+uv run --locked --env-file .env --extra compare --extra gemini malamo-compare-companies "Did Microsoft or Apple turn more of its net income into cash in 2025?"
+```
+
+Progress goes to standard error and the report to standard output; `--format json` prints the full record. The exit codes match the CLI: `0` complete, `3` partial, `1` failed. [Comparison design](decisions/0015-company-comparison-agent.md)
+
 ## Save and resume a fixed-plan investigation
 
 With the fixed plan, pass `--checkpoint` with a new file path to save the research plan, each tool result, and finalization state. The checkpoint retains the issuer, filing cutoff, source provenance, and data mode. Use `resume` with the same path to continue. Once tool collection finishes, resume can retry synthesis from the saved evidence without contacting the SEC. When Gemini is unavailable, the checkpoint can return a partial report with an explicit synthesis interruption. A finalized checkpoint reopens its saved report.
@@ -206,7 +222,7 @@ Coverage is limited to domestic exchange-listed issuers outside SEC SIC codes 60
 
 ```sh
 uv run --locked --offline pytest
-uv run --locked --offline --extra gemini --extra web --extra mcp --extra a2a pytest
+uv run --locked --offline --extra gemini --extra web --extra mcp --extra a2a --extra compare pytest
 uv run --locked --offline ruff check .
 uv run --locked --offline ruff format --check .
 uv run --locked --offline malamo evaluate

@@ -1,6 +1,6 @@
 # ADR 0014 · A2A server for filing research
 
-Status: accepted (December 24, 2026). Verified offline with recorded SEC data and scripted Gemini replies. It has not been run with live Gemini, and it is not part of the public deployment.
+Status: accepted (December 24, 2026). Verified offline with recorded SEC data and scripted Gemini replies, and in one live run on December 25, 2026: complete in 21 seconds with three Gemini requests, at an estimated $0.05 excluding embeddings. It is not part of the public deployment.
 
 ## Context
 
@@ -21,7 +21,7 @@ Add `malamo-a2a` (`src/malamo/a2a_server.py`), a separate process built on `a2a-
 
 - **Company.** The company comes from the `company` field or from a name in the question, matched against the SEC directory in Python. No match, or more than one, is asked about before any Gemini request. MALAMO does not pick the closest spelling.
 - **Artifact.** It holds the Markdown report and the full `Investigation` as JSON, so a caller can check each finding against its evidence record and SEC URL.
-- **Progress.** Committed run events become status messages: the filings found, the purpose of each tool call and the start of the final answer.
+- **Progress.** Committed run events become status messages: the filings found, the purpose of each tool call, and each time Gemini reviews the evidence or writes the final answer.
 - **Cancelling.** A run commits an event before each Gemini request. The server checks for cancellation there, so a request already in flight finishes but the next one is not sent.
 - **Access.** The server binds to 127.0.0.1 only and has no option to change that. Every path except the Agent Card needs a bearer token, and the server does not start without one. Host names other than loopback are refused, which blocks DNS rebinding from a browser.
 - **Spending.** Gemini requests are capped per server process, 40 by default. Embedding requests keep their own caps per investigation.

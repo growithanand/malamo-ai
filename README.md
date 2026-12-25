@@ -95,7 +95,7 @@ How far to trust this:
 
 | What | How | Result |
 | --- | --- | --- |
-| Code | 599 pytest tests, lint and format checks, and offline CLI runs, on Linux and Windows | [CI workflow](.github/workflows/ci.yml) |
+| Code | 617 pytest tests, lint and format checks, and offline CLI runs, on Linux and Windows | [CI workflow](.github/workflows/ci.yml) |
 | Retrieval regression | The keyword baseline is recomputed on every CI run and compared with the stored record | [baseline](evals/results/retrieval-baseline.json) |
 | Live agent | 9 runs over 5 cases on December 9, 2026, with an approved budget; $0.255 in total | 5 complete, 3 partial (including 1 correct abstention), 1 stopped by the request cap. Every published figure was correct. [Details and failures](docs/evaluation-adaptive.md#results-december-9-2026) |
 | Fixed-plan workflow | Benchmarks, extraction fixes and release comparisons | [docs/evaluation.md](docs/evaluation.md) |
@@ -153,11 +153,13 @@ The dense and hybrid retrieval comparisons need Gemini embeddings. The embedding
 
 `malamo-a2a` serves the research agent over the [Agent2Agent protocol](https://a2a-protocol.org). A calling agent finds the skill in the Agent Card, sends a question, follows the progress messages and receives a report with its citations. If the company is unclear, the task pauses and asks. A partial answer is labelled partial and lists the unanswered parts.
 
-The server runs on the local machine only, requires a token, and is not part of the public deployment. It has been tested with recorded SEC data and scripted Gemini replies, not yet with live Gemini. [Setup](docs/usage.md#a2a-server) · [Design](docs/decisions/0014-a2a-server.md)
+The server runs on the local machine only, requires a token, and is not part of the public deployment. One live run on December 25, 2026 returned a complete answer in 21 seconds at an estimated cost of $0.05. The automated tests use recorded SEC data and scripted Gemini replies. [Setup](docs/usage.md#a2a-server) · [Design](docs/decisions/0014-a2a-server.md)
+
+`malamo-compare-companies` is one such caller. For a question such as "Did Microsoft or Apple turn more of its net income into cash in 2025?", it sends MALAMO one task per company, runs them in parallel, and aligns the figures in Python. Gemini then writes a short answer that may cite rows but not write figures, and unsupported statements are removed. If one company fails, the result is partial and says why. The comparison has been tested with scripted Gemini replies, not yet live. [Usage](docs/usage.md#compare-two-companies) · [Design](docs/decisions/0015-company-comparison-agent.md)
 
 ## Limitations
 
-- **Scope.** Annual 10-K filings of domestic, exchange-listed issuers outside finance, insurance and real estate. No market data. One company per investigation.
+- **Scope.** Annual 10-K filings of domestic, exchange-listed issuers outside finance, insurance and real estate. No market data. One company per investigation; comparisons of two companies combine two investigations.
 - **Answer quality.** Live quality was measured on a small set of cases. Citation checks do not prove that a generated claim is correct.
 - **Provider timeouts.** Gemini requests can time out. When that happens the run ends as an interruption or a partial report with the collected evidence kept, and it can be resumed. Some investigations therefore need a second attempt.
 - **Production check outstanding.** The deployment smoke test includes confirming that a live filing search uses hybrid retrieval without falling back to keywords. That check has not been recorded yet.
@@ -166,4 +168,4 @@ The server runs on the local machine only, requires a token, and is not part of 
 
 ## Technology
 
-Python 3.13, Pydantic, Starlette and Uvicorn, SQLite, the Google Gen AI SDK (Gemini models and embeddings), SEC EDGAR APIs, and a front end in plain HTML, CSS and JavaScript. An MCP server exposes filing search to MCP clients, and an A2A server lets other agents request a full investigation. Design decisions, evaluation protocols and results are recorded in the [decision records](docs/decisions/) and [evaluation notes](docs/evaluation.md).
+Python 3.13, Pydantic, Starlette and Uvicorn, SQLite, the Google Gen AI SDK (Gemini models and embeddings), SEC EDGAR APIs, and a front end in plain HTML, CSS and JavaScript. An MCP server exposes filing search to MCP clients, and an A2A server lets other agents request a full investigation. A LangGraph agent uses it to compare two companies. Design decisions, evaluation protocols and results are recorded in the [decision records](docs/decisions/) and [evaluation notes](docs/evaluation.md).
