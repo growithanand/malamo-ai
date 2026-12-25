@@ -61,6 +61,11 @@ class Statement(BaseModel):
     quote_ids: list[str] = Field(default_factory=list, max_length=3)
 
 
+class RemovedStatement(BaseModel):
+    text: str
+    reason: str
+
+
 class CompanyResult(BaseModel):
     """What MALAMO returned for one company."""
 
@@ -87,8 +92,11 @@ class PeerComparison(BaseModel):
     rows: list[ComparisonRow] = Field(default_factory=list)
     quotes: list[Quote] = Field(default_factory=list)
     statements: list[Statement] = Field(default_factory=list)
+    removed: list[RemovedStatement] = Field(default_factory=list)
     unanswered: list[str] = Field(default_factory=list)
     notes: list[str] = Field(default_factory=list)
+    # Both investigations and this agent's own requests; None when any is unknown.
+    estimated_cost_usd: Decimal | None = None
 
 
 def _financials(result: CompanyResult) -> FinancialReport | None:
@@ -206,13 +214,14 @@ _LOWER = re.compile(r"\b(?:less|lower|smaller)\b", re.I)
 _NEGATED = re.compile(r"\b(?:not|no|neither)\b.*\b(?:more|higher|less|lower)\b", re.I)
 
 
-def _subject(text: str, names: dict[str, str]) -> str | None:
-    """The ticker of the company a statement starts with."""
+def _mentions(text: str, names: dict[str, str]) -> dict[str, int]:
+    """Where each company named in a statement first appears, by ticker."""
+    found = {}
     for ticker, name in names.items():
-        for alias in (name, name.split()[0], ticker):
-            if re.match(rf"{re.escape(alias)}(?!\w)", text, re.I):
-                return ticker
-    return None
+        aliases = "|".join(map(re.escape, (name, name.split()[0], ticker)))
+        if match := re.search(rf"(?<!\w)(?:{aliases})(?!\w)", text, re.I):
+            found[ticker] = match.start()
+    return found
 
 
 def statement_issue(
@@ -241,10 +250,15 @@ def statement_issue(
     more, less = _HIGHER.search(statement.text), _LOWER.search(statement.text)
     if not (more or less):
         return None
+    mentioned = _mentions(statement.text, names)
     if not statement.rows:
+        # "Higher receipts" in one company's quoted explanation compares years.
+        quoted = {q.ticker for q in quotes if q.id in statement.quote_ids}
+        if len(quoted) == 1 and mentioned.keys() <= quoted:
+            return None
         return "compares the companies without citing a figure"
     leaders = {claim.higher for claim in statement.rows}
-    subject = _subject(statement.text, names)
+    subject = next((t for t, position in mentioned.items() if position == 0), None)
     if (
         subject
         and len(leaders) == 1
@@ -320,6 +334,10 @@ def render_peer_comparison(comparison: PeerComparison) -> str:
     if comparison.unanswered:
         output.extend(["", "## Not answered", ""])
         output.extend(f"- {item}" for item in comparison.unanswered)
+    if comparison.estimated_cost_usd:
+        output.extend(
+            ["", f"Estimated Gemini cost: ${comparison.estimated_cost_usd:.3f}"]
+        )
     if comparison.notes:
         output.extend(["", "## Notes", ""])
         output.extend(f"- {note}" for note in comparison.notes)

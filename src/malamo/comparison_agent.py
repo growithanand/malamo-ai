@@ -5,7 +5,8 @@ import asyncio
 import os
 import sys
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from decimal import Decimal
 from operator import add
 from typing import Annotated, TypedDict
 from uuid import uuid4
@@ -34,12 +35,18 @@ from langgraph.types import Send
 from pydantic import BaseModel, Field, ValidationError
 
 from malamo.evidence import Investigation
-from malamo.gemini import DEFAULT_MODEL, GeminiRequestError, request_json
+from malamo.gemini import (
+    DEFAULT_MODEL,
+    GeminiRequestError,
+    estimate_gemini_cost,
+    request_json,
+)
 from malamo.peer_comparison import (
     CompanyResult,
     ComparisonRow,
     PeerComparison,
     Quote,
+    RemovedStatement,
     Statement,
     collect_quotes,
     compare_figures,
@@ -180,10 +187,12 @@ class ComparisonAgent:
     transport: httpx.BaseTransport | None = None
     timeout: float = 120
     on_progress: Callable[[str], None] = lambda text: None
+    costs: list[Decimal | None] = field(default_factory=list)
 
     async def _ask_gemini[T: BaseModel](
         self, schema: type[T], instructions: str, payload: dict[str, object]
     ) -> T:
+        self.costs.append(None)
         reply = await asyncio.to_thread(
             request_json,
             self.api_key,
@@ -195,6 +204,7 @@ class ComparisonAgent:
             max_output_tokens=2_048,
             transport=self.transport,
         )
+        self.costs[-1] = estimate_gemini_cost(reply.usage)
         return schema.model_validate_json(reply.text or "")
 
     async def plan(self, state: State) -> State:
@@ -266,12 +276,14 @@ class ComparisonAgent:
         results = sorted(state["results"], key=lambda r: order.index(r.company))
         names = {r.ticker: r.name for r in results if r.report and r.report.issuer}
         draft = state.get("draft") or Draft(statements=[])
-        statements, notes = [], list(state.get("notes", []))
+        statements, removed = [], []
+        notes = list(state.get("notes", []))
         if not self.api_key:
             notes.append("No written answer: this comparison ran without Gemini.")
         for statement in draft.statements:
             issue = statement_issue(statement, state["rows"], state["quotes"], names)
             if issue:
+                removed.append(RemovedStatement(text=statement.text, reason=issue))
                 notes.append(f"A statement was removed because it {issue}.")
             else:
                 statements.append(statement)
@@ -303,10 +315,22 @@ class ComparisonAgent:
                 rows=state["rows"],
                 quotes=state["quotes"],
                 statements=statements,
+                removed=removed,
                 unanswered=unanswered,
                 notes=notes,
+                estimated_cost_usd=self._total_cost(results),
             )
         }
+
+    def _total_cost(self, results: list[CompanyResult]) -> Decimal | None:
+        costs = list(self.costs)
+        for result in results:
+            agent = result.report.agent if result.report else None
+            if agent:
+                costs.append(agent.usage.estimated_cost_usd)
+            elif result.report is None:
+                costs.append(None)
+        return None if None in costs else sum(costs, Decimal(0))
 
     def graph(self):
         builder = StateGraph(State)

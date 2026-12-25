@@ -23,7 +23,12 @@ from malamo.comparison_agent import (
     connect,
     main,
 )
-from malamo.peer_comparison import render_peer_comparison
+from malamo.peer_comparison import (
+    Quote,
+    Statement,
+    render_peer_comparison,
+    statement_issue,
+)
 
 TOKEN = "test-token"
 URL = "http://127.0.0.1:8513"
@@ -137,6 +142,7 @@ def test_two_malamo_tasks_become_one_cited_comparison(tmp_path):
     assert "133.71% (year to 2025-06-30)" in markdown
     assert "https://" in markdown
     assert "different twelve-month periods" in markdown
+    assert comparison.estimated_cost_usd > 0
     for result in comparison.results:
         run_id = result.report.agent.run_id
         assert RunStore(tmp_path / "runs.sqlite").exists(run_id)
@@ -204,8 +210,34 @@ def test_an_unsupported_statement_is_removed_and_disclosed(tmp_path, change, rea
     comparison = compare(server(tmp_path), Policy(decide))
     assert comparison.statements == []
     assert comparison.status == "partial"
-    assert any(reason in note for note in comparison.notes), comparison.notes
+    [removed] = comparison.removed
+    assert reason in removed.reason and removed.text
+    assert any(reason in note for note in comparison.notes)
     assert comparison.rows
+
+
+MSFT_QUOTE = (
+    "Cash from operations increased $17.6 billion to $136.2 billion for fiscal "
+    "year 2025, primarily due to an increase in cash received from customers"
+)
+
+
+@pytest.mark.parametrize(
+    ("text", "issue"),
+    [
+        ("Microsoft's management cites higher cash received from customers.", None),
+        ("Management cites higher cash received from customers.", None),
+        (
+            "Microsoft received more cash from customers than Apple.",
+            "compares the companies without citing a figure",
+        ),
+    ],
+)
+def test_one_company_explaining_its_own_change_is_not_a_comparison(text, issue):
+    quote = Quote(id="Q1", ticker="MSFT", text=MSFT_QUOTE, url="https://www.sec.gov/")
+    names = {"MSFT": "MICROSOFT CORP", "AAPL": "Apple Inc."}
+    statement = Statement(text=text, quote_ids=["Q1"])
+    assert statement_issue(statement, [], [quote], names) == issue
 
 
 @pytest.mark.parametrize(
