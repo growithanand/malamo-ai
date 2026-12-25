@@ -70,15 +70,15 @@ A finding is removed if:
 - its text names another company from the SEC directory as the subject ("Apple's net income…" on Microsoft evidence);
 - it cites the wrong kind of evidence for its type, or a management explanation's quote is not in a cited passage;
 - its text names a fiscal year absent from the cited evidence, or it uses figures outside the fiscal targets (when one year is requested, the year before it may be cited alongside it);
-- **a figure in its prose does not bind to one directly cited claim** with all of the following:
+- **a figure in its prose does not bind to one cited claim** with all of the following:
   - the metric named nearest the figure (or carried from the previous clause);
-  - the fiscal year written nearest it (for a level) or its comparison endpoints (for a change);
+  - the fiscal year written right after it or else nearest it (for a level; a year after "from" is the base of a change and does not date the figure) or its comparison endpoints (for a change);
   - the figure type its wording implies ("by $X" or "change" is a change; "was $X" or "to $X" is a level);
   - its explicit sign and the direction word next to it;
   - its magnitude within display rounding and its unit.
 
-  Calculation inputs, citation order and an unrelated matching number in another cited record cannot satisfy the binding. Figures may also come from the text of a cited filing passage.
-- a direction word contradicts the cited trend of the metric it is attached to, from a cited change or two cited levels. Negation counts only on the next word or the one after. This applies to interpretations too.
+  Calculation inputs cannot satisfy the binding, except the start and end values of a cited change when the text gives their fiscal year. Citation order and an unrelated matching number in another cited record cannot satisfy the binding. Figures may also come from the text of a cited filing passage.
+- a direction word contradicts the cited trend of the metric it is attached to, from a cited change or two cited levels. "Cash conversion" is checked as operating cash flow divided by net income, computed from the cited records, and is rejected if they do not establish a direction. Negation counts only on the next word or the one after. This applies to interpretations too.
 - an arithmetic finding attributes a cause, or a non-management finding draws an unqualified conclusion about financial position.
 
 **Rendering from records.** The published text of an accepted fact or calculation is rendered by Python from the cited records, for example "Free cash flow decreased by $2.460 billion from fiscal 2024 to fiscal 2025." Gemini's validated wording is kept as `stated`, and `verified` lists each record's exact value and ID. Interpretations and management explanations keep Gemini's text, which has passed the same binding.

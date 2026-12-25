@@ -1,6 +1,6 @@
 # ADR 0015 · Company comparison agent over A2A
 
-Status: accepted (December 25, 2026). Verified offline with recorded SEC data and scripted Gemini replies. Run live once, with a partial result: see [First live run](#first-live-run).
+Status: accepted (December 25, 2026). Verified offline with recorded SEC data and scripted Gemini replies. Run live twice: see [Live runs](#live-runs).
 
 ## Context
 
@@ -34,7 +34,11 @@ A comparison is complete only if both investigations are complete, at least one 
 - LangGraph provides the parallel fan-out, the merge of both results and the conditional step. The single-agent loop in MALAMO keeps its own runner, which owns budgets and recovery.
 - The comparison agent could have called `start_run` directly. Going through A2A keeps it independent of MALAMO's internals and exercises the protocol with a real client.
 
-## First live run
+## Live runs
+
+Both runs asked the same question on the same day, so they show that the fixes work on this question, not how often a comparison succeeds.
+
+### First run
 
 On December 25, 2026 the agent was asked whether Microsoft or Apple turned more of its net income into operating cash in fiscal 2025, and what each management said drove its operating cash flow. It took 36 seconds and cost an estimated $0.10, plus its own two requests, which were not recorded.
 
@@ -44,7 +48,17 @@ The figures were correct: 133.71% for Microsoft and 99.53% for Apple. The explan
 - **One explanation covered two metrics.** The question asked only what drove operating cash flow, but the requirement also included net income. An explanation now covers the metrics named in its own part of the question.
 - **A quoted explanation was read as a comparison.** Microsoft's verified quote was found, but the statement citing it was removed for using a comparative word without a row. That rule now applies only when the statement concerns both companies.
 
-Two searches of Apple's 10-K returned no explanation of operating cash flow. Whether the filing contains one has not been checked. Removed statements and the total estimated cost are now recorded in the output. The fixes have been tested offline, not in a second live run.
+Two searches of Apple's 10-K returned no explanation of operating cash flow. Removed statements and the total estimated cost are now recorded in the output.
+
+### Second run
+
+With those fixes, the same question took 41 seconds and cost an estimated $0.11. The figures were the same, Microsoft's explanation was answered with an exact quote from its 10-K, and no statement was removed from the comparison. The result was still partial because no explanation was found for Apple. A manual search of its fiscal 2025 10-K for "operating activities", "operating cash" and "cash generated" found the figures but no explanation.
+
+MALAMO also removed correct text from the two company reports, for three reasons that have since been corrected and tested offline:
+
+- **A change without its endpoints.** "Net income increased by $13,696 million from $88,136 million" cited only the change. The start and end values of a cited change now count as cited when the text gives their fiscal year.
+- **The base year read as the figure's year.** In "$112,010 million (up 19.5% from fiscal 2024)", the figure was assigned to 2024.
+- **Cash conversion read as net income.** "Lower cash conversion relative to net income" was rejected because net income rose. The ratio is now computed from the cited records and its direction checked.
 
 ## Limitations
 
