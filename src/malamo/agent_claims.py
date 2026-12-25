@@ -7,7 +7,7 @@ Gemini chooses which findings to make. Python decides what they may say:
   or a change between two), verified fiscal period or comparison endpoints,
   unit and signed value.
 * Every figure written in a finding's prose must bind to one directly cited
-  claim with the metric named next to it, the fiscal year written next to it,
+  claim, or to the dated start or end value of a cited change, with the metric named next to it, the fiscal year written next to it,
   the figure type its wording implies, its sign and direction, and its
   magnitude within display rounding. Citation order and unrelated matching
   numbers cannot satisfy the binding.
@@ -19,7 +19,7 @@ Gemini chooses which findings to make. Python decides what they may say:
 """
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from decimal import Decimal, InvalidOperation
 from typing import Annotated, Any, Literal
@@ -82,6 +82,8 @@ class Claim:
     end: frozenset[int]
     period_start: date | None
     period_end: date | None
+    # The start or end value of a cited change, not cited itself.
+    implied: bool = False
 
     @property
     def labels(self) -> frozenset[int]:
@@ -141,6 +143,24 @@ def claim_of(
         else record.period_start,
         period_end=record.period_end,
     )
+
+
+def _claims(
+    cited: list[EvidenceRecord], evidence: dict[str, EvidenceRecord]
+) -> list[Claim]:
+    """The cited claims, then the start and end values of each cited change."""
+    claims = [c for r in cited if (c := claim_of(r, evidence)) is not None]
+    seen = {c.id for c in claims}
+    for record in cited:
+        if not record.metric or not _base_metric(record.metric)[1]:
+            continue
+        for record_id in record.inputs:
+            if record_id in seen or record_id not in evidence:
+                continue
+            seen.add(record_id)
+            if (claim := claim_of(evidence[record_id], evidence)) is not None:
+                claims.append(replace(claim, implied=True))
+    return claims
 
 
 def _amount(value: Decimal) -> str:
@@ -270,6 +290,15 @@ _ARITHMETIC_CAUSE = re.compile(
     r"caused by)\b",
     re.I,
 )
+# A year right after a figure dates it: "$88.1 billion in fiscal 2024".
+_DATES_FIGURE = re.compile(
+    r"\s*\)?\s*(?:in|for|during)\s+(?:the\s+)?(?:fiscal\s+)?(?:year\s+)?", re.I
+)
+# A year after "from" is the base of a change: "up 19% from fiscal 2024".
+_BASE_YEAR = re.compile(r"\bfrom\s+(?:the\s+)?(?:fiscal\s+)?(?:year\s+)?$", re.I)
+# "Cash conversion" is operating cash flow as a share of net income.
+_CONVERSION = re.compile(r"\bcash conversion\b(?!\s+cycle)", re.I)
+_REFERENCE = re.compile(r"\brelative to\s+(?:its\s+|the\s+)?$", re.I)
 _BROAD = re.compile(
     r"\b(?:financial (?:position|health|strength)|financially (?:stronger|weaker|"
     r"healthier|sound)|balance sheet (?:strength|weakness)|solvency|creditworth\w*)\b",
@@ -287,6 +316,7 @@ class _Number:
     percent: bool
     sign: int
     position: int
+    end: int
 
 
 def _numbers(text: str) -> list[_Number]:
@@ -313,7 +343,14 @@ def _numbers(text: str) -> list[_Number]:
         decimals = len(raw.split(".")[1]) if "." in raw else 0
         unit = Decimal(10) ** -decimals
         found.append(
-            _Number(number * scale, unit * scale / 2, percent, sign, match.start())
+            _Number(
+                number * scale,
+                unit * scale / 2,
+                percent,
+                sign,
+                match.start(),
+                match.end(),
+            )
         )
     return found
 
@@ -326,6 +363,43 @@ def _nearest(position: int, items: list[tuple[int, Any]]) -> Any:
     if not items:
         return None
     return min(items, key=lambda item: abs(item[0] - position))[1]
+
+
+def _level_year(
+    clause: str, number: _Number, years: list[tuple[int, int]]
+) -> tuple[int | None, int | None]:
+    """The year written for an annual figure, or else the earlier year that
+    the figure is compared with."""
+    for position, year in years:
+        if _DATES_FIGURE.fullmatch(clause, number.end, position):
+            return year, None
+    base = [
+        (position, year)
+        for position, year in years
+        if position > number.position and _BASE_YEAR.search(clause[:position])
+    ]
+    own = _nearest(number.position, [y for y in years if y not in base])
+    return own, None if own is not None else _nearest(number.position, base)
+
+
+def _conversion_trend(claims: list[Claim]) -> int:
+    """Direction of operating cash flow to net income between the first and
+    last period that both metrics have, or 0 if it cannot be determined."""
+    values = {
+        (c.metric, c.period_end): c.value
+        for c in claims
+        if c.figure == "level" and c.period_end
+    }
+    shares = [
+        values["operating_cash_flow", end] / income
+        for (metric, end), income in sorted(values.items(), key=lambda v: v[0][1])
+        if metric == "net_income"
+        and income > 0
+        and ("operating_cash_flow", end) in values
+    ]
+    if len(shares) < 2:
+        return 0
+    return (shares[-1] > shares[0]) - (shares[-1] < shares[0])
 
 
 def _directions(clause: str) -> list[tuple[int, int, bool]]:
@@ -421,13 +495,7 @@ def bind_text(text: str, claims: list[Claim], passage_text: str) -> str | None:
                         clause[max(0, number.position - 40) : number.position],
                         re.I,
                     )
-                    number = _Number(
-                        number.value,
-                        number.tolerance,
-                        number.percent,
-                        -1 if negative else 1,
-                        number.position,
-                    )
+                    number = replace(number, sign=-1 if negative else 1)
             elif (
                 carried_figure == "change"
                 and not directions
@@ -439,7 +507,7 @@ def bind_text(text: str, claims: list[Claim], passage_text: str) -> str | None:
                 # continues the previous change.
                 figure = "change"
             clause_figure = figure
-            year = _nearest(number.position, years)
+            year, base_year = _level_year(clause, number, years)
             near = [d for d in directions if abs(d[0] - number.position) <= 60]
             direction = _nearest(number.position, [(d[0], d) for d in near])
             year_set = {y for _, y in years}
@@ -463,8 +531,12 @@ def bind_text(text: str, claims: list[Claim], passage_text: str) -> str | None:
                 if check_figure and claim.figure != figure:
                     return False
                 if check_year:
-                    if claim.figure == "level" and year is not None:
-                        if year not in claim.end:
+                    if claim.figure == "level":
+                        if year is not None and year not in claim.end:
+                            return False
+                        if base_year is not None and max(claim.end) <= base_year:
+                            return False
+                        if claim.implied and year is None:
                             return False
                     if claim.figure == "change" and year_set:
                         if not year_set <= claim.labels:
@@ -500,6 +572,11 @@ def bind_text(text: str, claims: list[Claim], passage_text: str) -> str | None:
                 "percent" if number.percent else "USD",
             )
             if wrong := [c for c in claims if fits(c, check_year=False)]:
+                if wrong[0].figure == "level" and year is None:
+                    return (
+                        f"states {written} without its own fiscal year; the figure is "
+                        f"for {_period(wrong[0].end, wrong[0].period_end)}"
+                    )
                 return (
                     f"assigns {written} to fiscal {year}, but the cited figure is for "
                     f"{_period(wrong[0].end, wrong[0].period_end)}"
@@ -526,8 +603,22 @@ def bind_text(text: str, claims: list[Claim], passage_text: str) -> str | None:
             return (
                 f"states a figure ({written}) that the cited evidence does not support"
             )
+        conversions = [(m.start(), None) for m in _CONVERSION.finditer(clause)]
+        subjects = [
+            m for m in mentions if not _REFERENCE.search(clause[: m[0]])
+        ] + conversions
         for position, sign, negated in directions:
-            metric = _nearest(position, mentions) or carried
+            if conversions and _nearest(position, subjects) is None:
+                trend = _conversion_trend(claims)
+                if not trend and not _CONVERSION.search(passage_text):
+                    return (
+                        "states a direction for cash conversion that the cited "
+                        "evidence does not establish"
+                    )
+                if trend and trend not in _allowed(sign, negated):
+                    return "states the wrong direction for cash conversion"
+                continue
+            metric = _nearest(position, subjects or mentions) or carried
             if metric is None:
                 continue
             trend, change = _trend(metric, claims)
@@ -621,7 +712,7 @@ def finding_issue(
         and not _QUALIFIED.search(finding.text)
     ):
         return "draws a broader financial conclusion than the cited figures support"
-    claims = [c for r in cited if (c := claim_of(r, evidence)) is not None]
+    claims = _claims(cited, evidence)
     passage_text = " ".join([finding.quote or ""] + [r.text or "" for r in passages])
     return bind_text(finding.text, claims, passage_text)
 
@@ -656,7 +747,7 @@ def summary_issue(
             return f"mentions {year}, a period absent from the validated findings"
     if _BROAD.search(text) and not _QUALIFIED.search(text):
         return "draws a broader financial conclusion than the cited figures support"
-    claims = [c for r in cited if (c := claim_of(r, evidence)) is not None]
+    claims = _claims(cited, evidence)
     passages = " ".join(
         [f.quote or "" for f in findings]
         + [r.text or "" for r in cited if r.kind == "filing_passage"]

@@ -381,6 +381,7 @@ OCF_2025 = f"fact:{MSFT_2025}:operating_cash_flow:2025-06-30"
 NI_2024 = f"fact:{MSFT_2025}:net_income:2024-06-30"
 NI_2025 = f"fact:{MSFT_2025}:net_income:2025-06-30"
 FCF_CHANGE = change_id("free_cash_flow")
+NI_CHANGE = change_id("net_income")
 
 
 @pytest.mark.parametrize("order", [1, -1], ids=["cited-in-order", "cited-reversed"])
@@ -467,6 +468,54 @@ FCF_CHANGE = change_id("free_cash_flow")
             "Higher operating cash flow did not offset the larger rise in capital expenditure.",
             [change_id("operating_cash_flow"), change_id("capital_expenditure")],
             True,
+        ),
+        # Seen live: a cited change with its start and end values.
+        (
+            "calculation",
+            "Net income increased by $13,696 million from $88,136 million in fiscal "
+            "2024 to $101,832 million in fiscal 2025.",
+            [NI_CHANGE],
+            True,
+        ),
+        (
+            "calculation",
+            "Net income increased by $13,696 million from $101,832 million in fiscal "
+            "2024 to $88,136 million in fiscal 2025.",
+            [NI_CHANGE],
+            False,
+        ),
+        ("calculation", "Net income was $88,136 million.", [NI_CHANGE], False),
+        # Seen live: the year after "from" belongs to the change.
+        (
+            "interpretation",
+            "Net income was $101,832 million (up $13,696 million from fiscal 2024).",
+            [NI_2025, NI_CHANGE],
+            True,
+        ),
+        (
+            "interpretation",
+            "Net income was $88,136 million (up $13,696 million from fiscal 2024).",
+            [NI_2024, NI_CHANGE],
+            False,
+        ),
+        # Seen live: the direction of cash conversion, not of net income.
+        (
+            "interpretation",
+            "This indicates lower cash conversion relative to net income.",
+            [NI_CHANGE, change_id("operating_cash_flow")],
+            True,
+        ),
+        (
+            "interpretation",
+            "This indicates higher cash conversion relative to net income.",
+            [NI_CHANGE, change_id("operating_cash_flow")],
+            False,
+        ),
+        (
+            "interpretation",
+            "This indicates lower cash conversion relative to net income.",
+            [NI_CHANGE],
+            False,
         ),
     ],
 )
