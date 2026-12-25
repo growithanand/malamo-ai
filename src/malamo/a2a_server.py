@@ -154,11 +154,13 @@ def identify_company(index: Document, request: FilingRequest) -> str:
 def _progress_text(event: RunEvent) -> str | None:
     if event.type == "scope_resolved":
         issuer, filings = event.data["issuer"], event.data["filings"]
-        return f"Found {len(filings)} annual filings for {issuer['name']}."
+        return f"Found {len(filings)} annual filings for {issuer['name'].rstrip('.')}."
     if event.type == "tool_started":
         return event.data["purpose"]
-    if event.type == "decision_requested" and event.data["finalize_only"]:
-        return "Writing the final answer."
+    if event.type == "decision_requested" and event.data["visible_evidence_ids"]:
+        if event.data["finalize_only"]:
+            return "Writing the final answer."
+        return "Reviewing the evidence to continue or answer."
     return None
 
 
