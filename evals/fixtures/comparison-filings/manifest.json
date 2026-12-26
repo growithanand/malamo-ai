@@ -1,0 +1,15 @@
+{
+  "as_of": "2025-11-01",
+  "documents": {
+    "https://www.sec.gov/files/company_tickers.json": {
+      "file": "company_tickers.json",
+      "retrieved_at": "2026-12-05T11:44:43.114955Z",
+      "sha256": "9574af0a13e5af6bc429d7c710d3b7acfbad9ef6f88f512df5b9b4eff07a5321"
+    },
+    "https://data.sec.gov/api/xbrl/companyfacts/CIK0001018724.json": {
+      "file": "amzn_facts.json",
+      "retrieved_at": "2026-12-05T11:44:43.432087Z",
+      "sha256": "f7b39092581a9ddaf6d657a1bff33830bf10743cc22208d4283dfc062bb99630"
+    }
+  }
+}

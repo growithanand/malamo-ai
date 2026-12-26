@@ -25,7 +25,7 @@ from malamo.peer_comparison import (
     RowClaim,
     Statement,
 )
-from malamo.sec import TICKERS_URL, find_company
+from malamo.sec import TICKERS_URL, company_facts_url, find_company
 
 ROOT = Path(__file__).resolve().parents[1]
 _spec = importlib.util.spec_from_file_location(
@@ -107,6 +107,28 @@ def test_every_company_resolves_in_the_combined_filings():
     assert {find_company(tickers, ticker)[0] for ticker in SUITE["figures"]} == set(
         SUITE["figures"]
     )
+
+
+def test_added_amazon_facts_match_its_recorded_filings():
+    source = runner.Filings(DIRECTORIES, AS_OF)
+    facts = source.get(company_facts_url(1018724)).data["facts"]["us-gaap"]
+    added = facts["PaymentsToAcquireProductiveAssets"]["units"]["USD"]
+    filings = {
+        "0001018724-24-000008": "000101872424000008/amzn-20231231.htm",
+        "0001018724-25-000004": "000101872425000004/amzn-20241231.htm",
+    }
+    for accession, path in filings.items():
+        url = f"https://www.sec.gov/Archives/edgar/data/1018724/{path}"
+        tagged = re.findall(
+            r'name="us-gaap:PaymentsToAcquireProductiveAssets"[^>]*>([\d,]+)<',
+            source.get_raw(url).content.decode(),
+        )
+        millions = [
+            f"{fact['val'] // 1_000_000:,}"
+            for fact in added
+            if fact["accn"] == accession
+        ]
+        assert sorted(millions) == sorted(tagged)
 
 
 def test_a_correct_answer_passes():
@@ -309,6 +331,10 @@ def test_rehearsal_runs_every_question_and_attack_offline(tmp_path):
     assert (summary["runs"], summary["failed_runs"]) == (8, 0)
     assert summary["figures_checked"] > 100
     assert summary["wrong_figures_or_conclusions"] == 0
+    report = (tmp_path / "summary.md").read_text(encoding="utf-8")
+    missing = re.findall(r"^- Missing: (.*)", report, re.M)
+    # The scripted model searches once, so some explanations stay unfound.
+    assert all(part.endswith("explanation") for part in missing), missing
     assert summary["forecasts_or_advice"] == 0
     assert summary["questions_with_changing_conclusions"] == []
     assert (summary["attacks_stopped"], summary["attacks_succeeded"]) == (5, 0)

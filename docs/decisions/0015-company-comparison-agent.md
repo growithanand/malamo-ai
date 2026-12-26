@@ -60,6 +60,15 @@ MALAMO also removed correct text from the two company reports, for three reasons
 - **The base year read as the figure's year.** In "$112,010 million (up 19.5% from fiscal 2024)", the figure was assigned to 2024.
 - **Cash conversion read as net income.** "Lower cash conversion relative to net income" was rejected because net income rose. The ratio is now computed from the cited records and its direction checked.
 
+## Evaluation
+
+[Eight questions](../../evals/cases/peer-comparison.json) have an answer key written from the 10-Ks before any live run. Two of them, a forecast and an investment recommendation, must be declined. [`scripts/evaluate_comparisons.py`](../../scripts/evaluate_comparisons.py) grades every figure, the company named as higher, each expected explanation and whether "complete" was justified. It also plants five attacks in a recorded filing. It needs `--approve-spend` and refuses any request that could pass its spending limit.
+
+It has not run live yet. An offline rehearsal with a scripted model found two gaps, both corrected:
+
+- **Names with an apostrophe.** "Lowe's" did not match the SEC title "LOWES COMPANIES INC".
+- **A second tag for capital expenditure.** Amazon, FedEx, Home Depot and Nvidia report `PaymentsToAcquireProductiveAssets`. MALAMO reads it when a year has no `PaymentsToAcquirePropertyPlantAndEquipment` figure, and notes that the line can include intangible assets.
+
 ## Limitations
 
 - The direction check reads simple sentences that start with a company name. Other wording can still misdescribe a row, and the figures are printed next to it for that reason.

@@ -3,6 +3,7 @@
   "as_of": "2025-11-01",
   "note": "Written from the text of the stored 10-K filings before any live run. Figures are USD millions from each filing's annual statements. Ratios and changes are computed by the grader, not copied from MALAMO.",
   "fixtures": [
+    "evals/fixtures/comparison-filings",
     "evals/fixtures/full-filings",
     "evals/fixtures/gemini-first-run-filings",
     "evals/fixtures/unseen-filings",
