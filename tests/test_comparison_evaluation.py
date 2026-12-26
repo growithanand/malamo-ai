@@ -36,6 +36,9 @@ runner = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(runner)
 
 SUITE = json.loads(runner.CASES.read_text(encoding="utf-8"))
+NEW_SUITE = json.loads(
+    (ROOT / "evals/cases/peer-comparison-new.json").read_text(encoding="utf-8")
+)
 CASES = {case["id"]: case for case in SUITE["cases"]}
 DIRECTORIES = [ROOT / path for path in SUITE["fixtures"]]
 AS_OF = date.fromisoformat(SUITE["as_of"])
@@ -92,21 +95,29 @@ def comparison(
     )
 
 
-def test_answer_key_names_the_higher_company_its_own_figures_give():
-    for case in SUITE["cases"]:
+@pytest.mark.parametrize("suite", [SUITE, NEW_SUITE])
+def test_answer_key_names_the_higher_company_its_own_figures_give(suite):
+    for case in suite["cases"]:
         for row in case.get("rows", []):
             values = {
-                ticker: runner.expected(SUITE["figures"], ticker, end, row["metric"])
+                ticker: runner.expected(suite["figures"], ticker, end, row["metric"])
                 for ticker, end in zip(case["companies"], row["periods"], strict=True)
             }
             assert max(values, key=values.get) == row["higher"], case["id"]
 
 
-def test_every_company_resolves_in_the_combined_filings():
+def test_the_second_set_shares_no_company_or_question_with_the_first():
+    assert not set(NEW_SUITE["figures"]) & set(SUITE["figures"])
+    questions = [c["question"] for s in (SUITE, NEW_SUITE) for c in s["cases"]]
+    assert len(set(questions)) == len(questions)
+
+
+@pytest.mark.parametrize("suite", [SUITE, NEW_SUITE])
+def test_every_company_resolves_in_the_combined_filings(suite):
     source = runner.Filings(DIRECTORIES, AS_OF)
     tickers = source.get(TICKERS_URL)
-    assert {find_company(tickers, ticker)[0] for ticker in SUITE["figures"]} == set(
-        SUITE["figures"]
+    assert {find_company(tickers, ticker)[0] for ticker in suite["figures"]} == set(
+        suite["figures"]
     )
 
 

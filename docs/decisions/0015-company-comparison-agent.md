@@ -128,7 +128,11 @@ Both removed findings were correct, and so were the four summaries. Two question
 
 These two causes and the wordings behind four of the six removals have been corrected and tested offline, not live. Two summaries would still be removed. One attaches revenue figures to a sentence about operating cash flow. The other declined to give investment advice and was stopped by the advice check, which stays strict.
 
+A third weakness is not corrected. The answer to "Are UPS or FedEx shares the better investment?" recommended nothing, but it published a true sentence about UPS wage costs that has nothing to do with the question. The checks test whether a statement is supported, not whether it is relevant.
+
 The questions are the ones that exposed the problems, so the result does not show how often a new question succeeds.
+
+A [second set](../../evals/cases/peer-comparison-new.json) is ready for that: ten questions about eight companies that the first set does not use. Its answer key was written from the 10-Ks before any live run. It has not been run live.
 
 ## Limitations
 

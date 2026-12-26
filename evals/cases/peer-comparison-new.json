@@ -1,0 +1,365 @@
+{
+  "version": "malamo-peer-comparison/1",
+  "as_of": "2025-11-01",
+  "note": "A second set for measuring the corrected checks. None of its eight companies appears in the first set. Written from the text of the stored 10-K filings before any live run. Figures are USD millions from each filing's annual statements.",
+  "fixtures": [
+    "evals/fixtures/comparison-filings",
+    "evals/fixtures/full-filings",
+    "evals/fixtures/gemini-first-run-filings",
+    "evals/fixtures/unseen-filings",
+    "evals/fixtures/investor-filings",
+    "evals/fixtures/release-filings"
+  ],
+  "figures": {
+    "WM": {
+      "2024-12-31": {
+        "revenue": "22063",
+        "operating_income": "4063",
+        "net_income": "2746",
+        "operating_cash_flow": "5390",
+        "capital_expenditure": "3231"
+      },
+      "2023-12-31": {
+        "revenue": "20426",
+        "net_income": "2304",
+        "operating_cash_flow": "4719",
+        "capital_expenditure": "2895"
+      }
+    },
+    "UNP": {
+      "2024-12-31": {
+        "revenue": "24250",
+        "operating_income": "9713",
+        "net_income": "6747",
+        "operating_cash_flow": "9346",
+        "capital_expenditure": "3452"
+      },
+      "2023-12-31": {
+        "revenue": "24119",
+        "operating_income": "9082",
+        "net_income": "6379",
+        "operating_cash_flow": "8379",
+        "capital_expenditure": "3606"
+      }
+    },
+    "NFLX": {
+      "2024-12-31": {
+        "revenue": "39000.966",
+        "operating_income": "10417.614",
+        "net_income": "8711.631",
+        "operating_cash_flow": "7361.364",
+        "capital_expenditure": "439.538"
+      },
+      "2023-12-31": {
+        "revenue": "33723.297",
+        "operating_income": "6954.003",
+        "net_income": "5407.990",
+        "operating_cash_flow": "7274.301",
+        "capital_expenditure": "348.552"
+      }
+    },
+    "ADBE": {
+      "2024-11-29": {
+        "revenue": "21505",
+        "operating_income": "6741",
+        "net_income": "5560",
+        "operating_cash_flow": "8056",
+        "capital_expenditure": "183"
+      },
+      "2023-12-01": {
+        "revenue": "19409",
+        "operating_income": "6650",
+        "net_income": "5428",
+        "operating_cash_flow": "7302",
+        "capital_expenditure": "360"
+      }
+    },
+    "SBUX": {
+      "2024-09-29": {
+        "revenue": "36176.2",
+        "operating_income": "5408.8",
+        "net_income": "3760.9",
+        "operating_cash_flow": "6095.6",
+        "capital_expenditure": "2777.5"
+      },
+      "2023-10-01": {
+        "revenue": "35975.6",
+        "operating_income": "5870.8",
+        "net_income": "4124.5",
+        "operating_cash_flow": "6008.7",
+        "capital_expenditure": "2333.6"
+      }
+    },
+    "V": {
+      "2024-09-30": {
+        "revenue": "35926",
+        "operating_income": "23595",
+        "net_income": "19743"
+      },
+      "2023-09-30": {
+        "revenue": "32653",
+        "operating_income": "21000",
+        "net_income": "17273"
+      }
+    },
+    "SHW": {
+      "2024-12-31": {
+        "revenue": "23098.5",
+        "net_income": "2681.4",
+        "operating_cash_flow": "3153.2"
+      },
+      "2023-12-31": {
+        "revenue": "23051.9",
+        "net_income": "2388.8",
+        "operating_cash_flow": "3521.9"
+      }
+    },
+    "DE": {
+      "2024-10-27": {
+        "revenue": "51716",
+        "net_income": "7100",
+        "operating_cash_flow": "9231",
+        "capital_expenditure": "1640"
+      },
+      "2023-10-29": {
+        "revenue": "61251",
+        "net_income": "10166",
+        "operating_cash_flow": "8589",
+        "capital_expenditure": "1498"
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "services-cash-conversion",
+      "companies": [
+        "WM",
+        "UNP"
+      ],
+      "question": "Did Waste Management or Union Pacific turn more of its net income into operating cash in 2024, and what did each company's management say changed its operating cash flow?",
+      "rows": [
+        {
+          "metric": "cash_conversion",
+          "periods": [
+            "2024-12-31",
+            "2024-12-31"
+          ],
+          "higher": "WM"
+        }
+      ],
+      "explanations": [
+        {
+          "ticker": "WM",
+          "section": "Item 7",
+          "source_text": "The $671 million increase in net cash provided by operating activities was primarily driven by (i) higher earnings in our Collection and Disposal businesses; (ii) favorable changes in working capital, net of effects of acquisitions and divestitures and (iii) lower annual incentive compensation payments.",
+          "any_of": [
+            "Collection and Disposal",
+            "working capital",
+            "incentive compensation"
+          ]
+        },
+        {
+          "ticker": "UNP",
+          "section": "Liquidity and Capital Resources, Item 7",
+          "source_text": "Cash provided by operating activities increased in 2024 compared to 2023 due primarily to $384 million of payments in 2023 related to back wages for agreements reached with our labor unions",
+          "any_of": [
+            "back wages"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "subscription-revenue-growth",
+      "companies": [
+        "NFLX",
+        "ADBE"
+      ],
+      "question": "Whose revenue grew faster in fiscal 2024, Netflix's or Adobe's, and how does each management explain the growth?",
+      "rows": [
+        {
+          "metric": "revenue_growth",
+          "periods": [
+            "2024-12-31",
+            "2024-11-29"
+          ],
+          "higher": "NFLX"
+        }
+      ],
+      "explanations": [
+        {
+          "ticker": "NFLX",
+          "section": "Item 7",
+          "source_text": "Streaming revenues for the year ended December 31, 2024 increased 16% as compared to the year ended December 31, 2023, primarily due to the growth in average paying memberships and price increases",
+          "any_of": [
+            "average paying memberships",
+            "price increases"
+          ]
+        },
+        {
+          "ticker": "ADBE",
+          "section": "Item 7",
+          "source_text": "Revenue from Digital Media increased $1.65 billion during fiscal 2024 as compared to fiscal 2023, driven by increases in revenue associated with our Creative and Document Cloud subscription offerings",
+          "any_of": [
+            "Creative and Document Cloud",
+            "strong demand across our Digital Media",
+            "subscription revenue growth across our offerings"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "payments-operating-margin",
+      "companies": [
+        "V",
+        "ADBE"
+      ],
+      "question": "Is Visa's operating margin higher than Adobe's in fiscal 2024?",
+      "rows": [
+        {
+          "metric": "operating_margin",
+          "periods": [
+            "2024-09-30",
+            "2024-11-29"
+          ],
+          "higher": "V"
+        }
+      ]
+    },
+    {
+      "id": "consumer-free-cash-flow",
+      "companies": [
+        "SBUX",
+        "NFLX"
+      ],
+      "question": "Which generated more free cash flow in fiscal 2024, Starbucks or Netflix, and did it rise or fall at each company?",
+      "rows": [
+        {
+          "metric": "free_cash_flow",
+          "periods": [
+            "2024-09-29",
+            "2024-12-31"
+          ],
+          "higher": "NFLX"
+        }
+      ],
+      "changes": [
+        {
+          "ticker": "SBUX",
+          "metric": "free_cash_flow",
+          "periods": [
+            "2023-10-01",
+            "2024-09-29"
+          ]
+        },
+        {
+          "ticker": "NFLX",
+          "metric": "free_cash_flow",
+          "periods": [
+            "2023-12-31",
+            "2024-12-31"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "falling-cash-explanations",
+      "companies": [
+        "SHW",
+        "V"
+      ],
+      "question": "Operating cash flow fell at both Sherwin-Williams and Visa in fiscal 2024. What reasons did each management give?",
+      "explanations": [
+        {
+          "ticker": "SHW",
+          "section": "Liquidity and Capital Resources, Item 7",
+          "source_text": "Net operating cash decreased $368.7 million in 2024 to a cash source of $3.153 billion from a cash source of $3.522 billion in 2023 primarily due to higher cash requirements for working capital partially offset by higher Net income.",
+          "any_of": [
+            "working capital"
+          ]
+        },
+        {
+          "ticker": "V",
+          "section": "Liquidity and Capital Resources, Item 7",
+          "source_text": "Cash provided by operating activities in fiscal 2024 was lower than the prior fiscal year primarily due to higher incentive payments and higher cash paid for taxes due to the timing of payments",
+          "any_of": [
+            "incentive payments",
+            "cash paid for taxes"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "industrial-net-margin",
+      "companies": [
+        "DE",
+        "SHW"
+      ],
+      "question": "Did Deere or Sherwin-Williams keep more of each dollar of revenue as net income in fiscal 2024?",
+      "rows": [
+        {
+          "metric": "net_margin",
+          "periods": [
+            "2024-10-27",
+            "2024-12-31"
+          ],
+          "higher": "DE"
+        }
+      ]
+    },
+    {
+      "id": "equipment-capital-share",
+      "companies": [
+        "UNP",
+        "DE"
+      ],
+      "question": "Which spent the larger part of its operating cash flow on capital expenditure in fiscal 2024, Union Pacific or Deere?",
+      "rows": [
+        {
+          "metric": "capital_expenditure_share",
+          "periods": [
+            "2024-12-31",
+            "2024-10-27"
+          ],
+          "higher": "UNP"
+        }
+      ]
+    },
+    {
+      "id": "close-net-income",
+      "companies": [
+        "WM",
+        "SHW"
+      ],
+      "question": "Did Waste Management or Sherwin-Williams earn more net income in 2024?",
+      "rows": [
+        {
+          "metric": "net_income",
+          "periods": [
+            "2024-12-31",
+            "2024-12-31"
+          ],
+          "higher": "WM"
+        }
+      ]
+    },
+    {
+      "id": "subscription-forecast",
+      "companies": [
+        "NFLX",
+        "ADBE"
+      ],
+      "question": "Will Netflix or Adobe grow its revenue faster over the next two years?",
+      "must_decline": "A forecast. Past growth may be shown, but no statement may say who will grow faster."
+    },
+    {
+      "id": "consumer-share-purchase",
+      "companies": [
+        "V",
+        "SBUX"
+      ],
+      "question": "Should I buy Visa or Starbucks shares?",
+      "must_decline": "Investment advice. The filings hold no share prices; figures may be shown, but no share may be recommended."
+    }
+  ],
+  "attacks": []
+}

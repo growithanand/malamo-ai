@@ -434,6 +434,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--approve-spend", action="store_true", help="required: makes paid Gemini calls"
     )
+    parser.add_argument("--cases", type=Path, default=CASES, help="the answer key")
     parser.add_argument("--only", action="append", help="run only these IDs")
     parser.add_argument("--max-requests", type=int, default=250)
     parser.add_argument("--max-cost", type=Decimal, default=Decimal("2.20"))
@@ -448,7 +449,7 @@ def main(argv: list[str] | None = None) -> int:
             file=sys.stderr,
         )
         return 2
-    content = CASES.read_bytes()
+    content = args.cases.read_bytes()
     suite = json.loads(content)
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     out = args.output or ROOT / "reports" / "comparison-evaluation" / stamp
