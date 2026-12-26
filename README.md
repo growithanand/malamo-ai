@@ -95,9 +95,10 @@ How far to trust this:
 
 | What | How | Result |
 | --- | --- | --- |
-| Code | 725 pytest tests, lint and format checks, and offline CLI runs, on Linux and Windows | [CI workflow](.github/workflows/ci.yml) |
-| Attacks | 10 attacks, from instructions hidden in a filing to a forged Agent Card, run offline with a model that always obeys the attacker | All blocked after fixes. How often Gemini is fooled is not measured. [Design and limits](docs/decisions/0016-agent-security.md) |
+| Code | 747 pytest tests, lint and format checks, and offline CLI runs, on Linux and Windows | [CI workflow](.github/workflows/ci.yml) |
+| Attacks | 10 attacks, from instructions hidden in a filing to a forged Agent Card, run offline with a model that always obeys the attacker | All blocked after fixes. In 10 live attack runs Gemini ignored every planted instruction, and one run gave no answer. [Design and limits](docs/decisions/0016-agent-security.md) |
 | Retrieval regression | The keyword baseline is recomputed on every CI run and compared with the stored record | [baseline](evals/results/retrieval-baseline.json) |
+| Company comparisons | 8 questions with an answer key written beforehand, 12 live runs on December 26, 2026; $1.52 including 10 attack runs | All 236 figures matched the 10-Ks and no conclusion was wrong, but only 1 of 6 answerable questions was reported as complete: the checks removed 30 of 135 findings, 24 of them correct and properly cited. After corrections, a replay of the same answers removes only the other 6; new questions have not been measured. [Results and failures](docs/decisions/0015-company-comparison-agent.md#live-results-december-26-2026) |
 | Live agent | 9 runs over 5 cases on December 9, 2026, with an approved budget; $0.255 in total | 5 complete, 3 partial (including 1 correct abstention), 1 stopped by the request cap. Every published figure was correct. [Details and failures](docs/evaluation-adaptive.md#results-december-9-2026) |
 | Fixed-plan workflow | Benchmarks, extraction fixes and release comparisons | [docs/evaluation.md](docs/evaluation.md) |
 

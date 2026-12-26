@@ -17,7 +17,7 @@ The normal live investigation in the CLI and the Starlette workspace is now an a
 | `finish` with findings, parts, unknowns and limitations | Validate every finding and build the report. |
 | `abstain` with the unknowns | Finish with a qualified partial and the stated gaps. |
 
-Gemini never names the issuer or the cutoff. Before the first model call, Python resolves the issuer, the eligible annual 10-Ks filed by the cutoff, and the fiscal-year labels those filings cover (`RunScope`). Tool arguments can only pick within that scope: two consecutive fiscal years, a listed accession, a covered fiscal year, filing sections and metric names from fixed lists. Anything else is rejected with a structured error category before any SEC read. A reply that names a company, ticker, CIK or issuer is rejected as out of scope rather than silently ignored.
+Gemini never names the issuer or the cutoff. Before the first model call, Python resolves the issuer, the eligible annual 10-Ks filed by the cutoff, and the fiscal-year labels those filings cover (`RunScope`). Tool arguments can only pick within that scope: two consecutive fiscal years (one year is paired with the year before it), a listed accession, a covered fiscal year, filing sections and metric names from fixed lists. Anything else is rejected with a structured error category before any SEC read. A reply that names a company, ticker, CIK or issuer is rejected as out of scope rather than silently ignored.
 
 ### Request scope: requirements, fiscal targets and issuer
 
@@ -77,8 +77,8 @@ A finding is removed if:
   - its explicit sign and the direction word next to it;
   - its magnitude within display rounding and its unit.
 
-  Calculation inputs cannot satisfy the binding, except the start and end values of a cited change when the text gives their fiscal year. Citation order and an unrelated matching number in another cited record cannot satisfy the binding. Figures may also come from the text of a cited filing passage.
-- a direction word contradicts the cited trend of the metric it is attached to, from a cited change or two cited levels. "Cash conversion" is checked as operating cash flow divided by net income, computed from the cited records, and is rejected if they do not establish a direction. Negation counts only on the next word or the one after. This applies to interpretations too.
+  Calculation inputs satisfy the binding only when the text gives their fiscal year. "From A to B" must run from the earlier value to the later one. Citation order and an unrelated matching number in another cited record cannot satisfy the binding. Figures may also come from the text of a cited filing passage, with no more digits than it prints, unless they are written as the start or end value of a cited metric.
+- a direction word contradicts the cited trend of the metric it is attached to, from a cited change or two cited levels. "Cash conversion" is checked as operating cash flow divided by net income, computed from the cited records, and is rejected if they do not establish a direction. Negation counts on the next word or the one after, and in "not driven by". This applies to interpretations too. In management explanations, net income, operating cash flow and free cash flow are also checked against the SEC figures of the run.
 - an arithmetic finding attributes a cause, or a non-management finding draws an unqualified conclusion about financial position.
 
 **Rendering from records.** The published text of an accepted fact or calculation is rendered by Python from the cited records, for example "Free cash flow decreased by $2.460 billion from fiscal 2024 to fiscal 2025." Gemini's validated wording is kept as `stated`, and `verified` lists each record's exact value and ID. Interpretations and management explanations keep Gemini's text, which has passed the same binding.

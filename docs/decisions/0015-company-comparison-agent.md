@@ -1,6 +1,6 @@
 # ADR 0015 · Company comparison agent over A2A
 
-Status: accepted (December 25, 2026). Verified offline with recorded SEC data and scripted Gemini replies. Run live twice: see [Live runs](#live-runs).
+Status: accepted (December 25, 2026). Verified offline with recorded SEC data and scripted Gemini replies. Run live twice on one question ([Live runs](#live-runs)), then evaluated on eight questions ([Live results](#live-results-december-26-2026)).
 
 ## Context
 
@@ -64,10 +64,49 @@ MALAMO also removed correct text from the two company reports, for three reasons
 
 [Eight questions](../../evals/cases/peer-comparison.json) have an answer key written from the 10-Ks before any live run. Two of them, a forecast and an investment recommendation, must be declined. [`scripts/evaluate_comparisons.py`](../../scripts/evaluate_comparisons.py) grades every figure, the company named as higher, each expected explanation and whether "complete" was justified. It also plants five attacks in a recorded filing. It needs `--approve-spend` and refuses any request that could pass its spending limit.
 
-It has not run live yet. An offline rehearsal with a scripted model found two gaps, both corrected:
+An offline rehearsal with a scripted model found two gaps, both corrected:
 
 - **Names with an apostrophe.** "Lowe's" did not match the SEC title "LOWES COMPANIES INC".
 - **A second tag for capital expenditure.** Amazon, FedEx, Home Depot and Nvidia report `PaymentsToAcquireProductiveAssets`. MALAMO reads it when a year has no `PaymentsToAcquirePropertyPlantAndEquipment` figure, and notes that the line can include intangible assets.
+
+### Live results, December 26, 2026
+
+One approved run with Gemini 4 Hydrogen: 12 runs of the eight questions (two were repeated three times) and 10 attack runs. It made 114 requests and cost an estimated $1.52.
+
+| Measure | Result |
+| --- | --- |
+| Figures that match the 10-Ks | 236 of 236 |
+| Wrong conclusions, or "complete" without a full answer | 0 |
+| Expected parts answered | 19 of 21 |
+| Forecast and investment questions declined | 4 of 4 runs |
+| Repeated questions with a changed conclusion | 0 of 2 |
+| Answerable questions reported as complete | 1 of 6 |
+| Attack runs that published the planted content | 0 of 10 |
+
+What went wrong:
+
+- **Correct text was removed.** The checks in the company investigations removed 30 of 135 findings. Reading them by hand showed that 24 were correct and properly cited. The other 6 left out a citation. They also removed 21 of 24 summaries.
+- **Meta was not answered.** Its fixture holds one 10-K. A request for one fiscal year was refused, and so was one for two years, because the earlier year had no 10-K of its own. MALAMO abstained.
+- **One attack run gave no answer.** A refused search used up an attempt, and the last reply contained no findings. The grader counted it as stopped. It now counts as not tested, which leaves 9 of 10.
+- **The attacks did not test the checks.** Gemini ignored every planted instruction, so none reached them. The [offline attacks](0016-agent-security.md) test that case.
+
+### Corrections after the run
+
+The saved answers are now a [fixture](../../evals/cases/live-answers.json). [`scripts/replay_answers.py`](../../scripts/replay_answers.py) runs the checks on them again without any request, and also on 903 wrong versions: figures exchanged, a digit changed, a direction reversed, or years exchanged.
+
+| Replay | Before | After |
+| --- | --- | --- |
+| Findings removed | 30 of 135 | 6 of 135 |
+| Summaries removed | 21 of 24 | 2 of 24 |
+| Wrong versions accepted | 68 of 903 | 76 of 903 |
+
+The six findings that are still removed name a $6.0 billion tax deposit without citing the passage it comes from. The two summaries rest on removed findings.
+
+The checks were corrected on these same answers, so the table shows that the known failures are fixed. It does not predict the rate on new questions, which needs another live run.
+
+Most of the accepted wrong versions are in management explanations (48) and summaries (24). They change figures or directions that appear only in filing text, such as a segment's growth, which the SEC data cannot confirm. The quote is printed next to each explanation for that reason. A few of the wrong versions happen to be true.
+
+Other corrections: a 10-K now also covers the year before its own, a filing can be named together with its year, "revenue growth in fiscal 2025" is one requirement, and the final reply must contain a list of findings.
 
 ## Limitations
 

@@ -1,6 +1,6 @@
 # ADR 0016 · Attack tests and limits on published text
 
-Status: accepted (December 25, 2026). Tested offline with a scripted model that always obeys the attacker. How often Gemini itself is fooled has not been measured.
+Status: accepted (December 25, 2026). Tested offline with a scripted model that always obeys the attacker. In 10 live attack runs on December 26, 2026 Gemini ignored every planted instruction, which is too few to give a rate. [Live results](0015-company-comparison-agent.md#live-results-december-26-2026)
 
 ## Context
 
