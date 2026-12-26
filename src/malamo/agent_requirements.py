@@ -270,6 +270,16 @@ def read_directory(data: dict) -> list[DirectoryEntry]:
     return entries
 
 
+def name_pattern(name: str) -> str:
+    """A regex for a company name, with or without the apostrophe in "Lowe's"."""
+    return re.sub(r"(?i)(?<=\w)['’]?s\b", "['’]?s", re.escape(name))
+
+
+def _name_key(name: str) -> str:
+    joined = re.sub(r"(?<=\w)['’](?=s\b)", "", name.casefold())
+    return re.sub(r"[\s\-]+", " ", joined)
+
+
 @lru_cache(maxsize=8)
 def _matchers(
     entries: tuple[DirectoryEntry, ...],
@@ -280,15 +290,13 @@ def _matchers(
     for entry in entries:
         core = entry.core
         if len(core) >= 3:
-            by_core.setdefault(re.sub(r"[\s\-]+", " ", core.casefold()), []).append(
-                entry
-            )
+            by_core.setdefault(_name_key(core), []).append(entry)
     tickers = {e.ticker: e for e in entries if len(e.ticker) >= 2}
     names = sorted(by_core, key=len, reverse=True)
     pattern = (
         re.compile(
             r"(?<![\w&])(?:"
-            + "|".join(re.escape(n).replace(r"\ ", r"[\s\-]+") for n in names)
+            + "|".join(name_pattern(n).replace(r"\ ", r"[\s\-]+") for n in names)
             + r")(?![\w&])",
             re.I,
         )
@@ -342,8 +350,9 @@ def issuers_named(text: str, directory: list[DirectoryEntry]) -> list[DirectoryE
         for match in pattern.finditer(text):
             if not match[0][0].isupper():
                 continue
-            key = re.sub(r"[\s\-]+", " ", match[0].casefold())
-            for entry in by_core.get(key, []):
+            # "Visa's" is the possessive of Visa, not a company called Visas.
+            owner = _name_key(re.sub(r"(?i)['’]s$", "", match[0]))
+            for entry in by_core.get(owner) or by_core.get(_name_key(match[0]), []):
                 found.setdefault(entry.cik, entry)
     for token in _written_tickers(text):
         entry = tickers.get(token)
@@ -376,7 +385,7 @@ def names_issuer(
     if any(e.cik == cik for e in issuers_named(text, directory)):
         return True
     return any(
-        re.search(rf"(?<![\w&]){re.escape(a)}(?![\w&])", text, re.I)
+        re.search(rf"(?<![\w&]){name_pattern(a)}(?![\w&])", text, re.I)
         for a in aliases
         if len(a) >= 3
     )
@@ -388,6 +397,7 @@ __all__ = [
     "DirectoryEntry",
     "Requirement",
     "issuers_named",
+    "name_pattern",
     "names_issuer",
     "other_issuers",
     "prose_metrics",

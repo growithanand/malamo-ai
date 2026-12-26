@@ -343,3 +343,15 @@ def test_an_unreachable_server_is_explained(monkeypatch, capsys):
     arguments = ["Compare them.", "--no-gemini", "--url", "http://127.0.0.1:9"]
     assert main([*arguments, "--company", "MSFT", "--company", "AAPL"]) == 1
     assert "No A2A server answered" in capsys.readouterr().err
+
+
+def test_a_name_with_an_apostrophe_is_still_checked_against_the_figures(tmp_path):
+    rows = compare(server(tmp_path), Policy(writer)).rows
+    row = next(r for r in rows if r.metric == "cash_conversion")
+    names = {"AAPL": "LOWES COMPANIES INC", "MSFT": "MICROSOFT CORP"}
+    statement = Statement(
+        text="Lowe's turned more of its net income into cash.",
+        rows=[{"row_id": row.id, "higher": "MSFT"}],
+    )
+    issue = statement_issue(statement, rows, [], names)
+    assert issue == "contradicts the cited figures"

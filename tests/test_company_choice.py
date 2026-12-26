@@ -13,6 +13,7 @@ from pathlib import Path
 import pytest
 
 from malamo import explore
+from malamo.agent_requirements import issuers_named, read_directory
 from malamo.evidence import ModelUsage, SourceRecord
 from malamo.gemini import GeminiReply
 from malamo.sec import Document, SecError, browse_issuers, find_company
@@ -245,3 +246,42 @@ def test_listing_by_first_letter_shows_only_those_names(client, monkeypatch):
     ).json()
     assert search["browse"]["starts_with"] is False
     assert search["companies"][0]["ticker"] == "AAPL"
+
+
+APOSTROPHES = directory(
+    ("LOW", 60667, "LOWES COMPANIES INC"),
+    ("MCD", 63908, "MCDONALDS CORP"),
+    ("M", 794367, "Macy's, Inc."),
+    ("ORLY", 898173, "O REILLY AUTOMOTIVE INC"),
+    ("V", 1403161, "VISA INC."),
+    ("VSS", 1, "VISAS CORP"),
+)
+
+
+@pytest.mark.parametrize(
+    ("name", "ticker"),
+    [
+        ("Lowe's", "LOW"),
+        ("Lowe\u2019s", "LOW"),
+        ("Lowes", "LOW"),
+        ("McDonald's", "MCD"),
+        ("Macys", "M"),
+        ("Macy\u2019s", "M"),
+        ("O'Reilly Automotive", "ORLY"),
+    ],
+)
+def test_names_match_with_or_without_their_apostrophe(name, ticker):
+    assert find_company(APOSTROPHES, name)[0] == ticker
+
+
+@pytest.mark.parametrize(
+    ("text", "tickers"),
+    [
+        ("How did McDonald's margin change?", ["MCD"]),
+        ("How did Macy\u2019s sales change?", ["M"]),
+        ("What was Visa's net income?", ["V"]),
+    ],
+)
+def test_questions_name_companies_with_or_without_their_apostrophe(text, tickers):
+    named = issuers_named(text, read_directory(APOSTROPHES.data))
+    assert [entry.ticker for entry in named] == tickers

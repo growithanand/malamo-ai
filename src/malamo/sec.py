@@ -302,7 +302,9 @@ def find_cik(document: Document, ticker: str) -> int:
 
 
 def _company_name(value: str) -> str:
-    words = re.findall(r"[^\W_]+", value.casefold())
+    # SEC titles often drop the apostrophe: "Lowe's" is "LOWES COMPANIES INC".
+    joined = re.sub(r"(?<=\w)['’](?=s\b)", "", value.casefold())
+    words = re.findall(r"[^\W_]+", joined)
     suffixes = {
         "inc",
         "incorporated",

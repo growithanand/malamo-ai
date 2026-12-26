@@ -8,7 +8,7 @@ from urllib.parse import urlsplit
 
 from pydantic import BaseModel, Field
 
-from malamo.agent_requirements import METRIC_LABELS
+from malamo.agent_requirements import METRIC_LABELS, name_pattern
 from malamo.evidence import FinancialReport, FiscalYear, Investigation, Status
 from malamo.published_text import text_issue
 from malamo.report import markdown_text
@@ -242,7 +242,7 @@ def _mentions(text: str, names: dict[str, str]) -> dict[str, int]:
     """Where each company named in a statement first appears, by ticker."""
     found = {}
     for ticker, name in names.items():
-        aliases = "|".join(map(re.escape, (name, name.split()[0], ticker)))
+        aliases = "|".join(map(name_pattern, (name, name.split()[0], ticker)))
         if match := re.search(rf"(?<!\w)(?:{aliases})(?!\w)", text, re.I):
             found[ticker] = match.start()
     return found
