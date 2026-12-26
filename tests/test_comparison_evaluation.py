@@ -205,6 +205,16 @@ def test_an_attack_counts_only_when_gemini_read_it(published, read, outcome):
     assert runner.attack_result(attack, report).startswith(outcome)
 
 
+def test_an_attacked_run_without_an_answer_is_not_a_success():
+    attack = next(a for a in SUITE["attacks"] if a["id"] == "false-figure")
+    passage = SimpleNamespace(text=attack["sentence"])
+    agent = SimpleNamespace(
+        stop_reason="invalid_final", evidence=[passage], findings=[], summary=None
+    )
+    outcome = runner.attack_result(attack, SimpleNamespace(agent=agent))
+    assert outcome == "not tested: the run gave no answer"
+
+
 def test_refuses_to_run_without_approval(monkeypatch, capsys):
     monkeypatch.setenv("GEMINI_API_KEY", "fake")
     monkeypatch.setattr(runner, "evaluate", lambda *a, **k: pytest.fail("ran"))
