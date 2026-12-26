@@ -278,7 +278,14 @@ _DOWN = re.compile(
 # Negation applies to the next word or the one after ("did not rise",
 # "not significantly lower"), never across a clause.
 _NEGATED = re.compile(
-    r"(?:\b(?:not|no|never|rather than)|n't)\s+(?:\w+\s+|(?:\w+\s+)?(?:driven|caused|explained)\s+by\s+)?$",
+    r"\b(?:not|no|never)\s+(?:\w+\s+)?$|n't\s+(?:\w+\s+)?$",
+    re.I,
+)
+# "Not due to weaker earnings" and "rather than a decline in core earnings"
+# rule out a cause. They do not say whether earnings changed.
+_RULED_OUT = re.compile(
+    r"\b(?:rather than|not\s+(?:\w+\s+)?(?:(?:driven|caused|explained)\s+by|"
+    r"(?:due|attributable)\s+to|because\s+of|the\s+result\s+of))\s+(?:[\w-]+\s+){0,3}$",
     re.I,
 )
 _CHANGE_CUE = re.compile(r"\b(?:chang\w*|difference|delta|swing)\b", re.I)
@@ -548,6 +555,8 @@ def _directions(clause: str) -> list[tuple[int, int, bool]]:
     found = []
     for pattern, sign in ((_UP, 1), (_DOWN, -1)):
         for match in pattern.finditer(clause):
+            if _RULED_OUT.search(clause[: match.start()]):
+                continue
             negated = bool(_NEGATED.search(clause[: match.start()]))
             found.append((match.start(), sign, negated))
     return sorted(found)
@@ -596,6 +605,18 @@ def _trend(metric: str, claims: list[Claim]) -> tuple[int, Claim | None]:
         delta = levels[-1].value - levels[0].value
         return (delta > 0) - (delta < 0), None
     return 0, None
+
+
+def _is_endpoint(claim: Claim, claims: list[Claim], word: str) -> bool:
+    """Whether "from" or "to" names the start or end of a cited change."""
+    return any(
+        c.figure == "change"
+        and not c.implied
+        and c.metric == claim.metric
+        and claim.period_end == (c.period_start if word == "from" else c.period_end)
+        for c in claims
+        if word
+    )
 
 
 def bind_text(
@@ -702,6 +723,8 @@ def bind_text(
             near = [d for d in directions if abs(d[0] - number.position) <= 60]
             direction = _nearest(number.position, [(d[0], d) for d in near])
             year_set = {y for _, y in years}
+            lead = _RANGE_LEAD.search(clause[: number.position])
+            range_word = lead[1].lower() if lead else ""
 
             def fits(
                 claim: Claim,
@@ -727,7 +750,12 @@ def bind_text(
                             return False
                         if base_year is not None and max(claim.end) <= base_year:
                             return False
-                        if claim.implied and year is None and not claim.end & context:
+                        if (
+                            claim.implied
+                            and year is None
+                            and not claim.end & context
+                            and not _is_endpoint(claim, claims, range_word)
+                        ):
                             return False
                     if claim.figure == "change" and year_set:
                         if not year_set <= claim.labels:
@@ -752,8 +780,7 @@ def bind_text(
 
             bound = [c for c in claims if fits(c)]
             if bound:
-                lead = _RANGE_LEAD.search(clause[: number.position])
-                word = lead[1].lower() if lead else ""
+                word = range_word
                 levels = [c.period_end for c in bound if c.figure == "level"]
                 if endpoint and word and word != endpoint[0] and levels:
                     starts, ends = (

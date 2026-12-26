@@ -22,8 +22,8 @@ CAUSE_QUESTION = re.compile(
     re.I,
 )
 _ATTRIBUTION = re.compile(
-    r"\b(?:due (?:primarily )?to|driven by|because|attributable to|owing to|"
-    r"result(?:ed|ing)? from|reflect(?:s|ed|ing))\b",
+    r"\b(?:due (?:\w+ly )?to|driven (?:\w+ly )?by|because|"
+    r"attributable (?:\w+ly )?to|owing to|result(?:ed|ing)? (?:\w+ly )?from|reflect(?:s|ed|ing))\b",
     re.I,
 )
 _INCREASE = re.compile(r"\b(?:increas\w*|rose|grew|higher|improv\w*)\b", re.I)
