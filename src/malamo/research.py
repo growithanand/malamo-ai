@@ -14,7 +14,11 @@ from malamo.evidence import (
     Status,
 )
 from malamo.filings import StatementFacts, revenue_statement_facts
-from malamo.financials import REPORTED_CONCEPTS, derived_metrics
+from malamo.financials import (
+    FALLBACK_CONCEPTS,
+    REPORTED_CONCEPTS,
+    derived_metrics,
+)
 from malamo.sec import (
     TICKERS_URL,
     Document,
@@ -37,6 +41,8 @@ def _reported_metric(
 ) -> Metric:
     concepts = REPORTED_CONCEPTS[name]
     candidates = [item for item in observations if item.concept in concepts]
+    fallback = FALLBACK_CONCEPTS.get(name)
+    candidates = [item for item in candidates if item.concept != fallback] or candidates
     if not candidates:
         return Metric(
             unit="USD",
@@ -75,6 +81,11 @@ def _reported_metric(
         )
     if selected.original_value != selected.normalized_value:
         notes.append("Cash capital expenditure is displayed as a positive outflow.")
+    if selected.concept == fallback:
+        notes.append(
+            "The company reports this line as payments for productive assets, "
+            "which can include intangible assets."
+        )
     return Metric(
         value=selected.normalized_value,
         unit="USD",

@@ -1,3 +1,4 @@
+import copy
 import json
 import shutil
 import socket
@@ -344,3 +345,35 @@ def test_fixture_checksum_rejects_changed_data(tmp_path):
     assert report.status == "failed"
     assert "checksum mismatch" in report.notes[0]
     assert TICKERS_URL in report.notes[0]
+
+
+def _capital_expenditure(changes):
+    source = _fixture_with_changes({MSFT_FACTS: changes})
+    report = research("MSFT", source, CUTOFF, "offline")
+    return report.fiscal_years[-1].metrics
+
+
+def test_productive_assets_line_is_read_when_it_is_the_only_one():
+    def rename(data):
+        facts = data["facts"]["us-gaap"]
+        facts["PaymentsToAcquireProductiveAssets"] = facts.pop(
+            "PaymentsToAcquirePropertyPlantAndEquipment"
+        )
+
+    metrics = _capital_expenditure(rename)
+    assert metrics["capital_expenditure"].value == 64_551_000_000
+    assert "can include intangible assets" in metrics["capital_expenditure"].note
+    assert metrics["free_cash_flow"].value == 71_611_000_000
+
+
+def test_productive_assets_line_never_competes_with_property_and_equipment():
+    def add(data):
+        facts = data["facts"]["us-gaap"]
+        other = copy.deepcopy(facts["PaymentsToAcquirePropertyPlantAndEquipment"])
+        for fact in other["units"]["USD"]:
+            fact["val"] += 1_000_000
+        facts["PaymentsToAcquireProductiveAssets"] = other
+
+    metric = _capital_expenditure(add)["capital_expenditure"]
+    assert metric.value == 64_551_000_000
+    assert metric.note is None

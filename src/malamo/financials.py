@@ -17,8 +17,14 @@ REPORTED_CONCEPTS = {
     "operating_income": ("OperatingIncomeLoss",),
     "net_income": ("NetIncomeLoss",),
     "operating_cash_flow": ("NetCashProvidedByUsedInOperatingActivities",),
-    "capital_expenditure": ("PaymentsToAcquirePropertyPlantAndEquipment",),
+    "capital_expenditure": (
+        "PaymentsToAcquirePropertyPlantAndEquipment",
+        "PaymentsToAcquireProductiveAssets",
+    ),
 }
+# Read only when a year has no figure under the first concept: this line can
+# include intangible assets, so the two are not interchangeable.
+FALLBACK_CONCEPTS = {"capital_expenditure": "PaymentsToAcquireProductiveAssets"}
 
 METRIC_LABELS = {
     "revenue": "Total revenue",
