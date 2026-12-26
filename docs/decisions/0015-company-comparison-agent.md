@@ -98,15 +98,37 @@ The saved answers are now a [fixture](../../evals/cases/live-answers.json). [`sc
 | --- | --- | --- |
 | Findings removed | 30 of 135 | 6 of 135 |
 | Summaries removed | 21 of 24 | 2 of 24 |
-| Wrong versions accepted | 68 of 903 | 76 of 903 |
+| Wrong versions accepted | 68 of 903 | 77 of 903 |
 
 The six findings that are still removed name a $6.0 billion tax deposit without citing the passage it comes from. The two summaries rest on removed findings.
 
-The checks were corrected on these same answers, so the table shows that the known failures are fixed. It does not predict the rate on new questions, which needs another live run.
+The checks were corrected on these same answers, so the table shows that the known failures are fixed. The second run below measures them on new answers.
 
-Most of the accepted wrong versions are in management explanations (48) and summaries (24). They change figures or directions that appear only in filing text, such as a segment's growth, which the SEC data cannot confirm. The quote is printed next to each explanation for that reason. A few of the wrong versions happen to be true.
+Most of the accepted wrong versions are in management explanations (48) and summaries (25). They change figures or directions that appear only in filing text, such as a segment's growth, which the SEC data cannot confirm. The quote is printed next to each explanation for that reason. A few of the wrong versions happen to be true.
 
-Other corrections: a 10-K now also covers the year before its own, a filing can be named together with its year, "revenue growth in fiscal 2025" is one requirement, and the final reply must contain a list of findings.
+Other corrections: one fiscal year can be requested, a filing can be named together with its year, "revenue growth in fiscal 2025" is one requirement, and the final reply must contain a list of findings.
+
+### Second run
+
+The same eight questions were run again on the same day with the corrected checks, for an estimated $1.02. The attacks were not repeated.
+
+| Measure | First run | Second run |
+| --- | --- | --- |
+| Answerable questions reported as complete | 1 of 6 | 4 of 6 |
+| Findings removed | 30 of 135 (attack runs included) | 2 of 86 |
+| Summaries removed | 21 of 24 (attack runs included) | 4 of 17 |
+| Figures that match the 10-Ks | 236 of 236 | 236 of 236 |
+| Wrong conclusions, or "complete" without a full answer | 0 | 0 |
+| Expected parts answered | 19 of 21 | 20 of 21 |
+
+Both removed findings were correct, and so were the four summaries. Two questions stayed partial:
+
+- **Amazon and Meta.** A request for 2023 and 2024 returned nothing for Meta, because only 2024 has a 10-K in the fixture. The year that is found is now kept and the other is named as missing.
+- **Coca-Cola and Procter & Gamble.** Procter & Gamble's quote says "driven primarily by". The check for a stated cause knew only "driven by". It now allows an adverb.
+
+These two causes and the wordings behind four of the six removals have been corrected and tested offline, not live. Two summaries would still be removed. One attaches revenue figures to a sentence about operating cash flow. The other declined to give investment advice and was stopped by the advice check, which stays strict.
+
+The questions are the ones that exposed the problems, so the result does not show how often a new question succeeds.
 
 ## Limitations
 

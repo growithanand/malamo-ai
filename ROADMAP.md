@@ -7,7 +7,7 @@
 - The web workspace serves anonymous visitors in temporary, isolated guest sessions with app-wide rate limits, and can still run behind a shared password. [Guest sessions](docs/deployment.md#guest-sessions)
 - MALAMO is deployed at <https://malamo.duckdns.org> on a single Compute Engine VM: Docker Compose and Caddy behind HTTPS, commit-tagged images in a private Artifact Registry, and a daily Gemini request limit. [Deployment](docs/deployment.md)
 - Other agents can request an investigation over A2A from a local, token-protected server. It has been run live locally and is not deployed. [ADR 0014](docs/decisions/0014-a2a-server.md)
-- A separate agent compares two companies by sending MALAMO one A2A task per company. It has been evaluated live on eight questions: every figure was correct, and most answers were partial because correct text was removed. The checks have been corrected offline. [Results](docs/decisions/0015-company-comparison-agent.md#live-results-december-26-2026)
+- A separate agent compares two companies by sending MALAMO one A2A task per company. It has been evaluated live on eight questions: every figure was correct, and 4 of the 6 answerable questions were complete after the checks were corrected. [Results](docs/decisions/0015-company-comparison-agent.md#live-results-december-26-2026)
 
 ## Next
 
@@ -15,7 +15,7 @@
 | --- | --- |
 | Production hybrid-retrieval check (not yet verified) | The [smoke test](docs/deployment.md#smoke-test-after-deploy) is run on the live site, and a filing search in a live investigation reads hybrid search, with no keyword fallback. |
 | Workspace polish | Manual testing of the main flows is complete and the interface reflects the live-only product. |
-| Measure the corrected checks | New live answers show how many correct statements are still removed; the target is below 10%. |
+| Comparisons on new questions | Questions that were not used to correct the checks are run live, with an answer key written first. |
 | Evidence recovery | A live run shows a second search recovering evidence the first one missed. |
 | Measure H1 in the agent | Hybrid and keyword ranking are compared inside the agent on the same reviewed questions, under a frozen protocol and an approved budget. |
 
