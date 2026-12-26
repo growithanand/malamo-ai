@@ -76,7 +76,7 @@ _MONTH = (
     r"aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?"
 )
 # Calendar dates name a cutoff or a moment, never a fiscal target.
-_DATE = re.compile(
+CALENDAR_DATE = re.compile(
     rf"\b(?:(?:19|20)\d{{2}}-\d{{1,2}}-\d{{1,2}}|\d{{1,2}}/\d{{1,2}}/(?:19|20)\d{{2}}|"
     rf"{_MONTH}\s+\d{{1,2}}(?:st|nd|rd|th)?,?\s+(?:19|20)\d{{2}}|"
     rf"\d{{1,2}}\s+{_MONTH},?\s+(?:19|20)\d{{2}}|{_MONTH}\s+(?:19|20)\d{{2}})\b",
@@ -123,7 +123,7 @@ def prose_metrics(text: str) -> list[tuple[int, str]]:
 
 def without_dates(text: str) -> str:
     """Blank out calendar dates (cutoffs), keeping character positions."""
-    return _DATE.sub(lambda m: " " * len(m[0]), text)
+    return CALENDAR_DATE.sub(lambda m: " " * len(m[0]), text)
 
 
 def year_mentions(text: str) -> list[tuple[int, int]]:
@@ -164,6 +164,9 @@ def sub_questions(question: str) -> list[str]:
 def question_requirements(question: str) -> list[Requirement]:
     metrics = list(dict.fromkeys(metric for _, metric in prose_metrics(question)))
     years = requested_years(question)
+    if len({year for _, year in year_mentions(question)}) <= 1:
+        # Growth in one year is the change in revenue into that year.
+        metrics = [m for m in metrics if m != "revenue_growth"]
     defined = []
     if _DEFINITION.search(question):
         # "How does X define free cash flow" asks for a definition, not a value.
