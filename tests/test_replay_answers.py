@@ -10,11 +10,10 @@ from pathlib import Path
 import pytest
 
 from malamo.agent import FinalAction
-from malamo.agent_claims import Claim, bind_text
+from malamo.agent_claims import _STATES_CAUSE, Claim, bind_text
 from malamo.agent_requirements import question_requirements
 from malamo.agent_tools import RunScope, ScopedFiling, ToolRejected, validate_arguments
 from malamo.evidence import Issuer
-from malamo.explanations import _ATTRIBUTION
 
 ROOT = Path(__file__).resolve().parents[1]
 _spec = importlib.util.spec_from_file_location(
@@ -185,7 +184,7 @@ def test_growth_in_one_year_is_one_requirement():
     ],
 )
 def test_a_cause_is_recognized_with_an_adverb_inside(cause):
-    assert _ATTRIBUTION.search(f"The decrease was {cause} higher inventories.")
+    assert _STATES_CAUSE.search(f"The decrease was {cause} higher inventories.")
 
 
 def test_the_final_reply_schema_requires_findings():

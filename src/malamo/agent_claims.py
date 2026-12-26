@@ -39,7 +39,6 @@ from malamo.agent_requirements import (
 )
 from malamo.agent_tools import RunScope, record_labels
 from malamo.evidence import EvidenceRecord, Finding, FindingKind, PartCoverage
-from malamo.explanations import _ATTRIBUTION
 from malamo.published_text import text_issue
 
 # Generous local limits: Gemini sees no length limits in its schema (they make
@@ -279,6 +278,13 @@ _DOWN = re.compile(
 # "not significantly lower"), never across a clause.
 _NEGATED = re.compile(
     r"\b(?:not|no|never)\s+(?:\w+\s+)?$|n't\s+(?:\w+\s+)?$",
+    re.I,
+)
+# Wider than the pattern that ranks filing passages: "driven primarily by".
+_STATES_CAUSE = re.compile(
+    r"\b(?:due (?:\w+ly )?to|driven (?:\w+ly )?by|because|"
+    r"attributable (?:\w+ly )?to|owing to|result(?:ed|ing)? (?:\w+ly )?from|"
+    r"reflect(?:s|ed|ing))\b",
     re.I,
 )
 # "Not due to weaker earnings" and "rather than a decline in core earnings"
@@ -1199,7 +1205,7 @@ def supports(
                 return False
         elif requirement.id not in finding.requirement_ids:
             return False
-        return not requirement.causal or bool(_ATTRIBUTION.search(finding.quote or ""))
+        return not requirement.causal or bool(_STATES_CAUSE.search(finding.quote or ""))
     if requirement.kind in {"disclosure", "general"}:
         # Relevance is Gemini's judgment (it links the finding); Python only
         # requires that the linked finding is grounded and in scope.
