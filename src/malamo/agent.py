@@ -210,6 +210,9 @@ class FinalAction(NextAction):
     """The only replies accepted on a reserved finalization attempt."""
 
     action: Literal["finish", "abstain"]  # type: ignore[assignment]
+    # Listed as required in the reply schema: seen live, Gemini marked every
+    # part answered but left the findings out. An abstention sends [].
+    findings: list[FindingDraft] = Field(max_length=24)
 
 
 _TOOLS = {"annual_financials", "filing_search"}

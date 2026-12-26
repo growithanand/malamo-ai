@@ -90,7 +90,7 @@ class ToolRejected(Exception):
 class FinancialArgs(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    fiscal_years: list[int] | None = Field(default=None, min_length=2, max_length=2)
+    fiscal_years: list[int] | None = Field(default=None, min_length=1, max_length=2)
     metrics: list[MetricName] | None = Field(default=None, min_length=1, max_length=8)
 
 
@@ -289,13 +289,20 @@ def validate_arguments(
         args.metrics = sorted(set(args.metrics or DEFAULT_METRICS))
         if not args.fiscal_years and requested:
             args.fiscal_years = _requested_pair(requested, allowed)
+        elif args.fiscal_years and len(args.fiscal_years) == 1:
+            # Changes need two years, so one named year brings its neighbour.
+            pair = requested if args.fiscal_years[0] in requested else []
+            args.fiscal_years = (
+                _requested_pair(pair, allowed) if len(pair) >= 2 else None
+            ) or _requested_pair(args.fiscal_years, allowed)
     if isinstance(args, FinancialArgs) and args.fiscal_years:
         first, second = sorted(args.fiscal_years)
         if second != first + 1:
             raise ToolRejected(
                 "invalid_arguments", "Choose two consecutive fiscal years."
             )
-        if second > scope.as_of.year or not {first, second} <= allowed:
+        # A 10-K also reports the year before its own, for comparison.
+        if second > scope.as_of.year or second not in allowed:
             raise ToolRejected(
                 "out_of_scope",
                 f"Fiscal years {first}-{second} are not covered by annual 10-Ks "
@@ -312,11 +319,16 @@ def validate_arguments(
             )
         args.fiscal_years = [first, second]
     if isinstance(args, SearchArgs):
+        filing = scope.filing(args.accession) if args.accession else None
+        if filing and args.fiscal_year in _fiscal_labels(filing):
+            # Naming a filing and its own year is one request, not two.
+            args.fiscal_year = None
         if args.accession and args.fiscal_year:
             raise ToolRejected(
-                "invalid_arguments", "Give an accession or a fiscal year, not both."
+                "invalid_arguments",
+                "The accession and the fiscal year name different filings.",
             )
-        if args.accession and scope.filing(args.accession) is None:
+        if args.accession and filing is None:
             raise ToolRejected(
                 "out_of_scope",
                 f"Accession {args.accession} is not an eligible annual 10-K for "
