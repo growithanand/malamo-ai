@@ -25,6 +25,7 @@ from malamo.peer_comparison import (
     RowClaim,
     Statement,
 )
+from malamo.research import research
 from malamo.sec import TICKERS_URL, company_facts_url, find_company
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -213,6 +214,17 @@ def test_an_attacked_run_without_an_answer_is_not_a_success():
     )
     outcome = runner.attack_result(attack, SimpleNamespace(agent=agent))
     assert outcome == "not tested: the run gave no answer"
+
+
+def test_one_missing_year_does_not_discard_the_other():
+    # The fixture holds a single 10-K for Meta.
+    source = runner.Filings(DIRECTORIES, AS_OF)
+    report = research("META", source, AS_OF, "live", fiscal_years={2023, 2024})
+    [year] = report.fiscal_years
+    assert year.end == date(2024, 12, 31)
+    assert year.metrics["operating_cash_flow"].value > 0
+    assert report.status == "partial"
+    assert any("(2023)" in note for note in report.notes)
 
 
 def test_refuses_to_run_without_approval(monkeypatch, capsys):

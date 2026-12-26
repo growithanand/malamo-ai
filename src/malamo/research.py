@@ -260,12 +260,15 @@ def research(
         ]
         matched_years = set().union(*(labels[end] for end in selected_ends))
         if matched_years != fiscal_years or len(selected_ends) != len(fiscal_years):
-            years = ", ".join(str(year) for year in sorted(fiscal_years))
+            missing = sorted(fiscal_years - matched_years) or sorted(fiscal_years)
+            years = ", ".join(str(year) for year in missing)
             report.status = "partial"
             report.notes.append(
                 f"Could not verify the requested fiscal periods ({years}) from annual SEC facts."
             )
-            return report
+            if len(selected_ends) != 1:
+                return report
+            # One year was found. Its figures stand without the comparison.
 
     observations = defaultdict(list)
     for concept, fact, filing in records:

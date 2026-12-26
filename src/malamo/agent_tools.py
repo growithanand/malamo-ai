@@ -301,7 +301,7 @@ def validate_arguments(
             raise ToolRejected(
                 "invalid_arguments", "Choose two consecutive fiscal years."
             )
-        # A 10-K also reports the year before its own, for comparison.
+        # The earlier year may lack a 10-K. The result then says it is missing.
         if second > scope.as_of.year or second not in allowed:
             raise ToolRejected(
                 "out_of_scope",
