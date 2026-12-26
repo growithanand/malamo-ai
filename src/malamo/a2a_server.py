@@ -56,6 +56,7 @@ from malamo.agent import DEFAULT_RUN_STORE, semantic_search, start_run
 from malamo.agent_requirements import issuers_named, read_directory
 from malamo.agent_store import Event as RunEvent
 from malamo.agent_store import RunStore, RunStoreError
+from malamo.agent_tools import SemanticSearch
 from malamo.evidence import Investigation, Mode
 from malamo.gemini import DEFAULT_MODEL, GeminiBudget, gemini_budget
 from malamo.investigation import investigate
@@ -179,6 +180,8 @@ class FilingResearch:
     budget: GeminiBudget | None = None
     transport: httpx.BaseTransport | None = None
     sources: Callable[[Mode, Path], AbstractContextManager[SecSource]] = open_source
+    # Shared across requests when given, so one embedding budget covers them all.
+    semantic: SemanticSearch | None = None
 
     def __call__(
         self, request: FilingRequest, on_event: Callable[[RunEvent], None]
@@ -211,7 +214,8 @@ class FilingResearch:
                     api_key=self.api_key,
                     transport=self.transport,
                     on_event=on_event,
-                    semantic=semantic_search(self.api_key, self.run_store),
+                    semantic=self.semantic
+                    or semantic_search(self.api_key, self.run_store),
                 )
 
 
