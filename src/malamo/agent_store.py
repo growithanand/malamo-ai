@@ -24,6 +24,8 @@ from malamo.evidence import EvidenceRecord, Investigation
 
 STORE_VERSION = 1
 LEASE_SECONDS = 120.0
+# How long a write waits while other runs write to the same file.
+LOCK_TIMEOUT_SECONDS = 30.0
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS store_meta (
@@ -229,7 +231,9 @@ class RunStore:
 
     @contextmanager
     def _connect(self) -> Iterator[sqlite3.Connection]:
-        connection = sqlite3.connect(self.path, timeout=10, isolation_level=None)
+        connection = sqlite3.connect(
+            self.path, timeout=LOCK_TIMEOUT_SECONDS, isolation_level=None
+        )
         try:
             yield connection
         finally:
@@ -243,10 +247,13 @@ class RunStore:
                 yield connection
                 connection.execute("COMMIT")
             except sqlite3.Error as exc:
-                connection.execute("ROLLBACK")
+                # A locked store refuses BEGIN, and then nothing has to be undone.
+                if connection.in_transaction:
+                    connection.execute("ROLLBACK")
                 raise RunStoreError("Cannot update the run store.") from exc
             except BaseException:
-                connection.execute("ROLLBACK")
+                if connection.in_transaction:
+                    connection.execute("ROLLBACK")
                 raise
 
     # Runs and leases

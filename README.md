@@ -95,7 +95,7 @@ How far to trust this:
 
 | What | How | Result |
 | --- | --- | --- |
-| Code | 778 pytest tests, lint and format checks, and offline CLI runs, on Linux and Windows | [CI workflow](.github/workflows/ci.yml) |
+| Code | 779 pytest tests, lint and format checks, and offline CLI runs, on Linux and Windows | [CI workflow](.github/workflows/ci.yml) |
 | Attacks | 10 attacks, from instructions hidden in a filing to a forged Agent Card, run offline with a model that always obeys the attacker | All blocked after fixes. In 10 live attack runs Gemini ignored every planted instruction, and one run gave no answer. [Design and limits](docs/decisions/0016-agent-security.md) |
 | Retrieval regression | The keyword baseline is recomputed on every CI run and compared with the stored record | [baseline](evals/results/retrieval-baseline.json) |
 | Company comparisons, new questions | 10 new questions about 8 companies not used before, with an answer key written first; run live once on December 27, 2026, for $0.68 | All 240 figures matched the 10-Ks and no conclusion was wrong. 12 of 15 expected parts were answered, and 4 of 8 answerable questions were reported as complete. The checks removed 5 of 51 findings and 6 of 15 summaries, all of them correct. The causes were then corrected and tested offline only. [Results and failures](docs/decisions/0015-company-comparison-agent.md#new-questions-december-27-2026) |

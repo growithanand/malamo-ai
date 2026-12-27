@@ -1,6 +1,7 @@
 """Adaptive run durability (gate 4) and the CLI and Starlette entry points."""
 
 import json
+import sqlite3
 import threading
 from contextlib import nullcontext
 from datetime import date
@@ -19,7 +20,7 @@ from visitor import VisitorClient
 from malamo import cli, web
 from malamo.agent import open_run, resume_run, start_run
 from malamo.agent_export import EXPORT_VERSION, export_run
-from malamo.agent_store import RunBusy, RunStore
+from malamo.agent_store import RunBusy, RunStore, RunStoreError
 from malamo.gemini import request_json
 
 pytest.importorskip("google.genai")
@@ -152,6 +153,19 @@ def test_concurrent_resumes_run_each_action_once(tmp_path):
     assert [a.action_id for a in actions] == ["A1", "A2", "A3"]
     assert facts_reads(source) == 1
     assert len(store.attempts(run_id)) == 4
+
+
+def test_a_locked_store_is_reported_as_a_store_error(tmp_path, monkeypatch):
+    path = tmp_path / "runs.sqlite"
+    store = RunStore(path)
+    monkeypatch.setattr("malamo.agent_store.LOCK_TIMEOUT_SECONDS", 0)
+    other = sqlite3.connect(path, isolation_level=None)
+    other.execute("BEGIN IMMEDIATE")
+    with pytest.raises(RunStoreError, match="Cannot update the run store"):
+        store.create("a" * 64, {"phase": "collecting"}, "owner")
+    other.execute("ROLLBACK")
+    other.close()
+    store.create("a" * 64, {"phase": "collecting"}, "owner")
 
 
 def test_the_last_attempt_answers_after_two_timeouts(tmp_path):
