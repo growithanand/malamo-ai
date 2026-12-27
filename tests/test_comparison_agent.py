@@ -22,6 +22,7 @@ from malamo.comparison_agent import (
     ComparisonError,
     connect,
     main,
+    research_company,
 )
 from malamo.peer_comparison import (
     ComparisonRow,
@@ -348,15 +349,22 @@ def test_two_names_for_one_company_are_refused():
         )
 
 
-def test_a_slow_task_times_out_as_a_gap_and_is_cancelled(tmp_path):
+def test_a_slow_task_times_out_as_a_gap_and_is_cancelled(tmp_path, monkeypatch):
     release = threading.Event()
+
+    def research(client, context, task, on_progress, timeout):
+        # Only Apple is meant to run out of time, however slow the machine is.
+        limit = timeout if task.company == "Apple" else 60
+        return research_company(client, context, task, on_progress, limit)
+
+    monkeypatch.setattr("malamo.comparison_agent.research_company", research)
     with socket.socket() as free:
         free.bind(("127.0.0.1", 0))
         port = free.getsockname()[1]
 
     def decide(payload, turn):
         if "Apple" in payload["objective"]:
-            release.wait(10)
+            release.wait(60)
         return research_policy(payload, turn)
 
     async def run():
@@ -373,7 +381,7 @@ def test_a_slow_task_times_out_as_a_gap_and_is_cancelled(tmp_path):
                 context,
                 api_key="scripted",
                 transport=Policy(writer).transport(),
-                timeout=2,
+                timeout=5,
             )
             comparison = await agent.run(QUESTION)
             tasks = await client.list_tasks(ListTasksRequest(), context=context)
@@ -384,7 +392,7 @@ def test_a_slow_task_times_out_as_a_gap_and_is_cancelled(tmp_path):
 
     comparison, states = asyncio.run(run())
     assert comparison.status == "partial"
-    assert comparison.unanswered == ["Apple: MALAMO did not finish within 2 seconds."]
+    assert comparison.unanswered == ["Apple: MALAMO did not finish within 5 seconds."]
     assert states == {
         TaskState.TASK_STATE_COMPLETED,
         TaskState.TASK_STATE_CANCELED,
