@@ -154,6 +154,22 @@ def test_concurrent_resumes_run_each_action_once(tmp_path):
     assert len(store.attempts(run_id)) == 4
 
 
+def test_the_last_attempt_answers_after_two_timeouts(tmp_path):
+    def slow(payload, turn):
+        if turn in {2, 3}:
+            raise httpx.ReadTimeout("slow")
+        return msft_policy(payload, turn)
+
+    policy = Policy(slow)
+    store = RunStore(tmp_path / "runs.sqlite")
+    source = CountingSource(SEC_FIXTURES)
+    report = start(store, policy, source, "a" * 64, sleep=lambda seconds: None)
+    assert report.agent.stop_reason == "answered"
+    assert report.agent.collection_stop == "attempt_reserve"
+    assert report.agent.findings
+    assert len(policy.turns) == 4
+
+
 def test_reopening_a_finished_run_makes_no_calls(tmp_path):
     store = RunStore(tmp_path / "runs.sqlite")
     policy, source, run_id = Policy(msft_policy), CountingSource(SEC_FIXTURES), "d" * 64

@@ -49,7 +49,7 @@ from malamo.peer_comparison import (
     report_issue,
     statement_issue,
 )
-from malamo.published_text import text_issue
+from malamo.published_text import not_offered, text_issue
 
 PROMPT_VERSION = "company-comparison-v1"
 TOKEN_SETTING = "MALAMO_A2A_TOKEN"
@@ -288,7 +288,8 @@ class ComparisonAgent:
                 notes.append(f"A statement was removed because it {issue}.")
             else:
                 statements.append(statement)
-        unanswered = []
+        declined = not_offered(state["question"])
+        unanswered = [declined] if declined else []
         for gap in draft.unanswered:
             if issue := text_issue(gap, may_decline=True):
                 notes.append(f"An open point was removed because it {issue}.")
@@ -298,8 +299,13 @@ class ComparisonAgent:
             if result.report is None:
                 unanswered.append(f"{result.company}: {result.message}")
             elif result.status != "complete":
-                gaps = "; ".join(result.unanswered) or result.message
-                unanswered.append(f"{result.company} (partial research): {gaps}")
+                gaps = [part for part in result.unanswered if not not_offered(part)]
+                if result.unanswered and not gaps:
+                    continue
+                unanswered.append(
+                    f"{result.company} (partial research): "
+                    f"{'; '.join(gaps) or result.message}"
+                )
         if not any(result.report for result in results):
             status = "failed"
         elif statements and not (unanswered or draft.unanswered):

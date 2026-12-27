@@ -232,6 +232,10 @@ def report_issue(report: Investigation, question: str) -> str | None:
 
 
 _SEC_HOSTS = {"www.sec.gov", "data.sec.gov"}
+_CAUSE = re.compile(
+    r"\battribut(?:ed|es)\b|\b(?:due (?:\w+ly )?to|driven (?:\w+ly )?by|because)\b",
+    re.I,
+)
 _FORM = re.compile(r"\b10-K\b")
 _HIGHER = re.compile(r"\b(?:more|higher|greater|larger)\b", re.I)
 _LOWER = re.compile(r"\b(?:less|lower|smaller)\b", re.I)
@@ -273,7 +277,13 @@ def statement_issue(
     for claim in statement.rows:
         if claim.higher != known[claim.row_id].higher:
             return f"names the wrong company as higher in {claim.row_id}"
-    more, less = _HIGHER.search(statement.text), _LOWER.search(statement.text)
+    compared = statement.text
+    if statement.quote_ids and (cause := _CAUSE.search(compared)):
+        # "Attributed the decline to higher tax payments" compares two years of
+        # one company. "Higher than Visa's" still compares the companies.
+        if not re.search(r"\bthan\b", compared[cause.end() :], re.I):
+            compared = compared[: cause.start()]
+    more, less = _HIGHER.search(compared), _LOWER.search(compared)
     if not (more or less):
         return None
     mentioned = _mentions(statement.text, names)
@@ -289,7 +299,7 @@ def statement_issue(
         subject
         and len(leaders) == 1
         and bool(more) != bool(less)
-        and not _NEGATED.search(statement.text)
+        and not _NEGATED.search(compared)
         and (subject in leaders) != bool(more)
     ):
         return "contradicts the cited figures"

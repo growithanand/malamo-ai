@@ -24,6 +24,8 @@ from malamo.comparison_agent import (
     main,
 )
 from malamo.peer_comparison import (
+    ComparisonRow,
+    Figure,
     Quote,
     Statement,
     render_peer_comparison,
@@ -238,6 +240,57 @@ def test_one_company_explaining_its_own_change_is_not_a_comparison(text, issue):
     names = {"MSFT": "MICROSOFT CORP", "AAPL": "Apple Inc."}
     statement = Statement(text=text, quote_ids=["Q1"])
     assert statement_issue(statement, [], [quote], names) == issue
+
+
+@pytest.mark.parametrize(
+    ("text", "issue"),
+    [
+        ("Apple attributed its decrease to higher tax payments.", None),
+        ("Apple's cash flow was lower, driven by higher tax payments.", None),
+        (
+            "Apple's cash flow was higher, driven by lower tax payments.",
+            "contradicts the cited figures",
+        ),
+        (
+            "Apple's lead is due to higher cash flow than Microsoft's.",
+            "contradicts the cited figures",
+        ),
+    ],
+)
+def test_a_quoted_reason_is_not_read_as_a_comparison(text, issue):
+    quote = Quote(id="Q1", ticker="AAPL", text=MSFT_QUOTE, url="https://www.sec.gov/")
+    figures = tuple(
+        Figure(ticker=t, fiscal_year_end="2025-06-30", value=v, source_urls=[])
+        for t, v in (("MSFT", 2), ("AAPL", 1))
+    )
+    row = ComparisonRow(
+        id="F1",
+        metric="operating_cash_flow",
+        label="operating cash flow",
+        unit="USD",
+        figures=figures,
+        higher="MSFT",
+    )
+    names = {"MSFT": "MICROSOFT CORP", "AAPL": "Apple Inc."}
+    statement = Statement(
+        text=text, rows=[{"row_id": "F1", "higher": "MSFT"}], quote_ids=["Q1"]
+    )
+    assert statement_issue(statement, [row], [quote], names) == issue
+
+
+def test_a_request_for_advice_gets_a_plain_refusal(tmp_path):
+    def decide(payload, turn):
+        return {"action": "abstain", "purpose": "The filings give no advice."}
+
+    comparison = compare(
+        server(tmp_path, decide),
+        Policy(lambda payload, turn: {"statements": []}),
+        question="Should I buy Microsoft or Apple shares?",
+        companies=["Microsoft", "Apple"],
+    )
+    assert comparison.status != "complete"
+    first = comparison.unanswered[0]
+    assert first.startswith("MALAMO does not give investment advice.")
 
 
 @pytest.mark.parametrize(

@@ -261,7 +261,7 @@ _SCALES = {
     "k": 10**3,
 }
 _CLAUSE = re.compile(
-    r"[;:]\s|(?<!\bvs)\.\s|,\s|\b(?:and|while|whereas|but|although|so|because|as)\b",
+    r"[;:]\s|(?<!\bvs)(?<!\bCo)(?<!\bInc)(?<!\bCorp)\.\s|,\s|\b(?:and|while|whereas|but|although|so|because|as)\b",
     re.I,
 )
 _UP = re.compile(
@@ -271,7 +271,7 @@ _UP = re.compile(
 )
 _DOWN = re.compile(
     r"\b(?:decreas\w*|fell|fall(?:s|ing)?|declin\w*|lower|drop\w*|reduc\w*|"
-    r"weaker|shr[ai]nk\w*|contract\w*|down)\b",
+    r"weaker|shr[ai]nk\w*|contract\w*|(?<!break )(?<!breaks )(?<!broken )down)\b",
     re.I,
 )
 # Negation applies to the next word or the one after ("did not rise",
@@ -294,6 +294,20 @@ _RULED_OUT = re.compile(
     r"(?:due|attributable)\s+to|because\s+of|the\s+result\s+of))\s+(?:[\w-]+\s+){0,3}$",
     re.I,
 )
+# What follows gives the reason for a change: "attributed the decline in operating
+# cash flow to higher tax payments".
+_CAUSE = re.compile(
+    _STATES_CAUSE.pattern + r"|\b(?:caused|explained) (?:\w+ly )?by\b|"
+    r"\battribut(?:ed|es|ing)\b.*?\bto\b(?!\s+[$\d])",
+    re.I,
+)
+# "11.61 cents of each dollar of revenue as net income" is a net margin.
+_CENTS = re.compile(
+    r"([\d.]+) cents (?:of|from|on|for) (?:each|every) dollar of (?:its )?"
+    r"(?:revenue|sales) (?:as|into) (net|operating) (?:income|profit)\b",
+    re.I,
+)
+_PRONOUN = re.compile(r"\s*(?:it|this|that|these|which|the)\b", re.I)
 _CHANGE_CUE = re.compile(r"\b(?:chang\w*|difference|delta|swing)\b", re.I)
 _LEVEL_LEAD = re.compile(
     r"\b(?:to|from|at|of|was|were|is|are|totaled|totalled|reached|reported|"
@@ -635,7 +649,7 @@ def bind_text(
     Returns the first problem found, or None when every figure binds.
     """
     passage_numbers = _numbers(passage_text) if passage_text else []
-    text = _fiscal_dates(text, claims)
+    text = _CENTS.sub(r"\1% \2 margin", _fiscal_dates(text, claims))
     for match in _FROM_TO.finditer(text):
         if int(match[1]) > int(match[2]):
             return f"compares fiscal {match[1]} with the earlier fiscal {match[2]}"
@@ -645,6 +659,8 @@ def bind_text(
     endpoint: tuple[str, list[date], str | None] | None = None
     # Years that introduce the text rather than date one figure.
     context: set[int] = set()
+    if len(only := {year for _, year in year_mentions(text)}) == 1:
+        context = only
     opening: int | None = None
     for clause in _clauses(text):
         clause_figure: str | None = None
@@ -677,6 +693,8 @@ def bind_text(
             if _OPENING.fullmatch(clause.rstrip(" ,")):
                 opening = years[0][1]
         previous: _Number | None = None
+        # Figures of a passage, such as a tax expense that SEC data does not hold.
+        quoted: list[int] = []
         for number in numbers if figures else []:
             restated = (
                 previous is not None
@@ -822,6 +840,7 @@ def bind_text(
                         f"gives {_label(metric)} a start or end value that is not the "
                         "reported figure"
                     )
+                quoted.append(number.position)
                 continue
             written = _money(
                 number.value * (number.sign or 1),
@@ -863,6 +882,7 @@ def bind_text(
         subjects = [
             m for m in mentions if not _REFERENCE.search(clause[: m[0]])
         ] + conversions
+        cause = _CAUSE.search(clause)
         for position, sign, negated in directions:
             if conversions and _nearest(position, subjects) is None:
                 trend = _conversion_trend(claims)
@@ -878,10 +898,22 @@ def bind_text(
             if re.search(r"\bcash flow\s+$", clause[:position], re.I):
                 # "The cash flow decline was not driven by weaker earnings."
                 near = [m for m in near if m[0] < position]
+            if cause:
+                # A reason and the change it explains are about different things.
+                before = position < cause.end()
+                near = [m for m in near if (m[0] < cause.end()) == before]
             metric = _nearest(position, near)
             if metric is None:
                 word = (_UP if sign > 0 else _DOWN).match(clause, position)
                 if word and not _STANDS_ALONE.match(clause, word.end()):
+                    continue
+                if (
+                    word
+                    and any(0 <= p - word.end() <= 6 for p in quoted)
+                    and clause[:position].strip()
+                    and not _PRONOUN.match(clause)
+                ):
+                    # "Income tax expense declined to $713 million."
                     continue
                 # "This increase" can refer to any metric named so far.
                 trends = {_trend(m, claims)[0] for m in named}

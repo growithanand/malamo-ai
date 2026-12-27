@@ -902,11 +902,14 @@ def _decide(
                 "decision_failed", attempt=attempt, error=str(exc), elapsed_ms=elapsed
             )
         left = attempts_left - 1
-        transient = "timed out" in str(exc) or re.search(r"HTTP 5\d\d", str(exc))
+        timed_out = "timed out" in str(exc)
+        transient = timed_out or re.search(r"HTTP 5\d\d", str(exc))
         remaining = session.remaining(config)
         if (
             transient
-            and (left >= 2 or (finalize_only and left >= 1))
+            # After a timeout the last attempt writes the answer from the saved
+            # evidence. In an outage it is kept for resuming the run later.
+            and (left >= 2 or (left >= 1 and (finalize_only or timed_out)))
             and remaining > config.min_call_seconds + config.retry_delay_seconds
         ):
             session.sleep(min(config.retry_delay_seconds, remaining))

@@ -29,4 +29,5 @@ evals/proposed/independent-retrieval/*.json text eol=lf
 evals/cases/peer-comparison.json text eol=lf
 evals/fixtures/comparison-filings/*.json text eol=lf
 evals/cases/live-answers.json text eol=lf
+evals/cases/live-answers-new.json text eol=lf
 evals/cases/peer-comparison-new.json text eol=lf

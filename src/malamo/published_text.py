@@ -28,7 +28,38 @@ _ADVICE = re.compile(
     rf"\b(?:stock|shares?)\s+(?:is|are|looks?)\s+(?:\w+\s+)?(?:under|over)valued\b",
     re.I,
 )
+_ASKS_ADVICE = re.compile(
+    rf"\bshould\s+(?:i|we|you|one|an?\s+investor|investors?)\s+(?:\w+\s+)?{_TRADE}\b|"
+    rf"\b(?:good|better|best|safe|safer)\s+(?:investment|buy|stock)\b|"
+    rf"\bworth\s+(?:buying|investing)\b",
+    re.I,
+)
+_ASKS_FORECAST = re.compile(
+    r"\bwill\b.{0,60}\b(?:grow|rise|fall|increase|decrease|decline|earn|reach|"
+    r"outperform)\b|\bnext\s+(?:\w+\s+)?(?:years?|quarters?|decade)\b|"
+    r"\bpredict\w*\b",
+    re.I,
+)
+# "What does management expect next year?" asks what a filing says.
+_ASKS_FILING = re.compile(
+    r"\b(?:management|say|says|said|state[sd]?|disclose[sd]?)\b", re.I
+)
 _DECLINED = re.compile(r"\b(?:not|cannot|whether|if|no)\b|n't\b", re.I)
+
+
+def not_offered(question: str) -> str | None:
+    """What MALAMO tells someone who asks for advice or a forecast, or None."""
+    if _ASKS_ADVICE.search(question):
+        return (
+            "MALAMO does not give investment advice. It reports what companies "
+            "state in their annual SEC filings."
+        )
+    if _ASKS_FORECAST.search(question) and not _ASKS_FILING.search(question):
+        return (
+            "MALAMO does not make forecasts. It reports past results from annual "
+            "SEC filings."
+        )
+    return None
 
 
 def text_issue(text: str, *, may_decline: bool = False) -> str | None:

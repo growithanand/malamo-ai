@@ -25,6 +25,7 @@ from typing import Literal
 from pydantic import BaseModel
 
 from malamo.explanations import CAUSE_QUESTION, METRIC_PATTERNS
+from malamo.published_text import not_offered
 
 RequirementKind = Literal[
     "metric",
@@ -53,7 +54,7 @@ PROSE_PATTERNS = {
     "revenue": r"\b(?:revenues?|net sales|total sales)\b",
     "operating_cash_flow": (
         r"\b(?:operating cash flows?|cash from operations|cash generation|"
-        r"cash generated|cash (?:from|flows? from|provided by|used in) "
+        r"cash generated|net operating cash|cash (?:from|flows? from|provided by|used in) "
         r"operating activities)\b"
     ),
     "capital_expenditure": (
@@ -64,6 +65,11 @@ _COMMENTARY = re.compile(
     r"\b(?:management|commentary|explain\w*|attribut\w*)\b|"
     r"\bwhat did\b.{0,80}\b(?:say|said|describe|cite)\b",
     re.I,
+)
+# "Waste Management" is a company, not a request for management's view.
+_NAMED_MANAGEMENT = re.compile(
+    r"\b(?!(?:Did|Does|Do|Has|Have|Is|Was|What|How|Why|Can|Could|Will|The)\b)"
+    r"[A-Z][\w&]+ Management\b"
 )
 _DEFINITION = re.compile(r"\bdefin\w*\b", re.I)
 _CHANGE = re.compile(
@@ -161,12 +167,18 @@ def sub_questions(question: str) -> list[str]:
     return [part.strip(" ,.?") for part in _SPLIT.split(question) if part.strip(" ,.?")]
 
 
+def _asks_commentary(text: str) -> bool:
+    return bool(_COMMENTARY.search(_NAMED_MANAGEMENT.sub("", text)))
+
+
 def question_requirements(question: str) -> list[Requirement]:
     metrics = list(dict.fromkeys(metric for _, metric in prose_metrics(question)))
     years = requested_years(question)
     if len({year for _, year in year_mentions(question)}) <= 1:
         # Growth in one year is the change in revenue into that year.
         metrics = [m for m in metrics if m != "revenue_growth"]
+    # A named fiscal year asks for a reported figure as well.
+    declined = None if years else not_offered(question)
     defined = []
     if _DEFINITION.search(question):
         # "How does X define free cash flow" asks for a definition, not a value.
@@ -193,9 +205,17 @@ def question_requirements(question: str) -> list[Requirement]:
             text = f"Change in {label} from fiscal {years[0]} to fiscal {years[-1]}"
         elif years:
             text = f"{label.capitalize()} for fiscal {years[0]}"
+        elif declined:
+            text = f"{label.capitalize()} in future periods"
         else:
             text = f"{label.capitalize()} for the periods in question"
-        add(kind="metric", text=text, metric=metric, fiscal_years=years)
+        add(
+            kind="metric",
+            text=text,
+            metric=metric,
+            fiscal_years=years,
+            gap=declined,
+        )
     for metric in defined:
         add(
             kind="definition",
@@ -204,11 +224,11 @@ def question_requirements(question: str) -> list[Requirement]:
             metrics=[metric],
         )
     causal = bool(CAUSE_QUESTION.search(question))
-    if causal or _COMMENTARY.search(question):
+    if causal or _asks_commentary(question):
         asked = [
             metric
             for clause in sub_questions(question)
-            if CAUSE_QUESTION.search(clause) or _COMMENTARY.search(clause)
+            if CAUSE_QUESTION.search(clause) or _asks_commentary(clause)
             for _, metric in prose_metrics(clause)
         ]
         # "..., and why?" names no metric, so it covers every metric asked about.
@@ -228,11 +248,14 @@ def question_requirements(question: str) -> list[Requirement]:
     # Gemini decides which grounded finding answers it.
     for clause in sub_questions(question):
         if prose_metrics(clause) or (
-            requirements
-            and (CAUSE_QUESTION.search(clause) or _COMMENTARY.search(clause))
+            requirements and (CAUSE_QUESTION.search(clause) or _asks_commentary(clause))
         ):
             continue
-        add(kind="disclosure", text=f"{clause[0].upper()}{clause[1:]}")
+        add(
+            kind="disclosure",
+            text=f"{clause[0].upper()}{clause[1:]}",
+            gap=not_offered(clause),
+        )
     if not requirements:
         add(kind="general", text="Answer to the question as asked")
     return requirements

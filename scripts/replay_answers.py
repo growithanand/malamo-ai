@@ -26,7 +26,9 @@ from malamo.agent_claims import (
 from malamo.agent_tools import RunScope
 from malamo.evidence import EvidenceRecord
 
-ANSWERS = Path(__file__).parents[1] / "evals/cases/live-answers.json"
+CASES = Path(__file__).parents[1] / "evals/cases"
+ANSWERS = CASES / "live-answers.json"
+NEW_ANSWERS = CASES / "live-answers-new.json"
 
 _FIGURE = re.compile(r"-?\+?\$?\d[\d,]*\.?\d*(?: (?:billion|million))?%?")
 _DIGITS = re.compile(r"\d[\d,]*\.?\d*")
@@ -120,9 +122,9 @@ def replay(answers: list[dict]) -> dict:
     return {"checked": checked, "removed": removed, "made": made, "passed": passed}
 
 
-def main() -> None:
-    answers = json.loads(ANSWERS.read_text(encoding="utf-8"))["answers"]
-    result = replay(answers)
+def report(path: Path) -> None:
+    print(path.name)
+    result = replay(json.loads(path.read_text(encoding="utf-8"))["answers"])
     for name, number in (("findings", False), ("summaries", True)):
         removed = [r for r in result["removed"] if (r[1] == 0) is number]
         print(
@@ -134,6 +136,12 @@ def main() -> None:
     for kind, change in sorted(result["made"]):
         key = (kind, change)
         print(f"  {kind}, {change}: {result['passed'][key]} of {result['made'][key]}")
+
+
+def main() -> None:
+    report(ANSWERS)
+    print()
+    report(NEW_ANSWERS)
 
 
 if __name__ == "__main__":
