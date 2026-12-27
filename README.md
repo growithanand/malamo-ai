@@ -95,10 +95,11 @@ How far to trust this:
 
 | What | How | Result |
 | --- | --- | --- |
-| Code | 757 pytest tests, lint and format checks, and offline CLI runs, on Linux and Windows | [CI workflow](.github/workflows/ci.yml) |
+| Code | 778 pytest tests, lint and format checks, and offline CLI runs, on Linux and Windows | [CI workflow](.github/workflows/ci.yml) |
 | Attacks | 10 attacks, from instructions hidden in a filing to a forged Agent Card, run offline with a model that always obeys the attacker | All blocked after fixes. In 10 live attack runs Gemini ignored every planted instruction, and one run gave no answer. [Design and limits](docs/decisions/0016-agent-security.md) |
 | Retrieval regression | The keyword baseline is recomputed on every CI run and compared with the stored record | [baseline](evals/results/retrieval-baseline.json) |
-| Company comparisons | 8 questions with an answer key written beforehand, run live twice on December 26, 2026; $2.54 including 10 attack runs | All 472 figures matched the 10-Ks and no conclusion was wrong. In the first run the checks also removed 24 correct findings of 135, and only 1 of 6 answerable questions was complete. After corrections, the second run removed 2 of 86 and completed 4 of 6. These are the same questions, so new ones may do worse. [Results and failures](docs/decisions/0015-company-comparison-agent.md#live-results-december-26-2026) |
+| Company comparisons, new questions | 10 new questions about 8 companies not used before, with an answer key written first; run live once on December 27, 2026, for $0.68 | All 240 figures matched the 10-Ks and no conclusion was wrong. 12 of 15 expected parts were answered, and 4 of 8 answerable questions were reported as complete. The checks removed 5 of 51 findings and 6 of 15 summaries, all of them correct. The causes were then corrected and tested offline only. [Results and failures](docs/decisions/0015-company-comparison-agent.md#new-questions-december-27-2026) |
+| Company comparisons, first set | 8 questions, run live twice on December 26, 2026, to find and correct problems; $2.54 including 10 attack runs | All 472 figures matched. Correcting the checks raised complete answers from 1 to 4 of 6. [Results](docs/decisions/0015-company-comparison-agent.md#live-results-december-26-2026) |
 | Live agent | 9 runs over 5 cases on December 9, 2026, with an approved budget; $0.255 in total | 5 complete, 3 partial (including 1 correct abstention), 1 stopped by the request cap. Every published figure was correct. [Details and failures](docs/evaluation-adaptive.md#results-december-9-2026) |
 | Fixed-plan workflow | Benchmarks, extraction fixes and release comparisons | [docs/evaluation.md](docs/evaluation.md) |
 

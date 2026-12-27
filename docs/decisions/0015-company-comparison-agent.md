@@ -132,7 +132,38 @@ A third weakness is not corrected. The answer to "Are UPS or FedEx shares the be
 
 The questions are the ones that exposed the problems, so the result does not show how often a new question succeeds.
 
-A [second set](../../evals/cases/peer-comparison-new.json) is ready for that: ten questions about eight companies that the first set does not use. Its answer key was written from the 10-Ks before any live run. It has not been run live.
+A [second set](../../evals/cases/peer-comparison-new.json) measures that: ten questions about eight companies that the first set does not use. Its answer key was written from the 10-Ks before any live run.
+
+### New questions, December 27, 2026
+
+The ten questions were run once with the checks of the second run, for an estimated $0.68. Nothing had been adjusted to these questions or companies.
+
+| Measure | Result |
+| --- | --- |
+| Figures that match the 10-Ks | 240 of 240 |
+| Wrong conclusions, or "complete" without a full answer | 0 |
+| Expected parts answered | 12 of 15 |
+| Answerable questions with every part answered | 6 of 8 |
+| Answerable questions reported as complete | 4 of 8 |
+| Forecast and investment questions declined | 2 of 2 |
+| Findings removed | 5 of 51 |
+| Summaries removed | 6 of 15 |
+
+All 11 removed texts were correct. The missing parts are three explanations:
+
+- **Sherwin-Williams.** "Higher cash requirements for working capital" compares two years. The comparison agent read "higher" as a comparison with Visa and removed the statement.
+- **Visa.** Gemini found and quoted the explanation. The direction check read "higher incentive payments" as higher operating cash flow and removed it.
+- **Adobe.** A Gemini request timed out, and the run stopped with one attempt left.
+
+Two answered questions were reported as partial. "11.61 cents of each dollar of revenue" was not recognized as a net margin of 11.61%, and the name "Waste Management" was read as a request for management's view. The forecast and investment questions were declined without saying why.
+
+These causes have been corrected:
+
+- A direction word in the reason for a change is no longer tied to the metric that changed, and a reason is not read as a comparison of the two companies.
+- After a timeout, the last attempt writes the answer from the saved evidence. In an outage it is still kept for resuming the run.
+- A request for advice or a forecast gets a sentence that says MALAMO does not offer it.
+
+In a [replay of these answers](../../evals/cases/live-answers-new.json), nothing is removed. Wrong versions accepted rose from 77 to 78 of 903 in the first set, and from 8 to 12 of 258 in this one. The corrections have been tested offline only, and this set can no longer show how MALAMO does on new questions.
 
 ## Limitations
 
