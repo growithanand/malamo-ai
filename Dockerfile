@@ -16,12 +16,12 @@ ENV UV_COMPILE_BYTECODE=1 \
 
 # Dependencies first, so code changes reuse this layer.
 COPY pyproject.toml uv.lock ./
-RUN uv sync --locked --no-dev --no-install-project --extra gemini --extra web
+RUN uv sync --locked --no-dev --no-install-project --extra gemini --extra web --extra a2a --extra compare
 
 COPY src ./src
 # The small SEC snapshot backs /api/config and the starter examples.
 COPY tests/fixtures/sec ./tests/fixtures/sec
-RUN uv sync --locked --no-dev --extra gemini --extra web
+RUN uv sync --locked --no-dev --extra gemini --extra web --extra a2a --extra compare
 
 # The app runs unprivileged and can write only to its data directory.
 RUN useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin malamo \

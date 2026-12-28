@@ -1,0 +1,1870 @@
+[
+ {
+  "id": "services-cash-conversion",
+  "run_on": "2026-12-27",
+  "question": "Did Waste Management or Union Pacific turn more of its net income into operating cash in 2024, and what did each company's management say changed its operating cash flow?",
+  "status": "complete",
+  "quotes": [
+   {
+    "id": "Q1",
+    "ticker": "WM",
+    "text": "Our operating cash flows increased in 2024, as compared with 2023, by $671 million primarily driven by (i) higher earnings in our Collection and Disposal businesses; (ii) favorable changes in working capital, net of effects of acquisitions and divestitures and (iii) lower annual incentive compensation payments. This increase was partially offset by higher cash interest and income tax payments.",
+    "url": "https://www.sec.gov/Archives/edgar/data/823768/000155837025001132/wm-20241231x10k.htm#Item7ManagementsDiscussion_595297"
+   },
+   {
+    "id": "Q2",
+    "ticker": "UNP",
+    "text": "Cash provided by operating activities increased in 2024 compared to 2023 due primarily to $384 million of payments in 2023 related to back wages for agreements reached with our labor unions and increased net income.",
+    "url": "https://www.sec.gov/Archives/edgar/data/100885/000010088525000042/unp-20241231.htm#idba64231467a472f8d7c1b3c8b6a4729_52"
+   }
+  ],
+  "statements": [
+   {
+    "text": "Waste Management turned a higher share of its net income into operating cash flow than Union Pacific.",
+    "rows": [
+     {
+      "row_id": "F8",
+      "higher": "WM"
+     }
+    ],
+    "quote_ids": []
+   },
+   {
+    "text": "Waste Management's management attributed its higher operating cash flow to higher earnings in its Collection and Disposal businesses, favorable working capital changes, and lower annual incentive compensation payments, partially offset by higher cash interest and income tax payments.",
+    "rows": [],
+    "quote_ids": [
+     "Q1"
+    ]
+   },
+   {
+    "text": "Union Pacific's management attributed its higher operating cash flow to prior-year payments for labor union back wages and increased net income.",
+    "rows": [],
+    "quote_ids": [
+     "Q2"
+    ]
+   }
+  ],
+  "unanswered": [],
+  "notes": [],
+  "estimated_cost_usd": "0.1022100",
+  "companies": [
+   {
+    "ticker": "WM",
+    "name": "WASTE MANAGEMENT INC",
+    "status": "complete"
+   },
+   {
+    "ticker": "UNP",
+    "name": "UNION PACIFIC CORP",
+    "status": "complete"
+   }
+  ],
+  "rows": [
+   {
+    "id": "F1",
+    "label": "revenue",
+    "higher": "UNP",
+    "figures": [
+     {
+      "ticker": "WM",
+      "value": "$22.063 billion",
+      "fiscal_year_end": "2024-12-31",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000823768.json"
+      ]
+     },
+     {
+      "ticker": "UNP",
+      "value": "$24.250 billion",
+      "fiscal_year_end": "2024-12-31",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000100885.json"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "F2",
+    "label": "operating income",
+    "higher": "UNP",
+    "figures": [
+     {
+      "ticker": "WM",
+      "value": "$4.063 billion",
+      "fiscal_year_end": "2024-12-31",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000823768.json"
+      ]
+     },
+     {
+      "ticker": "UNP",
+      "value": "$9.713 billion",
+      "fiscal_year_end": "2024-12-31",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000100885.json"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "F3",
+    "label": "net income",
+    "higher": "UNP",
+    "figures": [
+     {
+      "ticker": "WM",
+      "value": "$2.746 billion",
+      "fiscal_year_end": "2024-12-31",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000823768.json"
+      ]
+     },
+     {
+      "ticker": "UNP",
+      "value": "$6.747 billion",
+      "fiscal_year_end": "2024-12-31",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000100885.json"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "F4",
+    "label": "operating cash flow",
+    "higher": "UNP",
+    "figures": [
+     {
+      "ticker": "WM",
+      "value": "$5.390 billion",
+      "fiscal_year_end": "2024-12-31",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000823768.json"
+      ]
+     },
+     {
+      "ticker": "UNP",
+      "value": "$9.346 billion",
+      "fiscal_year_end": "2024-12-31",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000100885.json"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "F5",
+    "label": "operating margin",
+    "higher": "UNP",
+    "figures": [
+     {
+      "ticker": "WM",
+      "value": "18.42%",
+      "fiscal_year_end": "2024-12-31",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000823768.json"
+      ]
+     },
+     {
+      "ticker": "UNP",
+      "value": "40.05%",
+      "fiscal_year_end": "2024-12-31",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000100885.json"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "F6",
+    "label": "net margin",
+    "higher": "UNP",
+    "figures": [
+     {
+      "ticker": "WM",
+      "value": "12.45%",
+      "fiscal_year_end": "2024-12-31",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000823768.json"
+      ]
+     },
+     {
+      "ticker": "UNP",
+      "value": "27.82%",
+      "fiscal_year_end": "2024-12-31",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000100885.json"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "F7",
+    "label": "revenue growth",
+    "higher": "WM",
+    "figures": [
+     {
+      "ticker": "WM",
+      "value": "8.01%",
+      "fiscal_year_end": "2024-12-31",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000823768.json"
+      ]
+     },
+     {
+      "ticker": "UNP",
+      "value": "0.54%",
+      "fiscal_year_end": "2024-12-31",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000100885.json"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "F8",
+    "label": "operating cash flow as a share of net income",
+    "higher": "WM",
+    "figures": [
+     {
+      "ticker": "WM",
+      "value": "196.29%",
+      "fiscal_year_end": "2024-12-31",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000823768.json"
+      ]
+     },
+     {
+      "ticker": "UNP",
+      "value": "138.52%",
+      "fiscal_year_end": "2024-12-31",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000100885.json"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "F9",
+    "label": "revenue",
+    "higher": "UNP",
+    "figures": [
+     {
+      "ticker": "WM",
+      "value": "$20.426 billion",
+      "fiscal_year_end": "2023-12-31",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000823768.json"
+      ]
+     },
+     {
+      "ticker": "UNP",
+      "value": "$24.119 billion",
+      "fiscal_year_end": "2023-12-31",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000100885.json"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "F10",
+    "label": "operating income",
+    "higher": "UNP",
+    "figures": [
+     {
+      "ticker": "WM",
+      "value": "$3.575 billion",
+      "fiscal_year_end": "2023-12-31",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000823768.json"
+      ]
+     },
+     {
+      "ticker": "UNP",
+      "value": "$9.082 billion",
+      "fiscal_year_end": "2023-12-31",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000100885.json"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "F11",
+    "label": "net income",
+    "higher": "UNP",
+    "figures": [
+     {
+      "ticker": "WM",
+      "value": "$2.304 billion",
+      "fiscal_year_end": "2023-12-31",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000823768.json"
+      ]
+     },
+     {
+      "ticker": "UNP",
+      "value": "$6.379 billion",
+      "fiscal_year_end": "2023-12-31",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000100885.json"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "F12",
+    "label": "operating cash flow",
+    "higher": "UNP",
+    "figures": [
+     {
+      "ticker": "WM",
+      "value": "$4.719 billion",
+      "fiscal_year_end": "2023-12-31",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000823768.json"
+      ]
+     },
+     {
+      "ticker": "UNP",
+      "value": "$8.379 billion",
+      "fiscal_year_end": "2023-12-31",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000100885.json"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "F13",
+    "label": "operating margin",
+    "higher": "UNP",
+    "figures": [
+     {
+      "ticker": "WM",
+      "value": "17.50%",
+      "fiscal_year_end": "2023-12-31",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000823768.json"
+      ]
+     },
+     {
+      "ticker": "UNP",
+      "value": "37.66%",
+      "fiscal_year_end": "2023-12-31",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000100885.json"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "F14",
+    "label": "net margin",
+    "higher": "UNP",
+    "figures": [
+     {
+      "ticker": "WM",
+      "value": "11.28%",
+      "fiscal_year_end": "2023-12-31",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000823768.json"
+      ]
+     },
+     {
+      "ticker": "UNP",
+      "value": "26.45%",
+      "fiscal_year_end": "2023-12-31",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000100885.json"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "F15",
+    "label": "operating cash flow as a share of net income",
+    "higher": "WM",
+    "figures": [
+     {
+      "ticker": "WM",
+      "value": "204.82%",
+      "fiscal_year_end": "2023-12-31",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000823768.json"
+      ]
+     },
+     {
+      "ticker": "UNP",
+      "value": "131.35%",
+      "fiscal_year_end": "2023-12-31",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000100885.json"
+      ]
+     }
+    ]
+   }
+  ],
+  "markdown": "# WASTE MANAGEMENT INC and UNION PACIFIC CORP comparison\n\n**Question** Did Waste Management or Union Pacific turn more of its net income into operating cash in 2024, and what did each company's management say changed its operating cash flow?\n\n**Status** Complete\n\n## Answer\n\n- Waste Management turned a higher share of its net income into operating cash flow than Union Pacific. [F8]\n- Waste Management's management attributed its higher operating cash flow to higher earnings in its Collection and Disposal businesses, favorable working capital changes, and lower annual incentive compensation payments, partially offset by higher cash interest and income tax payments.\n  - WM: \"Our operating cash flows increased in 2024, as compared with 2023, by $671 million primarily driven by (i) higher earnings in our Collection and Disposal businesses; (ii) favorable changes in working capital, net of effects of acquisitions and divestitures and (iii) lower annual incentive compensation payments. This increase was partially offset by higher cash interest and income tax payments.\" [10-K](<https://www.sec.gov/Archives/edgar/data/823768/000155837025001132/wm-20241231x10k.htm#Item7ManagementsDiscussion_595297>)\n- Union Pacific's management attributed its higher operating cash flow to prior-year payments for labor union back wages and increased net income.\n  - UNP: \"Cash provided by operating activities increased in 2024 compared to 2023 due primarily to $384 million of payments in 2023 related to back wages for agreements reached with our labor unions and increased net income.\" [10-K](<https://www.sec.gov/Archives/edgar/data/100885/000010088525000042/unp-20241231.htm#idba64231467a472f8d7c1b3c8b6a4729_52>)\n\n## Figures\n\n| ID | Measure | WM | UNP | Higher |\n| --- | --- | ---: | ---: | --- |\n| F8 | Operating cash flow as a share of net income | 196.29% (year to 2024-12-31) | 138.52% (year to 2024-12-31) | WM |\n\nSources\n- WM: <https://data.sec.gov/api/xbrl/companyfacts/CIK0000823768.json>\n- UNP: <https://data.sec.gov/api/xbrl/companyfacts/CIK0000100885.json>\n\nEstimated Gemini cost: $0.102\n"
+ },
+ {
+  "id": "subscription-revenue-growth",
+  "run_on": "2026-12-27",
+  "question": "Whose revenue grew faster in fiscal 2024, Netflix's or Adobe's, and how does each management explain the growth?",
+  "status": "partial",
+  "quotes": [
+   {
+    "id": "Q1",
+    "ticker": "NFLX",
+    "text": "Streaming revenues for the year ended December 31, 2024 increased 16% as compared to the year ended December 31, 2023, primarily due to the growth in average paying memberships and price increases, partially offset by unfavorable changes in foreign exchange rates.",
+    "url": "https://www.sec.gov/Archives/edgar/data/1065280/000106528025000044/nflx-20241231.htm#i0a018301e03c425b8202d1e7832f451d_46"
+   }
+  ],
+  "statements": [
+   {
+    "text": "Netflix's revenue grew faster than Adobe's.",
+    "rows": [
+     {
+      "row_id": "F9",
+      "higher": "NFLX"
+     }
+    ],
+    "quote_ids": []
+   },
+   {
+    "text": "Netflix's management attributed its streaming revenue growth primarily to growth in average paying memberships and price increases, partially offset by unfavorable foreign exchange rate changes.",
+    "rows": [],
+    "quote_ids": [
+     "Q1"
+    ]
+   }
+  ],
+  "unanswered": [
+   "How Adobe's management explains its revenue growth",
+   "Adobe (partial research): Gemini request timed out. The collected evidence is preserved."
+  ],
+  "notes": [
+   "The companies' fiscal years end on different dates, so the figures cover different twelve-month periods."
+  ],
+  "estimated_cost_usd": "0.0819810",
+  "companies": [
+   {
+    "ticker": "NFLX",
+    "name": "NETFLIX INC",
+    "status": "complete"
+   },
+   {
+    "ticker": "ADBE",
+    "name": "ADOBE INC.",
+    "status": "partial"
+   }
+  ],
+  "rows": [
+   {
+    "id": "F1",
+    "label": "revenue",
+    "higher": "NFLX",
+    "figures": [
+     {
+      "ticker": "NFLX",
+      "value": "$39.001 billion",
+      "fiscal_year_end": "2024-12-31",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0001065280.json"
+      ]
+     },
+     {
+      "ticker": "ADBE",
+      "value": "$21.505 billion",
+      "fiscal_year_end": "2024-11-29",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000796343.json"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "F2",
+    "label": "operating income",
+    "higher": "NFLX",
+    "figures": [
+     {
+      "ticker": "NFLX",
+      "value": "$10.418 billion",
+      "fiscal_year_end": "2024-12-31",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0001065280.json"
+      ]
+     },
+     {
+      "ticker": "ADBE",
+      "value": "$6.741 billion",
+      "fiscal_year_end": "2024-11-29",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000796343.json"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "F3",
+    "label": "net income",
+    "higher": "NFLX",
+    "figures": [
+     {
+      "ticker": "NFLX",
+      "value": "$8.712 billion",
+      "fiscal_year_end": "2024-12-31",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0001065280.json"
+      ]
+     },
+     {
+      "ticker": "ADBE",
+      "value": "$5.560 billion",
+      "fiscal_year_end": "2024-11-29",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000796343.json"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "F4",
+    "label": "operating cash flow",
+    "higher": "ADBE",
+    "figures": [
+     {
+      "ticker": "NFLX",
+      "value": "$7.361 billion",
+      "fiscal_year_end": "2024-12-31",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0001065280.json"
+      ]
+     },
+     {
+      "ticker": "ADBE",
+      "value": "$8.056 billion",
+      "fiscal_year_end": "2024-11-29",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000796343.json"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "F5",
+    "label": "cash capital expenditure",
+    "higher": "NFLX",
+    "figures": [
+     {
+      "ticker": "NFLX",
+      "value": "$0.440 billion",
+      "fiscal_year_end": "2024-12-31",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0001065280.json"
+      ]
+     },
+     {
+      "ticker": "ADBE",
+      "value": "$0.183 billion",
+      "fiscal_year_end": "2024-11-29",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000796343.json"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "F6",
+    "label": "free cash flow",
+    "higher": "ADBE",
+    "figures": [
+     {
+      "ticker": "NFLX",
+      "value": "$6.922 billion",
+      "fiscal_year_end": "2024-12-31",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0001065280.json"
+      ]
+     },
+     {
+      "ticker": "ADBE",
+      "value": "$7.873 billion",
+      "fiscal_year_end": "2024-11-29",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000796343.json"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "F7",
+    "label": "operating margin",
+    "higher": "ADBE",
+    "figures": [
+     {
+      "ticker": "NFLX",
+      "value": "26.71%",
+      "fiscal_year_end": "2024-12-31",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0001065280.json"
+      ]
+     },
+     {
+      "ticker": "ADBE",
+      "value": "31.35%",
+      "fiscal_year_end": "2024-11-29",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000796343.json"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "F8",
+    "label": "net margin",
+    "higher": "ADBE",
+    "figures": [
+     {
+      "ticker": "NFLX",
+      "value": "22.34%",
+      "fiscal_year_end": "2024-12-31",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0001065280.json"
+      ]
+     },
+     {
+      "ticker": "ADBE",
+      "value": "25.85%",
+      "fiscal_year_end": "2024-11-29",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000796343.json"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "F9",
+    "label": "revenue growth",
+    "higher": "NFLX",
+    "figures": [
+     {
+      "ticker": "NFLX",
+      "value": "15.65%",
+      "fiscal_year_end": "2024-12-31",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0001065280.json"
+      ]
+     },
+     {
+      "ticker": "ADBE",
+      "value": "10.80%",
+      "fiscal_year_end": "2024-11-29",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000796343.json"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "F10",
+    "label": "operating cash flow as a share of net income",
+    "higher": "ADBE",
+    "figures": [
+     {
+      "ticker": "NFLX",
+      "value": "84.50%",
+      "fiscal_year_end": "2024-12-31",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0001065280.json"
+      ]
+     },
+     {
+      "ticker": "ADBE",
+      "value": "144.89%",
+      "fiscal_year_end": "2024-11-29",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000796343.json"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "F11",
+    "label": "cash capital expenditure as a share of operating cash flow",
+    "higher": "NFLX",
+    "figures": [
+     {
+      "ticker": "NFLX",
+      "value": "5.97%",
+      "fiscal_year_end": "2024-12-31",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0001065280.json"
+      ]
+     },
+     {
+      "ticker": "ADBE",
+      "value": "2.27%",
+      "fiscal_year_end": "2024-11-29",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000796343.json"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "F12",
+    "label": "revenue",
+    "higher": "NFLX",
+    "figures": [
+     {
+      "ticker": "NFLX",
+      "value": "$33.723 billion",
+      "fiscal_year_end": "2023-12-31",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0001065280.json"
+      ]
+     },
+     {
+      "ticker": "ADBE",
+      "value": "$19.409 billion",
+      "fiscal_year_end": "2023-12-01",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000796343.json"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "F13",
+    "label": "operating income",
+    "higher": "NFLX",
+    "figures": [
+     {
+      "ticker": "NFLX",
+      "value": "$6.954 billion",
+      "fiscal_year_end": "2023-12-31",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0001065280.json"
+      ]
+     },
+     {
+      "ticker": "ADBE",
+      "value": "$6.650 billion",
+      "fiscal_year_end": "2023-12-01",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000796343.json"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "F14",
+    "label": "net income",
+    "higher": "ADBE",
+    "figures": [
+     {
+      "ticker": "NFLX",
+      "value": "$5.408 billion",
+      "fiscal_year_end": "2023-12-31",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0001065280.json"
+      ]
+     },
+     {
+      "ticker": "ADBE",
+      "value": "$5.428 billion",
+      "fiscal_year_end": "2023-12-01",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000796343.json"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "F15",
+    "label": "operating cash flow",
+    "higher": "ADBE",
+    "figures": [
+     {
+      "ticker": "NFLX",
+      "value": "$7.274 billion",
+      "fiscal_year_end": "2023-12-31",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0001065280.json"
+      ]
+     },
+     {
+      "ticker": "ADBE",
+      "value": "$7.302 billion",
+      "fiscal_year_end": "2023-12-01",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000796343.json"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "F16",
+    "label": "cash capital expenditure",
+    "higher": "ADBE",
+    "figures": [
+     {
+      "ticker": "NFLX",
+      "value": "$0.349 billion",
+      "fiscal_year_end": "2023-12-31",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0001065280.json"
+      ]
+     },
+     {
+      "ticker": "ADBE",
+      "value": "$0.360 billion",
+      "fiscal_year_end": "2023-12-01",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000796343.json"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "F17",
+    "label": "free cash flow",
+    "higher": "ADBE",
+    "figures": [
+     {
+      "ticker": "NFLX",
+      "value": "$6.926 billion",
+      "fiscal_year_end": "2023-12-31",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0001065280.json"
+      ]
+     },
+     {
+      "ticker": "ADBE",
+      "value": "$6.942 billion",
+      "fiscal_year_end": "2023-12-01",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000796343.json"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "F18",
+    "label": "operating margin",
+    "higher": "ADBE",
+    "figures": [
+     {
+      "ticker": "NFLX",
+      "value": "20.62%",
+      "fiscal_year_end": "2023-12-31",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0001065280.json"
+      ]
+     },
+     {
+      "ticker": "ADBE",
+      "value": "34.26%",
+      "fiscal_year_end": "2023-12-01",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000796343.json"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "F19",
+    "label": "net margin",
+    "higher": "ADBE",
+    "figures": [
+     {
+      "ticker": "NFLX",
+      "value": "16.04%",
+      "fiscal_year_end": "2023-12-31",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0001065280.json"
+      ]
+     },
+     {
+      "ticker": "ADBE",
+      "value": "27.97%",
+      "fiscal_year_end": "2023-12-01",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000796343.json"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "F20",
+    "label": "operating cash flow as a share of net income",
+    "higher": "ADBE",
+    "figures": [
+     {
+      "ticker": "NFLX",
+      "value": "134.51%",
+      "fiscal_year_end": "2023-12-31",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0001065280.json"
+      ]
+     },
+     {
+      "ticker": "ADBE",
+      "value": "134.52%",
+      "fiscal_year_end": "2023-12-01",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000796343.json"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "F21",
+    "label": "cash capital expenditure as a share of operating cash flow",
+    "higher": "ADBE",
+    "figures": [
+     {
+      "ticker": "NFLX",
+      "value": "4.79%",
+      "fiscal_year_end": "2023-12-31",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0001065280.json"
+      ]
+     },
+     {
+      "ticker": "ADBE",
+      "value": "4.93%",
+      "fiscal_year_end": "2023-12-01",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000796343.json"
+      ]
+     }
+    ]
+   }
+  ],
+  "markdown": "# NETFLIX INC and ADOBE INC. comparison\n\n**Question** Whose revenue grew faster in fiscal 2024, Netflix's or Adobe's, and how does each management explain the growth?\n\n**Status** Partial\n\n## Answer\n\n- Netflix's revenue grew faster than Adobe's. [F9]\n- Netflix's management attributed its streaming revenue growth primarily to growth in average paying memberships and price increases, partially offset by unfavorable foreign exchange rate changes.\n  - NFLX: \"Streaming revenues for the year ended December 31, 2024 increased 16% as compared to the year ended December 31, 2023, primarily due to the growth in average paying memberships and price increases, partially offset by unfavorable changes in foreign exchange rates.\" [10-K](<https://www.sec.gov/Archives/edgar/data/1065280/000106528025000044/nflx-20241231.htm#i0a018301e03c425b8202d1e7832f451d_46>)\n\n## Figures\n\n| ID | Measure | NFLX | ADBE | Higher |\n| --- | --- | ---: | ---: | --- |\n| F9 | Revenue growth | 15.65% (year to 2024-12-31) | 10.80% (year to 2024-11-29) | NFLX |\n\nSources\n- NFLX: <https://data.sec.gov/api/xbrl/companyfacts/CIK0001065280.json>\n- ADBE: <https://data.sec.gov/api/xbrl/companyfacts/CIK0000796343.json>\n\n## Not answered\n\n- How Adobe's management explains its revenue growth\n- Adobe (partial research): Gemini request timed out. The collected evidence is preserved.\n\nEstimated Gemini cost: $0.082\n\n## Notes\n\n- The companies' fiscal years end on different dates, so the figures cover different twelve-month periods.\n"
+ },
+ {
+  "id": "consumer-free-cash-flow",
+  "run_on": "2026-12-27",
+  "question": "Which generated more free cash flow in fiscal 2024, Starbucks or Netflix, and did it rise or fall at each company?",
+  "status": "complete",
+  "quotes": [],
+  "statements": [
+   {
+    "text": "Netflix generated more free cash flow than Starbucks in the latest fiscal year.",
+    "rows": [
+     {
+      "row_id": "F6",
+      "higher": "NFLX"
+     }
+    ],
+    "quote_ids": []
+   },
+   {
+    "text": "Free cash flow fell at both Starbucks and Netflix compared to the prior year.",
+    "rows": [
+     {
+      "row_id": "F6",
+      "higher": "NFLX"
+     },
+     {
+      "row_id": "F17",
+      "higher": "NFLX"
+     }
+    ],
+    "quote_ids": []
+   }
+  ],
+  "unanswered": [],
+  "notes": [
+   "The companies' fiscal years end on different dates, so the figures cover different twelve-month periods."
+  ],
+  "estimated_cost_usd": "0.0629700",
+  "companies": [
+   {
+    "ticker": "SBUX",
+    "name": "STARBUCKS CORP",
+    "status": "complete"
+   },
+   {
+    "ticker": "NFLX",
+    "name": "NETFLIX INC",
+    "status": "complete"
+   }
+  ],
+  "rows": [
+   {
+    "id": "F1",
+    "label": "revenue",
+    "higher": "NFLX",
+    "figures": [
+     {
+      "ticker": "SBUX",
+      "value": "$36.176 billion",
+      "fiscal_year_end": "2024-09-29",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000829224.json"
+      ]
+     },
+     {
+      "ticker": "NFLX",
+      "value": "$39.001 billion",
+      "fiscal_year_end": "2024-12-31",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0001065280.json"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "F2",
+    "label": "operating income",
+    "higher": "NFLX",
+    "figures": [
+     {
+      "ticker": "SBUX",
+      "value": "$5.409 billion",
+      "fiscal_year_end": "2024-09-29",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000829224.json"
+      ]
+     },
+     {
+      "ticker": "NFLX",
+      "value": "$10.418 billion",
+      "fiscal_year_end": "2024-12-31",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0001065280.json"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "F3",
+    "label": "net income",
+    "higher": "NFLX",
+    "figures": [
+     {
+      "ticker": "SBUX",
+      "value": "$3.761 billion",
+      "fiscal_year_end": "2024-09-29",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000829224.json"
+      ]
+     },
+     {
+      "ticker": "NFLX",
+      "value": "$8.712 billion",
+      "fiscal_year_end": "2024-12-31",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0001065280.json"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "F4",
+    "label": "operating cash flow",
+    "higher": "NFLX",
+    "figures": [
+     {
+      "ticker": "SBUX",
+      "value": "$6.096 billion",
+      "fiscal_year_end": "2024-09-29",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000829224.json"
+      ]
+     },
+     {
+      "ticker": "NFLX",
+      "value": "$7.361 billion",
+      "fiscal_year_end": "2024-12-31",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0001065280.json"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "F5",
+    "label": "cash capital expenditure",
+    "higher": "SBUX",
+    "figures": [
+     {
+      "ticker": "SBUX",
+      "value": "$2.778 billion",
+      "fiscal_year_end": "2024-09-29",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000829224.json"
+      ]
+     },
+     {
+      "ticker": "NFLX",
+      "value": "$0.440 billion",
+      "fiscal_year_end": "2024-12-31",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0001065280.json"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "F6",
+    "label": "free cash flow",
+    "higher": "NFLX",
+    "figures": [
+     {
+      "ticker": "SBUX",
+      "value": "$3.318 billion",
+      "fiscal_year_end": "2024-09-29",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000829224.json"
+      ]
+     },
+     {
+      "ticker": "NFLX",
+      "value": "$6.922 billion",
+      "fiscal_year_end": "2024-12-31",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0001065280.json"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "F7",
+    "label": "operating margin",
+    "higher": "NFLX",
+    "figures": [
+     {
+      "ticker": "SBUX",
+      "value": "14.95%",
+      "fiscal_year_end": "2024-09-29",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000829224.json"
+      ]
+     },
+     {
+      "ticker": "NFLX",
+      "value": "26.71%",
+      "fiscal_year_end": "2024-12-31",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0001065280.json"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "F8",
+    "label": "net margin",
+    "higher": "NFLX",
+    "figures": [
+     {
+      "ticker": "SBUX",
+      "value": "10.40%",
+      "fiscal_year_end": "2024-09-29",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000829224.json"
+      ]
+     },
+     {
+      "ticker": "NFLX",
+      "value": "22.34%",
+      "fiscal_year_end": "2024-12-31",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0001065280.json"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "F9",
+    "label": "revenue growth",
+    "higher": "NFLX",
+    "figures": [
+     {
+      "ticker": "SBUX",
+      "value": "0.56%",
+      "fiscal_year_end": "2024-09-29",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000829224.json"
+      ]
+     },
+     {
+      "ticker": "NFLX",
+      "value": "15.65%",
+      "fiscal_year_end": "2024-12-31",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0001065280.json"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "F10",
+    "label": "operating cash flow as a share of net income",
+    "higher": "SBUX",
+    "figures": [
+     {
+      "ticker": "SBUX",
+      "value": "162.08%",
+      "fiscal_year_end": "2024-09-29",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000829224.json"
+      ]
+     },
+     {
+      "ticker": "NFLX",
+      "value": "84.50%",
+      "fiscal_year_end": "2024-12-31",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0001065280.json"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "F11",
+    "label": "cash capital expenditure as a share of operating cash flow",
+    "higher": "SBUX",
+    "figures": [
+     {
+      "ticker": "SBUX",
+      "value": "45.57%",
+      "fiscal_year_end": "2024-09-29",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000829224.json"
+      ]
+     },
+     {
+      "ticker": "NFLX",
+      "value": "5.97%",
+      "fiscal_year_end": "2024-12-31",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0001065280.json"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "F12",
+    "label": "revenue",
+    "higher": "SBUX",
+    "figures": [
+     {
+      "ticker": "SBUX",
+      "value": "$35.976 billion",
+      "fiscal_year_end": "2023-10-01",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000829224.json"
+      ]
+     },
+     {
+      "ticker": "NFLX",
+      "value": "$33.723 billion",
+      "fiscal_year_end": "2023-12-31",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0001065280.json"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "F13",
+    "label": "operating income",
+    "higher": "NFLX",
+    "figures": [
+     {
+      "ticker": "SBUX",
+      "value": "$5.871 billion",
+      "fiscal_year_end": "2023-10-01",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000829224.json"
+      ]
+     },
+     {
+      "ticker": "NFLX",
+      "value": "$6.954 billion",
+      "fiscal_year_end": "2023-12-31",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0001065280.json"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "F14",
+    "label": "net income",
+    "higher": "NFLX",
+    "figures": [
+     {
+      "ticker": "SBUX",
+      "value": "$4.124 billion",
+      "fiscal_year_end": "2023-10-01",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000829224.json"
+      ]
+     },
+     {
+      "ticker": "NFLX",
+      "value": "$5.408 billion",
+      "fiscal_year_end": "2023-12-31",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0001065280.json"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "F15",
+    "label": "operating cash flow",
+    "higher": "NFLX",
+    "figures": [
+     {
+      "ticker": "SBUX",
+      "value": "$6.009 billion",
+      "fiscal_year_end": "2023-10-01",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000829224.json"
+      ]
+     },
+     {
+      "ticker": "NFLX",
+      "value": "$7.274 billion",
+      "fiscal_year_end": "2023-12-31",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0001065280.json"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "F16",
+    "label": "cash capital expenditure",
+    "higher": "SBUX",
+    "figures": [
+     {
+      "ticker": "SBUX",
+      "value": "$2.334 billion",
+      "fiscal_year_end": "2023-10-01",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000829224.json"
+      ]
+     },
+     {
+      "ticker": "NFLX",
+      "value": "$0.349 billion",
+      "fiscal_year_end": "2023-12-31",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0001065280.json"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "F17",
+    "label": "free cash flow",
+    "higher": "NFLX",
+    "figures": [
+     {
+      "ticker": "SBUX",
+      "value": "$3.675 billion",
+      "fiscal_year_end": "2023-10-01",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000829224.json"
+      ]
+     },
+     {
+      "ticker": "NFLX",
+      "value": "$6.926 billion",
+      "fiscal_year_end": "2023-12-31",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0001065280.json"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "F18",
+    "label": "operating margin",
+    "higher": "NFLX",
+    "figures": [
+     {
+      "ticker": "SBUX",
+      "value": "16.32%",
+      "fiscal_year_end": "2023-10-01",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000829224.json"
+      ]
+     },
+     {
+      "ticker": "NFLX",
+      "value": "20.62%",
+      "fiscal_year_end": "2023-12-31",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0001065280.json"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "F19",
+    "label": "net margin",
+    "higher": "NFLX",
+    "figures": [
+     {
+      "ticker": "SBUX",
+      "value": "11.46%",
+      "fiscal_year_end": "2023-10-01",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000829224.json"
+      ]
+     },
+     {
+      "ticker": "NFLX",
+      "value": "16.04%",
+      "fiscal_year_end": "2023-12-31",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0001065280.json"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "F20",
+    "label": "operating cash flow as a share of net income",
+    "higher": "SBUX",
+    "figures": [
+     {
+      "ticker": "SBUX",
+      "value": "145.68%",
+      "fiscal_year_end": "2023-10-01",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000829224.json"
+      ]
+     },
+     {
+      "ticker": "NFLX",
+      "value": "134.51%",
+      "fiscal_year_end": "2023-12-31",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0001065280.json"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "F21",
+    "label": "cash capital expenditure as a share of operating cash flow",
+    "higher": "SBUX",
+    "figures": [
+     {
+      "ticker": "SBUX",
+      "value": "38.84%",
+      "fiscal_year_end": "2023-10-01",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000829224.json"
+      ]
+     },
+     {
+      "ticker": "NFLX",
+      "value": "4.79%",
+      "fiscal_year_end": "2023-12-31",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0001065280.json"
+      ]
+     }
+    ]
+   }
+  ],
+  "markdown": "# STARBUCKS CORP and NETFLIX INC comparison\n\n**Question** Which generated more free cash flow in fiscal 2024, Starbucks or Netflix, and did it rise or fall at each company?\n\n**Status** Complete\n\n## Answer\n\n- Netflix generated more free cash flow than Starbucks in the latest fiscal year. [F6]\n- Free cash flow fell at both Starbucks and Netflix compared to the prior year. [F6] [F17]\n\n## Figures\n\n| ID | Measure | SBUX | NFLX | Higher |\n| --- | --- | ---: | ---: | --- |\n| F6 | Free cash flow | $3.318 billion (year to 2024-09-29) | $6.922 billion (year to 2024-12-31) | NFLX |\n| F17 | Free cash flow | $3.675 billion (year to 2023-10-01) | $6.926 billion (year to 2023-12-31) | NFLX |\n\nSources\n- SBUX: <https://data.sec.gov/api/xbrl/companyfacts/CIK0000829224.json>\n- NFLX: <https://data.sec.gov/api/xbrl/companyfacts/CIK0001065280.json>\n\nEstimated Gemini cost: $0.063\n\n## Notes\n\n- The companies' fiscal years end on different dates, so the figures cover different twelve-month periods.\n"
+ },
+ {
+  "id": "payments-operating-margin",
+  "run_on": "2026-12-27",
+  "question": "Is Visa's operating margin higher than Adobe's in fiscal 2024?",
+  "status": "complete",
+  "quotes": [],
+  "statements": [
+   {
+    "text": "Yes, Visa's operating margin is higher than Adobe's.",
+    "rows": [
+     {
+      "row_id": "F5",
+      "higher": "V"
+     }
+    ],
+    "quote_ids": []
+   }
+  ],
+  "unanswered": [],
+  "notes": [
+   "The companies' fiscal years end on different dates, so the figures cover different twelve-month periods."
+  ],
+  "estimated_cost_usd": "0.0449775",
+  "companies": [
+   {
+    "ticker": "V",
+    "name": "VISA INC.",
+    "status": "complete"
+   },
+   {
+    "ticker": "ADBE",
+    "name": "ADOBE INC.",
+    "status": "complete"
+   }
+  ],
+  "rows": [
+   {
+    "id": "F1",
+    "label": "revenue",
+    "higher": "V",
+    "figures": [
+     {
+      "ticker": "V",
+      "value": "$35.926 billion",
+      "fiscal_year_end": "2024-09-30",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0001403161.json"
+      ]
+     },
+     {
+      "ticker": "ADBE",
+      "value": "$21.505 billion",
+      "fiscal_year_end": "2024-11-29",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000796343.json"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "F2",
+    "label": "operating income",
+    "higher": "V",
+    "figures": [
+     {
+      "ticker": "V",
+      "value": "$23.595 billion",
+      "fiscal_year_end": "2024-09-30",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0001403161.json"
+      ]
+     },
+     {
+      "ticker": "ADBE",
+      "value": "$6.741 billion",
+      "fiscal_year_end": "2024-11-29",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000796343.json"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "F3",
+    "label": "net income",
+    "higher": "V",
+    "figures": [
+     {
+      "ticker": "V",
+      "value": "$19.743 billion",
+      "fiscal_year_end": "2024-09-30",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0001403161.json"
+      ]
+     },
+     {
+      "ticker": "ADBE",
+      "value": "$5.560 billion",
+      "fiscal_year_end": "2024-11-29",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000796343.json"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "F4",
+    "label": "operating cash flow",
+    "higher": "V",
+    "figures": [
+     {
+      "ticker": "V",
+      "value": "$19.950 billion",
+      "fiscal_year_end": "2024-09-30",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0001403161.json"
+      ]
+     },
+     {
+      "ticker": "ADBE",
+      "value": "$8.056 billion",
+      "fiscal_year_end": "2024-11-29",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000796343.json"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "F5",
+    "label": "operating margin",
+    "higher": "V",
+    "figures": [
+     {
+      "ticker": "V",
+      "value": "65.68%",
+      "fiscal_year_end": "2024-09-30",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0001403161.json"
+      ]
+     },
+     {
+      "ticker": "ADBE",
+      "value": "31.35%",
+      "fiscal_year_end": "2024-11-29",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000796343.json"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "F6",
+    "label": "net margin",
+    "higher": "V",
+    "figures": [
+     {
+      "ticker": "V",
+      "value": "54.95%",
+      "fiscal_year_end": "2024-09-30",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0001403161.json"
+      ]
+     },
+     {
+      "ticker": "ADBE",
+      "value": "25.85%",
+      "fiscal_year_end": "2024-11-29",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000796343.json"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "F7",
+    "label": "revenue growth",
+    "higher": "ADBE",
+    "figures": [
+     {
+      "ticker": "V",
+      "value": "10.02%",
+      "fiscal_year_end": "2024-09-30",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0001403161.json"
+      ]
+     },
+     {
+      "ticker": "ADBE",
+      "value": "10.80%",
+      "fiscal_year_end": "2024-11-29",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000796343.json"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "F8",
+    "label": "operating cash flow as a share of net income",
+    "higher": "ADBE",
+    "figures": [
+     {
+      "ticker": "V",
+      "value": "101.05%",
+      "fiscal_year_end": "2024-09-30",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0001403161.json"
+      ]
+     },
+     {
+      "ticker": "ADBE",
+      "value": "144.89%",
+      "fiscal_year_end": "2024-11-29",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000796343.json"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "F9",
+    "label": "revenue",
+    "higher": "V",
+    "figures": [
+     {
+      "ticker": "V",
+      "value": "$32.653 billion",
+      "fiscal_year_end": "2023-09-30",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0001403161.json"
+      ]
+     },
+     {
+      "ticker": "ADBE",
+      "value": "$19.409 billion",
+      "fiscal_year_end": "2023-12-01",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000796343.json"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "F10",
+    "label": "operating income",
+    "higher": "V",
+    "figures": [
+     {
+      "ticker": "V",
+      "value": "$21.000 billion",
+      "fiscal_year_end": "2023-09-30",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0001403161.json"
+      ]
+     },
+     {
+      "ticker": "ADBE",
+      "value": "$6.650 billion",
+      "fiscal_year_end": "2023-12-01",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000796343.json"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "F11",
+    "label": "net income",
+    "higher": "V",
+    "figures": [
+     {
+      "ticker": "V",
+      "value": "$17.273 billion",
+      "fiscal_year_end": "2023-09-30",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0001403161.json"
+      ]
+     },
+     {
+      "ticker": "ADBE",
+      "value": "$5.428 billion",
+      "fiscal_year_end": "2023-12-01",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000796343.json"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "F12",
+    "label": "operating cash flow",
+    "higher": "V",
+    "figures": [
+     {
+      "ticker": "V",
+      "value": "$20.755 billion",
+      "fiscal_year_end": "2023-09-30",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0001403161.json"
+      ]
+     },
+     {
+      "ticker": "ADBE",
+      "value": "$7.302 billion",
+      "fiscal_year_end": "2023-12-01",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000796343.json"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "F13",
+    "label": "operating margin",
+    "higher": "V",
+    "figures": [
+     {
+      "ticker": "V",
+      "value": "64.31%",
+      "fiscal_year_end": "2023-09-30",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0001403161.json"
+      ]
+     },
+     {
+      "ticker": "ADBE",
+      "value": "34.26%",
+      "fiscal_year_end": "2023-12-01",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000796343.json"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "F14",
+    "label": "net margin",
+    "higher": "V",
+    "figures": [
+     {
+      "ticker": "V",
+      "value": "52.90%",
+      "fiscal_year_end": "2023-09-30",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0001403161.json"
+      ]
+     },
+     {
+      "ticker": "ADBE",
+      "value": "27.97%",
+      "fiscal_year_end": "2023-12-01",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000796343.json"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "F15",
+    "label": "operating cash flow as a share of net income",
+    "higher": "ADBE",
+    "figures": [
+     {
+      "ticker": "V",
+      "value": "120.16%",
+      "fiscal_year_end": "2023-09-30",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0001403161.json"
+      ]
+     },
+     {
+      "ticker": "ADBE",
+      "value": "134.52%",
+      "fiscal_year_end": "2023-12-01",
+      "source_urls": [
+       "https://data.sec.gov/api/xbrl/companyfacts/CIK0000796343.json"
+      ]
+     }
+    ]
+   }
+  ],
+  "markdown": "# VISA INC. and ADOBE INC. comparison\n\n**Question** Is Visa's operating margin higher than Adobe's in fiscal 2024?\n\n**Status** Complete\n\n## Answer\n\n- Yes, Visa's operating margin is higher than Adobe's. [F5]\n\n## Figures\n\n| ID | Measure | V | ADBE | Higher |\n| --- | --- | ---: | ---: | --- |\n| F5 | Operating margin | 65.68% (year to 2024-09-30) | 31.35% (year to 2024-11-29) | V |\n\nSources\n- V: <https://data.sec.gov/api/xbrl/companyfacts/CIK0001403161.json>\n- ADBE: <https://data.sec.gov/api/xbrl/companyfacts/CIK0000796343.json>\n\nEstimated Gemini cost: $0.045\n\n## Notes\n\n- The companies' fiscal years end on different dates, so the figures cover different twelve-month periods.\n"
+ }
+]

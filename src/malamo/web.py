@@ -266,6 +266,10 @@ CHOOSE_CANDIDATES = 12
 _choice = random.SystemRandom()
 
 
+def _comparison_installed() -> bool:
+    return find_spec("a2a") is not None and find_spec("langgraph") is not None
+
+
 def _live_sec_configured() -> bool:
     agent = os.environ.get("MALAMO_SEC_USER_AGENT", "").strip()
     return bool(agent and agent.isascii() and agent.isprintable())
@@ -616,6 +620,9 @@ class AbuseLimits:
     research_per_hour: int = 12
     research_per_hour_total: int = 120
     research_at_once: int = 3
+    # A comparison runs two investigations, so a few a day fit the Gemini limit.
+    comparisons_per_hour: int = 3
+    comparisons_per_day_total: int = 6
     explore_per_hour: int = 60
     explore_per_hour_total: int = 1200
     lookups_per_hour: int = 600
@@ -778,6 +785,8 @@ def create_app(
         "session-all": RateLimiter(abuse.sessions_per_hour_total, hour),
         "research": RateLimiter(abuse.research_per_hour, hour),
         "research-all": RateLimiter(abuse.research_per_hour_total, hour),
+        "compare": RateLimiter(abuse.comparisons_per_hour, hour),
+        "compare-all": RateLimiter(abuse.comparisons_per_day_total, 24 * hour),
         "explore": RateLimiter(abuse.explore_per_hour, hour),
         "explore-all": RateLimiter(abuse.explore_per_hour_total, hour),
         "lookup": RateLimiter(abuse.lookups_per_hour, hour),
@@ -790,15 +799,17 @@ def create_app(
             return value[:64]
         return request.client.host if request.client else "unknown"
 
-    def throttle(request: Request, kind: str) -> None:
+    def throttle(
+        request: Request,
+        kind: str,
+        message: str = "Too many requests from this workspace. Try again later.",
+    ) -> None:
         """Refuse a request over its per-address or overall hourly limit."""
         overall = limiters.get(f"{kind}-all")
         if not limiters[kind].allow(client_address(request)) or (
             overall is not None and not overall.allow("*")
         ):
-            raise HTTPException(
-                429, "Too many requests from this workspace. Try again later."
-            )
+            raise HTTPException(429, message)
 
     def purge(key: str) -> None:
         """Delete every record a session created."""
@@ -961,6 +972,7 @@ def create_app(
                 "snapshot_tickers": tickers,
                 "gemini_configured": _gemini_configured(),
                 "live_configured": _live_sec_configured(),
+                "comparison_configured": _comparison_installed(),
                 "session": {
                     "idle_minutes": round(session_policy.idle_seconds / 60),
                     "max_hours": round(session_policy.max_seconds / 3600, 1),
@@ -1112,6 +1124,85 @@ def create_app(
                 keep=keep,
                 finished=lambda: active_research.finish(key),
             ),
+            media_type="application/x-ndjson",
+            headers={"Cache-Control": "no-store"},
+        )
+
+    async def start_comparison(request: Request) -> StreamingResponse:
+        if not _comparison_installed():
+            raise HTTPException(503, "Company comparisons are not installed here.")
+        # Imported here because the agent libraries are optional.
+        from malamo.comparison_agent import ComparisonError
+        from malamo.web_comparison import (
+            ComparisonRequest,
+            compare_companies,
+            comparison_view,
+        )
+
+        payload = await _read_body(request, ComparisonRequest)
+        key = await run_in_threadpool(visitor, request)
+        live_directory_mode("live")
+        if not _gemini_configured():
+            raise HTTPException(503, "Company comparisons require Gemini.")
+        throttle(request, "lookup")
+        details = await asyncio.gather(
+            *(
+                run_in_threadpool(check_issuer, c.cik, c.ticker, "live", None)
+                for c in payload.companies
+            )
+        )
+        issuers = [Issuer.model_validate(detail["issuer"]) for detail in details]
+        throttle(
+            request,
+            "compare",
+            "The limit for live comparisons is reached for now. The example "
+            "comparisons stay available.",
+        )
+        if reason := active_research.start(key):
+            raise HTTPException(429, reason)
+        queue: asyncio.Queue[Event] = asyncio.Queue()
+        loop = asyncio.get_running_loop()
+
+        def emit(event: Event) -> None:
+            loop.call_soon_threadsafe(queue.put_nowait, event)
+
+        def run() -> None:
+            try:
+                comparison = compare_companies(
+                    payload.question,
+                    issuers,
+                    lambda company, text: emit(
+                        {"type": "activity", "company": company, "message": text}
+                    ),
+                    api_key=os.environ["GEMINI_API_KEY"].strip(),
+                    model=os.environ.get("GEMINI_MODEL", "").strip() or DEFAULT_MODEL,
+                    run_store=_run_store(report_database).path,
+                    budget=budget,
+                    meter=UsageMeter(ledger, "research"),
+                    fixture_dir=fixture_dir,
+                    sources=open_source,
+                )
+                emit({"type": "result", "comparison": comparison_view(comparison)})
+            except ComparisonError as exc:
+                emit({"type": "error", "message": str(exc)})
+            except Exception:
+                LOGGER.exception("Comparison request failed")
+                emit(
+                    {"type": "error", "message": "Could not complete this comparison."}
+                )
+            finally:
+                active_research.finish(key)
+
+        async def events() -> AsyncIterator[str]:
+            event: Event = {"type": "activity"}
+            while event["type"] == "activity":
+                event = await queue.get()
+                yield json.dumps(event, ensure_ascii=False) + "\n"
+
+        # The run ends on its own, also when the visitor leaves the page.
+        loop.run_in_executor(None, run)
+        return StreamingResponse(
+            events(),
             media_type="application/x-ndjson",
             headers={"Cache-Control": "no-store"},
         )
@@ -1919,6 +2010,7 @@ def create_app(
             Route("/api/issuers", issuer_search),
             Route("/api/issuers/{cik:int}", issuer_detail),
             Route("/api/research", start_research, methods=["POST"]),
+            Route("/api/compare", start_comparison, methods=["POST"]),
             Route("/api/runs/{run_id}", run_trace),
             Route("/api/runs/{run_id}/resume", start_run_resume, methods=["POST"]),
             Route("/api/reports", report_index),

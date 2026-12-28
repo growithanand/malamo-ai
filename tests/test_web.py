@@ -43,6 +43,7 @@ def test_config_shows_the_local_snapshot(client):
         "snapshot_tickers": ["AAPL", "CAT", "COST", "MSFT"],
         "gemini_configured": False,
         "live_configured": False,
+        "comparison_configured": web._comparison_installed(),
         "session": {"idle_minutes": 30, "max_hours": 8.0},
     }
 
