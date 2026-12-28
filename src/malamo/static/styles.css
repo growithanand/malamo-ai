@@ -1201,6 +1201,28 @@ h4.md-heading { color: var(--ink-2); font-size: 14px; }
 .assistant-source blockquote { font-family: var(--serif); font-size: 15px; line-height: 1.55; }
 
 /* Responsive */
+/* Company comparison */
+.compare-companies { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+#compare-example-list .starter { align-content: start; }
+.compare-lanes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 32px; }
+.compare-lane { min-width: 0; padding-top: 18px; }
+.compare-lane h3 { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
+.compare-result { max-width: 760px; margin: 40px auto 0; }
+.compare-statement { padding: 24px 0; border-bottom: 1px solid var(--line); }
+.section-heading + .compare-statement { padding-top: 6px; }
+.compare-statement:last-child { border-bottom: 0; }
+.compare-figures { margin-top: 16px; }
+.compare-figures + .compare-figures { margin-top: 14px; }
+.compare-measure { color: var(--ink-3); font-size: 13px; font-weight: 560; }
+.compare-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 6px; border: 1px solid var(--line); border-radius: var(--radius); }
+.compare-value { min-width: 0; padding: 12px 16px; }
+.compare-value + .compare-value { border-left: 1px solid var(--line); }
+.compare-value strong { display: block; font-size: 22px; font-weight: 620; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.compare-value[data-higher="true"] strong { color: var(--accent-strong); }
+.compare-value p { color: var(--ink-3); font-size: 12.5px; }
+.compare-value .compare-name { color: var(--ink-2); font-size: 13px; font-weight: 560; }
+.compare-value .source-link { font-size: 12.5px; }
+
 @media (max-width: 1180px) {
   .report-layout { grid-template-columns: minmax(0, 700px); }
   .evidence-panel {
@@ -1290,7 +1312,9 @@ h4.md-heading { color: var(--ink-2); font-size: 14px; }
   .figures-table .figure-percent { display: none; }
   .figure-change-stacked { display: block; margin-top: 2px; font-size: 13px; }
   .figures-table td { padding-left: 12px; }
-  .comparison-grid { grid-template-columns: minmax(0, 1fr); }
+  .comparison-grid, .compare-companies, .compare-lanes { grid-template-columns: minmax(0, 1fr); }
+  .compare-value { padding: 10px 12px; }
+  .compare-value strong { font-size: 18px; }
   .run-details { grid-template-columns: minmax(0, 1fr); }
   .run-details dt { padding-bottom: 0; border-bottom: 0; }
   .library-row { align-items: flex-start; flex-direction: column; }

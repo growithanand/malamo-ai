@@ -11,14 +11,16 @@
   <link rel="icon" href="/assets/favicon.png?v=2" type="image/png" sizes="64x64">
   <link rel="preload" href="/assets/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
   <script src="/theme.js?v=2"></script>
-  <link rel="stylesheet" href="/styles.css?v=33">
-  <script src="/app.js?v=26" defer></script>
+  <link rel="stylesheet" href="/styles.css?v=34">
+  <script src="/app.js?v=27" defer></script>
+  <script src="/compare.js?v=1" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
   <svg width="0" height="0" class="visually-hidden" aria-hidden="true" focusable="false">
     <symbol id="malamo-mark" viewBox="0 0 64 64"><clipPath id="malamo-mark-clip"><path d="M4 4 32 21 60 4V60L46 52 32 60 18 52 4 60Z"/></clipPath><path d="M4 4 32 21 60 4V60L46 52 32 60 18 52 4 60Z" fill="var(--logo-body)"/><path d="M19.5 38 31 42v17l-11.5-6.5Z" fill="var(--logo-bar-1)" stroke="var(--logo-cut)" stroke-width="2" paint-order="stroke"/><path d="M33 41 44.5 33v19.5L33 59Z" fill="var(--logo-bar-2)" stroke="var(--logo-cut)" stroke-width="2" paint-order="stroke"/><g clip-path="url(#malamo-mark-clip)"><path d="M4 45 20.5 35 28 39 51.5 19.5" fill="none" stroke="var(--logo-cut)" stroke-width="7" stroke-linejoin="miter"/><path d="M56.5 15.3 54.2 22.7 48.8 16.3Z" fill="var(--logo-cut)" stroke="var(--logo-cut)" stroke-width="3.2" stroke-linejoin="miter"/><path d="M4 45 20.5 35 28 39 51.5 19.5" fill="none" stroke="var(--logo-line)" stroke-width="3.6" stroke-linejoin="miter"/><path d="M56.5 15.3 54.2 22.7 48.8 16.3Z" fill="var(--logo-line)"/></g></symbol>
     <symbol id="icon-research" viewBox="0 0 20 20"><path d="M8.5 3.5a5 5 0 1 0 0 10 5 5 0 0 0 0-10Zm3.6 8.6 4.4 4.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="icon-compare" viewBox="0 0 20 20"><path d="M6 16V8M14 16V4M3 16h14M3.8 10.2 6 8l2.2 2.2M11.8 6.2 14 4l2.2 2.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="icon-explore" viewBox="0 0 20 20"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h9A1.5 1.5 0 0 1 16 5.5v6a1.5 1.5 0 0 1-1.5 1.5H9l-3.5 3v-3h0A1.5 1.5 0 0 1 4 11.5Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
     <symbol id="icon-library" viewBox="0 0 20 20"><path d="M6 3.5h8a1 1 0 0 1 1 1v12l-5-3.2L5 16.5v-12a1 1 0 0 1 1-1Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
     <symbol id="icon-system" viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="10" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M7.5 16.5h5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
@@ -40,6 +42,9 @@
       <nav class="navigation" aria-label="Workspace">
         <button class="nav-button" id="nav-research" type="button">
           <svg class="nav-icon" aria-hidden="true"><use href="#icon-research"/></svg>Research
+        </button>
+        <button class="nav-button" id="nav-compare" type="button">
+          <svg class="nav-icon" aria-hidden="true"><use href="#icon-compare"/></svg>Compare
         </button>
         <button class="nav-button" id="nav-assistant" type="button">
           <svg class="nav-icon" aria-hidden="true"><use href="#icon-explore"/></svg>Explore
@@ -224,6 +229,61 @@
         <section id="result" class="results" tabindex="-1" aria-label="Research report" hidden>
           <div id="result-content"></div>
         </section>
+      </section>
+
+      <section id="compare-view" class="research-view" data-stage="compose" aria-label="Compare" hidden>
+        <div class="research-top">
+          <header class="research-intro">
+            <h1>Compare two companies</h1>
+            <p>An agent splits your question, researches both companies in their SEC filings at the same time, and writes one answer. Python calculates every figure and removes statements the evidence does not support.</p>
+          </header>
+          <button type="button" class="button button-secondary new-research" id="new-comparison" hidden>New comparison</button>
+        </div>
+        <section class="composer" aria-label="New comparison">
+          <form id="compare-form" novalidate>
+            <div class="composer-body">
+              <div class="compare-companies">
+              <div class="field issuer-field">
+                <label id="compare-label-1" for="compare-company-1">First company</label>
+                <div class="issuer-combobox">
+                  <svg class="field-icon" aria-hidden="true"><use href="#icon-research"/></svg>
+                  <input id="compare-company-1" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="compare-options-1" aria-describedby="compare-status-1" placeholder="Name or ticker" required maxlength="160" autocomplete="off" spellcheck="false">
+                  <ul id="compare-options-1" class="issuer-options" role="listbox" aria-labelledby="compare-label-1" hidden></ul>
+                </div>
+                <p id="compare-status-1" class="issuer-status" aria-live="polite"></p>
+              </div>
+              <div class="field issuer-field">
+                <label id="compare-label-2" for="compare-company-2">Second company</label>
+                <div class="issuer-combobox">
+                  <svg class="field-icon" aria-hidden="true"><use href="#icon-research"/></svg>
+                  <input id="compare-company-2" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="compare-options-2" aria-describedby="compare-status-2" placeholder="Name or ticker" required maxlength="160" autocomplete="off" spellcheck="false">
+                  <ul id="compare-options-2" class="issuer-options" role="listbox" aria-labelledby="compare-label-2" hidden></ul>
+                </div>
+                <p id="compare-status-2" class="issuer-status" aria-live="polite"></p>
+              </div>
+              </div>
+              <label class="field question-field" for="compare-question">
+                <span>Question</span>
+                <textarea id="compare-question" rows="3" minlength="8" maxlength="400" required placeholder="e.g. Which one turned more of its net income into operating cash in 2024, and why?"></textarea>
+              </label>
+            </div>
+            <div class="composer-footer">
+              <p class="field-note">Usually takes under two minutes.</p>
+              <div class="composer-submit">
+                <p id="compare-hint" class="run-hint" hidden></p>
+                <button type="submit" class="button button-primary run-button" id="compare-button">Compare</button>
+              </div>
+            </div>
+          </form>
+        </section>
+        <div id="compare-error" class="form-error" role="alert" hidden></div>
+        <section class="starters" id="compare-examples" aria-labelledby="compare-examples-heading" hidden>
+          <h2 id="compare-examples-heading" class="starters-heading">Open an example, saved from a live run</h2>
+          <div class="starter-list" id="compare-example-list"></div>
+          <p class="examples-line">From a test of ten questions the agent had not seen before. All 240 figures were correct, and 4 of the 8 answerable questions were reported as complete. <a class="source-link" href="https://github.com/growithanand/malamo-ai/blob/main/docs/decisions/0015-company-comparison-agent.md#new-questions-december-27-2026" target="_blank" rel="noopener noreferrer">All results and failures ↗</a></p>
+        </section>
+        <section id="compare-progress" class="progress" aria-label="Progress" aria-live="polite" hidden></section>
+        <section id="compare-result" class="results compare-result" tabindex="-1" aria-label="Comparison" hidden></section>
       </section>
 
       <section id="library-view" class="library-view" aria-labelledby="library-heading" hidden>

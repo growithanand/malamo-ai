@@ -1,6 +1,6 @@
 const byId = (id) => document.getElementById(id);
 const ui = Object.fromEntries([
-  "nav-assistant", "nav-research", "nav-library", "research-view", "library-view", "saved-list",
+  "nav-assistant", "nav-research", "nav-compare", "compare-view", "nav-library", "research-view", "library-view", "saved-list",
   "assistant-view", "assistant-prompts", "assistant-messages",
   "assistant-form", "assistant-question", "assistant-submit", "assistant-status",
   "assistant-company-form", "assistant-company", "assistant-company-submit", "assistant-browse-companies",
@@ -242,15 +242,16 @@ function showError(message = "") {
 
 function switchView(view) {
   state.view = view;
-  for (const [name, button] of [["assistant", ui["nav-assistant"]], ["research", ui["nav-research"]], ["library", ui["nav-library"]]]) {
+  for (const [name, button] of [["assistant", ui["nav-assistant"]], ["research", ui["nav-research"]], ["compare", ui["nav-compare"]], ["library", ui["nav-library"]]]) {
     button.classList.toggle("active", name === view);
     if (name === view) button.setAttribute("aria-current", "page");
     else button.removeAttribute("aria-current");
   }
   ui["assistant-view"].hidden = view !== "assistant";
   ui["research-view"].hidden = view !== "research";
+  ui["compare-view"].hidden = view !== "compare";
   ui["library-view"].hidden = view !== "library";
-  ui["view-label"].textContent = { assistant: "Explore", research: "Research", library: "Saved reports" }[view];
+  ui["view-label"].textContent = { assistant: "Explore", research: "Research", compare: "Compare", library: "Saved reports" }[view];
   ui["sidebar-chats"].hidden = view !== "assistant";
   document.querySelector(".sidebar-recent").dataset.view = view;
   closeChatDrawer();
@@ -1302,8 +1303,8 @@ function renderProgressFailure(message, runId) {
   ui.activity.replaceChildren(progressHeader(run, false), ...(steps ? [steps] : []), failureBlock);
 }
 
-async function readResearch(payload, onEvent) {
-  const response = await checkResponse(await apiFetch("/api/research", {
+async function readResearch(payload, onEvent, url = "/api/research") {
+  const response = await checkResponse(await apiFetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
@@ -3118,7 +3119,7 @@ document.querySelectorAll("[data-example]").forEach((button) => {
 renderStarters();
 renderChatStarters();
 syncThemeSwitch();
-switchView(recall(VIEW_KEY) === "assistant" ? "assistant" : "research");
+switchView(["assistant", "compare"].includes(recall(VIEW_KEY)) ? recall(VIEW_KEY) : "research");
 setStage("compose");
 syncForm();
 renderChat();
@@ -3176,6 +3177,7 @@ void fetchJSON("/api/config").then((config) => {
   } else {
     syncForm();
   }
+  syncComparison();
   if (!liveReady()) showError(`Live research is not configured. ${syncConnection()}`);
 }).catch((error) => {
   showError(failure(error));
