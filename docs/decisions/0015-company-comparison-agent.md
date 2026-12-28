@@ -165,6 +165,16 @@ These causes have been corrected:
 
 In a [replay of these answers](../../evals/cases/live-answers-new.json), nothing is removed. Wrong versions accepted rose from 77 to 78 of 903 in the first set, and from 8 to 12 of 258 in this one. The corrections have been tested offline only, and this set can no longer show how MALAMO does on new questions.
 
+## Compare page
+
+The web workspace runs the same agent for visitors who select two companies from the SEC directory. Three choices differ from the command line:
+
+- **Selected companies.** Gemini still splits the question, and the instructions add the two selected names. Python refuses a plan for any other company and then uses the tickers, because a name can fit several companies.
+- **A server per request.** Each comparison starts its own A2A server on a loopback port with its own token and stops it at the end. This keeps the tested path, including the token and the report checks, without exposing A2A to the internet. A direct function call would be simpler but would be a second path to test.
+- **Spending.** A comparison uses two investigations and up to two more Gemini requests, so visitors share 6 live comparisons a day, within the site's daily Gemini limit. Four comparisons from the December 27 test are saved with the page and cost nothing to open. One of them is partial.
+
+The page has been tested with scripted Gemini replies only. The added instructions have not been part of a live evaluation.
+
 ## Limitations
 
 - The direction check reads simple sentences that start with a company name. Other wording can still misdescribe a row, and the figures are printed next to it for that reason.

@@ -7,7 +7,8 @@
 
 <p align="center">
   Research on U.S. public companies from their SEC filings.<br>
-  A Gemini agent decides what to look up and writes the answer. Python computes every figure and checks every citation.
+  A Gemini agent decides what to look up and writes the answer. Python computes every figure and checks every citation.<br>
+  A second agent compares two companies. In a live test on ten new questions, all 240 figures were correct.
 </p>
 
 <p align="center">
@@ -26,12 +27,19 @@
 
 ## What it does
 
-MALAMO answers one question about one company at a time, using the company's annual 10-K filings and SEC reported financial data. The workspace has two modes:
+MALAMO answers one question about one company at a time, using the company's annual 10-K filings and SEC reported financial data. The workspace has three modes:
 
 - **Research** runs an investigation. The result is a report whose figures trace to a filing and whose management quotes come from a cited passage.
+- **Compare** answers one question about two companies. A LangGraph agent sends one research task per company over A2A, runs both in parallel and writes a short answer next to the matching figures. Four saved comparisons open without a new run.
 - **Explore** is a chat about finance, companies and saved reports. Its answers come from Gemini's general knowledge and are labelled that way. It can also prepare an investigation for you to review.
 
 There are no accounts. Each browser tab gets a private guest workspace that is deleted after 30 minutes of inactivity, after 8 hours, or when the visitor ends it. [Guest sessions](docs/deployment.md#guest-sessions)
+
+<p align="center">
+  <img src="docs/images/comparison.png" alt="A comparison of Waste Management and Union Pacific: the answer, both figures and management's explanations quoted from the 10-K filings" width="900">
+</p>
+
+<p align="center"><sub>One of the saved comparisons, from the live test on December 27, 2026. MALAMO calculated both percentages.</sub></p>
 
 ## An investigation
 
@@ -95,7 +103,7 @@ How far to trust this:
 
 | What | How | Result |
 | --- | --- | --- |
-| Code | 779 pytest tests, lint and format checks, and offline CLI runs, on Linux and Windows | [CI workflow](.github/workflows/ci.yml) |
+| Code | 793 pytest tests, lint and format checks, and offline CLI runs, on Linux and Windows | [CI workflow](.github/workflows/ci.yml) |
 | Attacks | 10 attacks, from instructions hidden in a filing to a forged Agent Card, run offline with a model that always obeys the attacker | All blocked after fixes. In 10 live attack runs Gemini ignored every planted instruction, and one run gave no answer. [Design and limits](docs/decisions/0016-agent-security.md) |
 | Retrieval regression | The keyword baseline is recomputed on every CI run and compared with the stored record | [baseline](evals/results/retrieval-baseline.json) |
 | Company comparisons, new questions | 10 new questions about 8 companies not used before, with an answer key written first; run live once on December 27, 2026, for $0.68 | All 240 figures matched the 10-Ks and no conclusion was wrong. 12 of 15 expected parts were answered, and 4 of 8 answerable questions were reported as complete. The checks removed 5 of 51 findings and 6 of 15 summaries, all of them correct. The causes were then corrected and tested offline only. [Results and failures](docs/decisions/0015-company-comparison-agent.md#new-questions-december-27-2026) |
@@ -156,9 +164,9 @@ The dense and hybrid retrieval comparisons need Gemini embeddings. The embedding
 
 `malamo-a2a` serves the research agent over the [Agent2Agent protocol](https://a2a-protocol.org). A calling agent finds the skill in the Agent Card, sends a question, follows the progress messages and receives a report with its citations. If the company is unclear, the task pauses and asks. A partial answer is labelled partial and lists the unanswered parts.
 
-The server runs on the local machine only, requires a token, and is not part of the public deployment. One live run on December 25, 2026 returned a complete answer in 21 seconds at an estimated cost of $0.05. The automated tests use recorded SEC data and scripted Gemini replies. [Setup](docs/usage.md#a2a-server) · [Design](docs/decisions/0014-a2a-server.md)
+The server runs on the local machine only and requires a token. The live site does not offer it to other agents; its Compare page uses it internally. One live run on December 25, 2026 returned a complete answer in 21 seconds at an estimated cost of $0.05. The automated tests use recorded SEC data and scripted Gemini replies. [Setup](docs/usage.md#a2a-server) · [Design](docs/decisions/0014-a2a-server.md)
 
-`malamo-compare-companies` is one such caller. For a question such as "Did Microsoft or Apple turn more of its net income into cash in 2025?", it sends MALAMO one task per company, runs them in parallel, and aligns the figures in Python. Gemini then writes a short answer that may cite rows but not write figures, and unsupported statements are removed. If one company fails, the result is partial and says why. In its second live run, on December 25, 2026, it compared the figures and quoted Microsoft's explanation from the 10-K. It left Apple's explanation unanswered because its searches of the filing found none, so the result was partial. [Usage](docs/usage.md#compare-two-companies) · [Design](docs/decisions/0015-company-comparison-agent.md)
+`malamo-compare-companies` is one such caller. For a question such as "Did Microsoft or Apple turn more of its net income into cash in 2025?", it sends MALAMO one task per company, runs them in parallel, and aligns the figures in Python. Gemini then writes a short answer that may cite rows but not write figures, and unsupported statements are removed. The Compare page runs the same agent. If one company fails, the result is partial and says why. In its second live run, on December 25, 2026, it compared the figures and quoted Microsoft's explanation from the 10-K. It left Apple's explanation unanswered because its searches of the filing found none, so the result was partial. [Usage](docs/usage.md#compare-two-companies) · [Design](docs/decisions/0015-company-comparison-agent.md)
 
 ## Limitations
 

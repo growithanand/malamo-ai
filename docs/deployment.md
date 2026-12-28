@@ -6,8 +6,9 @@ The workspace can be public, with anonymous guest sessions, or private behind a 
 
 ## What runs
 
-- **Server.** `malamo-web` (Starlette and Uvicorn) serves the workspace and its API. The image installs the `gemini` and `web` extras and listens on port 8080.
+- **Server.** `malamo-web` (Starlette and Uvicorn) serves the workspace and its API. The image installs the `gemini`, `web`, `a2a` and `compare` extras and listens on port 8080.
 - **Research.** Live investigations use the adaptive Gemini agent. Its filing searches use hybrid retrieval (H1), with a keyword fallback that is disclosed when it is used. [Hybrid filing search](usage.md#hybrid-filing-search)
+- **Comparisons.** The Compare page runs the comparison agent and an A2A server inside the same process. The server listens on a free loopback port with a one-time token and stops when the comparison ends. Its two runs are deleted afterwards, and the result is only kept in the visitor's tab.
 - **Storage.** All persistent data lives in `MALAMO_DATA_DIR` (`/data` in the image):
 
   | Path | Contents |
@@ -28,7 +29,7 @@ Every visitor works in an anonymous, temporary workspace. There are no accounts.
 - **Cleanup.** Ending a session removes its access first, then deletes its chats, reports, runs and checkpoints. Expired sessions are swept the same way during ordinary requests, at most every five minutes; there is no background worker. An investigation or Explore answer that finishes after its session ended stores nothing. A report that two sessions produced identically (report IDs are content hashes) is kept until neither holds it.
 - **Shared and persistent.** The SEC company directory, filing and embedding caches, and aggregate token counts are shared and kept. The token ledger holds counts, not questions or answers. The theme choice stays in the browser's `localStorage`, independent of the session.
 
-Abuse limits are per client address and app-wide, and opening new sessions does not reset them: 20 new sessions an hour per address (400 overall), 12 research runs an hour per address (120 overall), one active research run per session and three at once overall, 60 Explore questions an hour per address (1,200 overall) and 600 company lookups an hour per address. A session holds at most 50 saved reports and 100 chats; deleting a chat frees its place. Request bodies over 1 MB are refused. The rate limits are in memory and reset when the process restarts.
+Abuse limits are per client address and app-wide, and opening new sessions does not reset them: 20 new sessions an hour per address (400 overall), 12 research runs an hour per address (120 overall), three comparisons an hour per address (6 a day overall), one active research run or comparison per session and three at once overall, 60 Explore questions an hour per address (1,200 overall) and 600 company lookups an hour per address. A session holds at most 50 saved reports and 100 chats; deleting a chat frees its place. Request bodies over 1 MB are refused. The rate limits are in memory and reset when the process restarts.
 
 ### Public access and the shared password
 

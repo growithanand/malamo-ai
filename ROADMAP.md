@@ -5,8 +5,9 @@
 - Live investigations run as an adaptive Gemini agent with verified figures, cited management explanations and explicit partial answers. [ADR 0013](docs/decisions/0013-adaptive-research-agent.md) · [Live results](docs/evaluation-adaptive.md#results-december-9-2026)
 - Filing searches use hybrid retrieval (H1) with a persistent embedding cache and a disclosed keyword fallback. [Hybrid filing search](docs/usage.md#hybrid-filing-search)
 - The web workspace serves anonymous visitors in temporary, isolated guest sessions with app-wide rate limits, and can still run behind a shared password. [Guest sessions](docs/deployment.md#guest-sessions)
+- The workspace has a Compare page that runs the comparison agent, with four saved examples and its own daily limit. It has been tested offline only. [ADR 0015](docs/decisions/0015-company-comparison-agent.md#compare-page)
 - MALAMO is deployed at <https://malamo.duckdns.org> on a single Compute Engine VM: Docker Compose and Caddy behind HTTPS, commit-tagged images in a private Artifact Registry, and a daily Gemini request limit. [Deployment](docs/deployment.md)
-- Other agents can request an investigation over A2A from a local, token-protected server. It has been run live locally and is not deployed. [ADR 0014](docs/decisions/0014-a2a-server.md)
+- Other agents can request an investigation over A2A from a local, token-protected server. It has been run live locally. The live site does not offer it to other agents. [ADR 0014](docs/decisions/0014-a2a-server.md)
 - A separate agent compares two companies by sending MALAMO one A2A task per company. In a live run of ten new questions, every figure was correct, 12 of 15 expected parts were answered, and 4 of 8 answerable questions were complete. [Results](docs/decisions/0015-company-comparison-agent.md#new-questions-december-27-2026)
 
 ## Next
