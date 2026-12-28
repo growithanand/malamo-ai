@@ -1,7 +1,7 @@
 """Hybrid retrieval (H1) inside the adaptive agent's filing search."""
 
 import hashlib
-import time
+import threading
 
 from test_agent_regressions import start
 
@@ -26,12 +26,13 @@ def vector(text, dimensions=8):
 class HashEmbedder:
     provider, model, dimensions = "fake", "fake", 8
 
-    def __init__(self, delay=0.0, fail=False):
-        self.delay, self.fail = delay, fail
+    def __init__(self, fail=False, hold=None):
+        self.fail, self.hold = fail, hold
         self.usage = EmbeddingUsage()
 
     def embed(self, inputs):
-        time.sleep(self.delay)
+        if self.hold:
+            self.hold.wait(60)
         if self.fail:
             raise EmbeddingError("Gemini embedding request failed (HTTP 503).")
         self.usage.requests += 1
@@ -91,9 +92,12 @@ def test_an_embedding_failure_falls_back_to_keywords_and_says_so(tmp_path):
 
 
 def test_a_slow_cold_filing_falls_back_instead_of_waiting(tmp_path):
-    started = time.monotonic()
-    report, _, _ = run(tmp_path, HashEmbedder(delay=2), wait_seconds=0.1)
-    assert time.monotonic() - started < 2
+    # The embedding stays unfinished until the run is over.
+    hold = threading.Event()
+    embedder = HashEmbedder(hold=hold)
+    report, _, _ = run(tmp_path, embedder, wait_seconds=0.1)
+    assert embedder.usage.requests == 0
+    hold.set()
     [action] = report.agent.actions
     assert action.retrieval == "keyword_fallback"
     assert any("longer than 0.1 s" in note for note in report.notes)
