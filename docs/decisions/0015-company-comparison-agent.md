@@ -173,7 +173,7 @@ The web workspace runs the same agent for visitors who select two companies from
 - **A server per request.** Each comparison starts its own A2A server on a loopback port with its own token and stops it at the end. This keeps the tested path, including the token and the report checks, without exposing A2A to the internet. A direct function call would be simpler but would be a second path to test.
 - **Spending.** A comparison uses two investigations and up to two more Gemini requests, so visitors share 6 live comparisons a day, within the site's daily Gemini limit. Four comparisons from the December 27 test are saved with the page and cost nothing to open. One of them is partial.
 
-The page has been tested with scripted Gemini replies only. The added instructions have not been part of a live evaluation.
+The automated tests use scripted Gemini replies. One live comparison was run through the page's code on a local machine on December 29, 2026: Costco and Target, 28.5 seconds, at an estimated cost of $0.11. The result was partial. Both figures were computed and Target's explanation was quoted, but no explanation was found for Costco. One run is not an evaluation, and the added instructions have not been part of one.
 
 ## Limitations
 
