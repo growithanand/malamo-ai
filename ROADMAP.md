@@ -23,7 +23,7 @@
 
 - **Wider access.** Per-user accounts, persistent rate limits and quotas, a bounded worker queue and backups, if traffic outgrows guest sessions on one instance.
 - **Indexed filings.** Pre-embed a published issuer set so a warm run makes no document embedding requests.
-- **Broader research.** Compare two companies, follow disclosures into tables and notes, and handle historical issuer identities, once benchmark cases establish the need.
+- **Broader research.** Follow disclosures into tables and notes, and handle historical issuer identities, once benchmark cases establish the need.
 
 ## Evaluation rules
 

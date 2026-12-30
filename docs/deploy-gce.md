@@ -124,7 +124,7 @@ Artifact Registry scans the image after the push. Read the result in the console
 gcloud artifacts docker images describe $IMAGE --show-package-vulnerability
 ```
 
-Findings for which Debian has published no fix, such as Perl, ACL and attr in the base image, remain until it does.
+Findings for which Debian has published no fix, such as those in Perl, ACL, attr and OpenSSL in the base image, remain until it does.
 
 ## 6. Prepare the VM
 

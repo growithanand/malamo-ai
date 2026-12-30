@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  Research on U.S. public companies from their SEC filings.<br>
+  Answers questions about U.S. public companies from their SEC filings.<br>
   A Gemini agent decides what to look up and writes the answer. Python computes every figure and checks every citation.<br>
   A second agent compares two companies. In a live test on ten new questions, all 240 figures were correct.
 </p>
@@ -27,10 +27,10 @@
 
 ## What it does
 
-MALAMO answers one question about one company at a time, using the company's annual 10-K filings and SEC reported financial data. The workspace has three modes:
+MALAMO answers questions about one company, or compares two, using their annual 10-K filings and the financial data they report to the SEC. The workspace has three modes:
 
-- **Research** runs an investigation. The result is a report whose figures trace to a filing and whose management quotes come from a cited passage.
-- **Compare** answers one question about two companies. A LangGraph agent sends one research task per company over A2A, runs both in parallel and writes a short answer next to the matching figures. Four saved comparisons open without a new run.
+- **Research** investigates one company. The result is a report whose figures trace to a filing and whose management quotes come from a cited passage.
+- **Compare** answers one question about two companies, with a short answer next to the matching figures. Four comparisons saved from live runs open at once and cost nothing.
 - **Explore** is a chat about finance, companies and saved reports. Its answers come from Gemini's general knowledge and are labelled that way. It can also prepare an investigation for you to review.
 
 There are no accounts. Each browser tab gets a private guest workspace that is deleted after 30 minutes of inactivity, after 8 hours, or when the visitor ends it. [Guest sessions](docs/deployment.md#guest-sessions)
@@ -81,6 +81,26 @@ These checks establish provenance. They do not establish that an answer is seman
 
 <p align="center"><sub>Every report links each reported figure to its SEC fact and filing, and records the run's steps, requests and cost.</sub></p>
 
+## Comparing two companies
+
+An investigation covers one company, because its scope, evidence and checks depend on that. A comparison is therefore a separate LangGraph agent that sends MALAMO one research task per company over the [Agent2Agent protocol](https://a2a-protocol.org) (A2A) and combines the two reports.
+
+```mermaid
+flowchart LR
+    P["Split the question<br/>Gemini"] --> A["Research company A<br/>A2A task"]
+    P --> B["Research company B<br/>A2A task"]
+    A --> L["Match years, calculate<br/>Python"]
+    B --> L
+    L --> W["Write the answer<br/>Gemini"] --> C["Check each statement<br/>Python"]
+    L -->|nothing to compare| C
+```
+
+- **Figures.** Python pairs fiscal years that end within 183 days of each other and calculates the ratios. Gemini may cite a row but not write a figure, and MALAMO prints the figure from the cited row.
+- **Checks.** A statement is removed, with the reason shown, if it cites unknown evidence, compares the companies without a row or names the wrong company as higher.
+- **Failures.** Both tasks run in parallel. If one fails or times out, the result is partial and says what is missing.
+
+[Design and results](docs/decisions/0015-company-comparison-agent.md)
+
 ## Retrieval experiments
 
 Filing search was developed experimentally, one change at a time, each recorded in a decision record. The benchmark has 51 queries over full 10-K filings. Hybrid search (H1) fuses the keyword ranker with Gemini embeddings by Reciprocal Rank Fusion and is what the research agent uses.
@@ -101,17 +121,36 @@ How far to trust this:
 
 ## Evaluation
 
+The most useful result is a set of ten questions about eight companies that MALAMO had not been tested on. The answer key was written from the 10-Ks first, and the questions were run live once, on December 27, 2026, for an estimated $0.68.
+
+| New questions | Result |
+| --- | ---: |
+| Figures that match the 10-Ks | 240 of 240 |
+| Wrong conclusions | 0 |
+| Expected parts answered | 12 of 15 |
+| Answerable questions reported as complete | 4 of 8 |
+| Forecast and investment questions declined | 2 of 2 |
+
+The figures come from Python, not from the model. The gaps are in the explanations: the checks removed 5 of 51 findings and 6 of 15 summaries, and all 11 were correct. The causes have been corrected, but the corrections were tested offline only, so these numbers describe the version before them. [Results and failures](docs/decisions/0015-company-comparison-agent.md#new-questions-december-27-2026)
+
+Other checks:
+
 | What | How | Result |
 | --- | --- | --- |
 | Code | 793 pytest tests, lint and format checks, and offline CLI runs, on Linux and Windows | [CI workflow](.github/workflows/ci.yml) |
-| Attacks | 10 attacks, from instructions hidden in a filing to a forged Agent Card, run offline with a model that always obeys the attacker | All blocked after fixes. In 10 live attack runs Gemini ignored every planted instruction, and one run gave no answer. [Design and limits](docs/decisions/0016-agent-security.md) |
-| Retrieval regression | The keyword baseline is recomputed on every CI run and compared with the stored record | [baseline](evals/results/retrieval-baseline.json) |
-| Company comparisons, new questions | 10 new questions about 8 companies not used before, with an answer key written first; run live once on December 27, 2026, for $0.68 | All 240 figures matched the 10-Ks and no conclusion was wrong. 12 of 15 expected parts were answered, and 4 of 8 answerable questions were reported as complete. The checks removed 5 of 51 findings and 6 of 15 summaries, all of them correct. The causes were then corrected and tested offline only. [Results and failures](docs/decisions/0015-company-comparison-agent.md#new-questions-december-27-2026) |
+| Attacks | 10 attacks, run offline with a model that always obeys the attacker | All blocked after fixes. [Security tests](#security-tests) |
+| Retrieval regression | The keyword baseline is recomputed on every CI run and compared with the stored record | [Baseline](evals/results/retrieval-baseline.json) |
 | Company comparisons, first set | 8 questions, run live twice on December 26, 2026, to find and correct problems; $2.54 including 10 attack runs | All 472 figures matched. Correcting the checks raised complete answers from 1 to 4 of 6. [Results](docs/decisions/0015-company-comparison-agent.md#live-results-december-26-2026) |
-| Live agent | 9 runs over 5 cases on December 9, 2026, with an approved budget; $0.255 in total | 5 complete, 3 partial (including 1 correct abstention), 1 stopped by the request cap. Every published figure was correct. [Details and failures](docs/evaluation-adaptive.md#results-december-9-2026) |
-| Fixed-plan workflow | Benchmarks, extraction fixes and release comparisons | [docs/evaluation.md](docs/evaluation.md) |
+| Single-company agent | 9 live runs over 5 cases on December 9, 2026; $0.255 in total | 5 complete, 3 partial (including 1 correct abstention), 1 stopped by the request cap. Every published figure was correct. [Details and failures](docs/evaluation-adaptive.md#results-december-9-2026) |
+| Fixed-plan workflow | Benchmarks, extraction fixes and release comparisons | [Evaluation notes](docs/evaluation.md) |
 
-Rules the evaluation follows: deterministic checks on figures, scope, citations and recovery gate releases; live evaluations need a frozen protocol and an approved budget; the holdout is used once, with separate approval. The live evaluation is small. A second search that recovers evidence the first one missed has not yet been demonstrated in a live run. [Roadmap](ROADMAP.md)
+Deterministic checks on figures, scope, citations and recovery gate releases. Live evaluations need a frozen protocol and an approved budget, and the holdout is used once, with separate approval. All live samples are small. A second search that recovers evidence the first one missed has not yet been demonstrated in a live run. [Roadmap](ROADMAP.md)
+
+## Security tests
+
+MALAMO reads filings, accepts requests from other programs and reads the Agent Card of a server it calls. Each of these can carry text meant to misuse it. The tests assume that the model can be fooled: a scripted model obeys every planted instruction, and Python has to stop the result. Ten attacks run on every push, among them a false figure planted in a filing, a forged Agent Card that would send the access token to another address, and an API key repeated in a provider error.
+
+Seven of the ten found a real weakness, and all seven were fixed. In 10 live attack runs Gemini ignored every planted instruction, and one run gave no answer. That is too few to give a rate. [Attacks, fixes and limits](docs/decisions/0016-agent-security.md)
 
 ## Production deployment
 
@@ -130,10 +169,10 @@ flowchart LR
     O["Operator"] -->|"IAP tunnel, OS Login with 2-step verification"| VM
 ```
 
-- **Images.** Each release is a Docker image tagged with its Git commit and stored in a private Artifact Registry repository. Release builds use `docker build --pull --no-cache`, so the current base image and Debian security updates are applied. Artifact Registry scans each image; findings that have no upstream fix, such as Perl, ACL and attr in the Debian base, remain.
+- **Images.** Each release is a Docker image tagged with its Git commit and stored in a private Artifact Registry repository. Release builds use `docker build --pull --no-cache`, so the current base image and Debian security updates are applied. Artifact Registry scans each image; findings that have no upstream fix, such as those in Perl, ACL, attr and OpenSSL in the Debian base, remain.
 - **Runtime.** Docker Compose runs the app and Caddy. The app container runs as an unprivileged user with a read-only root filesystem, no Linux capabilities, a memory limit and a health check. It is not published on a host port; only Caddy reaches it. Caddy terminates HTTPS, sets `Strict-Transport-Security` and passes the visitor's address in a header the client cannot forge. DuckDNS provides the hostname.
 - **Access.** The VM runs as a dedicated service account that can only write logs and metrics and read the image repository. SSH is allowed only through Identity-Aware Proxy, with OS Login and two-step verification.
-- **Spending and abuse limits.** Gemini requests are capped per UTC day, counted from a persistent usage ledger so a restart does not reset the count; the production template sets 80. Guest sessions, research runs and Explore questions are rate-limited per address and overall. `/api/usage` answers only to an operator token.
+- **Spending and abuse limits.** Gemini requests are capped per UTC day, counted from a persistent usage ledger so a restart does not reset the count; the production template sets 80. Guest sessions, research runs, comparisons and Explore questions are rate-limited per address and overall; visitors share 6 new comparisons a day. `/api/usage` answers only to an operator token.
 
 The procedure for Compute Engine is in [docs/deploy-gce.md](docs/deploy-gce.md), and the settings, limits and smoke test are in [docs/deployment.md](docs/deployment.md).
 
@@ -144,7 +183,7 @@ Everything below needs [uv](https://docs.astral.sh/uv/) and Python 3.13.
 **Offline CLI, no API key.** This route uses a bundled SEC snapshot and rule-based planning. It runs the deterministic financial, retrieval and evaluation code that CI exercises. It does not run the Gemini agent, so it does not show how live research behaves.
 
 ```sh
-uv sync --locked --extra gemini --extra web
+uv sync --locked --extra gemini --extra web --extra mcp --extra a2a --extra compare
 uv run pytest
 uv run malamo research MSFT --offline
 uv run malamo investigate Apple "What does Apple sell?" --offline
@@ -152,31 +191,41 @@ uv run malamo evaluate --format json
 uv run python scripts/evaluate_retrieval.py --check evals/results/retrieval-baseline.json
 ```
 
-**Live web application.** This route calls Gemini and the SEC, and spends the API key's budget. Put `GEMINI_API_KEY` and `MALAMO_SEC_USER_AGENT` (a name and contact address that identify you to the SEC) in `.env`, then open <http://127.0.0.1:8512>.
+**Live web application.** This route calls Gemini and the SEC, and spends the API key's budget: about $0.05 for an investigation and $0.11 for a comparison. Put `GEMINI_API_KEY` and `MALAMO_SEC_USER_AGENT` (a name and contact address that identify you to the SEC) in `.env`, then open <http://127.0.0.1:8512>.
 
 ```sh
-uv run --locked --env-file .env --extra web --extra gemini malamo-web
+uv run --locked --env-file .env --extra web --extra gemini --extra a2a --extra compare malamo-web
 ```
 
 The dense and hybrid retrieval comparisons need Gemini embeddings. The embedding cache is not versioned, so those results cannot be rerun without an API key. [Usage](docs/usage.md)
 
 ## Calling MALAMO from another agent
 
-`malamo-a2a` serves the research agent over the [Agent2Agent protocol](https://a2a-protocol.org). A calling agent finds the skill in the Agent Card, sends a question, follows the progress messages and receives a report with its citations. If the company is unclear, the task pauses and asks. A partial answer is labelled partial and lists the unanswered parts.
+`malamo-a2a` serves the research agent to other programs over A2A. A calling agent finds the skill in the Agent Card, sends a question, follows the progress messages and receives a report with its citations. If the company is unclear, the task pauses and asks. A partial answer is labelled partial and lists the unanswered parts.
 
-The server runs on the local machine only and requires a token. The live site does not offer it to other agents; its Compare page uses it internally. One live run on December 25, 2026 returned a complete answer in 21 seconds at an estimated cost of $0.05. The automated tests use recorded SEC data and scripted Gemini replies. [Setup](docs/usage.md#a2a-server) · [Design](docs/decisions/0014-a2a-server.md)
-
-`malamo-compare-companies` is one such caller. For a question such as "Did Microsoft or Apple turn more of its net income into cash in 2025?", it sends MALAMO one task per company, runs them in parallel, and aligns the figures in Python. Gemini then writes a short answer that may cite rows but not write figures, and unsupported statements are removed. The Compare page runs the same agent. If one company fails, the result is partial and says why. In its second live run, on December 25, 2026, it compared the figures and quoted Microsoft's explanation from the 10-K. It left Apple's explanation unanswered because its searches of the filing found none, so the result was partial. [Usage](docs/usage.md#compare-two-companies) · [Design](docs/decisions/0015-company-comparison-agent.md)
+The server runs on the local machine only and requires a token. The live site does not offer it to other agents; its Compare page uses it internally. `malamo-compare-companies` runs the comparison agent against it from the command line. An MCP server, `malamo-mcp`, exposes filing search as a single tool. [A2A setup](docs/usage.md#a2a-server) · [Comparison setup](docs/usage.md#compare-two-companies) · [MCP setup](docs/usage.md#mcp-client-setup) · [Design](docs/decisions/0014-a2a-server.md)
 
 ## Limitations
 
 - **Scope.** Annual 10-K filings of domestic, exchange-listed issuers outside finance, insurance and real estate. No market data. One company per investigation; comparisons of two companies combine two investigations.
-- **Answer quality.** Live quality was measured on a small set of cases. Citation checks do not prove that a generated claim is correct.
+- **Answer quality.** Live quality was measured on a small set of cases. Citation checks do not prove that a generated claim is correct, and they sometimes remove a correct one.
 - **Provider timeouts.** Gemini requests can time out. When that happens the run ends as an interruption or a partial report with the collected evidence kept, and it can be resumed. Some investigations therefore need a second attempt.
 - **Production check outstanding.** The deployment smoke test includes confirming that a live filing search uses hybrid retrieval without falling back to keywords. That check has not been recorded yet.
 - **Single instance.** The deployment is one VM with SQLite. Rate limits are in memory and reset on restart. There is no autoscaling or load balancing, and secrets are kept in a root-only file on the VM. Releases are built and deployed by hand.
 - **Guest workspaces are temporary.** Download any report you want to keep.
 
+## Repository
+
+| Path | Contents |
+| --- | --- |
+| `src/malamo/agent.py`, `agent_tools.py`, `agent_claims.py` | The research agent: the loop, its two SEC tools and the checks on every finding |
+| `src/malamo/comparison_agent.py`, `peer_comparison.py` | The LangGraph comparison agent and the calculations it relies on |
+| `src/malamo/a2a_server.py`, `mcp_server.py` | Interfaces for other agents |
+| `src/malamo/web.py`, `static/` | The web workspace and its front end |
+| `tests/`, `evals/`, `scripts/` | Tests, evaluation cases with their results, and the scripts that produce them |
+| `docs/decisions/` | 16 decision records: what was chosen, what was rejected and what went wrong |
+| `deploy/` | Docker Compose stack and Caddy configuration |
+
 ## Technology
 
-Python 3.13, Pydantic, Starlette and Uvicorn, SQLite, the Google Gen AI SDK (Gemini models and embeddings), SEC EDGAR APIs, and a front end in plain HTML, CSS and JavaScript. An MCP server exposes filing search to MCP clients, and an A2A server lets other agents request a full investigation. A LangGraph agent uses it to compare two companies. Design decisions, evaluation protocols and results are recorded in the [decision records](docs/decisions/) and [evaluation notes](docs/evaluation.md).
+Python 3.13, Pydantic, Starlette and Uvicorn, SQLite, the Google Gen AI SDK (Gemini models and embeddings), SEC EDGAR APIs, and a front end in plain HTML, CSS and JavaScript. The comparison agent uses LangGraph, and the agent interfaces use the A2A and MCP Python SDKs. Tests run with pytest and Ruff in GitHub Actions, and releases run in Docker on Google Compute Engine.

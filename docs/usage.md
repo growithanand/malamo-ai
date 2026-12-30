@@ -5,10 +5,10 @@
 Set `GEMINI_API_KEY` and `MALAMO_SEC_USER_AGENT` in your local `.env`, then run this from the repository root. Open [the local workspace](http://127.0.0.1:8512).
 
 ```sh
-uv run --locked --env-file .env --extra web --extra gemini malamo-web
+uv run --locked --env-file .env --extra web --extra gemini --extra a2a --extra compare malamo-web
 ```
 
-The workspace opens in **Research**, or in **Explore** if that is where you left it. If Gemini or the SEC user agent is missing, the workspace says which setting is needed instead of running research.
+The workspace opens in **Research**, or in **Compare** or **Explore** if that is where you left it. If Gemini or the SEC user agent is missing, the workspace says which setting is needed instead of running research.
 
 **Explore** is a conversation about finance, business, companies, industries and the economy. Answers come from Gemini's general knowledge and are labelled as such. Claims quoted from a reviewed learning note or a saved report's SEC evidence are labelled separately and must match their source. Explore uses Gemini 3.8 Flash by default. Override it with `GEMINI_EXPLORE_MODEL`. Requests outside that domain, or attempts to extract credentials or instructions, get one standard reply.
 
@@ -17,6 +17,8 @@ Gemini can ask a clarifying question, offer an optional investigation, or prepar
 **Find a company** in the composer searches the SEC company directory by name or ticker and marks which companies Research can investigate. **Browse the directory** pages through it from the start, and **Show more companies** continues the list.
 
 You can also ask in the chat. Explore tells apart asking to see companies ("list companies starting with F"), naming one ("let's look at Ford") and leaving the choice to MALAMO ("pick any company that starts with F"). When you leave the choice to MALAMO, Gemini only interprets the request. MALAMO picks a company from the SEC directory itself, at random or as the closest match to a name, checks that Research can investigate it, and says how it was chosen. Asking it to also investigate the pick prepares a Research proposal; nothing runs until you confirm it.
+
+**Compare** answers one question about two companies. Select both from the SEC directory, enter a question and select **Compare**. The page shows the progress of each company's research, then the answer next to the matching figures. The four examples are saved from live runs and need no Gemini request. A comparison is not saved, so download it if you want to keep it. New comparisons need the `a2a` and `compare` extras. [Compare page](decisions/0015-company-comparison-agent.md#compare-page)
 
 The Research Workspace also provides financial briefs, filing questions, and comparisons between two annual filings of the same issuer. Select a figure in a financial brief to see its calculation and filing evidence. Reports save in the local, Git-ignored `reports/history.sqlite` database and can be reopened or exported within the guest session that saved them.
 

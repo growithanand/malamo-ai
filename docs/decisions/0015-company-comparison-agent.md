@@ -1,6 +1,6 @@
 # ADR 0015 · Company comparison agent over A2A
 
-Status: accepted (December 25, 2026). Verified offline with recorded SEC data and scripted Gemini replies. Run live twice on one question ([Live runs](#live-runs)), then evaluated on eight questions ([Live results](#live-results-december-26-2026)).
+Status: accepted (December 25, 2026). Verified offline with recorded SEC data and scripted Gemini replies. Run live twice on one question ([Live runs](#live-runs)), then evaluated on eight questions ([Live results](#live-results-december-26-2026)) and on ten new ones ([New questions](#new-questions-december-27-2026)).
 
 ## Context
 
