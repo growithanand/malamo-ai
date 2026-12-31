@@ -214,7 +214,7 @@ Then open `https://malamo.duckdns.org`.
 
 Checked on the live deployment from outside: the name resolves to the reserved address, HTTPS answers with the security headers, HTTP redirects to HTTPS, port 8080 is unreachable, and `/api/usage` answers 404 without the operator token.
 
-**Not yet verified: hybrid retrieval in production.** The [smoke test](deployment.md#smoke-test-after-deploy) includes a check that a filing search in a live investigation reads **hybrid search** and not *keyword search only*. That check has not been recorded as completed on this deployment. It needs one paid investigation, about $0.05. Until it is run, treat production use of hybrid retrieval as unconfirmed.
+**Hybrid retrieval in production.** On December 31, 2026, the [smoke test](deployment.md#smoke-test-after-deploy) question about Microsoft was run on the live site. The filing search used hybrid retrieval without the keyword fallback. The run answered both parts of the question with 3 Gemini requests and 2 tool calls in 21.0 seconds. The persistence and restart steps of the smoke test were not part of this check.
 
 ## 10. Monitoring
 

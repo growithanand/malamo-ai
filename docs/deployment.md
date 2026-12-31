@@ -89,7 +89,7 @@ Use one paid investigation, about $0.05.
 
 1. **Hosted checks (free).** `/healthz` returns `ok`. `/api/config` shows `gemini_configured: true` and `live_configured: true` (with a password set, it first returns 401 without it). `/api/reports` without a session returns 401. Two browser windows show separate, empty workspaces.
 2. **One live investigation.** In Research, run Microsoft: *"What did Microsoft say drove cash from operations in fiscal 2025?"*. The activity shows **Gemini research agent**.
-3. **Hybrid retrieval actually ran.** In the report's run section, each filing-search step reads **· hybrid search**, not *keyword search only*. In the API, `GET /api/reports/<report_id>` shows `retrieval: "hybrid"` on each filing-search entry of `report.agent.actions`, and the report notes contain no keyword-fallback note. A fixed-plan run or a run without filing searches proves nothing here; the question above needs a management-discussion search.
+3. **Hybrid retrieval actually ran.** In the report, open **Research steps**. Each filing search reads **Keyword and semantic search**, not *Keyword search only*. In the API, `GET /api/reports/<report_id>` shows `retrieval: "hybrid"` on each filing-search entry of `report.agent.actions`, and the report notes contain no keyword-fallback note. A fixed-plan run or a run without filing searches proves nothing here; the question above needs a management-discussion search.
 4. **Persistence.** `docker compose exec app ls /data /data/embedding-cache` shows the databases and cache files. Run the same question again: the run is faster, and the cache does not grow.
 5. **Restart.** `docker compose restart app`. In the same tab, the saved report and its trace reopen.
 

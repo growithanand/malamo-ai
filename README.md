@@ -210,7 +210,6 @@ The server runs on the local machine only and requires a token. The live site do
 - **Scope.** Annual 10-K filings of domestic, exchange-listed issuers outside finance, insurance and real estate. No market data. One company per investigation; comparisons of two companies combine two investigations.
 - **Answer quality.** Live quality was measured on a small set of cases. Citation checks do not prove that a generated claim is correct, and they sometimes remove a correct one.
 - **Provider timeouts.** Gemini requests can time out. When that happens the run ends as an interruption or a partial report with the collected evidence kept, and it can be resumed. Some investigations therefore need a second attempt.
-- **Production check outstanding.** The deployment smoke test includes confirming that a live filing search uses hybrid retrieval without falling back to keywords. That check has not been recorded yet.
 - **Single instance.** The deployment is one VM with SQLite. Rate limits are in memory and reset on restart. There is no autoscaling or load balancing, and secrets are kept in a root-only file on the VM. Releases are built and deployed by hand.
 - **Guest workspaces are temporary.** Download any report you want to keep.
 
