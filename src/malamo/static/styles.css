@@ -66,7 +66,7 @@
   -webkit-font-smoothing: antialiased;
 }
 
-@media (prefers-color-scheme: dark) {
+@media screen and (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
     --canvas: #181b1a;
@@ -99,36 +99,38 @@
     --shadow-pop: 0 2px 4px rgb(0 0 0 / .3), 0 18px 40px -12px rgb(0 0 0 / .7);
   }
 }
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --canvas: #181b1a;
-  --rail: #141716;
-  --paper: #1f2321;
-  --sunken: #1b1f1d;
-  --raised: #262b29;
-  --ink: #ecebe4;
-  --ink-2: #b2b7b1;
-  --ink-3: #868d88;
-  --line: #2f3532;
-  --line-strong: #444c48;
-  --accent: #93b4a1;
-  --accent-strong: #b2cdbd;
-  --accent-wash: #233029;
-  --accent-ink: #142019;
-  --logo-body: #474e4b;
-  --logo-bar-1: #7c837f;
-  --logo-bar-2: #b4b9b5;
-  --logo-line: #f4f3ee;
-  --logo-cut: #101312;
-  --gain: #8fcaa6;
-  --gain-wash: #1d2d24;
-  --loss: #eba69c;
-  --loss-wash: #352320;
-  --warning: #dfbd78;
-  --warning-wash: #2f2a1d;
-  --highlight: #4a4430;
-  --shadow: 0 1px 2px rgb(0 0 0 / .3), 0 8px 24px -12px rgb(0 0 0 / .5);
-  --shadow-pop: 0 2px 4px rgb(0 0 0 / .3), 0 18px 40px -12px rgb(0 0 0 / .7);
+@media screen {
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --canvas: #181b1a;
+    --rail: #141716;
+    --paper: #1f2321;
+    --sunken: #1b1f1d;
+    --raised: #262b29;
+    --ink: #ecebe4;
+    --ink-2: #b2b7b1;
+    --ink-3: #868d88;
+    --line: #2f3532;
+    --line-strong: #444c48;
+    --accent: #93b4a1;
+    --accent-strong: #b2cdbd;
+    --accent-wash: #233029;
+    --accent-ink: #142019;
+    --logo-body: #474e4b;
+    --logo-bar-1: #7c837f;
+    --logo-bar-2: #b4b9b5;
+    --logo-line: #f4f3ee;
+    --logo-cut: #101312;
+    --gain: #8fcaa6;
+    --gain-wash: #1d2d24;
+    --loss: #eba69c;
+    --loss-wash: #352320;
+    --warning: #dfbd78;
+    --warning-wash: #2f2a1d;
+    --highlight: #4a4430;
+    --shadow: 0 1px 2px rgb(0 0 0 / .3), 0 8px 24px -12px rgb(0 0 0 / .5);
+    --shadow-pop: 0 2px 4px rgb(0 0 0 / .3), 0 18px 40px -12px rgb(0 0 0 / .7);
+  }
 }
 
 /* Base */
@@ -780,7 +782,7 @@ ul, ol { margin: 0; }
 /* Behind the report */
 .method { margin-top: 44px; border-top: 1px solid var(--line); }
 .method > h2 { padding: 22px 0 6px; font-size: 15px; font-weight: 620; }
-.method > p { color: var(--ink-3); font-size: 13px; }
+.method > p { margin-bottom: 8px; color: var(--ink-3); font-size: 13px; }
 .disclosure { border-bottom: 1px solid var(--line); }
 .disclosure > summary {
   display: flex;
@@ -1324,7 +1326,36 @@ h4.md-heading { color: var(--ink-2); font-size: 14px; }
   *, *::before, *::after { animation-duration: 0s !important; transition-duration: 0s !important; scroll-behavior: auto !important; }
 }
 @media print {
-  .sidebar, .result-actions, .new-research, .evidence-panel, .method { display: none !important; }
+  .sidebar, .result-actions, .new-research, .method, .report-section:has(.follow-up-list), .compare-result .disclosure { display: none !important; }
   .app-shell { display: block; }
   .report-layout { display: block; }
+  .section-heading { break-after: avoid; }
+  .finding, .compare-figures, .compare-statement, .figures-table tr, .source-item { break-inside: avoid; }
+  .report-main, .evidence-panel, .compare-result { print-color-adjust: exact; }
+  /* The sources panel becomes a numbered list at the end. Quoted text is already in the report. */
+  .evidence-panel {
+    position: static;
+    display: block;
+    width: auto;
+    max-height: none;
+    margin-top: 44px;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    transform: none;
+    visibility: visible;
+    transition: none;
+  }
+  .evidence-head { padding: 0 0 10px; break-after: avoid; }
+  .evidence-head h2 { font-size: 17px; }
+  .evidence-close { display: none; }
+  .evidence-list { padding: 0; overflow: visible; }
+  .source-item[data-open="true"] { background: none; box-shadow: none; }
+  .source-toggle { padding: 10px 0 2px; }
+  .source-body, .source-body[hidden] { display: block !important; padding: 0 0 6px 34px; }
+  .source-text { display: none; }
+  .source-figure { font-size: 13px; letter-spacing: 0; }
+  .source-facts { font-size: 11.5px; }
+  .source-body a::after, .compare-value a::after, .compare-statement .citation-row a::after { content: " " attr(href); font-weight: 400; overflow-wrap: anywhere; }
+  .source-body .citation-row, .source-body a { display: block; }
 }

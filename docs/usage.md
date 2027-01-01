@@ -20,7 +20,7 @@ You can also ask in the chat. Explore tells apart asking to see companies ("list
 
 **Compare** answers one question about two companies. Select both from the SEC directory, enter a question and select **Compare**. The page shows the progress of each company's research, then the answer next to the matching figures. The four examples are saved from live runs and need no Gemini request. A comparison is not saved, so download it if you want to keep it. New comparisons need the `a2a` and `compare` extras. [Compare page](decisions/0015-company-comparison-agent.md#compare-page)
 
-The Research Workspace also provides financial briefs, filing questions, and comparisons between two annual filings of the same issuer. Select a figure in a financial brief to see its calculation and filing evidence. Reports save in the local, Git-ignored `reports/history.sqlite` database and can be reopened or exported within the guest session that saved them.
+The Research Workspace also provides financial briefs, filing questions, and comparisons between two annual filings of the same issuer. Select a figure in a financial brief to see its calculation and filing evidence. Reports save in the local, Git-ignored `reports/history.sqlite` database and can be reopened or exported within the guest session that saved them. A printed report ends with its numbered sources and their SEC links.
 
 ### Guest workspace
 
