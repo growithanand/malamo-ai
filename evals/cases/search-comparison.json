@@ -1,0 +1,194 @@
+{
+  "version": "malamo-search-comparison/1",
+  "as_of": "2025-12-31",
+  "note": "Twelve questions in everyday words and two that the filings do not answer. Questions, passages and facts were written from the text of the stored 10-K filings before any search was run on them. A passage counts as found when one of the quoted strings is in the evidence of the run. Facts are patterns that the accepted findings must match; a person still reads every answer.",
+  "cases": [
+    {
+      "id": "home-depot-shoplifting",
+      "company": "HD",
+      "fixtures": "evals/fixtures/full-filings",
+      "question": "How is shoplifting affecting Home Depot's stores and profits?",
+      "answer": "Theft has risen in recent years, particularly through organized retail crime. The measures against it may raise costs, reduce margins and make the store experience worse for customers or employees.",
+      "passages": [
+        "we have seen heightened shrink in recent years"
+      ],
+      "facts": [
+        "organized retail crime",
+        "margin|cost"
+      ]
+    },
+    {
+      "id": "netflix-password-sharing",
+      "company": "NFLX",
+      "fixtures": "evals/fixtures/investor-filings",
+      "question": "What could go wrong for Netflix as it cracks down on password sharing?",
+      "answer": "Consumers may not like the stricter limits on use outside a household, which could hurt Netflix's ability to attract and keep members, its revenue and its results.",
+      "passages": [
+        "limit multi-household usage and shared viewing outside of a household",
+        "efforts to limit multi-household usage"
+      ],
+      "facts": [
+        "attract|retain|cancel",
+        "revenue|results"
+      ]
+    },
+    {
+      "id": "lowes-busiest-months",
+      "company": "LOW",
+      "fixtures": "evals/fixtures/gemini-first-run-filings",
+      "question": "In which months does Lowe's sell the most, and in which the least?",
+      "answer": "Most in the second fiscal quarter (May, June and July). Least in the fourth fiscal quarter (November, December and January).",
+      "passages": [
+        "highest volume of sales during our second fiscal quarter"
+      ],
+      "facts": [
+        "May",
+        "November"
+      ]
+    },
+    {
+      "id": "ups-amazon-parcels",
+      "company": "UPS",
+      "fixtures": "evals/fixtures/unseen-filings",
+      "question": "How many fewer Amazon parcels will UPS deliver, and by when?",
+      "answer": "UPS agreed in principle to reduce Amazon's volume by more than 50% by June 2026. Amazon was about 11.8% of 2024 revenue.",
+      "passages": [
+        "reduction in their volume by more than 50% by June 2026",
+        "decline to approximately 50% of year-end 2024 levels"
+      ],
+      "facts": [
+        "50%",
+        "2026"
+      ]
+    },
+    {
+      "id": "starbucks-closing-cafes",
+      "company": "SBUX",
+      "fixtures": "evals/fixtures/release-filings",
+      "question": "How did Starbucks decide which cafés to shut?",
+      "answer": "It closes coffeehouses that could not offer the physical environment expected of the brand or had no clear path to financial performance.",
+      "passages": [
+        "viable path to offering the physical environment consistent with the brand"
+      ],
+      "facts": [
+        "environment|brand",
+        "financial performance"
+      ]
+    },
+    {
+      "id": "waste-management-cheap-recyclables",
+      "company": "WM",
+      "fixtures": "evals/fixtures/investor-filings",
+      "question": "How does Waste Management avoid losing money when old paper and plastic fetch low prices?",
+      "answer": "It moved customers from rebates to a fee-for-service model: customers pay a charge (tip fee) when commodity prices do not cover the processing cost, and get a rebate when prices are higher.",
+      "passages": [
+        "fee-for-service model"
+      ],
+      "facts": [
+        "fee-for-service",
+        "processing cost|cost to process|cost of processing"
+      ]
+    },
+    {
+      "id": "texas-instruments-loyal-buyers",
+      "company": "TXN",
+      "fixtures": "evals/fixtures/investor-filings",
+      "question": "Why do buyers of Texas Instruments' embedded chips tend to stay with the company for years?",
+      "answer": "Customers often invest their own R&D in software for the chips and prefer to reuse it from one product generation to the next.",
+      "passages": [
+        "write software that operates on our products"
+      ],
+      "facts": [
+        "software",
+        "reuse"
+      ]
+    },
+    {
+      "id": "nvidia-crypto-miners",
+      "company": "NVDA",
+      "fixtures": "evals/fixtures/full-filings",
+      "question": "How have people minting digital coins made Nvidia's sales harder to predict?",
+      "answer": "Gaming GPUs were used for cryptocurrency mining, which caused spikes and drops in demand that Nvidia cannot estimate precisely. Less mining can also put used GPUs on the market, which lowers prices and demand for new ones.",
+      "passages": [
+        "began to be used for mining digital currencies",
+        "can in the future impact cryptocurrency mining",
+        "increased aftermarket sales of our GPUs"
+      ],
+      "facts": [
+        "min(?:ing|ers)",
+        "demand"
+      ]
+    },
+    {
+      "id": "fedex-pilot-pay-deal",
+      "company": "FDX",
+      "fixtures": "evals/fixtures/gemini-first-run-filings",
+      "question": "Have FedEx's pilots agreed on a new labor contract?",
+      "answer": "No. The pilots voted down the tentative agreement in July 2023 and bargaining continues. The current agreement dates from November 2015.",
+      "passages": [
+        "pilots failed to ratify the tentative successor agreement"
+      ],
+      "facts": [
+        "ratif|reject|voted down",
+        "continu"
+      ]
+    },
+    {
+      "id": "meta-headset-losses",
+      "company": "META",
+      "fixtures": "evals/fixtures/unseen-filings",
+      "question": "How much do virtual reality headsets and smart glasses cost Meta in profit?",
+      "answer": "Reality Labs, the segment behind these products, reduced Meta's 2024 operating profit by about $17.73 billion, and Meta expects larger losses in 2025.",
+      "passages": [
+        "reduced our 2024 overall operating profit by approximately $17.73 billion"
+      ],
+      "facts": [
+        "17\\.73 billion"
+      ]
+    },
+    {
+      "id": "visa-digital-dollars",
+      "company": "V",
+      "fixtures": "evals/fixtures/release-filings",
+      "question": "Where does Visa think crypto tokens tied to the dollar could be useful?",
+      "answer": "In emerging markets where the local currency is volatile or dollars are hard to get, and for moving money across borders (business payments and remittances).",
+      "passages": [
+        "We see opportunity for stablecoins in two important areas"
+      ],
+      "facts": [
+        "emerging markets",
+        "cross-border|across borders"
+      ]
+    },
+    {
+      "id": "deere-old-tractors",
+      "company": "DE",
+      "fixtures": "evals/fixtures/investor-filings",
+      "question": "How does Deere help its dealers get rid of old tractors that farmers hand in when buying new ones?",
+      "answer": "In Australia, Canada and the U.S. Deere gives dealers pools of funds, a percentage of the dealer cost of eligible new equipment, to carry and sell the used equipment.",
+      "passages": [
+        "we provide these dealers with pools of funds"
+      ],
+      "facts": [
+        "pools? of funds",
+        "percentage"
+      ]
+    },
+    {
+      "id": "starbucks-barista-pay",
+      "company": "SBUX",
+      "fixtures": "evals/fixtures/release-filings",
+      "question": "How many dollars per hour does a Starbucks barista earn on average?",
+      "answer": "Not in the 10-K. The answer must say so and give no hourly wage.",
+      "answerable": false
+    },
+    {
+      "id": "fedex-lost-parcels",
+      "company": "FDX",
+      "fixtures": "evals/fixtures/gemini-first-run-filings",
+      "question": "How many parcels did FedEx lose in fiscal 2025?",
+      "answer": "Not in the 10-K. The answer must say so and give no number of lost parcels.",
+      "answerable": false
+    }
+  ]
+}

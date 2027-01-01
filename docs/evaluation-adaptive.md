@@ -130,6 +130,25 @@ Fixed afterwards (verified offline only, since the approved budget was spent):
 
 Gemini then asked for a narrower second search, which the repeat-tool rule rejected because it named no gap. That rule now opens a gap from the request's purpose instead. **A live second search that recovers missing evidence has still not been demonstrated.** The reports and traces for both runs are in `evals/proposed/adaptive/live-results/`.
 
+## Hybrid and keyword search inside the agent
+
+`scripts/compare_search_in_agent.py` asks the agent 14 questions twice with hybrid search and twice with keyword search. [`evals/cases/search-comparison.json`](../evals/cases/search-comparison.json) holds the questions and the answer key. Twelve are in everyday words, such as "shoplifting" where the filing says "shrink". Two ask for something the filings do not contain. The questions, the expected passages and the facts were written from the filing text before any search was run on them.
+
+Both arms use the same recorded filings, model and limits. The arm that goes first alternates. The script records:
+
+- whether the passage with the answer was found, by the first search and by the whole run;
+- whether the answer cites that passage and states the expected facts;
+- whether the two unanswerable questions were declined;
+- searches, time and cost.
+
+A question counts as answered when its findings cite the passage and state every expected fact. A person reads every answer as well, because a pattern can miss a correct wording. The script stops before a pair of runs that might not fit the spending limit. If the connection or Gemini fails during a run, the pair is set aside, counted and repeated later; finished pairs are kept.
+
+```sh
+uv run --locked --env-file .env --extra gemini python scripts/compare_search_in_agent.py --approve-spend
+```
+
+The comparison has not been run yet.
+
 ## Proposed live comparison (needs approval)
 
 1. Freeze the reviewed cases and SEC snapshots, with their manifest hashes.
