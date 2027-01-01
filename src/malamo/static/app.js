@@ -247,6 +247,8 @@ function switchView(view) {
     if (name === view) button.setAttribute("aria-current", "page");
     else button.removeAttribute("aria-current");
   }
+  // On a narrow phone the navigation scrolls sideways.
+  document.querySelector(".nav-button.active")?.scrollIntoView({ block: "nearest", inline: "nearest" });
   ui["assistant-view"].hidden = view !== "assistant";
   ui["research-view"].hidden = view !== "research";
   ui["compare-view"].hidden = view !== "compare";
@@ -1897,8 +1899,17 @@ function agentRecord(record, evidence) {
     label: relative ? `Percentage change in ${name.toLowerCase()}` : change ? `Change in ${name.toLowerCase()}` : `${name}, calculated`,
     sub: "Calculated by MALAMO from reported figures",
     value: relative ? `${Number(record.value) > 0 ? "+" : ""}${record.value}%` : amount(record.value, record.unit, { exact: true, delta: change }),
-    facts: [["Formula", record.formula], ...inputs],
+    facts: [["Formula", formulaText(record.formula)], ...inputs],
   };
+}
+
+// Formulas are stored with metric IDs and ISO dates; a reader sees names.
+function formulaText(formula) {
+  return sentenceCase(String(formula || "")
+    .replace(/\b[a-z]+(?:_[a-z]+)+\b|\brevenue\b(?= for year)/g, (id) => (metricNames[id] || id.replaceAll("_", " ")).toLowerCase())
+    .replace(/\d{4}-\d{2}-\d{2}/g, dateText)
+    .replaceAll(" - ", " − ")
+    .replaceAll(" * ", " × "));
 }
 
 function factRecord(id, fact, metric) {
@@ -2871,7 +2882,7 @@ function renderTrace(report) {
     facts.append(element("p", "metric-value", amount(metric.value, metric.unit, { exact: true })));
     if (metric.formula) {
       const formula = element("p", "result-meta", "Formula ");
-      formula.append(element("code", "", metric.formula));
+      formula.append(element("code", "", formulaText(metric.formula)));
       facts.append(formula);
     }
     if (metric.note) facts.append(element("p", "result-meta", metric.note));

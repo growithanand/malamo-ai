@@ -850,7 +850,7 @@ ul, ol { margin: 0; }
 .source-text { color: var(--ink); font-family: var(--serif); font-size: 15.5px; line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }
 .source-text mark { padding: 0 1px; border-radius: 2px; background: var(--highlight); color: inherit; }
 .source-figure { font-size: 22px; font-weight: 620; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
-.source-facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; margin: 0; font-size: 12.5px; }
+.source-facts { display: grid; grid-template-columns: fit-content(42%) minmax(0, 1fr); gap: 4px 12px; margin: 0; font-size: 12.5px; }
 .source-facts dt { color: var(--ink-3); }
 .source-facts dd { margin: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .evidence-empty { padding: 18px; color: var(--ink-3); font-size: 13px; }
@@ -1282,6 +1282,7 @@ h4.md-heading { color: var(--ink-2); font-size: 14px; }
   .chat-header { position: static; }
   .sidebar-footer { margin: 0 0 0 auto; padding: 0; border: 0; }
   .connection, .guest-note { display: none; }
+  .guest-end { padding-block: 10px; }
   .library-guest { display: flex; }
   .research-intro { margin-top: 36px; }
   .page-heading { margin-top: 32px; }
@@ -1290,8 +1291,9 @@ h4.md-heading { color: var(--ink-2); font-size: 14px; }
   :root { font-size: 14px; }
   .workspace { padding-inline: 16px; }
   .nav-icon { display: none; }
-  .nav-button { padding: 6px 6px; }
-  .theme-switch button { width: 22px; }
+  .nav-button { padding: 6px 4px; font-size: 13px; }
+  .nav-extra { display: none; }
+  .theme-switch button { width: 22px; height: 30px; }
   .sidebar { gap: 4px; padding-inline: 10px; }
   .composer-body { padding: 16px; }
   .composer-hint { display: none; }
@@ -1303,7 +1305,9 @@ h4.md-heading { color: var(--ink-2); font-size: 14px; }
   .turn-reply { grid-template-columns: minmax(0, 1fr); }
   .reply-mark { display: none; }
   .md { font-size: 16.5px; }
-  .composer-footer { flex-wrap: wrap; }
+  .composer-footer { position: relative; flex-wrap: wrap; }
+  .research-options { position: static; }
+  .options-popover { top: 50px; right: 0; width: auto; }
   .composer-submit { flex: 1 1 100%; flex-wrap: wrap; justify-content: flex-end; }
   .run-button { flex: 1 1 100%; }
   .starter-list { grid-template-columns: minmax(0, 1fr); }
