@@ -2131,7 +2131,7 @@ function agentRecords(agent) {
   };
 }
 
-function renderAgentAnswer(agent, citations, recordFor) {
+function renderAgentAnswer(agent, citations, recordFor, stopped) {
   const answer = reportSection("Answer");
   if (agent.summary) {
     answer.append(
@@ -2157,7 +2157,9 @@ function renderAgentAnswer(agent, citations, recordFor) {
   }
   const sorted = [...groups].sort(([a], [b]) => (order.get(a) ?? 999) - (order.get(b) ?? 999));
   if (!sorted.length) {
-    section.append(element("p", "empty-answer", "MALAMO could not support an answer to this question with validated evidence."));
+    section.append(element("p", "empty-answer", stopped
+      ? "The investigation stopped before MALAMO could answer this question."
+      : "MALAMO could not support an answer to this question with validated evidence."));
   }
   for (const [key, group] of sorted) {
     const block = element("div", "answer-part");
@@ -2307,14 +2309,12 @@ function renderNotice(payload) {
       ? `${open} of ${parts.length} ${parts.length === 1 ? "part" : "parts"} of the question ${open === 1 ? "isn't" : "aren't"} supported by validated evidence. ${open === 1 ? "It's" : "They're"} marked in the answer below.`
       : "The evidence leaves some questions open. They're listed under What this report can't tell you.";
   }
-  if (coverage === "none") {
-    title = "No supported answer";
-    text = "MALAMO did not find SEC evidence that supports an answer to this question, so this report has no findings."
-      + (stop ? ` The run also stopped early: ${stop.reason}` : "")
-      + (stop?.retryable ? " You can resume it when Gemini is available." : "");
-  } else if (stop) {
+  if (stop) {
     title = failed ? "This research could not finish" : "This investigation stopped early";
-    text = `${stop.reason}${stop.retryable ? " You can resume it when Gemini is available." : ""}`;
+    text = `${stop.reason}${coverage === "none" ? " The question was not answered before that." : ""}${stop.retryable ? " You can resume it when Gemini is available." : ""}`;
+  } else if (coverage === "none") {
+    title = "No supported answer";
+    text = "MALAMO did not find SEC evidence that supports an answer to this question, so this report has no findings.";
   } else if (failed) {
     title = "Research unavailable";
     text = "MALAMO could not produce findings for this question.";
@@ -2479,7 +2479,7 @@ function renderResult(payload, { saved = false, focus = false } = {}) {
     }
     recordFor.byFigure = (metric, end) => (figures.has(`${metric}:${end}`) ? recordFor(figures.get(`${metric}:${end}`)) : null);
   }
-  const answer = agent ? renderAgentAnswer(agent, citations, recordFor) : null;
+  const answer = agent ? renderAgentAnswer(agent, citations, recordFor, Boolean(report.interruption)) : null;
   if (answer) body.push(answer.answer);
   else body.push(...renderLegacyAnswer(payload, citations, reports));
   if (report.metric_changes?.length) body.push(renderKeyFigures(report.metric_changes, financial, citations, recordFor));
